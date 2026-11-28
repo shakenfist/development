@@ -2834,8 +2834,9 @@ token cannot see that field, so actor types are confirmed by a
 reviewer instead. The runner-controller App `shakenfist-k3s-ci-arc`
 holding `administration: write` on hunkydory, which could widen that
 environment's policy, is already recorded as an accepted residual in
-the specification; the plan raised what it is worth without creating
-it. `GET /rules/branches/<branch>` omits rules the caller can bypass,
+the specification (closed 2026-11-29; the specification now carries
+the check that it has not come back); the plan raised what it is worth
+without creating it. `GET /rules/branches/<branch>` omits rules the caller can bypass,
 so the pass-versus-not-applicable split on one path depends on the
 read token holding no bypass -- both outcomes there are non-failing,
 so it cannot produce a false compliant on the dangerous side.

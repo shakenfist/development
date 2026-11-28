@@ -86,8 +86,8 @@ could not ask, not that the configuration is wrong.
 
 ### Required, but confirmed by a reviewer
 
-Two properties cannot be measured with the audit's read-only token, and
-are confirmed by a reviewer instead.
+Some properties cannot be measured with the audit's read-only token,
+and are confirmed by a reviewer instead.
 
 **Every bypass actor on a default-branch ruleset is an identity only
 reviewed code can use.** The read token cannot see `bypass_actors`, so a
@@ -174,22 +174,42 @@ of the pull-request ruleset that step created.
 widened from hunkydory to the whole organisation on 2026-11-28, which
 registers runners through `organization_self_hosted_runners: write`;
 GitHub requires `administration` only at repository scope, so the
-permission became unnecessary and was dropped the next day. The
-installation now reads `{"metadata": "read",
-"organization_self_hosted_runners": "write"}` and nothing else.
+permission became unnecessary and was dropped the next day. (Dates
+here are AEDT.) Read back on 2026-11-29 with the operator's
+organisation-owner credential, the organisation has two App
+installations: `shakenfist-k3s-ci-arc` with `{"metadata": "read",
+"organization_self_hosted_runners": "write"}` and
+`shakenfist-review-marks` with `{"contents": "write", "metadata":
+"read"}`, and nothing else. The closure holds only while that scale set
+stays organisation-scoped: registering runners per repository needs
+`administration` again, so narrowing the scale set back would reopen
+the chain.
 
 What a reviewer confirms is therefore no longer an acceptance but a
-check that it has not come back:
+check that it has not come back. Like the bypass list above, the read
+needs the operator's organisation-owner credential; the audit's
+read-only token and a repository-admin token are both refused:
 
 ```bash
-gh api orgs/shakenfist/installations \
-    --jq '.installations[] | select(.app_slug == "shakenfist-k3s-ci-arc") | .permissions'
+gh api --paginate orgs/shakenfist/installations \
+    --jq '.installations[] | {app: .app_slug, permissions}'
 ```
 
-`administration` at any level, `read` included, is a finding. So is a
-second App holding it: the property that matters is that no automation
-identity whose key lives outside GitHub can edit a repository's rulesets
-or environments, not that this particular App does not.
+`administration` at any level, `read` included, held by any App in
+that listing is a finding -- not only by `shakenfist-k3s-ci-arc`: the
+property that matters is that no automation identity whose key lives
+outside GitHub can edit a repository's rulesets or environments, not
+that this particular App does not. Silence about `administration`
+means something only when the listing answered and names
+`shakenfist-review-marks`, which everything on this page assumes is
+installed. An empty result, a 403 or a 404 is a read that did not
+happen, not a pass, in the same way as an unanswered environment
+listing is a check error above.
+
+The installation listing covers Apps. Automation accounts holding a
+role, and so a personal access token with that role's reach, are the
+other half of the same property, and are the role check in the
+admin-role paragraph above.
 
 On `shakenfist/development` the key is read by a second job. The
 `push-docs` job of `consistency-audit.yml` mints a token from it to
