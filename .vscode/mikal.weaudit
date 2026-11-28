@@ -41,15 +41,7 @@
       "author": "mikal"
     },
     {
-      "path": ".github/exported-config/ruleset-protect-default-branch-history.json",
-      "author": "mikal"
-    },
-    {
       "path": ".github/exported-config/rulesets-summary.json",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/exported-config",
       "author": "mikal"
     },
     {
@@ -897,15 +889,7 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/moving-ref-source-protection.md",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/ci.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/bypass-actor-identity.md",
       "author": "mikal"
     },
     {
@@ -1026,10 +1010,6 @@
     },
     {
       "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
       "author": "mikal"
     },
     {

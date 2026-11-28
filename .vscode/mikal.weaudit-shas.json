@@ -25,10 +25,6 @@
       "sha": "e1e9f80b8dfc29fbc9440143fd2f804d43bace80",
       "date": "2026-09-01"
     },
-    ".github/exported-config/ruleset-protect-default-branch-history.json": {
-      "sha": "25af15fa8586abd91ca813d32abd253ae29a3fe0",
-      "date": "2026-09-01"
-    },
     ".github/exported-config/rulesets-summary.json": {
       "sha": "63b5043da65a8228e4c56540364b6a253ef14cbe",
       "date": "2026-09-01"
@@ -108,10 +104,6 @@
     "docs/audits/README.md": {
       "sha": "60e0d3258292f6156e3f1c53fd494ec619d918a3",
       "date": "2026-11-29"
-    },
-    "docs/audits/bypass-actor-identity.md": {
-      "sha": "305df37d99d84ef7a729a1dfbb523940bc985ed2",
-      "date": "2026-11-19"
     },
     "docs/audits/ci-review-automation.md": {
       "sha": "ceb7b6ba2ae57439dc519581f22e8e98530816a8",
@@ -200,10 +192,6 @@
     "docs/audits/mermaid-lint-ci.md": {
       "sha": "820c00c1669077d5e07e65439a01cdc3986c7178",
       "date": "2026-10-19"
-    },
-    "docs/audits/moving-ref-source-protection.md": {
-      "sha": "2b1159fdf2990920fc365bacfb284d8c33f9794a",
-      "date": "2026-11-19"
     },
     "docs/audits/npm-pin-indirect-dependencies.md": {
       "sha": "38d030fe3fc547238a6109e280051312e4585532",
