@@ -196,18 +196,21 @@ the rule buys is that every change is visible as a pull request, with
 CI reported on it, before it lands. The fleet's other pull-request
 rulesets are configured the same way.
 
-**One accepted residual.** The runner-controller App
-`shakenfist-k3s-ci-arc` holds `administration: write` on hunkydory,
-where the review-marks App's key is also held, so whoever holds the
-runner-controller App's key can widen hunkydory's `review-marks`
-deployment branch policy, read the review-marks key from a branch
-workflow, and mint push tokens for every repository that App is
-installed on -- `actions` among them since 2026-11-11. The chain ends
-in a bypass of the very ruleset this criterion measures. It is accepted
-knowingly rather than treated as a finding here, because narrowing
-another App's permission is its own piece of work;
-[bypass-actor-identity.md](bypass-actor-identity.md) records it as the
-residual it is.
+**The residual that bypassed this ruleset is closed.** Until
+2026-11-29 the runner-controller App `shakenfist-k3s-ci-arc` held
+`administration: write` on hunkydory, where the review-marks App's key
+is also held, so whoever held the runner-controller App's key could
+widen hunkydory's `review-marks` deployment branch policy, read the
+review-marks key from a branch workflow, and mint push tokens for every
+repository that App was installed on -- `actions` among them since
+2026-11-11. The chain ended in a bypass of the very ruleset this
+criterion measures, and was accepted knowingly rather than treated as a
+finding here, because narrowing another App's permission was its own
+piece of work. 33fl's `PLAN-k3s-ci-runners.md` phase 5 did that work:
+the scale set is organisation-scoped since 2026-11-28 and the
+permission was dropped the next day.
+[bypass-actor-identity.md](bypass-actor-identity.md) carries the check
+that it has not come back, which is what a reviewer reads now.
 
 ## Template
 
