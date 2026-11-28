@@ -41,6 +41,10 @@
       "sha": "f9e0c8a01e5341267947151fefab721c5a7a3842",
       "date": "2026-11-16"
     },
+    ".github/workflows/consistency-audit.yml": {
+      "sha": "14173b37a68e9afe44b8f892c8c29728b3d0bfe4",
+      "date": "2026-11-29"
+    },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-09-27"
@@ -48,6 +52,10 @@
     ".github/workflows/issue-link-check.yml": {
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
+    },
+    ".github/workflows/mermaid-lint.yml": {
+      "sha": "3a9f12c6910d109a7d4e512462115d27addebc07",
+      "date": "2026-11-29"
     },
     ".github/workflows/pr-re-review.yml": {
       "sha": "0f38d90143c93506f8c823ca6baf6ed2c7eef132",
@@ -60,6 +68,10 @@
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
+    },
+    ".github/workflows/renovate-fleet.yml": {
+      "sha": "642caec7d3bd6b72abee051a3dae2344c4ba60cb",
+      "date": "2026-11-29"
     },
     ".github/workflows/secret-scan.yml": {
       "sha": "06815927ddee6c25cc2ce8d62656563f70432025",
@@ -88,6 +100,10 @@
     "README.md": {
       "sha": "b5e5509d9cb9e529de4cda9642b8c4ccbc84e3b4",
       "date": "2026-11-17"
+    },
+    "docs/audits/README.md": {
+      "sha": "60e0d3258292f6156e3f1c53fd494ec619d918a3",
+      "date": "2026-11-29"
     },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "305df37d99d84ef7a729a1dfbb523940bc985ed2",
@@ -293,6 +309,10 @@
       "sha": "b2061518a40357410d04c05439b85b8759509560",
       "date": "2026-10-28"
     },
+    "docs/audits/rust-function-length-lint.md": {
+      "sha": "0dafda8b68729c2f430dc059f710e096192939e4",
+      "date": "2026-11-29"
+    },
     "docs/audits/rust-unwrap-lint.md": {
       "sha": "1c8bd3130fe9813be2f4714ae4654b313a7fdaa9",
       "date": "2026-10-19"
@@ -316,6 +336,10 @@
     "docs/audits/sfui-vendor.md": {
       "sha": "1e63efd183af8da9cbfbaaacfb0f295332b741c5",
       "date": "2026-10-18"
+    },
+    "docs/audits/source-size-ratchet.md": {
+      "sha": "62fed152c8794fb8f003831390573ffe947b23ad",
+      "date": "2026-11-29"
     },
     "docs/audits/test-coverage.md": {
       "sha": "54f7bfcad8af5ac2edd635cee6d6818e45d30bc0",
@@ -417,6 +441,10 @@
       "sha": "1196041664e0a1e841824deb075ddaf46b2f26e3",
       "date": "2026-11-17"
     },
+    "scripts/audit/checks/llm_docs.py": {
+      "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
+      "date": "2026-11-29"
+    },
     "scripts/audit/checks/npm_dependencies.py": {
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
@@ -445,6 +473,14 @@
       "sha": "f8b8a469b558ec7f193e741404668995c945a5ef",
       "date": "2026-10-28"
     },
+    "scripts/audit/checks/source_size.py": {
+      "sha": "b0f0d0c5077e11659c89ba386213ce08fcfe1c2c",
+      "date": "2026-11-29"
+    },
+    "scripts/audit/files.py": {
+      "sha": "dff3a07232173ff1825c13bccb786ad8a70bedeb",
+      "date": "2026-11-29"
+    },
     "scripts/audit/github.py": {
       "sha": "772572eac09fa77019ee4e6ac01652aef62f90a8",
       "date": "2026-10-20"
@@ -452,6 +488,10 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
+    },
+    "scripts/audit/registry.py": {
+      "sha": "bd1294184c0526905ab45505e45f6fafca772908",
+      "date": "2026-11-29"
     },
     "scripts/audit/repo.py": {
       "sha": "2902789798ae2cb3835b7fe9b4ef3a2487b2eae3",
@@ -573,6 +613,10 @@
       "sha": "139b40300dfb44465bfd10408f57aa378f722ed2",
       "date": "2026-11-19"
     },
+    "scripts/tests/test_ci_workflows.py": {
+      "sha": "1a4fe617a98437e4242362618fbb9db03325542d",
+      "date": "2026-11-29"
+    },
     "scripts/tests/test_commit_audit_docs.py": {
       "sha": "d3cf931caef51117d81e6e2771ced6606cd01d75",
       "date": "2026-11-19"
@@ -593,9 +637,17 @@
       "sha": "4bf87ef22c042b52c26535b7f094eedd52368977",
       "date": "2026-11-15"
     },
+    "scripts/tests/test_hooks.py": {
+      "sha": "9846a41d01e3d7eb72026dd279e59c5a9c26925f",
+      "date": "2026-11-29"
+    },
     "scripts/tests/test_issue_fix_extraction.py": {
       "sha": "717622242c159d7ea0101c2c5178cb2d8dcb3eba",
       "date": "2026-11-17"
+    },
+    "scripts/tests/test_issue_fix_measurement.py": {
+      "sha": "866a724802896d24edc8f32bda00046508b3bb6a",
+      "date": "2026-11-29"
     },
     "scripts/tests/test_llm_docs.py": {
       "sha": "25371b66c0cefc2ab495e451022839bca1746d8d",
@@ -608,6 +660,10 @@
     "scripts/tests/test_markdown.py": {
       "sha": "732418e9457f543d3f9cea5e7dd5f8ec917d0ef4",
       "date": "2026-10-21"
+    },
+    "scripts/tests/test_metadata.py": {
+      "sha": "2fc5b95a035ddd0dbae8c651193838f8b1298ff9",
+      "date": "2026-11-29"
     },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
@@ -676,6 +732,10 @@
     "scripts/tests/test_runners.py": {
       "sha": "a03306f92a9741a98cd365b7822f13756aff8f62",
       "date": "2026-10-21"
+    },
+    "scripts/tests/test_source_size_checks.py": {
+      "sha": "fc460f46e91153e6d2a0d4a4840601cb2e2b3831",
+      "date": "2026-11-29"
     },
     "scripts/tests/test_source_size_ratchet.py": {
       "sha": "aa5b5c2d7d5054e57267b495bb0b7f474e115e52",
