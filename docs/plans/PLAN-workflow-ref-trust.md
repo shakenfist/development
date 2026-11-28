@@ -3141,15 +3141,21 @@ intend to do aligns with that plan.
   reference, or teaching it to skip a string that is a test's
   expected output.
 
-- #393: `development` is a moving-ref source nothing protects. The
-  `prune-reviews` job of all eight adopters clones this repository
-  unpinned and `exec`s `scripts/review-tracking.py` out of that
-  clone, so its default branch runs in eight repositories' jobs,
-  and its `main` carries only `deletion` and `non_fast_forward`.
-  The criterion ships measuring `actions` alone and declares the
-  gap, because adding `development` to the table before its ruleset
-  exists would file a failing issue no code change could close.
-  Raised by the automated review of #392.
+- **Done, 2026-11-29.** #393: `development` was a moving-ref source
+  nothing protected. The `prune-reviews` job of all eight adopters
+  clones this repository unpinned and `exec`s
+  `scripts/review-tracking.py` out of that clone, so its default
+  branch runs in eight repositories' jobs, and its `main` carried
+  only `deletion` and `non_fast_forward`. The criterion shipped
+  measuring `actions` alone and declared the gap, because adding
+  `development` to the table before its ruleset existed would have
+  filed a failing issue no code change could close. Raised by the
+  automated review of #392. `PLAN-protect-development-main.md`
+  answered it: its phase 3 applied the ruleset, so `main` now also
+  carries `pull_request` and `required_status_checks` rules, and its
+  phase 4 added the table entry, so the criterion measures this
+  repository as well as `actions`. The issue itself was closed earlier,
+  by the pull request that landed that plan's first two phases.
 
 Related issues, as of writing:
 
