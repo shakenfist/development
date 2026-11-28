@@ -157,25 +157,39 @@ just as quietly with a key any branch could read, which would defeat the
 whole arrangement. The read token cannot list secrets, so a reviewer
 confirms the key is held only in the environment.
 
-**One accepted residual, on hunkydory.** The runner-controller App
-`shakenfist-k3s-ci-arc` holds `administration: write` on hunkydory,
-which edits rulesets and environments there. Whoever holds that App's
-key could widen hunkydory's `review-marks` deployment branch policy, read
+**The hunkydory residual is closed, and is what a reviewer now checks
+for.** The runner-controller App `shakenfist-k3s-ci-arc` held
+`administration: write` on hunkydory from 2026-10-16 until 2026-11-29,
+which edits rulesets and environments there. Whoever held that App's key
+could widen hunkydory's `review-marks` deployment branch policy, read
 the review-marks key from a branch workflow, and mint push tokens for
-every repository the review-marks App is installed on. The residual
-stands until the runner-controller App's permission is narrowed to the
-runner registration it actually needs; until then a reviewer accepts it
-knowingly rather than the audit reporting it clean.
+every repository the review-marks App is installed on -- and from
+2026-11-11, when `PLAN-workflow-ref-trust.md` step 2a installed the
+review-marks App on `shakenfist/actions`, that set included the
+repository whose composite actions and reusable workflows run inside
+every other repository's jobs at `@main`, so the chain ended in a bypass
+of the pull-request ruleset that step created.
 
-Since 2026-11-11 that residual reaches further than the product
-repositories. `PLAN-workflow-ref-trust.md` step 2a installed the
-review-marks App on `shakenfist/actions`, which serves the fleet's
-composite actions and reusable workflows at `@main`, so the same chain
-now ends in a push to the repository whose code runs inside every other
-repository's jobs -- and in a bypass of the pull-request ruleset that
-step created. Nothing about the chain changed; what changed is what sits
-at the end of it. A reviewer accepting the residual should know that is
-the reach.
+33fl's `PLAN-k3s-ci-runners.md` phase 5 removed it. The scale set was
+widened from hunkydory to the whole organisation on 2026-11-28, which
+registers runners through `organization_self_hosted_runners: write`;
+GitHub requires `administration` only at repository scope, so the
+permission became unnecessary and was dropped the next day. The
+installation now reads `{"metadata": "read",
+"organization_self_hosted_runners": "write"}` and nothing else.
+
+What a reviewer confirms is therefore no longer an acceptance but a
+check that it has not come back:
+
+```bash
+gh api orgs/shakenfist/installations \
+    --jq '.installations[] | select(.app_slug == "shakenfist-k3s-ci-arc") | .permissions'
+```
+
+`administration` at any level, `read` included, is a finding. So is a
+second App holding it: the property that matters is that no automation
+identity whose key lives outside GitHub can edit a repository's rulesets
+or environments, not that this particular App does not.
 
 On `shakenfist/development` the key is read by a second job. The
 `push-docs` job of `consistency-audit.yml` mints a token from it to

@@ -890,6 +890,14 @@ cannot be narrowed to a path.
   is bounded by this phase alone, and narrowing the
   runner-controller App is Future work.
 
+  **Closed on 2026-11-29**, after this phase was written. 33fl's
+  `PLAN-k3s-ci-runners.md` phase 5 made the runner scale set
+  organisation-scoped and the App's `administration: write` therefore
+  unnecessary, so the chain described above no longer exists. The
+  reasoning is kept as written because it is why 2a was accepted at
+  the time; `docs/audits/bypass-actor-identity.md` carries the
+  current state and the check that it has not come back.
+
 **Definition of done.**
 
 - `repos/shakenfist/actions/rules/branches/main` returns a
@@ -3056,13 +3064,15 @@ intend to do aligns with that plan.
   `GITLAB_TESTDATA_TOKEN`; in the other two, the run must get past
   its token-using steps. Read the step log when one happens, and
   record it here.
-- Narrow `shakenfist-k3s-ci-arc`'s `administration: write` on
-  hunkydory to the runner registration it needs. Installing the
-  review-marks App on `actions` in 2a extended that accepted
-  residual to the fleet's moving-ref source, so the chain now ends
-  in a bypass of `actions`' own ruleset. The residual is recorded
-  in `docs/audits/bypass-actor-identity.md` and in phase 2's risk
-  list; narrowing it is the fix, and it is outside this plan.
+- **Done, 2026-11-29.** Narrow `shakenfist-k3s-ci-arc`'s
+  `administration: write` on hunkydory to the runner registration it
+  needs. Installing the review-marks App on `actions` in 2a extended
+  that accepted residual to the fleet's moving-ref source, so the
+  chain ended in a bypass of `actions`' own ruleset. 33fl's
+  `PLAN-k3s-ci-runners.md` phase 5 widened the scale set to the
+  organisation, which made the permission unnecessary, and it was
+  dropped the next day. `docs/audits/bypass-actor-identity.md` now
+  carries the check that it has not come back.
 - `actions` exports no `.github/exported-config/`, so a ruleset
   change there is captured nowhere in the repository it applies to,
   and `merge-queue-config.md`'s closing instruction to trigger
