@@ -81,6 +81,10 @@
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
     },
+    ".pre-commit-config.yaml": {
+      "sha": "e8bbabbf359162e3c9b7ccabb9c4f8a28595beb5",
+      "date": "2026-11-29"
+    },
     "AGENTS.md": {
       "sha": "f764b451e7387863708f2a6732336a9b497d9571",
       "date": "2026-11-17"
@@ -809,6 +813,10 @@
       "sha": "22f14bf915f76875950bb5589212b55ab0a91db1",
       "date": "2026-09-22"
     },
+    "templates/mermaid-lint/mermaid-lint.yml": {
+      "sha": "3a9f12c6910d109a7d4e512462115d27addebc07",
+      "date": "2026-11-29"
+    },
     "templates/pin-indirect-dependencies/README.md": {
       "sha": "c340937342fdf83e0c24ec1c9ce6a024933e12b1",
       "date": "2026-10-01"
@@ -852,6 +860,14 @@
     "templates/release-automation/README.md": {
       "sha": "11aafdd34102b65249d15214c86a2ed3cf2e69f3",
       "date": "2026-10-30"
+    },
+    "templates/release-automation/RELEASE-SETUP.md": {
+      "sha": "85e1b38de99c23e4098f7844c57191e89d2d11da",
+      "date": "2026-11-29"
+    },
+    "templates/release-automation/release.yml": {
+      "sha": "b89c6cce1b79bac612b483299f49f8e9995a2978",
+      "date": "2026-11-29"
     },
     "templates/renovate/README.md": {
       "sha": "1ae89d91bbb3ca957d5028da9a6a4cfcddd7a679",
@@ -960,6 +976,18 @@
     "templates/shared-blocks/subagent-step-guidance.md": {
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
+    },
+    "templates/source-size-ratchet/README.md": {
+      "sha": "982923af0540a794b5db2e77bbca21ea6bb5923c",
+      "date": "2026-11-29"
+    },
+    "templates/source-size-ratchet/ci-job.yaml": {
+      "sha": "aee9cf28dc7df4646fac9d857c2893d1e9d4636a",
+      "date": "2026-11-29"
+    },
+    "templates/source-size-ratchet/pre-commit-hook.yaml": {
+      "sha": "e2906f513a064a68ae80667ea74523baf0652d0f",
+      "date": "2026-11-29"
     },
     "templates/source-size-ratchet/source-size-ratchet.py": {
       "sha": "f07378a356f391be5a6c6d8d949bc1607786c618",

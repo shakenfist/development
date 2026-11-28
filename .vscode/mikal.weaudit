@@ -1079,6 +1079,50 @@
     {
       "path": "scripts/tests/test_ci_workflows.py",
       "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint/mermaid-lint.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/ci-job.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation/RELEASE-SETUP.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation/release.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
