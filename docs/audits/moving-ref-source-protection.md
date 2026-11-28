@@ -263,10 +263,16 @@ filter that skips a lane is not a problem; a job that never runs at all
 on the pull requests the repository actually sees is.
 
 A pull request opened by `GITHUB_TOKEN`, as the shared
-`export-repo-config` workflow does, starts no workflows: GitHub does
-not run them for events the built-in token causes. Its required checks
-therefore never report, and it cannot merge. Closing it and reopening
-it from a person's account starts CI.
+`export-repo-config` workflow does, gets a CI run record that GitHub
+parks as `action_required` without running any job. Its required
+checks therefore report nothing, neither failing nor skipping, and it
+cannot merge. GitHub documents that it does not run workflows for
+events the built-in token causes; what is observed here is the run
+created and then withheld, which is not quite the same thing and has
+not been chased further. A person clears it by re-running the parked
+run from their own account, which runs the jobs and reports the
+checks; closing and reopening the pull request also works, by creating
+the events afresh, but is the longer route.
 
 ## Projects
 
