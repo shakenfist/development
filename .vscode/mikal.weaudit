@@ -717,10 +717,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_github_config.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_ci_prune_reviews.py",
       "author": "mikal"
     },
@@ -782,10 +778,6 @@
     },
     {
       "path": "scripts/audit/checks/plans.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/github_config.py",
       "author": "mikal"
     },
     {

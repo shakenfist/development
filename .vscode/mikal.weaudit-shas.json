@@ -429,10 +429,6 @@
       "sha": "d23aace6aa4bf6e1db54ade3bd446fb2995ac32e",
       "date": "2026-10-19"
     },
-    "scripts/audit/checks/github_config.py": {
-      "sha": "1196041664e0a1e841824deb075ddaf46b2f26e3",
-      "date": "2026-11-17"
-    },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
@@ -624,10 +620,6 @@
     "scripts/tests/test_docs_content.py": {
       "sha": "5aa2c2a84fb6bc3a7a024e3d695ea27eb2741d9a",
       "date": "2026-10-28"
-    },
-    "scripts/tests/test_github_config.py": {
-      "sha": "4bf87ef22c042b52c26535b7f094eedd52368977",
-      "date": "2026-11-15"
     },
     "scripts/tests/test_hooks.py": {
       "sha": "9846a41d01e3d7eb72026dd279e59c5a9c26925f",
