@@ -159,9 +159,11 @@ class MovingRefSourceProtectionTest(GithubConfigTestCase):
         """It is published for every repository the table omits.
 
         Saying nothing consumes the repository at a moving ref would be
-        a claim about the fleet, and a false one: the specification's
-        known gap names a repository that is consumed that way and is
-        not in the table. The reason states membership instead.
+        a claim about the fleet rather than about the table, and the
+        table is a decision about what is measured: a repository
+        becomes a moving-ref source when the first caller reads it at a
+        branch, which is before anybody adds it here. The reason states
+        membership instead.
         """
         result = run_check(self.check_class(), self.fixture.path,
                            name='kerbside', github=RefusingGitHub())
@@ -352,6 +354,89 @@ class MovingRefSourceProtectionTest(GithubConfigTestCase):
         self.assert_skip(result, containing='someone-else/actions')
 
 
+class MovingRefSourceProtectionDevelopmentTest(GithubConfigTestCase):
+    """The criterion against this repository, the fleet's other such source.
+
+    Deliberately beside the class above rather than a subclass of it.
+    Every case there exercises code that behaves the same whichever
+    repository it runs against, so inheriting all twenty-three of them
+    would spend them re-measuring one table entry. What is particular
+    to this repository is that the entry names the contexts its own
+    workflows report, and that is what these two cases read.
+    """
+
+    check_class = github_config.MovingRefSourceProtection
+
+    REPO_PATH = 'repos/shakenfist/development'
+
+    #: The ruleset that carries these rules on the live repository.
+    #: Nothing reads the id back, so it is here as a record of which
+    #: ruleset the fixture stands for.
+    RULESET = 21132499
+
+    #: `CI paths`, `Lint and test` and `Audit smoke run` are jobs in
+    #: `.github/workflows/ci.yml`; `gitleaks` is one in
+    #: `.github/workflows/secret-scan.yml`.
+    CONTEXTS = ('CI paths', 'Lint and test', 'Audit smoke run', 'gitleaks')
+
+    def run_with(self, responses, **props):
+        """As the base class, but named as the repository in the table.
+
+        The shared helper runs every criterion against `testrepo`, and
+        this one reports not_applicable there, so each case would
+        measure the skip instead of the rules.
+        """
+        return run_check(self.check_class(), self.fixture.path, props,
+                         name='development', github=FakeGitHub(responses))
+
+    def answers(self, contexts=None):
+        """A compliant repository, unless the contexts say otherwise."""
+        if contexts is None:
+            contexts = self.CONTEXTS
+        rule = {
+            'ruleset_source_type': 'Repository',
+            'ruleset_source': 'shakenfist/development',
+            'ruleset_id': self.RULESET,
+        }
+        rules = [
+            dict(rule, type='pull_request',
+                 parameters={'required_approving_review_count': 0}),
+            dict(rule, type='required_status_checks',
+                 parameters={'required_status_checks': [
+                     {'context': context, 'integration_id': 15368}
+                     for context in contexts]}),
+        ]
+        return {
+            self.api('.default_branch'): CompletedCommand(stdout='main\n'),
+            self.rules('main'): CompletedCommand(stdout=json.dumps(rules)),
+            f'api {self.REPO_PATH}/rulesets/{self.RULESET}': CompletedCommand(
+                stdout=json.dumps({'id': self.RULESET,
+                                   'enforcement': 'active'})),
+        }
+
+    def test_all_four_contexts_present_passes(self):
+        """The contexts in the table are the ones the ruleset requires."""
+        result = self.assert_pass(self.run_with(self.answers()))
+        for context in self.CONTEXTS:
+            self.assertIn(context, result['details'])
+
+    def test_a_dropped_context_fails_naming_it(self):
+        """Dropping one of the four is the finding this entry buys.
+
+        A branch missing one required check still offers a merge on
+        every pull request, so the issue this files is the only thing
+        that says which check stopped being required. It has to name
+        that check: "a context is missing" would leave an operator
+        comparing the ruleset against the table by hand.
+        """
+        kept = tuple(context for context in self.CONTEXTS
+                     if context != 'Lint and test')
+        result = self.run_with(self.answers(contexts=kept))
+        self.assert_fail(result, containing='no longer requires Lint and test')
+        for context in kept:
+            self.assertNotIn(f'requires {context}', result['details'])
+
+
 class MovingRefSourceProtectionSpecTest(unittest.TestCase):
     """The page an operator reads must name what the check measures.
 
@@ -388,16 +473,6 @@ class MovingRefSourceProtectionSpecTest(unittest.TestCase):
         """The second read rests on this, so the page carries its basis."""
         self.assertIn('19389569', self.flat)
         self.assertIn('evaluate', self.flat)
-
-    def test_the_page_carries_the_known_gap(self):
-        """A moving-ref source this criterion does not measure yet.
-
-        The definition covers `development`, which the prune job of
-        every adopted repository clones unpinned and executes, so the
-        page says so rather than leaving the table looking complete.
-        """
-        self.assertIn('Known gap', self.flat)
-        self.assertIn('shakenfist/development', self.flat)
 
 
 if __name__ == '__main__':

@@ -722,9 +722,12 @@ class MovingRefSourceProtection(Check):
     #: would measure it as though it were.
     #:
     #: `shakenfist/actions` serves the shared reusable workflows and
-    #: composite actions at `@main`, so whatever its default branch
-    #: holds when a job starts runs inside that job, in a repository
-    #: that reviewed none of it.
+    #: composite actions at `@main`. `shakenfist/development` serves
+    #: `scripts/review-tracking.py` to the `prune-reviews` job of every
+    #: adopted repository, which clones it with no ref pin. Either way,
+    #: whatever the served repository's default branch holds when a job
+    #: starts runs inside that job, in a repository that reviewed none
+    #: of it.
     #:
     #: The contexts sit beside the repository rather than in a
     #: constant of their own, so that a repository joining this table
@@ -739,11 +742,16 @@ class MovingRefSourceProtection(Check):
     #: is why the finding tells an operator to confirm each context
     #: still names a job rather than asserting that it does.
     #:
-    #: This table is not the whole set of moving-ref sources in the
-    #: fleet; see the specification's "Known gap" section.
+    #: This table holds every moving-ref source the fleet has. A
+    #: repository that becomes one -- anything a job clones or calls at
+    #: a branch rather than a sha -- has to be added here, because
+    #: nothing else reports that its default branch has become a gate
+    #: for somebody else's jobs.
     MOVING_REF_REPOS = {
         'shakenfist/actions': ('Check paths', 'Lint', 'Unit tests',
                                'gitleaks'),
+        'shakenfist/development': ('CI paths', 'Lint and test',
+                                   'Audit smoke run', 'gitleaks'),
     }
 
     #: The two rules the default branch needs. A pull-request rule means
@@ -770,15 +778,16 @@ class MovingRefSourceProtection(Check):
     def applies(self, repo):
         """Only a repository the fleet reads at a moving ref can be measured.
 
-        The reason names the repository, because on every repository but
-        one that reason is the whole of what the compliance page says
-        about this criterion.
+        The reason names the repository, because on every repository
+        outside the table that reason is the whole of what the
+        compliance page says about this criterion.
         """
         if self.slug(repo) not in self.MOVING_REF_REPOS:
-            return (f'This criterion measures {", ".join(sorted(self.MOVING_REF_REPOS))}, and '
-                    f'{repo.org}/{repo.name} is not among them, so no default branch is read '
-                    f'here; the specification lists the moving-ref sources it does not yet '
-                    f'measure')
+            return (f'This criterion measures {", ".join(sorted(self.MOVING_REF_REPOS))}, the '
+                    f'repositories the rest of the fleet reads at a moving ref, and '
+                    f'{repo.org}/{repo.name} is not one of them, so no default branch is read '
+                    f'here; the specification says what a repository joining that table brings '
+                    f'with it')
         return None
 
     def slug(self, repo):
@@ -832,7 +841,7 @@ class MovingRefSourceProtection(Check):
             problems.append(
                 f'its required_status_checks rule requires no check at all, so a pull request '
                 f'merges without CI having reported: restore {", ".join(sorted(expected))}, '
-                f'confirming each still names a job in the repository\'s ci.yml')
+                f'confirming each still names a job in one of the repository\'s workflows')
         else:
             dropped = sorted(expected.difference(contexts))
             if dropped:
