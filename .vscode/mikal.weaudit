@@ -437,10 +437,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/llm_docs.py",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pr-retest.yml",
       "author": "mikal"
     },
@@ -462,10 +458,6 @@
     },
     {
       "path": "templates/release-automation-rust/release-version.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/files.py",
       "author": "mikal"
     },
     {
@@ -665,10 +657,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_ci_workflows.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/ci_workflows.py",
       "author": "mikal"
     },
@@ -733,10 +721,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/registry.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/renovate-check-push.py",
       "author": "mikal"
     },
@@ -766,10 +750,6 @@
     },
     {
       "path": "scripts/tests/test_manage_issues.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_hooks.py",
       "author": "mikal"
     },
     {
@@ -813,10 +793,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_metadata.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/github_config.py",
       "author": "mikal"
     },
@@ -854,10 +830,6 @@
     },
     {
       "path": "templates/pin-indirect-dependencies",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
       "author": "mikal"
     },
     {
@@ -1022,10 +994,6 @@
     },
     {
       "path": "renovate-runner.json",
-      "author": "mikal"
-    },
-    {
-      "path": ".pre-commit-config.yaml",
       "author": "mikal"
     },
     {

@@ -69,10 +69,6 @@
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
     },
-    ".pre-commit-config.yaml": {
-      "sha": "0bfe4218c70b453665362a5048f26e57fe8fdfdd",
-      "date": "2026-11-26"
-    },
     "AGENTS.md": {
       "sha": "f764b451e7387863708f2a6732336a9b497d9571",
       "date": "2026-11-17"
@@ -421,10 +417,6 @@
       "sha": "1196041664e0a1e841824deb075ddaf46b2f26e3",
       "date": "2026-11-17"
     },
-    "scripts/audit/checks/llm_docs.py": {
-      "sha": "833e40cc0de6afb4aa4fbe580cec3b545c513b51",
-      "date": "2026-10-19"
-    },
     "scripts/audit/checks/npm_dependencies.py": {
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
@@ -453,10 +445,6 @@
       "sha": "f8b8a469b558ec7f193e741404668995c945a5ef",
       "date": "2026-10-28"
     },
-    "scripts/audit/files.py": {
-      "sha": "8f5d918180d6e6ed530a1573cf3bd90f2704e83c",
-      "date": "2026-10-21"
-    },
     "scripts/audit/github.py": {
       "sha": "772572eac09fa77019ee4e6ac01652aef62f90a8",
       "date": "2026-10-20"
@@ -464,10 +452,6 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
-    },
-    "scripts/audit/registry.py": {
-      "sha": "9d5087283ff295bbb6165d7b8b314cd1582b2406",
-      "date": "2026-11-15"
     },
     "scripts/audit/repo.py": {
       "sha": "2902789798ae2cb3835b7fe9b4ef3a2487b2eae3",
@@ -589,10 +573,6 @@
       "sha": "139b40300dfb44465bfd10408f57aa378f722ed2",
       "date": "2026-11-19"
     },
-    "scripts/tests/test_ci_workflows.py": {
-      "sha": "5faeedf2abf5f340bb0c6e3c6a516e352ccc8f7b",
-      "date": "2026-10-31"
-    },
     "scripts/tests/test_commit_audit_docs.py": {
       "sha": "d3cf931caef51117d81e6e2771ced6606cd01d75",
       "date": "2026-11-19"
@@ -613,10 +593,6 @@
       "sha": "4bf87ef22c042b52c26535b7f094eedd52368977",
       "date": "2026-11-15"
     },
-    "scripts/tests/test_hooks.py": {
-      "sha": "e712c566c1b74862e2688c0197939c5f8a8e2d88",
-      "date": "2026-11-15"
-    },
     "scripts/tests/test_issue_fix_extraction.py": {
       "sha": "717622242c159d7ea0101c2c5178cb2d8dcb3eba",
       "date": "2026-11-17"
@@ -632,10 +608,6 @@
     "scripts/tests/test_markdown.py": {
       "sha": "732418e9457f543d3f9cea5e7dd5f8ec917d0ef4",
       "date": "2026-10-21"
-    },
-    "scripts/tests/test_metadata.py": {
-      "sha": "acee6997eb7f116f51fe5496eb660d4c6d67ec27",
-      "date": "2026-11-17"
     },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
@@ -928,10 +900,6 @@
     "templates/shared-blocks/subagent-step-guidance.md": {
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
-    },
-    "templates/source-size-ratchet/pre-commit-hook.yaml": {
-      "sha": "cca9425843f60ff618d30cc81ade28d39abab977",
-      "date": "2026-11-17"
     },
     "templates/source-size-ratchet/source-size-ratchet.py": {
       "sha": "f07378a356f391be5a6c6d8d949bc1607786c618",
