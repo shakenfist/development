@@ -1011,6 +1011,118 @@
     {
       "path": "scripts/tests/test_npm_dependencies.py",
       "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/renovate-fleet.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/mermaid-lint.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/consistency-audit.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows",
+      "author": "mikal"
+    },
+    {
+      "path": ".github",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/source-size-ratchet.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/rust-function-length-lint.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/source_size.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_source_size_checks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/llm_docs.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/files.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_metadata.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_hooks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_issue_fix_measurement.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_workflows.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint/mermaid-lint.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/ci-job.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation/RELEASE-SETUP.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation/release.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
