@@ -221,8 +221,8 @@ identity in #352.
 |-------|--------|--------|
 | 1. CI that reports on every pull request | Complete | `c020ce7` |
 | 2. Push identities for automated writers | Complete | `c020ce7` |
-| 3. Apply the ruleset | In progress | |
-| 4. Measure it | Not started | |
+| 3. Apply the ruleset | Complete | `a08ed67` |
+| 4. Measure it | In progress | |
 | 5. Push audit | Not started | |
 
 Phases 1 and 2 are independent and may be open at once (see
@@ -597,10 +597,10 @@ token` succeeding.
 
 Planning effort: medium -- the template is in
 `docs/audits/moving-ref-source-protection.md` and
-`docs/audits/bypass-actor-identity.md`. Merged: not applicable (a
-settings change; the date and the read-back are recorded here
-instead). Planned 2026-11-28 on
-`protect-development-main-phase-03-ruleset`.
+`docs/audits/bypass-actor-identity.md`. Merged: `a08ed67`, the merge
+commit of #456, which carried this phase's record; the ruleset change
+itself is a settings change, dated and read back below. Planned
+2026-11-28 on `protect-development-main-phase-03-ruleset`.
 
 Make `main` a gate: one PUT to ruleset `21132499` adding the
 review-marks App as the only bypass actor and the `pull_request` and
@@ -662,30 +662,34 @@ Read on 2026-11-28 against the live repository, with `main` at
   else is a template destined for another repository, or pushes a
   branch or a tag. Both of the two now push with the App token
   (phase 2's verification records the runs).
-* **The daily export will put the bypass list in the tree, where the
-  audit cannot see it.**
+* **The daily export puts the rules in the tree, and not the bypass
+  list.**
   `.github/exported-config/ruleset-protect-default-branch-history.json`
-  is tracked and holds a `bypass_actors` key -- the `GITHUB_TOKEN` the
-  shared export workflow authenticates with can read what the audit's
-  read-only token is refused. So the morning after the PUT, the daily
-  export opens a pull request whose diff is this phase's whole change,
-  bypass actor included, and merging it leaves a record in the tree
-  that a reader can diff. That is not a measurement by the audit and
-  does not close [#352](https://github.com/shakenfist/development/issues/352),
-  but it is no longer only a reviewer's note either. Teaching the
-  criterion to read the exported file is *Future work*, not this
-  phase.
+  is tracked, so the morning after the PUT the daily export opened a
+  pull request whose diff is this phase's rule change, and merging it
+  left a record in the tree that a reader can diff. The bypass actor
+  is not in that diff. This phase expected it to be, on the premise
+  that the `GITHUB_TOKEN` the shared export workflow authenticates
+  with can read what the audit's read-only token is refused. #469
+  disproved it, and phase 4's survey records how. So the exported file
+  is not the cheaper half-measure for
+  [#352](https://github.com/shakenfist/development/issues/352) this
+  phase took it for, and *Future work* says so rather than offering
+  it.
 * **One live claim goes stale the moment the PUT lands, and it is
   phase 4's to fix:** the *Known gap* in
   `docs/audits/moving-ref-source-protection.md`, which says this
   repository's `main` "carries only `deletion` and `non_fast_forward`
-  rules today". Phase 4's step 4b already replaces it. The same
-  sentence appears three times in `PLAN-workflow-ref-trust.md`, each
-  time inside a dated survey or step record, so those are history and
-  are left alone -- rewriting them would make that plan's record of
-  what it found untrue. `docs/code-review-tracking.md` step 3 names
-  the same two rules as the *minimum* for a branch carrying review
-  state, which stays true.
+  rules today". Phase 4 replaces it. The same sentence appears three
+  times in `PLAN-workflow-ref-trust.md`, and this survey's reading of
+  those three was wrong twice: phase 4's survey found that one is
+  about `actions`' own ruleset rather than this repository, and that
+  another sits in that plan's live *Future work* list rather than in a
+  record, where it tells a reader #393 is open and this branch
+  unprotected. Only the third is history. Phase 4 corrects the live
+  one. `docs/code-review-tracking.md` step 3 names the same two rules
+  as the *minimum* for a branch carrying review state, which stays
+  true.
 * Nothing else moved: no new workflow, no new push site, and no change
   to the `review-marks` environment, which still holds one secret and
   one branch policy.
@@ -1009,15 +1013,26 @@ enforcement at all.
    `enforcement: active`, the `~DEFAULT_BRANCH` condition, one bypass
    actor, the four contexts with `integration_id` 15368, and
    `current_user_can_bypass: "never"`.
-2. **Left for Mikal, and why.** The direct-push refusal was to be
-   proved by pushing this branch's tip to `main` -- the least harmful
-   payload available, since that content is bound for `main` through
-   #456 anyway. Claude Code's auto-mode classifier refused the
-   command as a destructive action, which is the harness protecting
-   the default branch rather than the ruleset doing so, and is not
-   evidence either way. It is one line for Mikal to run, and the
-   expected answer is GH013 and "Changes must be made through a pull
-   request".
+2. **Done by Mikal, on the morning of 2026-11-29.** Two attempts,
+   and the first one is worth recording because it proves nothing.
+   Pushing this branch's tip to `main` was refused by Claude Code's
+   auto-mode classifier as a destructive action, which is the harness
+   protecting the default branch rather than the ruleset doing so. By
+   the time Mikal ran it himself #456 had merged, which made that tip
+   an ancestor of `main` and the push a non-fast-forward git refuses
+   on the client without asking GitHub anything -- so that payload had
+   stopped being a probe at all. What was pushed instead was an empty
+   commit on top of `main`: a genuine fast-forward, and the smallest
+   payload that reaches the server, whose worst case had the ruleset
+   failed would have been one empty commit. The server answered
+   `GH013: Repository rule violations found for refs/heads/main` and
+   listed both rules -- `Changes must be made through a pull request.`
+   and `4 of 4 required status checks are expected.` -- with git
+   reporting `! [remote rejected] HEAD -> main (push declined due to
+   repository rule violations)`. The second line is more than this
+   item asked for: it says the four contexts are attached to the
+   branch and counted, so a later edit that drops one is visible here
+   as `3 of 3`.
 3. **Checks done; the merge is Mikal's.** This phase's pull request
    is #456. At head `5cf1a49` all four required contexts report
    success -- `CI paths`, `gitleaks`, `Lint and test` and
@@ -1035,15 +1050,35 @@ enforcement at all.
    phase 1 bought and the thing a required-checks rule would
    otherwise have wedged forever. Closed unmerged on 2026-11-28, with
    its remote and local branches and its worktree removed.
-5. **Pending**, until the next push to `main`. Worth recording early:
-   `rulesets/rule-suites?time_period=day` already attributes this
-   repository's review-mark pushes to `shakenfist-review-marks[bot]`
-   -- most recently 2026-11-28 10:13 AEDT -- with `result: "pass"`,
-   because before the PUT there was nothing to bypass. So what item 5
-   is waiting to see is that `result` becoming `"bypass"`, not the
-   actor name, which is already established.
-6. **Pending.** Mikal chose the Sunday 18:00 UTC run over a dispatch,
-   which files and closes real issues across 24 repositories.
+5. **Done, 2026-11-29.** The first `prune-reviews` push to `main`
+   after #456 merged is `c605ae1`, and rule suite 5422241382 reads
+   `actor_name: "shakenfist-review-marks[bot]"`, `ref:
+   "refs/heads/main"`, `before: 252dd43a`, `after: c605ae1a` and
+   `result: "bypass"`. `repos/shakenfist/development/deployments?environment=review-marks`
+   is empty, as it is on `actions`. The reading expected to be the
+   hard part was free, and the pair of suites dates the change as well
+   as proving it: the same listing attributed this repository's
+   review-mark pushes to the App before the PUT too -- `a075d040`,
+   earlier the same day -- but with `result: "pass"`, because there
+   was nothing to bypass yet.
+6. **Half done, and half of it was unsatisfiable as written.** The
+   `export-repo-config` half landed: #469 opened at 2026-11-28T08:12Z,
+   reported all four required contexts, and merged, leaving
+   `.github/exported-config/ruleset-protect-default-branch-history.json`
+   holding all four rule types. Two things it records are not what
+   this item expected. It took no close and reopen: GitHub created the
+   run at once and parked it at `action_required` having run no jobs,
+   and Mikal cleared it twelve hours later by re-running that parked
+   run. And the exported file does not hold the bypass actor, which is
+   not a timing accident -- phase 4's survey establishes that the
+   exporting token cannot see the key and that the workflow's own jq
+   cannot tell an invisible key from an empty list. So the clause
+   asking for the bypass actor in the tree cannot be met from this
+   file by any run, and is withdrawn rather than left pending. The
+   compliance page is still outstanding: Mikal chose the Sunday 18:00
+   UTC run over a dispatch, because it files and closes real issues
+   across 24 repositories, and that run is 2026-11-29 18:00 UTC, after
+   this phase was planned.
 
 #### What the pool found
 
@@ -1411,8 +1446,11 @@ canonical copy lives in shakenfist/development at
 ### Bugs fixed during this work
 
 None yet. Related issues, as of writing: #393 is the issue this plan
-answers and phase 4 closes; #411 is narrowed by phase 3 and stays
-open for the merge-queue decision.
+answers, and it is already closed: #424's body closed it on
+2026-11-18, when phases 1 and 2 merged and before the ruleset that
+answers it existed, so phase 4 references it rather than closing it.
+#411 is narrowed by phase 3 and stays open for the merge-queue
+decision.
 
 ### Back brief
 
