@@ -2306,11 +2306,17 @@ Not findings against this plan, recorded so they are not lost:
   both are ancestors of all three ranges, so it predates this plan
   and is not fixed here. It is also how this audit nearly recorded
   "no shared block touched" for the range that bumped one.
-  **Not yet filed**: it needs an issue of its own, which is recorded
-  in Future work as the next action rather than implied by this
-  paragraph. Decision 6 keeps a step from filing anything, and the
-  management session put the question to Mikal rather than filing it
-  unasked.
+  **Not filed, and awaiting an answer rather than declined.**
+  Decision 6 keeps a step from filing anything, and the management
+  session put the question to Mikal in the round 1 report; at the
+  time of writing he has not answered, and #477's "file it" is
+  recorded because he did answer that one. The status is written
+  here so the next reader can tell the three apart -- approved,
+  declined, unanswered -- because an unanswered question recorded as
+  a decision is how the previous phase's note sat unexecuted for a
+  month. The alternative, if filing is not wanted, is that it rides
+  in the findings pull request as a one-line argument-order fix to
+  this repository's own runbook; Future work carries both options.
 
 ##### Wave 1
 
@@ -2424,7 +2430,11 @@ in any of the three ranges, and the citations arrived on `main`
 earlier the same day in unrelated work, so this is not a finding of
 this plan -- but the documentation reader's verdict that the
 criterion "passes on this repository" was true when it read and is
-no longer, which is worth correcting rather than leaving.
+no longer, which is worth correcting rather than leaving. This
+repository is in its own audit matrix, so the weekly run files the
+finding against it like any other, and clearing it is
+`consistency-fix`'s work -- the same disposition the record gives
+the twenty repositories that fail `source-size-ratchet`.
 
 **One pre-existing defect in the runbook, found by running it.**
 `PUSH-AUDIT.md:154` is written
@@ -2466,18 +2476,27 @@ rather than a new class in an old one. All four of
 adding to either family would still have required a hand-raised
 baseline.
 
-One finding, and it is one this plan made. `dbcf540` bumped
+One finding, and it is one this plan made: `dbcf540` bumped
 `source-file-size` to v2 and updated this repository's
-`PUSH-AUDIT.md` copy, but left the copy in
-`docs/plans/PLAN-review-unit-size.md:644` at v1. The drift is
-material rather than cosmetic: v1 line 656 reads "Both are
-advisory. Neither is a gate, there is no hard cap", which is the
-sentence v2 exists to replace and which the ratchet this plan
-shipped directly contradicts -- and it is stale in the very plan
-whose advisory-only decision this plan was written to revisit. The
-reason it went unnoticed is #477's gap, that no criterion reads
-shared blocks inside plan files, but the stale copy is this range's
-own.
+`PUSH-AUDIT.md` copy, and did not touch the v1 copy in
+`docs/plans/PLAN-review-unit-size.md:644`. **Finding 1 carries the
+verdict**, and it is not the one this section first recorded: the
+copy is a fenced draft in a complete plan, not live drift, and the
+fix is to annotate the fence rather than bump the draft. The reason
+nothing noticed is #477's gap, that no criterion reads shared blocks
+inside plan files.
+
+The verdict is stated once, in the findings list, and cited here
+rather than restated. That is a change this round made for a
+reason: when finding 1's reading was corrected, this paragraph kept
+the retracted conclusion -- "the drift is material", with the
+re-sync it implies -- and a reader reaching the wave verdicts
+without the findings list got the wrong answer and the one action
+finding 1 says would destroy the record of what that phase
+delivered. Each wave section is meant to read standalone, which is
+why the judgement was duplicated in the first place; the lesson is
+that a verdict can be duplicated or it can be corrected once, not
+both.
 
 One reported finding did not reproduce and is recorded as checked
 rather than quietly dropped. The claim was that a hook declaring
@@ -2505,16 +2524,28 @@ template itself.
 
 ##### Test review
 
-Nothing survived mutation. Eleven mutants were run, each under
-`timeout` and against the whole suite, and every one was killed:
-each of the three `problems.append` branches separately and then the
-byte-identity check as a whole, the narrow lane pattern reverted to
-the loose one, `applies()` made never to skip, `applies()` moved
-outside `registry.run_check`'s guard, and
-`test_ci_workflows.py`'s `unittest.main()` block moved back above
-its last three classes. The scripts are under the step's scratch
-directory and the tree was restored from copies and confirmed
-byte-exact.
+Nothing survived mutation. **Ten** distinct mutants, each run under
+`timeout` against the whole suite, and every one killed. Listed one
+per line so the total checks itself, since an earlier reading of
+this record said eleven against a list of eight:
+
+1. the byte-identity `differs from` branch deleted -- killed by 1
+2. its `is missing` branch deleted -- killed by 1
+3. its irregular-file branch deleted -- killed by 1
+4. the whole byte-identity check neutered -- killed by 3
+5. the pre-commit invocation branch deleted -- killed by 9
+6. the CI-reach branch deleted -- killed by 11
+7. the narrow lane pattern reverted to the loose one -- killed by 6
+8. `applies()` made never to skip -- killed by 2
+9. `applies()` moved outside `registry.run_check`'s guard -- killed
+   by 1, a test that predates all three ranges
+10. `test_ci_workflows.py`'s `unittest.main()` block moved back
+    above its last three classes -- killed by 1
+
+The management session then re-ran mutant 7 independently, which is
+an eleventh run of the ten, not an eleventh mutation. The scripts
+are under the step's scratch directory and the tree was restored
+from copies and confirmed byte-exact.
 
 The claim that most needed pinning is pinned, and the management
 session reproduced it rather than taking the report for it.
@@ -2794,7 +2825,13 @@ No baseline committed anywhere in the fleet contains a generated
 file. Each of the twenty-three was cloned with `gh repo clone
 shakenfist/<repo> <scratch>/ratchet-init/<repo> --
 --filter=blob:none` and measured by running `--init` inside that
-throwaway clone, never in a working checkout. Every run exited 0 --
+throwaway clone, never in a working checkout. That is the clone path
+for all 23: the prefix is this session's scratch directory plus
+`ratchet-init/`, and each repository's path is that prefix plus its
+name, which is what definition of done item 5 asks for in place of
+twenty-three literal paths naming an operator's home directory.
+
+Every run exited 0 --
 no exit 1, which would be a growth finding, and no exit 2, which
 would be the tool itself failing. `images` and `private-ci` are
 recorded as scoped out by `only_checks` rather than as swept.
@@ -2829,8 +2866,13 @@ otherwise invisible inside a negative result:
 | `uncalibrated-sextant` | 0 | clean |
 | `visual-digest-rust` | 0 | clean |
 
-The eleven zeros are real: no file in any of those repositories is
-over the threshold, which is not the same as the sweep skipping them.
+The table has 23 rows, which is the 25 of the matrix less the two
+scoped out, and ten of them are zeros. Those zeros are real: no file
+in any of those ten is over the threshold, which is not the same as
+the sweep skipping them. The two counts are stated together so they
+check each other -- an earlier reading of this record said eleven
+zeros against a table of ten, which is exactly the discrepancy
+definition of done item 5 asks for the names in order to surface.
 
 Item 6 asks for evidence rather than an assertion that no working
 checkout was touched, since `--init` over an existing baseline
@@ -2958,9 +3000,20 @@ five-item floor.
    equal.
 5. The exclusion wave records 23 repositories by name with a verdict
    each, records `images` and `private-ci` as scoped out rather than
-   swept, states the absolute clone path used for each repository,
-   and names every generated path that reached a baseline or says
-   none did.
+   swept, states the scratch clone prefix and the rule by which each
+   repository's path derives from it, and names every generated path
+   that reached a baseline or says none did.
+
+   Amended during review round 2, and the amendment is the point of
+   the item rather than a relaxation of it. As written this asked for
+   "the absolute clone path used for each repository"; round 1
+   replaced the operator's absolute paths throughout this phase with
+   placeholders, because a published plan should not name one
+   account's workstation layout and a brief that does is not
+   re-executable. Twenty-three literal paths would have put four of
+   them back. What the item exists to prove is that no working
+   checkout was used, and the prefix plus the derivation proves it
+   for all 23 at once; item 6 is the independent evidence.
 6. No working checkout was mutated by the exclusion wave: for every
    checkout under the operator's source tree,
    `git -C <clone> status --short` prints nothing that the phase put
@@ -2975,13 +3028,13 @@ five-item floor.
    its placeholders:
 
    ```
-   cd scripts && python3 -I -c "
-   import sys; sys.path.insert(0, '.')
+   python3 -I -c "
+   import sys; sys.path.insert(0, 'scripts')
    from audit.text.shared_blocks import (
        extract_shared_blocks, load_canonical_block, normalize_block)
    name = 'plan-push-audit-phase'
-   d = '../templates/shared-blocks'
-   t = open('../docs/plans/PLAN-size-ratchet.md').read()
+   d = 'templates/shared-blocks'
+   t = open('docs/plans/PLAN-size-ratchet.md', encoding='utf-8').read()
    e = [b for b in extract_shared_blocks(t) if b[0] == name]
    v, c = load_canonical_block(name, blocks_dir=d)
    assert len(e) == 1, e
@@ -2991,7 +3044,12 @@ five-item floor.
    "
    ```
 
-   must print `plan-push-audit-phase is current at v4`.
+   must print `plan-push-audit-phase is current at v4`. Run it from
+   the repository root. The one `sys.path` insertion is deliberate
+   and narrow -- the audit package has to be importable -- which is
+   not what `-I` is there to prevent: `-I` keeps the *implicit*
+   entries out, so a module beside the script or in the working
+   directory cannot shadow the standard library.
 9. #477 carries the six other plan files with a stale copy and the
    design question a criterion for plan files has to answer. It was
    filed on 2026-11-29 while planning, so this item is already met;
@@ -3092,6 +3150,38 @@ specification pages that unrelated work added citations to earlier
 the same day. Neither page is in any audited range. A record of a
 moving tree has to say when it was read, which is the same lesson
 the `fix` taught.
+
+**Review round 2**, 2026-11-29: three `fix`, one `document`, five
+`consider` and two `none`; all nine actionable items taken. The
+`fix` count rose from one, and the reason it rose is worth naming,
+because it is not the plan's work going backwards. All three were in
+text round 1 wrote or failed to update, and two were arithmetic this
+record had propagated rather than checked: eleven zeros against a
+table of ten, and eleven mutants against a list of eight. Both are
+now stated beside the count that checks them, and the mutants are
+enumerated one per line -- ten distinct mutations, with the
+management session's own re-run of the lane mutant being an eleventh
+run rather than an eleventh mutation.
+
+The third was round 1's own correction left half-applied, which is
+the failure mode the review skill calls incomplete generalisation.
+Finding 1's reading was corrected in the findings list and the Code
+quality section kept the retracted conclusion verbatim -- "the drift
+is material" -- so a reader arriving at the wave verdicts first got
+the wrong answer, and the action it implies is the one finding 1 says
+would destroy the record of what that phase delivered. Fixed, and
+then fixed structurally: the numbered findings list is now the single
+source of truth for a verdict and the wave sections cite it. A
+verdict can be duplicated across four sections or it can be corrected
+once; it cannot be both, and this record tried.
+
+One item resolved a tension round 1 created. Definition of done item
+5 asked for twenty-three absolute clone paths, and round 1 removed
+the operator's absolute paths from this phase on the grounds that a
+published brief should not name one account's layout. Item 5 is
+amended to ask for the prefix and the derivation, which proves the
+same thing -- that no working checkout was used -- for all 23 at
+once, with item 6 as the independent evidence.
 
 #### Back brief
 
@@ -3457,10 +3547,19 @@ chosen to defer to here, so that we do not forget them.
   that checkout. No audit run will ever report it, because the
   criterion compares only the script and ryll's is byte-identical,
   so nothing surfaces this except a deliberate `template-resync`.
-  File it in ryll. The same pass should decide ryll's `merge_group`
-  exclusion, which with a skipped job counted as success leaves the
-  ratchet running in neither the merge tier nor a fork pull request;
-  the shipped template carries no such exclusion.
+  The same pass should decide ryll's `merge_group` exclusion, which
+  with a skipped job counted as success leaves the ratchet running in
+  neither the merge tier nor a fork pull request; the shipped
+  template carries no such exclusion.
+
+  **Status: not filed in ryll, and not yet approved to be.** Filing
+  into another repository is an outward action, decision 6 keeps
+  every step of this phase from taking one, and the management
+  session put it to Mikal in the round 1 report without an answer
+  yet. So this waits for either his yes or a `template-resync` pass,
+  and it is recorded with that status rather than as an instruction
+  nobody owns -- the same distinction the
+  `PUSH-AUDIT.md:154` deferral now draws.
 
 ### Bugs fixed during this work
 
