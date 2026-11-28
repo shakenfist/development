@@ -303,7 +303,7 @@ plan, the close-out of phases 1 and 2, and the pilot's report.
 | 2. `source-file-size` v2 | Complete | dbcf540 (#405) |
 | 3. ryll pilot | Complete | ryll debf8b1 (#746), 252dd43 (#458) |
 | 4. Criteria and enforcement | Complete | 3743700 (#468) |
-| 5. Push audit | Not started | |
+| 5. Push audit | In progress | |
 
 Phases 1 and 2 ship as one pull request here, and phase 4 as a
 second, because the pilot has to land in ryll between them: the
@@ -349,7 +349,7 @@ reads that table, and this repository is inside its own audit
 matrix, so a status that drifts out of the vocabulary fails our
 own tooling before it fails anybody else's.
 
-<!-- shared-block: plan-push-audit-phase v3 -->
+<!-- shared-block: plan-push-audit-phase v4 -->
 Push audit phase (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
 `templates/shared-blocks/plan-push-audit-phase.md`):
@@ -414,7 +414,32 @@ copy lives in shakenfist/development at
 - A repository with no `PUSH-AUDIT.md` still carries the phase, and
   the phase says that the runbook does not exist yet and what was
   done instead. Silently omitting it is what let the audit go
-  untriggered for as long as it did.
+  untriggered for as long as it did. What is done instead is at
+  least the checklist below, applied to the recorded ranges: it is
+  a floor, not a substitute for a runbook, and a plan adds the
+  questions its own repository's blast radius raises. Each item
+  gets a verdict, or a sentence saying why it does not apply.
+  Do not borrow another repository's runbook instead: a runbook is
+  written for one repository's blast radius.
+  1. Every recorded landing takes one of the forms above: a merge
+     commit with two parents, whose diff is read against its first
+     parent; every commit of a direct landing, or its `first..last`
+     range; a landing in another repository, whose own audit is
+     cited; or a statement that no range is recoverable, naming the
+     paths the audit read.
+  2. Anything the diff added that runs unattended -- cron, a timer,
+     a scheduled workflow, a self-update -- reports its own failure
+     somewhere a human sees, or is named as not doing so.
+  3. No secret or token entered any repository, and no private
+     hostname or IP address entered a repository more public than
+     the one it came from.
+  4. Anything the diff removed or renamed has no consumer left,
+     checked by grep across every repository that could consume it
+     rather than by assumption, with the greps stated.
+  5. Where the repository publishes something -- an image, a
+     release, a package -- a broken change fails closed: one that
+     publishes nothing is recoverable, one that publishes something
+     wrong is not.
 <!-- shared-block-end -->
 
 **In this repository.** `PUSH-AUDIT.md` exists at the repository
@@ -1745,18 +1770,529 @@ and expensive to redo:
 
 ### 5. Push audit
 
-Run `PUSH-AUDIT.md` over the accumulated diff of phases 1, 2,
-phase 3's development-side landing and 4 here; cite the ryll
-pilot's own push audit for the ryll commits of phase 3 rather than
-re-running those. Phase 3 landed in two repositories, and the
-development-side half includes the change to
-`templates/source-size-ratchet/README.md` -- adoption guidance
-shipped to the whole fleet, which ryll's audit cannot cover
-because it is not in ryll. Audit it here.
+**Planning effort:** medium, as the master plan's own guidance sets
+it for a phase that follows an established pattern. The phase runs a
+runbook that already exists over ranges that are already recorded,
+and changes no code. The judgement went into the survey below.
 
-In addition to the standard waves: run the ratchet against every
-local clone with `--init` into a scratch directory and confirm the
-exclusion list leaves no generated file in any baseline.
+**Review effort:** high, rather than the medium the precedent used.
+Three things raise it. The range is three merge commits rather than
+one, so the silent failure `PUSH-AUDIT.md:50-64` warns about has
+three chances to happen and a reader that drops one range still
+reports a clean result over the other two. One phase landed in a
+second repository whose audit this section expected to cite and
+which does not exist. And the extra wave runs the tool this plan
+shipped, in twenty-three repositories, in a mode the plan's own
+Future work records as able to erase a failure in one command.
+
+Planned on 2026-11-29 (AEDT) against `5fd3d69`, on the branch
+`size-ratchet-phase-05-push-audit`. This section replaces the sketch
+the master plan carried. Of its three instructions, one holds, one
+names an audit that does not exist, and one is not executable as
+written.
+
+#### Scope
+
+In: running `PUSH-AUDIT.md`'s wave 1 and wave 2 over the three
+merges that landed this plan's development-side work; running
+ryll's own `PUSH-AUDIT.md` over the merge that landed the pilot
+there, because the audit this section meant to cite has not been
+run; the extra exclusion-list wave the sketch asks for, in the one
+form in which it is executable; the record of all of that; and this
+phase's own close-out.
+
+Out: fixing anything the audit finds, which lands as its own pull
+request afterwards, per `plan-push-audit-phase`. The twenty
+repositories the new `source-size-ratchet` criterion fails and the
+five that fail `rust-function-length-lint`, which are
+`consistency-fix`'s work from the issues the weekly run files, not
+findings about this plan. #436, #470, #471 and #472, which are
+filed deferrals recorded in the phase 4 execution notes rather than
+findings. The six other plan files in this repository carrying a
+stale copy of `plan-push-audit-phase`, and the absence of a
+criterion that would have caught them: survey item 6 files that
+rather than fixing it here. Editing anything in shakenfist/ryll,
+including ryll's own plan: this phase reads that repository and
+writes only here.
+
+#### What the survey found
+
+Read on 2026-11-29 AEDT against `5fd3d69`, against shakenfist/ryll
+at `origin/develop`, and against the consistency audit run over
+this repository's own working tree. The sketch made three
+instructions' worth of claims. One holds in full, one rests on an
+audit that does not exist, and one cannot be executed as written.
+Each false claim is corrected at its source in the planning commit
+rather than only here.
+
+1. **The ryll pilot's own push audit does not exist, is not
+   started, and is gated behind an unrelated phase.** The sketch
+   says to "cite the ryll pilot's own push audit for the ryll
+   commits of phase 3 rather than re-running those". There is
+   nothing to cite. The pilot landed in ryll as `debf8b1` (#746)
+   and took over phase 6 of shakenfist/ryll's
+   `docs/plans/PLAN-app-split.md`; that plan's push audit is its
+   phase 7, which reads `Not started`
+   (`PLAN-app-split.md:223`), covers phases 1 to 6 together, and
+   cannot run until that plan's phase 5 finishes -- phase 5 reads
+   `In progress` (`:221`). So the citation the sketch plans is a
+   citation of a phase of another plan in another repository,
+   blocked on work that has nothing to do with this plan.
+
+   The instruction was not unreasonable when written.
+   `plan-push-audit-phase` says a phase that landed in another
+   repository "is audited against that repository's default
+   branch, as part of the pull request that lands it; the plan's
+   own push-audit phase cites that audit rather than re-running
+   it". That presumes the audit happened at landing time. ryll #746
+   did not run one, so the form the block describes was never
+   produced. Decision 1 answers what to do instead.
+
+2. **`--init` cannot write "into a scratch directory", and in a
+   working clone it would rewrite that clone's baseline upwards.**
+   The sketch's extra wave says to "run the ratchet against every
+   local clone with `--init` into a scratch directory". The tool
+   has no output path: `BASELINE` is the literal
+   `os.path.join('tools', 'source-size-baseline')`
+   (`templates/source-size-ratchet/source-size-ratchet.py:116`),
+   and `main()` resolves `git rev-parse --show-toplevel` and
+   `os.chdir(top)` before running anything (`:476-477`), so the
+   baseline is always written inside the repository under
+   measurement. There is no flag that redirects it and `--init`
+   and `--update` are the only modes (`:465-472`).
+
+   Two further constraints make the obvious workarounds wrong as
+   well. The plan's own Future work records that `--init` over an
+   existing baseline "rewrites the baseline upwards and exits 0, so
+   it can erase a failure in one command" -- so running it in a
+   working clone does not merely dirty that clone, it destroys the
+   evidence. And a `git archive` export is not a git repository, so
+   `git rev-parse` fails and the tool exits 2: phase 4 measured
+   exactly this, and its execution notes record that scratch copies
+   "failed first because they lacked repo-root files and were not
+   git repositories (3 errors, not failures)". Decision 3 restates
+   the wave in the one form that works.
+
+   The local clones would be the wrong input even if the tool could
+   write elsewhere. Phase 4 found them sitting on other sessions'
+   branches, which is why it measured the fleet from twenty-five
+   fresh `--filter=blob:none` clones instead.
+
+3. **The range is three merge commits, and every one of them is
+   clean.** The sketch speaks of "the accumulated diff", which
+   `PUSH-AUDIT.md:33-39` turns into a concrete rule: "a plan whose
+   phases landed as several merges runs every command once per
+   merge", each as `<sha>^1..<sha>`. All three landings are merge
+   commits with two parents, so the second-parent history is the
+   whole of each phase and nothing landed outside them:
+
+   | Range | Phases | Parents | Branch commits | Diff |
+   |---|---|---|---|---|
+   | `dbcf540^1..dbcf540` | 1 and 2 (#405) | `d17d887`, `756c82e` | 7 | 16 files, +3028 -34 |
+   | `252dd43^1..252dd43` | 3, development side (#458) | `a08ed67`, `953154d` | 8 | 3 files, +744 -45 |
+   | `3743700^1..3743700` | 4 (#468) | `d302dd7`, `bbb8601` | 9 | 17 files, +2827 -141 |
+
+   Six thousand five hundred and ninety-nine insertions across
+   thirty distinct paths, which is about four times the single-merge
+   range the most recent push-audit phase in this repository read.
+   Decision 2 is what keeps a reader from quietly covering one
+   range and reporting on three, and decision 4 is what the volume
+   does to the model roster.
+
+4. **The sketch's one wholly correct claim: the development-side
+   half of phase 3 did ship adoption guidance the ryll audit could
+   not cover.** `252dd43` changed
+   `templates/source-size-ratchet/README.md` by 42 lines, and that
+   file is not in ryll. Worth adding, because it strengthens the
+   point rather than weakening it: `3743700` changed the same file
+   again, by 57 lines, so the adoption guidance the fleet copies was
+   rewritten in two of the three ranges and the documentation
+   reader should read it whole rather than as two sets of hunks.
+
+5. **This plan's own copy of `plan-push-audit-phase` is stale, and
+   it is the block this phase executes.** The plan embeds v3
+   (`PLAN-size-ratchet.md:352`); the canonical copy is v4
+   (`templates/shared-blocks/plan-push-audit-phase.md:1`). The
+   difference is a twenty-six-line addition: a five-item floor for
+   a repository that has no `PUSH-AUDIT.md`, and the instruction not
+   to borrow another repository's runbook instead. Re-synced in the
+   planning commit, because a phase reading a stale copy of its own
+   instructions is the kind of defect this plan exists to prevent.
+
+   It changes nothing this phase does -- the addition applies only
+   where there is no runbook, and this repository has one -- and
+   decision 5 says so explicitly rather than leaving a reader to
+   wonder whether the re-sync widened the phase.
+
+6. **Nothing in the audit reads shared blocks inside a plan file,
+   and seven of this repository's thirteen copies of this one are
+   stale.** `validate_shared_blocks`
+   (`scripts/audit/text/shared_blocks.py:123`) reports a version
+   mismatch as "shared block ... is stale", and three criteria call
+   it: `plan-index` for `docs/plans/index.md`, `plan-template` for
+   `PLAN-TEMPLATE.md`, and `push-audit` for `PUSH-AUDIT.md`. None
+   reads `docs/plans/PLAN-*.md`. The consequence, measured by
+   grepping every copy in the tree: `PLAN-TEMPLATE.md` and five
+   plan files carry v4, while `PLAN-bot-bypass-identity.md`,
+   `PLAN-plan-references-in-code.md`, `PLAN-renovate-cadence.md`,
+   `PLAN-review-import.md`, `PLAN-review-unit-size.md`,
+   `PLAN-workflow-ref-trust.md` and this plan carry v3.
+
+   This phase re-syncs its own copy; the rest is #477, filed while
+   planning. Fixing six other plans' blocks is a sweep, and a
+   criterion that reads plan files is a criterion -- both are a
+   pull request of their own, not a push audit's work.
+
+   The issue has to say more than "add a criterion", because a naive
+   one would fail on every plan in the repository. Running
+   `validate_shared_blocks` over this plan file reports a second
+   problem: `plan-closeout-sections` has "drifted from the canonical
+   wording". It has not. That block ships `...` placeholders under
+   *Future work* and *Bugs fixed during this work* which every plan
+   is meant to replace with its own content
+   (`templates/shared-blocks/plan-closeout-sections.md`), so a plan
+   that has filled them in necessarily differs from the canonical
+   text, and `PLAN-TEMPLATE.md` passes `plan-template` only because
+   it is the one file that still carries the placeholders. A
+   criterion for plan files therefore has to compare version markers
+   rather than wording, or hold that block to its markers and not its
+   body. That is the design question, and it is why the gap is filed
+   rather than closed here.
+
+7. **`PUSH-AUDIT.md` is as the phase assumes, including the
+   multi-merge rule.** Wave 1 is `pre-commit run --all-files` plus
+   grep-level checks that report rather than block (`:65-199`);
+   wave 2 is four independent readers, 2a code quality, 2b test
+   review and 2c documentation review at sonnet and medium effort,
+   2d security review at opus and high (`:204-209`, `:405-410`,
+   `:472-477`, `:609-614`). The runbook carries the empty-diff
+   warning decision 2 is built on (`:50-64`), the explicit
+   multi-merge rule (`:33-39`), the `first..last` caret rule that
+   does not arise here because all three landings are merges, and a
+   ten-item management checklist (`:695-715`). It is referenced from
+   `AGENTS.md:93`, and the `push-audit` criterion passes on this
+   repository.
+
+8. **ryll has its own runbook, and its range includes a workflow and
+   a runbook change.** `PUSH-AUDIT.md` exists in ryll with the same
+   two-wave shape and its own section numbering (`:173` wave 1,
+   `:281` 2a, `:430` 2b, `:486` 2c, `:641` 2d, `:708` the
+   checklist), so decision 1 has a runbook written for ryll's blast
+   radius and need not borrow this one -- which v4 of the shared
+   block explicitly forbids. ryll's default branch is `develop`,
+   not `main`. The range `debf8b1^1..debf8b1` is 26 files, +881
+   -29, over 5 branch commits, and it includes
+   `.github/workflows/ci.yml`, ryll's own `PUSH-AUDIT.md`,
+   `AGENTS.md`, `clippy.toml`, the root `Cargo.toml`, and the three
+   `tools/` files. It adds no tests: no `#[test]`, `#[cfg(test)]` or
+   `mod tests` line appears in the diff, which is why decision 1
+   records ryll's test-review section as void rather than running
+   it.
+
+9. **This repository fails `review-coverage` on `main`, and it is
+   not a finding of this plan.** The full audit over the working
+   tree reports 236 of 258 in-scope files reviewed, 22 needing
+   review against a threshold of 5, and that is the only failing
+   criterion of the 72 (41 pass, 30 not applicable, 0 error).
+   `source-size-ratchet` passes here, and
+   `rust-function-length-lint` is correctly not applicable. The
+   coverage number moves whenever a pull request adds or edits an
+   in-scope file, and this plan added several; `prune-reviews` heals
+   the marks on each push to `main`, and the runbook's own rule
+   (`:710`) is that stale marks are named in
+   the pull request body rather than pruned from a branch. Step 5a
+   names them; nothing in this phase prunes or regenerates
+   `REVIEWS.md`.
+
+10. **"No `Merged` cell for this phase" is conditional, not flat.**
+    `plan-phase-landing` permits the omission only where the audit
+    finds nothing; where it finds something, the findings pull
+    request is the carrier, records this phase's merge commit, and
+    the plan is not complete until the findings are resolved or
+    declined in writing. Step 5h follows whichever case the audit
+    produces, and decision 7 states both branches so that neither
+    is decided by whoever happens to be holding the keyboard.
+
+#### Decisions
+
+1. **Audit the ryll commits here, with ryll's own runbook, rather
+   than citing an audit that does not exist.** A citation to a
+   `Not started` phase of another plan, blocked on that plan's
+   phase 5, is a promise rather than a record -- and silent
+   omission is the failure mode the push-audit phase exists to
+   prevent. So step 5f runs ryll's `PUSH-AUDIT.md` over
+   `debf8b1^1..debf8b1` in a read-only ryll worktree on `develop`:
+   wave 1, then code quality, documentation review and security
+   review. Test review is recorded as void with the reason, because
+   survey item 8 establishes the range adds no tests.
+
+   This is a deliberate departure from `plan-push-audit-phase`, and
+   it is the decision most open to argument. The block says to cite
+   rather than re-run, and ryll's phase 7 will read these commits
+   again inside its phases 1 to 6, so the work is duplicated. The
+   alternative spends nothing now and leaves this plan's completeness
+   hanging on an unrelated ryll phase, with no carrier left if this
+   audit finds nothing -- which is exactly how the note the most
+   recent push-audit phase in this repository was planned from "came
+   to sit unexecuted for a month". Duplicated reading is the cheaper
+   mistake. This phase does not edit ryll or its plan: what it
+   produces is a record here.
+
+2. **Every wave 2 brief carries all three literal ranges, and every
+   report states three sets of totals.** `PUSH-AUDIT.md:50-64` is
+   explicit that a brief handed over with
+   `${AUDIT_RANGE:-origin/main...HEAD}` still in it expands, in the
+   agent's own shell, to a diff against `origin/main` -- empty for
+   landed work, and an empty diff reads as a clean review. With
+   three ranges the hazard is worse than the runbook contemplates:
+   a reader can cover two and report on three, and the report looks
+   identical. So each brief substitutes `dbcf540^1..dbcf540`,
+   `252dd43^1..252dd43` and `3743700^1..3743700` in full, names
+   each in prose, and must state `16 files, +3028 -34`, `3 files,
+   +744 -45` and `17 files, +2827 -141` separately. A report
+   missing any one of the three is re-run rather than triaged. It
+   is the only check here that does not depend on the agent
+   noticing its own mistake.
+
+3. **The exclusion wave runs in fresh clones, never a working clone
+   and never an export.** Survey item 2 rules out the sketch's
+   wording. Step 5g clones each in-scope repository with
+   `gh repo clone shakenfist/<repo> <scratch>/<repo> --
+   --filter=blob:none`, as the scheduled audit does
+   (`.github/workflows/consistency-audit.yml:138`), runs
+   `python3 -I tools/source-size-ratchet.py --init` inside the
+   clone, reads the baseline it produced, and discards the clone.
+   The repository list comes from `matrix_repos()` in
+   `scripts/audit/scope.py`, which raises rather than returning a
+   partial list; of its 25 entries, `images` and `private-ci` are
+   scoped down by `only_checks` in `REPO_OVERRIDES`
+   (`scripts/audit/repo.py:49`, the two entries at `:127` and
+   `:143`) and are recorded as scoped out rather than as swept,
+   leaving the 23 the criterion applies to.
+
+   What the wave is looking for is a generated file that reached a
+   baseline, which means `BUILTIN_EXCLUDES` (`*_pb2.py`,
+   `*_pb2_grpc.py`, `*.pb.go`, `*.min.js`, `*.min.css`) plus that
+   repository's own `tools/source-size-exclude` missed it. A
+   repository that carries an adopted baseline already is measured
+   the same way and its generated clone baseline compared with the
+   committed one, because `--init` ignores what is there.
+
+4. **Code quality and test review run at opus, not the sonnet the
+   runbook sets; documentation review and security review keep the
+   runbook's models.** The runbook's table is written for a single
+   branch's diff. This range is three merges and 6,599 insertions,
+   including a 675-line new module and a 1,072-line new test file,
+   and the two readers whose work scales with insertion count are
+   the two being raised. Documentation review reads a fixed set of
+   pages and security review is already opus at high effort.
+   Recorded as a decision because a departure from the runbook's
+   own settings should be visible, not buried in a step brief.
+
+5. **The stale shared block is re-synced in the planning commit,
+   and changes nothing this phase does.** Survey item 5. The v4
+   addition applies only to a repository with no `PUSH-AUDIT.md`;
+   this one has one, and under decision 1 the out-of-repository
+   landing is audited with ryll's runbook rather than against the
+   floor. So the five-item floor is not run, and that is said here
+   because a phase that silently skips a checklist and one that
+   correctly does not need it look identical afterwards.
+
+6. **Every step is read-only outside this worktree, and this phase
+   dispatches nothing.** No step files, closes, comments on or
+   edits an issue; none runs `workflow_dispatch` on the consistency
+   audit, which would file and close issues across twenty-five
+   repositories; none pushes to ryll or edits a ryll file; none
+   prunes or regenerates `REVIEWS.md` or
+   `docs/audits/compliance.md`. The issue survey item 6 calls for is
+   filed by the management session after Mikal approves it at the
+   back brief, not by a step.
+
+7. **The close-out is conditional and both branches are written
+   down.** Where the audit finds nothing: step 5h sets this phase's
+   `Status` and the plan's `docs/plans/index.md` row to `Complete`
+   and records no `Merged` cell, which `plan-phase-landing` permits
+   for this row alone. Where it finds something: both stay
+   `In progress`, the record says the findings pull request is the
+   carrier for both rows and for this phase's merge commit, and the
+   plan is not complete until the findings are resolved or declined
+   in writing.
+
+#### Step plan
+
+Steps 5b to 5g are read-only readers and run in parallel, after 5a
+passes: the runbook's own rule is that wave 2 is only worth spending
+on if wave 1 passes. None of 5a to 5g commits anything, and none of
+them writes outside this worktree -- 5f and 5g read other
+repositories through `git -C` and through throwaway clones
+respectively. The management session writes the record, and that
+record is the commit, as step 5h.
+
+| Step | Effort | Model | Isolation | Brief for sub-agent |
+|------|--------|-------|-----------|---------------------|
+| 5a (wave 1) | medium | opus | none | Management session, inline: wave 1 of `PUSH-AUDIT.md`, three times. `git fetch origin` first, then for each of `AUDIT_RANGE=dbcf540^1..dbcf540`, `AUDIT_RANGE=252dd43^1..252dd43` and `AUDIT_RANGE=3743700^1..3743700` run `pre-commit run --all-files` once on this branch and every grep-level check once per range. Record every result per range, including the empty ones, because an empty grep is a result and a skipped grep is not. Confirm each range before trusting it, by all three of the figures survey item 3 records: `git diff --shortstat` must read `16 files changed, 3028 insertions(+), 34 deletions(-)`, `3 files changed, 744 insertions(+), 45 deletions(-)` and `17 files changed, 2827 insertions(+), 141 deletions(-)`; `git rev-list --parents -n1 <sha>` must give the recorded parent pairs (`d17d887`/`756c82e`, `a08ed67`/`953154d`, `d302dd7`/`bbb8601`); and `git rev-list --count <sha>^1..<sha>^2` must give 7, 8 and 9. Measure the branch commits as `^1..^2` and not as `<sha>^2..<sha>`, which also collects the first parent's commits since the merge base and so fails this gate on a correct range. Where the parents and the commit count both hold and only a diffstat differs, the recorded figure is wrong rather than the range: correct it in this plan and carry the corrected total into every wave 2 brief, because halting here reads as a range error and would stop a phase whose range is in fact right. Where either of the other two disagrees for a range, that range is wrong and nothing below is worth running for it. The ranges touch no `templates/shared-blocks/` file, so the shared-block version-bump question does not arise for the audited work -- say so rather than omitting it, and note separately that this phase's own planning commit does re-sync one such block in this plan file, which is survey item 5 rather than a finding. Name the review marks the ranges staled rather than pruning or regenerating `REVIEWS.md` (`PUSH-AUDIT.md:710`): for a merged range that is naming history, since `prune-reviews` healed them on each push to `main`, so it is a line of the record rather than work to do. Keep the grep output verbatim per range: step 5b's runbook section opens by taking it as input (`PUSH-AUDIT.md:213-217`), and a sub-agent inherits nothing, so what is not pasted into that brief does not reach it. |
+| 5b (runbook 2a, code quality) | medium | opus | none | Section 2a of `PUSH-AUDIT.md`, code quality, read-only, at opus rather than the sonnet the table sets, per decision 4. Substitute all three literal ranges into every command; do not leave `${AUDIT_RANGE:-origin/main...HEAD}` anywhere, and state the insertion and deletion totals measured for each of the three separately -- a report that does not state all three is re-run rather than triaged (decision 2). Paste step 5a's wave 1 results into the brief inline, per range: the TODO/FIXME hits, the new suppressions, the new third-party import lines, and the `wc -l` list of touched files over 800 lines, because the section opens by taking that report as input and triaging each item, and an agent handed no report will either re-derive the greps or skip the triage the section is built around. Read the new module whole rather than as hunks: `scripts/audit/checks/source_size.py` is 675 lines and arrived in one range, and `scripts/audit/files.py` gained helpers moved out of `llm_docs.py` in the same range, so the question of whether the move left a caller behind is a cross-range question that a per-hunk read cannot answer. The two criteria were deliberately put in a new family module rather than in `packaging.py` or `ci_workflows.py`, both of which sit at their own baseline entries; judge whether the module's docstring still states a true reason now that the module is 675 lines. #436, #470, #471 and #472 are filed deferrals recorded in the phase 4 execution notes, not findings. |
+| 5c (runbook 2b, test review) | medium | opus | none | Section 2b of `PUSH-AUDIT.md`, test review, read-only, at opus rather than sonnet per decision 4, same substitution of all three ranges and the same three-totals requirement. The tests in range are `scripts/tests/test_source_size_checks.py` (new, 1,072 lines, 81 cases across `SourceSizeRatchetTest` and `RustFunctionLengthLintTest`), `SuiteLocationTest.test_no_suite_defines_a_class_after_its_main_block` in `scripts/tests/test_hooks.py`, the `unittest.main()` move in `scripts/tests/test_ci_workflows.py`, and the frozen-metadata additions in `scripts/tests/test_metadata.py`. Worth testing against the claims rather than the counts: phase 4 asserts that the criteria's verdicts were confirmed by mutation -- copy the file aside, mutate in place, run, restore, confirm byte-exact -- so say which of the 81 cases would survive deleting each of the three problem branches in `SourceSizeRatchet.run` (the byte-identity check, the pre-commit invocation check, the CI-reach check), and whether anything pins the narrow `PRE_COMMIT_RUN_ALL_RE` against the loose `PRE_COMMIT_RUN_RE` such that reverting to the loose one fails a test. That distinction is the one a review round found and the test suite is supposed to hold. Run each mutant under `timeout` and count a timeout as killed; restore from a copy, never with `git checkout <dir>`. |
+| 5d (runbook 2c, documentation review) | medium | sonnet | none | Section 2c of `PUSH-AUDIT.md`, documentation review, read-only, at the runbook's own model and effort, same substitution of all three ranges and the same three-totals requirement. In scope: `docs/audits/source-size-ratchet.md`, `docs/audits/rust-function-length-lint.md`, the row each added to `docs/audits/README.md`, `templates/source-size-ratchet/README.md`, `templates/source-size-ratchet/pre-commit-hook.yaml`, `templates/source-size-ratchet/ci-job.yaml`, `templates/shared-blocks/source-file-size.md`, this repository's `PUSH-AUDIT.md` where phase 2 embedded v2, and this plan file. Read `templates/source-size-ratchet/README.md` whole rather than as hunks: survey item 4 records that it was rewritten in two of the three ranges, 42 lines in one and 57 in another, so the hunks of either range read as consistent while the page as a whole may not. The specific question is whether each specification and the code say the same thing, compared line by line rather than taken as updated: `docs/audits/source-size-ratchet.md`'s three-row "What we check" table against `SourceSizeRatchet.run`, and its extension paragraph, which deliberately points at the template rather than listing the extensions, against `source_extensions()`. Phase 4's review rounds corrected a truncated error message quoted into this plan and three over-long lines in the Rust spec, so a claim about what an error message contains is the failure mode to look for rather than a settled one. Check also that neither spec cites a plan phase, step or decision number: `plan-phase-references` greps `docs/` for `phase <n>` and skips only `plans/`. |
+| 5e (runbook 2d, security review) | high | opus | none | Section 2d of `PUSH-AUDIT.md`, security review, read-only, at the runbook's own model and effort, same substitution of all three ranges and the same three-totals requirement. The blast radius is twofold and both halves are in range. First, other people's issue trackers: a criterion that reports wrongly files an issue in up to twenty-five repositories, and a criterion's message is quoted into those issues verbatim, so judge whether any finding text added here can carry content from a repository under audit into an issue body unescaped, and whether it contains anything that acts as a bot trigger when quoted into a GitHub issue, as the `ci-review-automation` finding text does. Second, and particular to this plan: the range ships executable code the fleet copies and runs in CI. `templates/source-size-ratchet/source-size-ratchet.py` runs in every adopter's pre-commit and CI, and `templates/source-size-ratchet/ci-job.yaml` is a job stanza adopters paste into a workflow. Judge the `-I` isolation claim (that `tools/` stays off `sys.path`, so a pull request planting `tools/fnmatch.py` cannot shadow the standard library inside the check), the fork guard and its stated consequence that a fork pull request reports no verdict, the `actions/checkout` pin and `persist-credentials: false`, and the job-level `permissions: contents: read`. Also judge `source_extensions()`, which parses the template with `ast.parse` and `literal_eval` specifically so that the audit never executes the script it is comparing -- confirm there is no path by which it does. Nothing in range touches a token or a secret; confirm that rather than assuming it. |
+| 5f (ryll pilot audit) | high | opus | none | Audit the pilot's ryll landing with ryll's own runbook, per decision 1, entirely read-only against the existing clone at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/ryll` through `git -C`. Do not create a branch, worktree or checkout there, do not fetch, do not edit any file in it, and do not run `git checkout`, `git switch` or anything else that writes: the clone is shared with other sessions, and this step reads history that is already present. Read ryll's `PUSH-AUDIT.md` with `git -C <ryll> show origin/develop:PUSH-AUDIT.md`, and every audited file with `git -C <ryll> show debf8b1:<path>`. ryll's default branch is `develop`, not `main`. The range is `debf8b1^1..debf8b1`: 26 files, +881 -29, over 5 branch commits, parents `afc204e` and `76b7171` -- state those totals in the report. Run ryll's wave 1 grep-level checks over that range and its wave 2 sections 2a (code quality, `:281`), 2c (documentation review, `:486`) and 2d (security review, `:641`). Record ryll's 2b (test review, `:430`) as void, with the reason: survey item 8 establishes the range adds no tests, with no `#[test]`, `#[cfg(test)]` or `mod tests` line in the diff. Record the suite-running portion of ryll's wave 1 as void too, with its reason: the range is landed and was gated by ryll's own CI, and re-running a Rust toolchain in Docker over a merged commit answers nothing the merge did not. Say which checklist items that leaves void, rather than omitting them. Three specifics beyond the runbook. The thirteen `#[expect(clippy::too_many_lines, reason = "...")]` attributes: judge whether each reason is a real reason rather than a restatement of the lint, and whether `#[expect]` rather than `#[allow]` is used throughout, since an `#[expect]` that stops being needed fails the build and that is the whole design. `tools/source-size-ratchet.py` in ryll, which should be byte-identical to this repository's template: confirm with `git -C <ryll> show debf8b1:tools/source-size-ratchet.py | git hash-object --stdin` against `git hash-object templates/source-size-ratchet/source-size-ratchet.py` here, and report the two hashes. And `.github/workflows/ci.yml`, whose added `source-size-ratchet` job is the shape the template's snippet was modelled on: judge the fork guard, the pin and the permissions as 5e judges the template's. Also note that this range changed ryll's own `PUSH-AUDIT.md` and `AGENTS.md`, which is in scope for documentation review. Write nothing to ryll and nothing to this worktree: report to the management session. |
+| 5g (exclusion wave) | medium | sonnet | none | The extra wave the master plan asks for, in the form decision 3 establishes, because `--init` has no output path and always writes inside the repository it measures. Work only in `<scratch>/ratchet-init/`, which must be empty when you start, and keep every script you write in `<scratch>/scripts/` instead -- never in the directory holding a clone. For each in-scope repository: `gh repo clone shakenfist/<repo> <scratch>/ratchet-init/<repo> -- --filter=blob:none`, as the scheduled audit does (`.github/workflows/consistency-audit.yml:138`), then `cd` into that clone and run `python3 -I /srv/kasm_profiles/mikal/vscode/src/shakenfist/development-wt-sr-p5/templates/source-size-ratchet/source-size-ratchet.py --init`, then read the `tools/source-size-baseline` it wrote. **Never run `--init` in a clone under `/srv/kasm_profiles/mikal/vscode/src/` or any other working checkout**: the plan's own Future work records that `--init` over an existing baseline rewrites it upwards and exits 0, so it would destroy a real baseline and any failure it was recording. Report, per repository, the absolute path of the clone you used, so that the record shows none was a working checkout. Derive the repository list from `matrix_repos()` in `scripts/audit/scope.py:210` rather than by hand, since it raises rather than returning a partial list; of its 25 entries, record `images` and `private-ci` as scoped out by `only_checks` in `REPO_OVERRIDES` (`scripts/audit/repo.py:49`, entries at `:127` and `:143`) rather than as swept, leaving 23. The question the wave answers: did any generated file reach a baseline, meaning `BUILTIN_EXCLUDES` (`*_pb2.py`, `*_pb2_grpc.py`, `*.pb.go`, `*.min.js`, `*.min.css`) plus that repository's own `tools/source-size-exclude` missed it. Judge each baseline entry by what the file is, not by its name alone: read enough of any entry that looks machine-written -- long single lines, a generated-by header, a vendored path, a bindings or schema directory -- to say which. For a repository that already carries a committed baseline, diff the generated one against it and report the difference, since `--init` ignores what is there; a committed baseline missing an entry the generated one has is either growth since adoption or an exclusion, and saying which is the point. Report the 23 by name with a verdict each, the generated paths found with the repository and the exclusion that should have caught each, and `none` where that is the answer -- it is a result. Clone nothing outside `shakenfist/`, file nothing, and push nothing. |
+| 5h (record and close-out) | medium | opus | none | Management session, inline: the record and the close-out. One commit, subject `Record the size ratchet push audit.` Write what each wave found into the *Record* section below, including "nothing", which `plan-push-audit-phase` says is worth a sentence of its own. Head each wave 2 verdict with the runbook's own section name -- code quality, test review, documentation review, security review -- rather than a step letter, because this plan's step letters and the runbook's section letters are offset by one and the record outlives the mapping. Record wave 1 per range, the ryll audit separately with its own four verdicts and its two void sections, and the exclusion wave's 23 verdicts. Record which of the runbook's ten management-session checklist items (`PUSH-AUDIT.md:695-715`) the audit answered and which are void because the work is already pushed: generated files, criterion specs, shared-block bumps and review marks still apply to a landed range, while "fixed and re-verified before push", "branch up to date" and "ready to push" cannot, and saying so is the same standard decision 5 sets for the five-item floor. Fill `Bugs fixed during this work`, which is still the template's `...`, from what this plan's landings actually fixed -- at least #413's second misplaced `unittest.main()`, found and swept as a class in phase 4, and the loose CI-lane pattern that would have passed a repository whose ratchet job had been deleted -- or say that none were recorded. Set phase 4's `Status` to `Complete` with `3743700 (#468)` in its `Merged` cell if the close-out commit has not already done so. Then follow decision 7: where the audit found nothing, set this phase's `Status` and the plan's `docs/plans/index.md` row to `Complete` and leave this row's `Merged` cell empty, which `plan-phase-landing` permits for this row alone; where it found something, leave both `In progress` and say in the record that the findings pull request is the carrier for both rows and for this phase's merge commit. Run `pre-commit run --all-files` before proposing the commit. |
+
+#### Record
+
+Written by step 5h. It holds wave 1's results per range including the
+empty greps, one verdict per wave 2 reader headed by the runbook's
+own section name, the ryll audit's four verdicts and its two void
+sections, the exclusion wave's 23 verdicts, the ten checklist items
+answered or declared void, and -- if the audit found nothing -- the
+one sentence saying so.
+
+#### Risks and mitigations
+
+* **A wave 2 reader covers one or two of the three ranges and
+  reports on three.** The failure is silent, it looks exactly like
+  success, and three ranges give it three chances where the runbook's
+  warning contemplates one. Decision 2 is the mitigation and the
+  management session enforces it: a report that does not state all
+  three of `16 files, +3028 -34`, `3 files, +744 -45` and
+  `17 files, +2827 -141` is re-run, not triaged.
+* **Step 5g runs `--init` in a working clone and destroys a
+  baseline.** This is the one step in the phase that can damage
+  something, and the damage is invisible: `--init` rewrites a
+  baseline upwards and exits 0, so a real failure disappears without
+  an error. Three mitigations rather than one, because the brief
+  alone is not enough: the brief forbids any path under
+  `/srv/kasm_profiles/mikal/vscode/src/`, it requires the report to
+  state the absolute clone path used for each repository, and the
+  definition of done checks `git status --short` in every clone under
+  that tree before the phase is called done.
+* **The ryll audit borrows this repository's runbook.** v4 of
+  `plan-push-audit-phase` forbids it in as many words -- a runbook is
+  written for one repository's blast radius -- and ryll's is a Rust
+  workspace audited in Docker where this is Python automation. The
+  brief names ryll's own file and its section line numbers, and the
+  report must cite them.
+* **Step 5f writes to the shared ryll clone.** Another session may be
+  working in it. The brief restricts the step to `git -C` with
+  `show`, `diff`, `log` and `rev-list`, forbids a branch, worktree,
+  checkout or fetch, and the definition of done confirms ryll's
+  `HEAD` and `git status --short` are unchanged.
+* **The audit finds something and the close-out guesses.** Both
+  branches are written down in decision 7 and in step 5h's brief, so
+  the choice is a reading of what the record says rather than a
+  judgement made at commit time.
+* **`main` moves under the phase.** Several merges landed while this
+  was being planned. The three ranges are fixed merge commits and are
+  immune, which is the point of recording them; what is not immune is
+  `pre-commit run --all-files` and the branch's mergeability, so the
+  branch is rebased before the push if `main` has moved, and 5a's
+  `pre-commit` run is repeated after any rebase.
+
+#### Definition of done
+
+1. The *Record* section states, for each of the three ranges, the
+   diffstat, the parent pair and the branch-commit count, and each
+   matches what `git diff --shortstat`, `git rev-list --parents -n1`
+   and `git rev-list --count <sha>^1..<sha>^2` print today.
+2. Every wave 2 report quoted or summarised in the record stated all
+   three ranges' totals. Where one did not, the record says it was
+   re-run rather than triaged.
+3. Wave 1's results appear per range, with the empty greps present
+   rather than omitted.
+4. The ryll landing has four recorded verdicts -- code quality,
+   documentation review, security review, and test review as void
+   with its reason -- citing ryll's own `PUSH-AUDIT.md` sections, and
+   the two `git hash-object` values -- for ryll's copy of the ratchet
+   script and for this repository's template -- are recorded and
+   equal.
+5. The exclusion wave records 23 repositories by name with a verdict
+   each, records `images` and `private-ci` as scoped out rather than
+   swept, states the absolute clone path used for each repository,
+   and names every generated path that reached a baseline or says
+   none did.
+6. No working checkout was mutated by the exclusion wave: for every
+   clone under `/srv/kasm_profiles/mikal/vscode/src/shakenfist/`,
+   `git -C <clone> status --short` prints nothing that the phase put
+   there, and no `tools/source-size-baseline` under that tree differs
+   from its committed content.
+7. The shared ryll clone is untouched: `git -C <ryll> status --short`
+   is empty and its `HEAD` is the same commit it was before step 5f.
+8. This plan's copy of `plan-push-audit-phase` is current and
+   matches the canonical wording. Runnable, and narrowed to that one
+   block for the reason survey item 6 gives -- a whole-file check
+   reports `plan-closeout-sections` on every plan that has filled in
+   its placeholders:
+
+   ```
+   cd scripts && python3 -I -c "
+   import sys; sys.path.insert(0, '.')
+   from audit.text.shared_blocks import (
+       extract_shared_blocks, load_canonical_block, normalize_block)
+   name = 'plan-push-audit-phase'
+   d = '../templates/shared-blocks'
+   t = open('../docs/plans/PLAN-size-ratchet.md').read()
+   e = [b for b in extract_shared_blocks(t) if b[0] == name]
+   v, c = load_canonical_block(name, blocks_dir=d)
+   assert len(e) == 1, e
+   assert e[0][1] == v, (e[0][1], v)
+   assert normalize_block(e[0][2]) == normalize_block(c)
+   print(f'{name} is current at v{v}')
+   "
+   ```
+
+   must print `plan-push-audit-phase is current at v4`.
+9. #477 carries the six other plan files with a stale copy and the
+   design question a criterion for plan files has to answer. It was
+   filed on 2026-11-29 while planning, so this item is already met;
+   no step closes it, and the record says so rather than implying
+   the audit fixed it.
+10. Phase 4's Execution row reads `Complete` with `3743700 (#468)`.
+11. This phase's row and the plan's `docs/plans/index.md` row follow
+    decision 7, and this row carries no `Merged` cell unless the
+    audit found something.
+12. `Bugs fixed during this work` is filled from this plan's landings
+    or states that none were recorded. It no longer reads `...`.
+13. Each of the runbook's ten management-session checklist items has
+    either a verdict or a stated reason for being void.
+14. `pre-commit run --all-files` passes on the branch.
+15. No issue was filed, closed, commented on or edited by a step, the
+    consistency audit was not dispatched, `docs/audits/compliance.md`
+    and `REVIEWS.md` were not regenerated, and nothing was pushed to
+    shakenfist/ryll.
+
+#### Back brief
+
+Two of the three gates below were put to Mikal at planning time, on
+2026-11-29, and answered; they are kept because the reasoning is
+the record of why the phase is shaped this way, and an implementing
+session should not re-ask them. Before executing, back brief him on
+the understanding above and on gate 3, which is still open:
+
+1. **Decision 1, the ryll commits.** The section says to cite the
+   pilot's own push audit; there is none, and the one that will cover
+   those commits is phase 7 of another plan in another repository,
+   `Not started` and blocked on that plan's phase 5. The plan's
+   answer is to audit them here with ryll's own runbook, read-only.
+   The alternative is to cite the forthcoming audit and accept that
+   this plan's completeness waits on unrelated ryll work. This is
+   the decision most open to argument and it should be his.
+   **Answered 2026-11-29: audit them here.** He also declined the
+   third option, a pull request to ryll saying the range is already
+   audited, so ryll's phase 7 will read these commits again and
+   nothing in this plan tells it not to.
+2. **Filing the shared-block issue.** Survey item 6 found seven of
+   this repository's thirteen copies of `plan-push-audit-phase`
+   stale and no criterion that would notice. Filing an issue is an
+   outward action on the tracker, so it waits for his yes; the
+   re-sync of this plan's own copy is in the planning commit either
+   way. **Answered 2026-11-29: file it.** Filed as #477, which also
+   carries the design question a criterion has to answer first.
+3. **Decision 4, raising two readers to opus.** The runbook sets
+   sonnet for code quality and test review. This range is three
+   merges and 6,599 insertions, so the plan raises both, which costs
+   more than the runbook's settings would. Say so plainly rather
+   than spending it quietly.
 
 
 ## Agent guidance
