@@ -1302,7 +1302,7 @@ both write `docs/audits/moving-ref-source-protection.md`.
 |------|--------|-------|-----------|---------------------|
 | 4a | medium | sonnet | none | Move `MovingRefSourceProtectionTest` and `MovingRefSourceProtectionSpecTest` out of `scripts/tests/test_github_config.py` into a new `scripts/tests/test_github_config_moving_ref.py`, following `scripts/tests/test_packaging_renovate.py` as the precedent for a second test module on one check family. They are the last two classes before `ScopeCoverageTest`. The new module needs `json`, `os`, `sys` and `unittest`, the `sys.path.insert` line every module in that directory carries, `from audit.checks import github_config`, `from audit.github import CompletedCommand, FakeGitHub`, and `from tests.base import repo_text, run_check`. `GithubConfigTestCase` and `RefusingGitHub` are defined in `test_github_config.py` and used by other classes there, so import those two from `tests.test_github_config` and leave them where they are, with a comment saying why: moving `GithubConfigTestCase` would touch every class in the module this step exists to shrink. This is a pure move -- no renamed test, no reworded docstring, no assertion added, removed or changed. Then lower the `tools/source-size-baseline` entry for `scripts/tests/test_github_config.py` by hand to its new line count, or delete the entry if the file has fallen under the 1,500-line threshold (expected: about 1,442, so the entry goes). Do not run `tools/source-size-ratchet.py --update`, which would also tighten the unrelated `scripts/tests/test_registry.py` entry that is currently 12 lines looser than the tree. Report the number of tests `python3 -m unittest discover -s scripts/tests -t scripts` collects before and after the move; they must be equal. Verify with that command and `pre-commit run --all-files`. Commit subject: "Split the moving-ref tests into their own module." |
 | 4b | medium | opus | none | Add `'shakenfist/development': ('CI paths', 'Lint and test', 'Audit smoke run', 'gitleaks')` to `MovingRefSourceProtection.MOVING_REF_REPOS` in `scripts/audit/checks/github_config.py`. Those are the contexts ruleset 21132499 requires, read back in phase 3's record, and each names a job this repository runs: `CI paths`, `Lint and test` and `Audit smoke run` in `.github/workflows/ci.yml` at lines 68, 115 and 159, and `gitleaks` in `.github/workflows/secret-scan.yml` at line 29. Rewrite the two `#:` comment paragraphs the entry falsifies -- the one explaining why `shakenfist/actions` is the only key, and the one ending "This table is not the whole set of moving-ref sources in the fleet; see the specification's 'Known gap' section". Rewrite `applies()`'s reason so it describes what the table is, the repositories the fleet reads at a moving ref, rather than saying the specification lists sources not yet measured; keep the words `measures` and `specification`, which `test_the_skip_reason_claims_only_what_the_table_knows` asserts, and update that test's docstring, which justifies the old wording by the known gap. In `docs/audits/moving-ref-source-protection.md`: delete the *Known gap* section, saying in its place that the table now holds every moving-ref source the fleet has and that a repository which becomes one has to be added to it; and generalise the two places that present `actions`' four contexts as the only set -- the prose beginning "The finding names the checks that belong there" and the JSON block under *Template* -- so each repository's contexts are named with its repository. Leave the *Required, but confirmed by a reviewer* paragraphs alone; another pull request corrected the residual there on 2026-11-29. In `scripts/tests/test_github_config_moving_ref.py`, add a class for development beside the existing one -- not a subclass of it, which would re-run all 23 of `actions`' cases -- with `REPO_PATH = 'repos/shakenfist/development'`, its own `CONTEXTS`, and a `run_with` passing `name='development'`, covering two cases: all four contexts present passes, and one context dropped fails naming the dropped one. Delete `test_the_page_carries_the_known_gap`, whose subject this step removes (decision 3). Do not touch `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` or `docs/audits/README.md`: the id, spec, template and issue title are unchanged, and that row names no repository. Verify with `python3 -m unittest discover -s scripts/tests -t scripts`, `pre-commit run --all-files`, and `python3 scripts/audit-check.py --repo-path . --repo-name development`, which must report `moving-ref-source-protection` as `pass` with details naming all four contexts. Commit subject: "Measure development's own default branch." |
-| 4c | medium | sonnet | none | Two paragraph-sized corrections, both evidenced in this phase's survey above; change nothing else, and do not restate the survey. (1) In `docs/audits/moving-ref-source-protection.md`, the last paragraph of *Template* says a pull request opened by `GITHUB_TOKEN` "starts no workflows" and that closing and reopening it from a person's account is what starts CI. Replace it with what #469 showed: GitHub creates the run immediately, with event `pull_request`, and parks it at conclusion `action_required` having run no jobs, so the required contexts report nothing rather than failing, and the merge is blocked by checks that never arrive; re-running that parked run from a person's account clears it, which is what happened at 2026-11-28T20:29:32Z after twelve hours, and a close and reopen is a longer route to the same place. One paragraph, no code block. (2) In `docs/plans/PLAN-workflow-ref-trust.md`, the "**In this repository.** Future work, as of writing" list carries a bullet beginning "- #393: `development` is a moving-ref source nothing protects", every clause of which is now false. Mark it done using the convention that list already uses -- the bullet beginning "**Done, 2026-11-29.**" for the runner-controller residual -- naming `PLAN-protect-development-main.md` phase 3 for the ruleset and phase 4 for the table entry, and keeping the description of what the exposure was. Leave that file's two other mentions of "`deletion` and `non_fast_forward`" alone: one is about `actions`' own ruleset and one is phase 2's dated record. Commit subject: "Correct two claims the export pull request disproved." |
+| 4c | medium | sonnet | none | Two paragraph-sized corrections, both evidenced in this phase's survey above; change nothing else, and do not restate the survey. (1) In `docs/audits/moving-ref-source-protection.md`, the last paragraph of *Template* says a pull request opened by `GITHUB_TOKEN` "starts no workflows" and that closing and reopening it from a person's account is what starts CI. Replace it with what #469 showed: GitHub creates the run immediately, with event `pull_request`, and parks it at conclusion `action_required` having run no jobs, so the required contexts report nothing rather than failing, and the merge is blocked by checks that never arrive; re-running that parked run from a person's account clears it, which is what happened at 2026-11-28T20:29:32Z after twelve hours, and a close and reopen is a longer route to the same place. One paragraph, no code block. (2) In `docs/plans/PLAN-workflow-ref-trust.md`, the "**In this repository.** Future work, as of writing" list carries a bullet beginning "- #393: `development` is a moving-ref source nothing protects", every clause of which is now false. Mark it done using the convention that list already uses -- the bullet beginning "**Done, 2026-11-29.**" for the runner-controller residual -- naming `PLAN-protect-development-main.md` phase 3 for the ruleset and phase 4 for the table entry, and keeping the description of what the exposure was. Leave that file's two other mentions of "`deletion` and `non_fast_forward`" alone: one is about `actions`' own ruleset and one is phase 2's dated record. Commit subject: "Correct two claims #469 disproved." |
 
 #### Risks and mitigations
 
@@ -1383,6 +1383,95 @@ no secret, no dispatch and no push to `main`, so the only gate is the
 back brief itself. One thing to carry into the pull request rather
 than discover at the end: its body references #393 and must not close
 it (decision 4).
+
+#### Execution notes
+
+Planned and implemented on 2026-11-29, AEDT, in one session. Mikal
+approved the three-step shape in the back brief and granted the push
+and the pull request in the same answer. The steps ran in plan order,
+sequentially, in the one worktree, for the reason the step plan gives.
+
+Departures and corrections, as they happened:
+
+* **Step 4c's commit subject in the table was 53 characters**, and the
+  commit hook enforces 50. It landed as "Correct two claims #469
+  disproved." and the table now says so.
+* **Four corrections were made in review rather than by a step.** 4b
+  left the finding for a cleared context list telling an operator to
+  confirm each context "still names a job in the repository's
+  `ci.yml`", which is wrong for this repository, whose `gitleaks` job
+  is in `secret-scan.yml`; the message and the paragraph that said the
+  same thing about reading another repository's `ci.yml` were both
+  rewritten. In 4c the step had asserted that GitHub parks the run
+  "because the event was caused by the built-in token", which #469
+  does not establish, and had credited the work to "Phase 4" without
+  naming the plan; both were rewritten. The step reported both of its
+  own, unprompted, which is why they were caught here rather than by a
+  reader later.
+* **A second verdict moved, which done item 2 requires naming.**
+  `review-coverage` went from pass to fail. On `main` before the phase
+  three in-scope files were awaiting review, under a threshold of
+  five, none of them from this plan: the exported ruleset JSON that
+  #469 landed, and the two audit specifications a pull request edited
+  on 2026-11-29. This phase adds three more -- the new test module,
+  never reviewed, and `test_github_config.py` and
+  `github_config.py`, stale because their content changed -- which
+  takes the count to six and over the threshold. Nothing in this phase
+  can clear it; a review session can. Worth recording for the review
+  tooling rather than for this plan: two of those three are the
+  artefact of a pure move, because a mark is stamped against a blob in
+  a path and does not follow reviewed lines into another file.
+* **One failure predates the phase and is untouched.**
+  `plan-phase-references` already failed on `main`, on two citations
+  of the form "`PLAN-k3s-ci-runners.md` phase 5" at
+  `docs/audits/bypass-actor-identity.md:173` and
+  `docs/audits/moving-ref-source-protection.md:206`, landed on
+  2026-11-29 by another pull request. It still names exactly those
+  two. The audit files its own issues, so the next scheduled run
+  raises it.
+
+#### What was done
+
+Numbered as the *Definition of done* above.
+
+1. **Done.** The table holds `shakenfist/actions` with its four
+   contexts and `shakenfist/development` with `CI paths`,
+   `Lint and test`, `Audit smoke run` and `gitleaks`. No comment, page
+   or skip reason still says the table is short of the set:
+   `grep -rn 'not the whole set\|does not yet measure\|Known gap'
+   scripts/ docs/audits/` returns nothing but the unrelated
+   `plan-phase-references` specification.
+2. **Done.** The verdict reads: "The default branch "main" requires a
+   pull request, and requires Audit smoke run, CI paths, Lint and
+   test, gitleaks before one can merge". The whole run was compared
+   against the same command on `main` at `5fd3d69`: 72 checks, 41
+   pass, 1 fail and 30 `not_applicable` before, against 41 pass, 2
+   fail and 29 `not_applicable` after. Two verdicts moved, this one
+   and `review-coverage`, both accounted for in the notes above.
+3. **Done.** 2,929 tests on `main` before the phase, 2,930 after: two
+   new cases, less the one test deleted with its subject.
+4. **Done.** Dropping `Lint and test` from the table makes
+   `test_a_dropped_context_fails_naming_it` fail with "'pass' !=
+   'fail'" against details that name the three remaining contexts, so
+   the case reads the entry rather than the shape of the response. Run
+   against a copy and restored from it.
+5. **Done.** `tools/source-size-ratchet.py` exits zero,
+   `tools/source-size-baseline` has no entry for
+   `scripts/tests/test_github_config.py` (1,439 lines), and the new
+   module is 479.
+6. **Done.** `pre-commit run --all-files` passes, which is the whole
+   gate: actionlint, shellcheck, flake8, skillsaw, the ratchet and all
+   five test suites.
+7. **Done.** `grep -rn 'only .deletion. and .non_fast_forward' docs/
+   scripts/` returns three hits, all in `docs/plans/` and none of them
+   a live claim: this plan's own record of what phase 3 surveyed, the
+   dated record of what an earlier phase of
+   `PLAN-workflow-ref-trust.md` found, and that plan's *Future work*
+   entry, now marked done and in the past tense.
+8. **Done.** Recorded with the pull request.
+9. **Pending**, and the one item that outlives the merge, as phase 3's
+   compliance-page item does. The run to read is the first scheduled
+   consistency audit after this merges.
 
 ### Phase 5: push audit
 
