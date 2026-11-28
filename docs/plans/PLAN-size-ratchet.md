@@ -2168,10 +2168,12 @@ inline; the four wave 2 readers, the ryll audit and the exclusion
 wave ran in parallel as read-only readers once wave 1 passed.
 
 **The audit found things, so this phase does not close the plan.**
-Eight findings against the plan's own work, none critical or high, and
-none, on the second reading below, material. Per
-`plan-push-audit-phase` they land as their
-own pull request after this phase merges, and that pull request is
+Eight findings against the plan's own work, none critical or high and
+none material -- the one first recorded as material was re-read in
+review and is neither. Seven of the eight need an action; finding 1
+needs none, being already correct in the tree and covered by #477.
+Per `plan-push-audit-phase` they land as their own pull request after
+this phase merges, and that pull request is
 the carrier for this phase's `Merged` cell, for this phase's
 `Status` and for the plan's row in `docs/plans/index.md` -- all
 three of which stay `In progress` here. The plan is not complete
@@ -2192,8 +2194,20 @@ it.
    a v1 copy whose text reads "Both are advisory. Neither is a gate,
    there is no hard cap" -- the sentence v2 replaced and the ratchet
    contradicts. Range 1 bumped the canonical copy and
-   `PUSH-AUDIT.md`'s and did not touch this one. The fix is to
-   annotate the fence, not to bump the draft.
+   `PUSH-AUDIT.md`'s and did not touch this one.
+
+   **Nothing for the findings pull request to do, on the third
+   reading.** The fix this item first prescribed was to annotate the
+   fence rather than bump the draft -- and the fence is already
+   annotated, two lines above the marker: "Copy this out to the
+   canonical file; it carries its own markers, which is why it is
+   fenced here rather than embedded"
+   (`PLAN-review-unit-size.md:639`). A human reader is already told
+   exactly what that copy is. What is missing is something a
+   *criterion* could key on, which is #477's work and is recorded
+   there, so this item is correct-in-the-tree and wholly covered by
+   #477. The findings pull request should not open a `Complete`
+   plan to add a note it already carries.
 
    This item was first recorded as a live embedded copy left
    materially stale, which it is not, and the correction is worth
@@ -2225,7 +2239,18 @@ it.
    `RATCHET_INVOCATION_RE`. The lane this repository tells the fleet
    to paste is unchecked against the criterion that judges lanes,
    while the sibling `pre-commit-hook.yaml` is pinned by a test.
-   Range 3. One test closes it.
+   Range 3.
+
+   One test closes it, and the assertion it can make is narrower
+   than "it parses as YAML", which this record said first and no
+   test here can do: `AGENTS.md:163` holds the audit scripts to the
+   standard library plus the `git` and `gh` CLIs, and nothing under
+   `scripts/` imports a YAML parser. What a test can assert is that
+   the stanza's `run:` line still matches `RATCHET_INVOCATION_RE`,
+   read with the repository's own scanners in
+   `scripts/audit/text/` -- `workflows.py` and `pre_commit.py` --
+   which is what pins the sibling stanza. Named here so whoever
+   writes it does not begin by looking for PyYAML.
 3. **The specification does not record the isolation residual.**
    `RATCHET_INVOCATION_RE` accepts a lane without `-I`, so an
    adopter can pass while running the script with `tools/` first on
@@ -2306,17 +2331,16 @@ Not findings against this plan, recorded so they are not lost:
   both are ancestors of all three ranges, so it predates this plan
   and is not fixed here. It is also how this audit nearly recorded
   "no shared block touched" for the range that bumped one.
-  **Not filed, and awaiting an answer rather than declined.**
-  Decision 6 keeps a step from filing anything, and the management
-  session put the question to Mikal in the round 1 report; at the
-  time of writing he has not answered, and #477's "file it" is
-  recorded because he did answer that one. The status is written
-  here so the next reader can tell the three apart -- approved,
-  declined, unanswered -- because an unanswered question recorded as
-  a decision is how the previous phase's note sat unexecuted for a
-  month. The alternative, if filing is not wanted, is that it rides
-  in the findings pull request as a one-line argument-order fix to
-  this repository's own runbook; Future work carries both options.
+  **The findings pull request carries the fix; no issue is needed.**
+  Settled in review round 3 rather than left awaiting an answer. The
+  deferral was first reasoned from the push-audit rule that a
+  problem predating the plan is an issue rather than a finding, but
+  that rule is about not growing an audit into unrelated repair
+  work, and this is a two-argument reorder in the runbook this very
+  phase executed -- not an outward action, and nothing decision 6
+  forbids. So it rides in the findings pull request with the rest,
+  and the question put to Mikal in the round 1 report is withdrawn:
+  it needed a carrier, not a decision.
 
 ##### Wave 1
 
@@ -2576,8 +2600,8 @@ same trap phase 4 recorded, and the figure in this phase's own brief
 was stale: 2,929 rather than the 2,864 the brief carried, because
 the branch's planning commit added cases.
 
-**`templates/source-size-ratchet/ci-job.yaml` is tested by
-nothing**, which is the audit's most corroborated finding -- the
+**Finding 2 carries the verdict**: `ci-job.yaml` is tested by
+nothing, and it is the audit's most corroborated finding -- the
 code quality, security and test readers each reached it
 independently. It is excluded from the template linter by the
 `files:` lookahead, deliberately, because actionlint cannot parse a
@@ -2625,24 +2649,30 @@ message names `--init`.
 
 The error-message hunt that phase 4's rounds motivated found nothing
 false. Neither specification quotes an audit message, and the one
-gap is an omission rather than a wrong claim: the template README's
-failure-message description lists the two fixes but not the third
-line `report_growth` prints when the baseline is absent.
+gap is an omission rather than a wrong claim -- **finding 7 carries
+the verdict**.
 
-`plan-phase-references` is satisfied -- no specification cites a
-phase, step or decision number, and the criterion passes on this
-repository.
+No specification this plan added cites a phase, step or decision
+number, which is what `plan-phase-references` asks of them. The
+reader's further verdict that the criterion "passes on this
+repository" was true when it read and is not now; wave 1 above
+carries the current state and the reason, which is two unrelated
+specification pages rather than anything in these ranges. A reading
+of a moving tree belongs with its date, and this is the section that
+proves it: the sentence it replaced was accurate for about four
+hours.
 
 One cross-range observation, which is the kind this phase exists to
-find. `docs/audits/push-audit.md:122` says "adopting the ratchet is
-not something this audit checks". That is still true of the
-`push-audit` criterion, whose page it is, and was unambiguous when
-`dbcf540` wrote it. Since `3743700` there is a `source-size-ratchet`
-criterion that does check adoption, so the sentence is now
-incomplete rather than false: a reader who finds both pages has to
-work out which audit is meant. Recorded as a finding against this
-plan rather than a pre-existing one, because this plan wrote the
-sentence and this plan changed the world it describes.
+find, and **finding 4 carries the verdict**.
+`docs/audits/push-audit.md:122` says "adopting the ratchet is not
+something this audit checks". That is still true of the `push-audit`
+criterion, whose page it is, and was unambiguous when `dbcf540` wrote
+it. Since `3743700` there is a `source-size-ratchet` criterion that
+does check adoption, so the sentence is now incomplete rather than
+false: a reader who finds both pages has to work out which audit is
+meant. Recorded as a finding against this plan rather than a
+pre-existing one, because this plan wrote the sentence and this plan
+changed the world it describes.
 
 A premise in this phase's own brief for the documentation reader was
 wrong and the reader was right to push back. The brief asserted that
@@ -2693,12 +2723,13 @@ module, both specifications, the template script, both YAML stanzas
 and the template README for the fleet's known bot-trigger shapes
 found none.
 
-**The criterion accepts a CI lane that discards the isolation the
-template argues for.** `RATCHET_INVOCATION_RE` makes `-I` optional
--- confirmed by matching all four spellings, including bare `python3
+**Finding 3 carries the verdict**: the criterion accepts a CI lane
+that discards the isolation the template argues for.
+`RATCHET_INVOCATION_RE` makes `-I` optional -- confirmed by matching
+all four spellings, including bare `python3
 tools/source-size-ratchet.py` -- so an adopter whose lane drops it
-passes this criterion while running the script with `tools/` first
-on the import path, which is the condition adoption step 1 exists to
+passes this criterion while running the script with `tools/` first on
+the import path, which is the condition adoption step 1 exists to
 prevent. The specification does disclose that `-I` is optional where
 it lists the lane shapes, so this is not an undocumented behaviour;
 what it does not do is name the consequence in "What this does not
@@ -2712,16 +2743,17 @@ line at all, so a pattern demanding `-I` in the workflow would fail
 a repository whose lane is correct. The fix is the residual
 paragraph, not the regex.
 
-Two low findings in the template script, both needing a local
-foothold on the runner and both distinct from #436, whose scope was
-read and confirmed to be the `measure()`/`count_lines()` path on a
-source file. The baseline is written through `mkstemp` and then
-`chmod`'d by name rather than by file descriptor, so a concurrent
-writer in `tools/` could have an arbitrary file made 0644;
-`os.fchmod(fd, ...)` is the correct spelling. And the
-`is_regular()`-then-`open()` sequence on the baseline and exclude
-files can be redirected between the check and the read, with a
-malformed line then quoted into the log. Both arrived in `dbcf540`.
+Two low findings in the template script -- **findings 5 and 6 carry
+the verdicts** -- both needing a local foothold on the runner and both
+distinct from #436, whose scope was read and confirmed to be the
+`measure()`/`count_lines()` path on a source file. The baseline is
+written through `mkstemp` and then `chmod`'d by name rather than by
+file descriptor, so a concurrent writer in `tools/` could have an
+arbitrary file made 0644; `os.fchmod(fd, ...)` is the correct
+spelling. And the `is_regular()`-then-`open()` sequence on the
+baseline and exclude files can be redirected between the check and the
+read, with a malformed line then quoted into the log. Both arrived in
+`dbcf540`.
 
 **ryll's adopted job is missing two hardenings the template now
 ships**, which the ryll audit found independently: no
@@ -3183,6 +3215,52 @@ amended to ask for the prefix and the derivation, which proves the
 same thing -- that no working checkout was used -- for all 23 at
 once, with item 6 as the independent evidence.
 
+**Review round 3**, 2026-11-29: no `fix`, three `document`, five
+`consider` and one `none`. The loop is closed on the exit rule --
+`fix` went one, three, none -- and the record lands here. All three
+`document` items were taken, because in a phase whose deliverable is
+a record an inaccurate record is a defect in the deliverable, and
+two of the five `consider`s with them.
+
+The round's best item is the one that says round 2's own fix was
+applied to one place out of four. Round 2 claimed "the numbered
+findings list is now the single source of truth for a verdict and
+the wave sections cite it"; that was true of the code quality
+section, which is the one where the half-applied correction had
+bitten, and three other wave sections went on restating verdicts
+with no finding number. The same shape, one round later, in the fix
+for that shape. All four now cite their findings, and sweeping for
+the class rather than the reported instances turned up a fifth the
+review had not named: the documentation review still carried the
+`plan-phase-references` verdict that wave 1 had already corrected.
+
+Two items improved a finding's prescribed fix rather than its
+verdict, which is a distinction worth recording because the verdicts
+survived all three rounds unchanged. Finding 1 asked for the fence to
+be annotated and the fence is already annotated for a human reader,
+two lines above the marker, so the item is correct-in-the-tree and
+wholly #477's work -- the findings pull request should not open a
+`Complete` plan to add a note it already carries. And finding 2's
+"nothing checks that it parses as YAML" named an assertion no test
+here can make: `AGENTS.md:163` holds these scripts to the standard
+library plus `git` and `gh`, and nothing under `scripts/` imports a
+YAML parser, so what a test can pin is the `run:` line against
+`RATCHET_INVOCATION_RE`, read with the scanners in
+`scripts/audit/text/`.
+
+The last two closed the deferrals' limbo. The
+`PUSH-AUDIT.md:154` pathspec bug is now carried by the findings pull
+request rather than awaiting an answer: the push-audit rule that a
+pre-existing problem is an issue rather than a finding is about not
+growing an audit into unrelated repair work, and a two-argument
+reorder in the runbook this phase executed is not that. It needed a
+carrier, not a decision, so the question put in the round 1 report
+is withdrawn. The ryll re-sync still needs Mikal's yes, because
+filing into another repository is genuinely his -- but it now names
+`template-resync` as its owner, since that is the only mechanism
+that will ever raise it and it is the audit's one concrete
+token-exposure finding.
+
 #### Back brief
 
 Two of the three gates below were put to Mikal at planning time, on
@@ -3532,13 +3610,15 @@ chosen to defer to here, so that we do not forget them.
   repository carrying v4 non-compliant on the next scheduled run, so
   it is a decision rather than a side effect -- and seven of this
   repository's own copies are still at v3, which #477 covers.
-* **File the `PUSH-AUDIT.md:154` pathspec bug.** `--name-only` sits
-  after `--`, so git reads it as a path and the shared-block check
-  prints a full diff instead of a list of names; `:174` has the
-  correct order. It predates this plan, so it is an issue rather than
-  a finding, and it has not been filed yet. It is worth filing
-  because it is how the phase 5 audit nearly recorded "no shared
-  block touched" for the one range that bumped a block.
+* **Fix the `PUSH-AUDIT.md:154` pathspec bug in the findings pull
+  request.** `--name-only` sits after `--`, so git reads it as a path
+  and the shared-block check prints a full diff instead of a list of
+  names; `:174` has the correct order. It predates this plan, which
+  is why it is not a finding against it, but it is a two-argument
+  reorder in the runbook this phase executed and it is how the phase
+  5 audit nearly recorded "no shared block touched" for the one range
+  that bumped a block. Carried by the findings pull request rather
+  than filed as an issue: it needed a carrier, not a decision.
 * **Re-sync ryll's ratchet CI job.** ryll's job predates the
   hardening phase 4 put in the shipped template: it has no
   `persist-credentials: false` and no job-level `permissions:`, so it
@@ -3552,14 +3632,19 @@ chosen to defer to here, so that we do not forget them.
   neither the merge tier nor a fork pull request; the shipped
   template carries no such exclusion.
 
-  **Status: not filed in ryll, and not yet approved to be.** Filing
-  into another repository is an outward action, decision 6 keeps
-  every step of this phase from taking one, and the management
-  session put it to Mikal in the round 1 report without an answer
-  yet. So this waits for either his yes or a `template-resync` pass,
-  and it is recorded with that status rather than as an instruction
-  nobody owns -- the same distinction the
-  `PUSH-AUDIT.md:154` deferral now draws.
+  **Status: not filed in ryll, and awaiting approval to be. Owner:
+  `template-resync`.** Filing into another repository is an outward
+  action, decision 6 keeps every step of this phase from taking one,
+  and the management session put it to Mikal in the round 1 report.
+  This is the one item where waiting on an answer is right rather
+  than a limbo, because the action itself needs his approval -- but
+  the owner is named either way, so it is a commitment rather than a
+  note. `template-resync` is the mechanism that re-syncs a drifted
+  adopter, and it is the only thing that will ever raise this: the
+  criterion compares the script alone, and ryll's is byte-identical,
+  so no scheduled run can surface it. It is also the audit's one
+  concrete token-exposure finding, which is why it is not left to be
+  noticed.
 
 ### Bugs fixed during this work
 
