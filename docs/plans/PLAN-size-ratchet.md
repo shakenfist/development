@@ -302,7 +302,7 @@ plan, the close-out of phases 1 and 2, and the pilot's report.
 | 1. The ratchet template | Complete | dbcf540 (#405) |
 | 2. `source-file-size` v2 | Complete | dbcf540 (#405) |
 | 3. ryll pilot | Complete | ryll debf8b1 (#746), 252dd43 (#458) |
-| 4. Criteria and enforcement | In progress | |
+| 4. Criteria and enforcement | Complete | 3743700 (#468) |
 | 5. Push audit | Not started | |
 
 Phases 1 and 2 ship as one pull request here, and phase 4 as a
