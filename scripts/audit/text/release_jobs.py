@@ -34,6 +34,13 @@ CHECKOUT_ACTION = 'actions/checkout'
 RUNNER_TEMP_RE = re.compile(r'\$\{\{\s*runner\.temp\s*\}\}')
 
 
+#: The `path` inputs to actions/checkout which name the workspace
+#: root itself, which is where it puts the repository when no path is
+#: given. Anything else is a subdirectory, and scopes the cleaning to
+#: that subdirectory.
+WORKSPACE_ROOT_PATHS = frozenset({'', '.', './'})
+
+
 #: Actions which take a path input and run the work inside a Docker
 #: container, so that input must be relative to the workspace.
 #:
@@ -96,14 +103,30 @@ def job_checks_out(body):
     which checks out starts from a known state even on a runner that
     has built this repository before.
 
-    `clean: false` turns that off and hands back exactly the inherited
-    workspace the exemption exists to rule out, so it does not count.
-    The whole exemption rests on the cleaning, not on the checkout.
+    Two inputs take the cleaning away, and the whole exemption rests
+    on the cleaning rather than on the checkout, so neither counts:
+
+    `clean: false` turns it off and hands back exactly the inherited
+    workspace the exemption exists to rule out.
+
+    `path: <dir>` scopes it. Checkout runs its clean inside the
+    directory it checks out into, so a `path: src` checkout leaves
+    everything around `src/` as the previous job on that runner left
+    it -- and a job that then downloads into the workspace root, or
+    into `dist/`, inherits that directory's stale contents while
+    reading as though it had cleaned. andris's release.yml reasons
+    exactly this out in a comment above its own github-release job,
+    and downloads into `runner.temp` because of it; this is that
+    reasoning moved into the check, where it holds for every
+    repository rather than for the one whose author thought of it.
     """
     for step in workflow_step_blocks(body):
         if step_action(step) != CHECKOUT_ACTION:
             continue
-        if input_is(step_with_inputs(step), 'clean', 'false'):
+        inputs = step_with_inputs(step)
+        if input_is(inputs, 'clean', 'false'):
+            continue
+        if unquote(inputs.get('path', '')) not in WORKSPACE_ROOT_PATHS:
             continue
         return True
     return False
