@@ -153,10 +153,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/actionlint.yaml",
-      "author": "mikal"
-    },
-    {
       "path": "templates/mermaid-lint/mermaid-lint.sh",
       "author": "mikal"
     },
@@ -385,10 +381,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/merge-group-cancellation.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/mermaid-lint-ci.md",
       "author": "mikal"
     },
@@ -489,10 +481,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_runners.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit-manage-issues.py",
       "author": "mikal"
     },
@@ -550,18 +538,6 @@
     },
     {
       "path": "docs/audits/review-tracking-templates.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/workflow-standards.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/release.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/runners.py",
       "author": "mikal"
     },
     {
@@ -633,10 +609,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/text/workflows.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/release-process.md",
       "author": "mikal"
     },
@@ -646,10 +618,6 @@
     },
     {
       "path": "scripts/audit/text/pre_commit.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/ci_workflows.py",
       "author": "mikal"
     },
     {
@@ -706,10 +674,6 @@
     },
     {
       "path": "docs/plan-retirement.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/release-automation.md",
       "author": "mikal"
     },
     {
@@ -905,10 +869,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/base.py",
       "author": "mikal"
     },
@@ -926,10 +886,6 @@
     },
     {
       "path": "renovate.json",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/renovate.md",
       "author": "mikal"
     },
     {
@@ -1046,10 +1002,6 @@
     },
     {
       "path": "scripts/tests/test_issue_fix_measurement.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_ci_workflows.py",
       "author": "mikal"
     },
     {
