@@ -323,7 +323,7 @@ Out of scope:
 | 3. Pin third-party actions to a sha | Complete | development 6170a78 (#406); development 528e46c (#407); development 4db8f79 (#409); development 9805498 (#429) |
 | 4. Third-party action pinning criterion | Blocked | |
 | 5. Record the policy | Not started | |
-| 6. Shared workflows instead of copied templates | Not started | |
+| 6. Shared workflows instead of copied templates | In progress | |
 | 7. Push audit | Not started | |
 
 Phase 2 was planned on 2026-11-11, once
@@ -345,6 +345,17 @@ other dates, so the split's own commits read 2026-11-20 in UTC.
 Phase 3 was closed out on 2026-11-22, in phase 4's first commit,
 which recorded the merge commit of the pull request that made the
 split.
+
+Phase 6 was planned on 2026-11-29 and runs before phases 4 and 5,
+so the order of this table is no longer the order of execution.
+Phases 4 and 5 are held: step 4a waits on `PLAN-renovate-cadence.md`
+phase 3's fleet sweep plus two weeks, and phase 5's step 5a cites
+the specification 4a writes, so it cannot land first either. Phase 6
+depends only on phase 2, which is complete. The numbers are not
+reshuffled to match, for the reason phase 6's decision 1 gives: they
+are cited from commits, pull requests and `plan-blockers` notes that
+a rename cannot reach. Read the phase sections, not this table's
+order, to see what is available to work on.
 
 ### Phase 1: finish the inherit rollout
 
@@ -2465,7 +2476,18 @@ have already decided.
 
 Planning effort: high. The classification in 6a decides how much of
 the fleet changes, and renaming required checks can wedge merge
-queues if it is done carelessly.
+queues if it is done carelessly. Planned on 2026-11-29, on branch
+`workflow-ref-trust-phase-06-shared-workflows`.
+
+**Planned out of numeric order, and the table keeps its numbers**
+(decision 1). Phases 4 and 5 are held behind
+`PLAN-renovate-cadence.md` phase 3's fleet sweep plus two weeks;
+that plan's sweep had landed only its in-repository pull request
+(#445) by 2026-11-29 and its 22 repository pull requests had not
+started. This phase depends on phase 2 alone, which is complete, so
+it is the only one of the three that can run. There is no close-out
+commit at the head of this branch: phase 3 was closed out in phase
+4's first commit, and phase 4 has not landed any work to close.
 
 **Why.** `templates/` hands workflows to the fleet by copying, and
 the copies drift. Read through the GitHub API on 2026-10-03:
@@ -2479,23 +2501,30 @@ the copies drift. Read through the GitHub API on 2026-10-03:
 | `mermaid-lint.yml` | 6 | 3 |
 | `prune-reviews.yml` | 7 | 1 |
 
-`prune-reviews.yml` is the exception because `PLAN-review-import.md`
-is actively keeping it converged. Even the caller stub
-`export-repo-config.yml` has six versions, so the stubs need a
+That table is from the master plan's own survey and the numbers have
+moved; survey item 2 below re-reads them and is the one to plan
+against. `prune-reviews.yml` was the exception because
+`PLAN-review-import.md` was actively keeping it converged; survey
+item 3 records that it no longer is. Even the caller stub
+`export-repo-config.yml` has five versions, so the stubs need a
 criterion too, not just the code they call.
 
 **Why after phase 2.** Today a push to `actions` main reaches 93
 `@main` references in 14 repositories. Each template moved there
 adds to that. Phase 2 is what makes the moving ref acceptable, so
-this phase must not start until phase 2's ruleset is live.
+this phase must not start until phase 2's ruleset is live. It is
+(phase 2 is complete). That census was read on 2026-10-02 and is
+deliberately not re-taken here; survey item 14 says why.
 
 **Two costs to plan around.**
 
 * A job inside a reusable workflow reports its status as `caller /
   callee`. Any repository whose ruleset or merge queue requires the
-  old check name stops merging until the ruleset is updated. Each
-  rollout pull request therefore changes the ruleset in the same
-  step, and the required checks are listed before the change.
+  old check name stops merging until the ruleset is updated. Survey
+  item 6 found this is one repository rather than the fleet, so the
+  rule stands but the work does not: each rollout step lists the
+  required contexts first and edits a ruleset only where a context
+  names a workflow-level job.
 * A reusable workflow cannot read files from its own repository
   without a second checkout, whereas a composite action can, through
   `github.action_path`. Templates that ship a script into `tools/`
@@ -2507,12 +2536,426 @@ this phase must not start until phase 2's ruleset is live.
   environment, which is the wider exposure the Situation section
   describes, so phase 2's protection matters most for these.
 
+**What the survey found** (2026-11-29, against main at 101dc05).
+The fleet reads below are through the GitHub API against each
+repository's default branch, because local clones are stale. Copy
+and version counts come from the contents API's blob shas: identical
+content has an identical blob sha, so distinct shas count distinct
+versions without fetching any file.
+
+1. **#151 is already closed**, on 2026-10-13, as completed, by the
+   re-sync pull requests that `PLAN-review-import.md`'s convergence
+   work drove. The master plan's steps 6c and 6d -- 6d and 6e after
+   this phase's renumbering of its own steps -- were written to close
+   it: the first set the condition and the second's last landing
+   carried "Fixes #151", with a follow-up issue as the fallback. All
+   of that is removed (decision 8). The question #151 asked is not
+   settled by its closing -- drift returned within weeks, and
+   `mermaid-lint.yml` is at four versions again -- so 6d keeps the
+   requirement that every template either becomes a caller or says in
+   its README how drift in its copies is caught. It simply no longer
+   closes an issue. The three re-sync pull requests the Related
+   issues section asked 6a to check all merged on 2026-10-13
+   (instar#657, occystrap#160, shakenfist#4519), so that question is
+   answered and 6a need not re-ask it. Those merges are what closed
+   #151, and the drift came back anyway, which is the strongest
+   single argument for this phase.
+
+2. **The drift table is stale in both directions.** Re-read on
+   2026-11-29 across the 25 repositories in the audit matrix
+   (`.github/workflows/consistency-audit.yml:52-85`):
+
+   | Workflow file | Template | 2026-10-03 | 2026-11-29 |
+   |---|---|---|---|
+   | `export-repo-config.yml` | `export-repo-config/` | 17 / 6 | 24 / 5 |
+   | `pr-re-review.yml` | `ci-review-automation/` | not listed | 24 / 6 |
+   | `codeql-analysis.yml` | `codeql/` | 17 / 12 | 23 / 16 |
+   | `pr-retest.yml` | `ci-review-automation/` | 17 / 10 | 23 / 4 |
+   | `release.yml` | `release-automation{,-rust}/` | not listed | 16 / 16 |
+   | `prune-reviews.yml` | `review-tracking/` | 7 / 1 | 9 / 2 |
+   | `mermaid-lint.yml` | `mermaid-lint/` | 6 / 3 | 9 / 4 |
+   | `test-drift-fix.yml` | `test-drift-fix/` | not listed | 3 / 3 |
+   | `pr-fix-tests.yml` | `test-drift-fix/` | not listed | 3 / 3 |
+   | `issue-link-check.yml` | `issue-link-check/` | not listed | 2 / 2 |
+   | `pin-indirect-dependencies.yml` | `pin-indirect-dependencies/` | not listed | 2 / 2 |
+   | `renovate.yml` | `renovate/` | 17 / 14 | 2 / 2 |
+   | `issue-fix.yml` | `issue-fix/` | not listed | 1 / 1 |
+
+   Three corrections matter. The table's headline row is gone:
+   `templates/renovate/renovate.yml` was deleted in 52994c7 and only
+   two live copies remain, in images and teneral, which
+   `PLAN-renovate-cadence.md`'s sweep deletes -- it was already out of
+   6a's scope and it is now out of the fleet. `codeql-analysis.yml`
+   is the worst template in the fleet, not the second worst: 16
+   distinct versions over 23 copies, and it got worse while the
+   plan sat. And `pr-retest.yml` improved sharply, from 10 versions
+   over 17 copies to 4 over 23, which is the `ci-review-automation`
+   re-sync work paying off. The rollout order in 6a is set from this
+   table, not from the 2026-10-03 one.
+
+3. **`prune-reviews.yml`'s footnote is void.** `PLAN-review-import.md`
+   is `Complete` in `docs/plans/index.md`, so nothing is actively
+   converging that template, and it has gone from one version to
+   two across nine copies. It is an ordinary candidate now, not an
+   exception.
+
+4. **Two templates are already callers, and the plan does not say
+   so.** `templates/export-repo-config/export-repo-config.yml` and
+   `templates/issue-link-check/issue-link-check.yml` are both stubs
+   with no `run:` steps, calling
+   `shakenfist/actions/.github/workflows/<name>.yml@main`, and both
+   callees in `actions` carry `on: workflow_call`. 6a must not
+   re-classify them. `issue-link-check` is the worked example this
+   phase should copy rather than invent: it already demonstrates a
+   `with:` input (`runs_on`) carrying a per-repository choice, which
+   is exactly the test 6a's third outcome turns on, and its README
+   and in-stub comments record why the input exists and what a
+   repository without self-hosted runners does instead.
+
+5. **`actions` already holds ten composite actions** at its root:
+   `build-smoke-cluster`, `check-dist`, `deploy-kolla-ansible`,
+   `deploy-proxmox-on-shakenfist`, `pr-bot-trigger`,
+   `pr-review-ref`, `require-ci-success`, `review-pr-with-claude`,
+   `setup-kerbside-environment` and `setup-test-environment`. The
+   composite-action half of 6a's three outcomes is an established
+   shape in this fleet, not a new one. `actions`' own
+   `codeql-analysis.yml`, `prune-reviews.yml`, `pr-retest.yml` and
+   `pr-re-review.yml` are that repository's own template copies, on
+   `push`/`pull_request`/`schedule` triggers, not reusable
+   workflows; only `issue-link-check.yml` and
+   `export-repo-config.yml` there are `workflow_call`.
+
+6. **The required-check cost is one repository, not twenty-three.**
+   Every ruleset in the matrix read on 2026-11-29. Twenty
+   repositories require only aggregate gate contexts -- `Can see
+   status`, `Can enqueue`, `Can merge`, plus `Can enqueue: direct-qemu`
+   and `Can enqueue: sf-e2e` in kerbside and `Can enqueue: unit` in
+   occystrap -- which are gate job names that a caller rename cannot
+   touch. Six require nothing at all (cloudgood, images, sfui,
+   teneral, uncalibrated-sextant, visual-digest-rust; the first five
+   have no ruleset with a `required_status_checks` rule). Three name
+   workflow-level contexts:
+
+   | Repository | Required contexts |
+   |---|---|
+   | `actions` | Check paths, Lint, Unit tests, gitleaks |
+   | `development` | CI paths, Lint and test, Audit smoke run, gitleaks |
+   | `hunkydory` | Build, test and lint; Pre-commit hooks; Analyze; gitleaks; Can enqueue; Can merge |
+
+   `Analyze` is CodeQL's job name, so converting `codeql-analysis.yml`
+   to a caller renames hunkydory's required check and wedges that
+   repository until its ruleset is edited. That is the whole of the
+   cost the plan warned about, in one place, and it falls on the
+   template the corrected rollout order puts first. `actions` and
+   `development` name their own `ci.yml` jobs, which this phase does
+   not wrap. `private-ci` is the one private repository in the
+   matrix; its rulesets return 403 ("Upgrade to GitHub Pro or make
+   this repository public") on the current plan, and it has no
+   `.github/workflows` directory at all, so it is outside this phase
+   and 6a does not need the unreadable data.
+
+7. **`scripts/tests/test_docs_content.py` is at its size-ratchet
+   baseline**, 2,128 lines, `tools/source-size-baseline:18`. The
+   mermaid-lint criterion's tests cannot grow there, which is the
+   wall phase 4 hit with `ci_workflows.py`.
+   `scripts/audit/checks/docs_content.py` is 550 lines and not
+   baselined, so the class edit itself is unconstrained. Decision 2
+   splits both out, and the split *removes* a baseline entry rather
+   than raising one.
+
+8. **The three mermaid-lint hits the brief singles out all check
+   out.** `MermaidLintCi` is at
+   `scripts/audit/checks/docs_content.py:508` with
+   `MERMAID_LINT_SCRIPT = 'tools/mermaid-lint.sh'` at line 164 and
+   `repo_has_mermaid()` at 186, used by nothing else in that module.
+   `MermaidLintDeploymentTest.test_the_skill_pins_the_same_image` is
+   at `scripts/tests/test_docs_content.py:837` and `:860`. The
+   `tools/` clause of the `audit-package-tests` hook is at
+   `.pre-commit-config.yaml:240`, and the comment above it
+   (`:222-230`) states the mermaid-lint reason in as many words. The
+   "Using it by hand" section of `templates/mermaid-lint/README.md`
+   is at line 167, and that README also has a "Required status
+   checks" section at line 120 which 6b must reconcile with survey
+   item 6. `git grep -l mermaid-lint.sh` finds 24 files today; four
+   are outside both the brief's three and its exclusion list, and
+   6b must settle them: `.claude/skills/diagram-conversion/SKILL.md`,
+   `ARCHITECTURE.md`, `docs/audits/mermaid-lint-ci.md` and
+   `scripts/tests/test_source_size_ratchet.py`.
+
+9. **6c's documentation target does not exist.**
+   `docs/consistency-audits.md` has no description of `templates/` to
+   put the convention beside. Its headings are "The two layers",
+   "What a run does", "Issues are the work tracking", "Adding a
+   criterion", "Bringing a repository into scope", "Testing a
+   change" and "Related"; `templates/` appears once, incidentally, at
+   line 769, and `template` is documented only as a check attribute
+   at line 545. There is no `templates/README.md`, as 6c says.
+   Decision 7 gives the convention a page of its own.
+
+10. **Four templates have no criterion pointing at them**:
+    `issue-fix/`, `issue-link-check/`, `test-drift-fix/` and
+    `release-automation-rust/` (every `template = 'templates/...'`
+    in `scripts/audit/checks/`). A template with no criterion has no
+    drift enforcement at all, so "the template stays a template" is
+    not a null outcome for those four -- 6a has to say what catches
+    their drift. `issue-fix/` has exactly one live copy, in
+    shakenfist, so for it the honest answer may be that the template
+    and its adopter are the same artifact twice.
+
+11. **`templates/source-size-ratchet/` ships no workflow.** It ships
+    `ci-job.yaml`, a job fragment to paste into an existing
+    workflow, plus `pre-commit-hook.yaml` and the script itself. It
+    cannot become a caller workflow in the shape 6a's three outcomes
+    assume, and 6a says so explicitly rather than leaving a reader
+    to wonder which outcome it got.
+
+12. **Two criteria fail on main today**, neither of them this
+    phase's doing, both recorded rather than fixed (decision 9):
+    `plan-phase-references`, with findings at
+    `docs/audits/bypass-actor-identity.md:173` and
+    `docs/audits/moving-ref-source-protection.md:206`, both phase 2's
+    specifications; and `review-coverage`, with 6 files needing
+    review against a threshold of 5. The first is the criterion
+    phase 4's survey item 3 hit, and it constrains every page 6b and
+    6c write: it flags `phase <number>` anywhere outside a `plans/`
+    directory, so `docs/templates.md` and any edit to
+    `docs/audits/mermaid-lint-ci.md` must link this plan instead of
+    citing a number. This plan file is exempt because it is under
+    `docs/plans/`.
+
+13. **Phase 4's last definition-of-done item is now met**, which a
+    later reader of that section would otherwise go looking for.
+    `.github/workflows/renovate.yml` and
+    `templates/renovate/renovate.yml` are both gone -- the second
+    deleted in 52994c7 on 2026-11-25 by
+    `PLAN-renovate-cadence.md`'s in-repository pull request #445 --
+    and the root `renovate.json` holds no `dtolnay/rust-toolchain`
+    or `templates/renovate` rule, so phase 3's grep prints nothing.
+    This changes nothing about phase 4a's hold, which waits on the
+    sweep's 22 repository pull requests, not on this repository's.
+
+14. **One premise deliberately not verified.** The Situation's census
+    of 633 remote `uses:` references, 93 of them
+    `shakenfist/actions/...@main` across 14 repositories, was read on
+    2026-10-02. "Why after phase 2" cites it to argue that each
+    template moved into `actions` widens what a push to that
+    repository's main can reach. That argument does not turn on the
+    figure, the condition it sets is already satisfied, and re-reading
+    633 lines across 25 repositories is work 6a does on the files it
+    classifies. The numbers above them in that paragraph are
+    therefore left at their 2026-10-02 reading and dated.
+
+Otherwise the master plan's premises for this phase hold. Every
+template directory it names exists, `MermaidLintCi` requires
+`tools/mermaid-lint.sh` from the same module as the brief says, the
+`consistency-fix` skill 6d calls for exists, and the registry's
+docstring does say that `CHECKS` entries are appended rather than
+reshuffled because the results JSON ordering is part of its bytes
+(`scripts/audit/registry.py:9-16`), which decision 2 has to respect.
+
+**Decisions.**
+
+1. **This phase runs before phases 4 and 5, and the Execution table
+   keeps its numbering.** Execution order and table order diverge,
+   and the table's note says so. Renumbering would invalidate every
+   commit message, pull request and `plan-blockers` note that cites
+   phase 4 or phase 5 -- the 2026-11-21 split already spent that cost
+   once, and its note in this file exists to explain the resulting
+   mismatch to readers of older commits. A reviewer may object that a
+   plan whose phases execute out of order is harder to follow than
+   one renumbered to match. The counter is that the numbers are
+   referenced from outside this file, where a rename cannot reach,
+   while the order is visible in one place.
+
+2. **`MermaidLintCi` and its tests move to a family module of their
+   own, as a step before the criterion changes.** Survey item 7:
+   the tests cannot grow where they are. `scripts/audit/checks/
+   mermaid_lint.py` and `scripts/tests/test_mermaid_lint.py`, taking
+   `MERMAID_LINT_SCRIPT`, `MERMAID_FENCE_RE` and `repo_has_mermaid()`
+   with the class (survey item 8 confirms nothing else in
+   `docs_content.py` uses them) and `MermaidLintCiTest`,
+   `MermaidLintDeploymentTest` and `MermaidLintScriptTest` with the
+   tests. This follows phase 4's decision 1, with one difference that
+   makes it easier rather than harder: the move takes
+   `test_docs_content.py` from 2,128 lines to roughly 780, under the
+   1,500-line threshold, so `tools/source-size-ratchet.py --update`
+   drops its baseline entry instead of anybody hand-editing one. The
+   instance keeps its existing position in `CHECKS`, so the results
+   JSON is byte-identical -- that is the step's own test, and it is
+   why the move is a step of its own (6b) rather than part of the
+   pilot. A reviewer may prefer to leave the class beside its nearest
+   relatives in `docs_content.py` and split only the tests. The
+   counter is that a test module named for a criterion in a different
+   module is the kind of seam the next person has to re-learn, and
+   the ratchet is going to force the file apart either way.
+
+3. **`mermaid-lint` stays the pilot, but the rollout after it is
+   reordered.** It is still the right pilot for the reason the master
+   plan chose it -- it ships a script, so it exercises the composite
+   action path, and it runs on a docker-capable runner -- and its
+   criterion is one this phase must change anyway. The rollout order
+   after the pilot comes from survey item 2 rather than the
+   2026-10-03 table: `codeql-analysis.yml` (16 versions over 23
+   copies), `pr-re-review.yml` (6 over 24), `export-repo-config.yml`
+   (5 over 24, stub convergence only), `pr-retest.yml` (4 over 23),
+   `prune-reviews.yml` (2 over 9), then what 6a classifies from the
+   templates the old table never listed.
+
+4. **Ruleset edits happen only where a context names a
+   workflow-level job.** The master plan's rule -- each rollout pull
+   request changes the ruleset in the same step -- is kept, because
+   it is the ordering that cannot wedge a queue. Survey item 6 turns
+   it from 23 ruleset edits into one, in hunkydory, on the
+   `codeql-analysis.yml` landing. Each rollout step still lists the
+   contexts before it changes anything, because a ruleset is edited
+   by hand outside this repository and a stale reading is how a
+   queue wedges.
+
+5. **`release-automation` and `release-automation-rust` default to
+   staying templates.** Sixteen copies, sixteen distinct versions.
+   6a may classify either as shared only by showing that the
+   differences reduce to `with:` inputs, naming them; it may not
+   reach that outcome by asserting it. Release workflows are where
+   per-repository adaptation legitimately lives -- what gets built,
+   what gets signed, which environment it publishes to -- and
+   `release-merge-queue` and `release-environment-protection` already
+   measure the parts that must not vary. This is the decision most
+   likely to be argued with, because 16/16 is the highest drift ratio
+   in the fleet and the instinct is to attack the worst number first.
+
+6. **A template 6a keeps as a template must leave with a named
+   enforcement mechanism.** Survey item 10: four templates have no
+   criterion at all today, so "stays a template" cannot mean "stays
+   unmeasured". For each, 6a names one of a criterion that exists, a
+   criterion this phase adds, a `vN` marker in the shape of
+   `shared-blocks/`, or an explicit statement that drift there is
+   acceptable and why. `issue-fix/`, with one copy, may legitimately
+   get the fourth answer -- or the finding that the template is
+   redundant.
+
+7. **The convention goes in a new `docs/templates.md`.** Survey
+   item 9: there is no description of `templates/` in
+   `docs/consistency-audits.md` to put it beside, and inventing a
+   section there would bury a page-sized subject inside the audit
+   runbook. `docs/` is the default home for documentation that helps
+   a human, with a one-line pointer from `AGENTS.md` because this is
+   a convention change, and a link from
+   `docs/consistency-audits.md`'s "Related" section.
+
+8. **No step closes #151.** Survey item 1. 6c keeps its condition --
+   every template 6a classified is either a caller stub or says in
+   its README how drift in its copies is caught -- as a definition-of-
+   done item for this phase, and 6d's briefs lose the "Fixes #151"
+   instruction and the follow-up-issue fallback.
+
+9. **The two red criteria are not this phase's work.** Survey item
+   12. `review-coverage` clears in a review session, which the
+   phase-landing rules keep out of a code pull request;
+   `plan-phase-references` is two lines in phase 2's specifications
+   and belongs to whoever next edits them. Recorded in Future work.
+
+**Scope.** In: the classification (6a); the family-module split
+(6b); the `mermaid-lint` pilot (6c); the convention, its test and
+its documentation (6d); and the rollout (6e). Out: anything belonging
+to phases 4, 5 and 7; `templates/shared-blocks/`, which already meets
+6d's condition through its version marker and the audit that flags an
+old version, and `templates/renovate/`, which
+`PLAN-renovate-cadence.md` owns; fixing either failing criterion
+(decision 9); renumbering the Execution table (decision 1);
+re-taking the 633-reference census (survey item 14); and converting
+`release-automation*` unless 6a makes the case decision 5 requires.
+
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 6a | high | opus | none | Classify every template directory under `templates/` except `shared-blocks/` and `renovate/` (which `PLAN-renovate-cadence.md` centralises). For each workflow file, fetch every live copy from each fleet repository's default branch through the GitHub API (local clones are stale), diff each one against the template, and sort the differences into drift and legitimate per-repository adaptation, citing the lines. Then decide one of three outcomes and say why: a reusable workflow in `actions`, a composite action in `actions` (when the steps need the caller's checkout or ship a script), or the template stays a template (when the differences are legitimate and cannot be expressed as `with:` inputs). For each repository and template, record which required status-check contexts its ruleset and merge queue name, because wrapping renames them. For `mermaid-lint`, check whether the 2026-10-13 re-sync pull requests listed for #151 under Related issues landed before classifying those copies. Write the result into this section as a table, and order the rollout by drift multiplied by copy count. Make no changes outside this plan file. |
-| 6b | high | opus | worktree | Pilot on `mermaid-lint` (6 copies, ships `mermaid-lint.sh`, runs on a docker-capable runner). In `shakenfist/actions`, add the composite action or reusable workflow 6a chose, carrying the script. Reduce `templates/mermaid-lint/mermaid-lint.yml` to the caller stub, update `templates/mermaid-lint/README.md`, and change the `mermaid-lint-ci` criterion (`class MermaidLintCi` in `scripts/audit/checks/docs_content.py`, which today requires `MERMAID_LINT_SCRIPT = 'tools/mermaid-lint.sh'` from the same module) so it requires the caller (`uses: shakenfist/actions/...@main` with the documented inputs) and no longer requires `tools/mermaid-lint.sh`, with pass, fail and stale-copy tests. Dropping the requirement is not the same as deleting the file: decide, and record here, how a developer runs the lint by hand afterwards (a thin local wrapper, or the action's script from a checkout of `actions`), because `AGENTS.md` prescribes `tools/mermaid-lint.sh` after editing a diagram. If this repository's copy goes, everything that names it moves in the same pull request. Find those files with `git grep -l mermaid-lint.sh` at the time, not from a list written here, and leave out three kinds of hit: `docs/plans/`, which records history; `REVIEWS.md` and the `.vscode/` weAudit files, which `prune-reviews` reconciles on the default branch after the merge and which `AGENTS.md` says a pull request must not edit. Three hits need more than a path change: `test_the_skill_pins_the_same_image` in `MermaidLintDeploymentTest` reads the image digest from the script, so say where that pin lives afterwards; the `tools/` clause of the `audit-package-tests` hook in `.pre-commit-config.yaml` exists because the mermaid-lint tests read the script; and the "Using it by hand" section of `templates/mermaid-lint/README.md` is where the answer above is recorded. Convert this repository's own copy first, then roll out one pull request per repository, updating each repository's required-check names in the same step. Record each landing in this section. |
-| 6c | medium | sonnet | none | Add a test under `scripts/tests/` asserting that every template 6a classified as shared is a caller stub: it calls `shakenfist/actions` at `@main`, and it has no `run:` steps of its own. Then document the convention, that a template meant to be identical everywhere is a caller and anything else says in its README why it is not, in `docs/consistency-audits.md` beside its description of templates (there is no `templates/README.md`). Mention it in `AGENTS.md` only as a one-line pointer, because it is a convention change. This step sets the condition that closes #151: with 6b, it answers that issue's question of whether template directories should carry a staleness marker like the shared blocks' `vN`, by removing the copies rather than versioning them. That answer only covers templates that become callers: a template 6a keeps as a template must also say in its README how drift in its copies is caught (a `vN` marker, an audit check, or a statement that drift is acceptable there). The condition is that every template 6a classified is either a caller stub or says in its README how drift in its copies is caught; a template still queued for 6d counts as neither. The two directories 6a leaves out are outside the condition: `shared-blocks/` already meets it, because its README describes the version marker and the audit that flags a repository carrying an old version, and `renovate/` is owned by `PLAN-renovate-cadence.md`, whose shared preset replaces the copies. 6c lands before 6d, so it does not close #151 itself: put "Fixes #151" in the pull request that makes the condition true, normally the last 6d landing. If 6d stops with templates still unconverted, file a follow-up issue naming them and cite it when closing #151. |
-| 6d | medium | sonnet | worktree | For each remaining template in 6a's rollout order, repeat 6b's shape: callee in `actions`, stub template, criterion change with tests, then one pull request per repository using the `consistency-fix` skill, with required checks updated in the same step. Each template is its own pull request in this repository, and its landing is recorded here. The landing that makes 6c's condition for #151 true carries "Fixes #151"; if 6d stops short of it, file the follow-up issue 6c describes. |
+| 6a | high | opus | none | Classify every template directory under `templates/` except `shared-blocks/` and `renovate/`. The copy and version counts are already taken, on 2026-11-29, in survey item 2 above -- do not re-take them; they come from the contents API's blob shas across the 25 repositories in `.github/workflows/consistency-audit.yml:52-85`, and `private-ci` has no `.github/workflows` directory. What is left is the diffs. For each workflow file with two or more live copies, fetch each copy from its repository's default branch through the GitHub API (local clones are stale) and diff it against the template, then sort the differences into drift and legitimate per-repository adaptation, citing the lines. Then decide one of three outcomes and say why: a reusable workflow in `actions`, a composite action in `actions` (when the steps need the caller's checkout or ship a script), or the template stays a template (when the differences are legitimate and cannot be expressed as `with:` inputs). Four constraints on the outcomes. Survey item 4: `export-repo-config/` and `issue-link-check/` are already callers -- do not re-classify them, and read `templates/issue-link-check/issue-link-check.yml` first, because it is the worked example for a `with:` input carrying a per-repository choice and the test for the third outcome is whether a difference can take that shape. Survey item 5: `actions` already holds ten composite actions at its root, so follow one of those rather than designing the shape. Decision 5: `release-automation/` and `release-automation-rust/` stay templates unless you can name the `with:` inputs that absorb all sixteen versions' differences. Decision 6: every template you keep as a template leaves with a named enforcement mechanism, and survey item 10 lists the four that have no criterion today. Survey item 11: `source-size-ratchet/` ships a job fragment rather than a workflow, so say which outcome it gets and why the three do not fit. Required status checks are already read, in survey item 6 -- use that table rather than re-reading 25 rulesets, and note that only hunkydory needs a ruleset edit, on the `codeql-analysis.yml` landing. Write the result into this section as a table, with the rollout ordered by distinct versions multiplied by copy count, which is the order decision 3 states. Make no changes outside this plan file. Commit subject: `Classify the fleet's workflow templates.` |
+| 6b | medium | sonnet | worktree | A pure refactor, no behaviour change, landing before the criterion changes (decision 2). Move `MermaidLintCi` from `scripts/audit/checks/docs_content.py:508` into a new `scripts/audit/checks/mermaid_lint.py`, taking `MERMAID_LINT_SCRIPT` (line 164), `MERMAID_FENCE_RE` (183) and `repo_has_mermaid()` (186) with it; survey item 8 confirms nothing else in that module uses them, so verify that with `git grep` before moving rather than trusting it. Give the module a docstring saying what the family covers, as `action_pinning.py` does. Move `MermaidLintCiTest` (`scripts/tests/test_docs_content.py:644`), `MermaidLintDeploymentTest` (837) and `MermaidLintScriptTest` (1020) into a new `scripts/tests/test_mermaid_lint.py`. Add `mermaid_lint` to the `from audit.checks import (...)` list in `scripts/audit/registry.py` and change the instance's module prefix **in place**: its position in `CHECKS` does not move, because the registry docstring (`scripts/audit/registry.py:9-16`) says the results JSON ordering is part of its bytes. That is this step's test: capture `python3 scripts/audit-check.py --repo-path . --repo-name development` before and after and show the JSON is byte-identical, and say so in the commit message. Then run `tools/source-size-ratchet.py --update`, which should drop the `scripts/tests/test_docs_content.py` entry from `tools/source-size-baseline` because the file falls from 2,128 lines to under the 1,500-line threshold; if it instead lowers the entry, say what is still in the file. Do not hand-edit the baseline. `scripts/tests/test_metadata.py`'s `FROZEN_METADATA` and `FROZEN_ISSUE_TITLES` are keyed on the criterion id, which does not change, so they need no edit -- confirm that rather than assuming it. Commit subject: `Split the mermaid lint criterion into its own module.` |
+| 6c | high | opus | worktree | Pilot on `mermaid-lint` (9 copies, 4 versions, ships `mermaid-lint.sh`, runs on a docker-capable runner). Runs after 6b, so the criterion and its tests are in `scripts/audit/checks/mermaid_lint.py` and `scripts/tests/test_mermaid_lint.py`. In `shakenfist/actions`, add the composite action or reusable workflow 6a chose, carrying the script. Reduce `templates/mermaid-lint/mermaid-lint.yml` to the caller stub, following `templates/issue-link-check/issue-link-check.yml` for the stub's shape and comments, update `templates/mermaid-lint/README.md`, and change the criterion so that it requires the caller (`uses: shakenfist/actions/...@main` with the documented inputs) and no longer requires `tools/mermaid-lint.sh`, with pass, fail and stale-copy tests. Dropping the requirement is not the same as deleting the file: decide, and record here, how a developer runs the lint by hand afterwards (a thin local wrapper, or the action's script from a checkout of `actions`), because `AGENTS.md:86` prescribes `tools/mermaid-lint.sh` after editing a diagram. If this repository's copy goes, everything that names it moves in the same pull request. Find those files with `git grep -l mermaid-lint.sh` at the time, not from a list written here -- it found 24 on 2026-11-29 -- and leave out three kinds of hit: `docs/plans/`, which records history; `REVIEWS.md` and the `.vscode/` weAudit files, which `prune-reviews` reconciles on the default branch after the merge and which `AGENTS.md` says a pull request must not edit. Seven hits need more than a path change. Three the master plan already knew: `test_the_skill_pins_the_same_image` in `MermaidLintDeploymentTest` reads the image digest from the script, so say where that pin lives afterwards; the `tools/` clause of the `audit-package-tests` hook (`.pre-commit-config.yaml:240`, reasoned at `:222-230`) exists because these tests read the script, so if nothing under `tools/` is read any more the clause and its comment both change; and the "Using it by hand" section of `templates/mermaid-lint/README.md` (line 167) is where the answer above is recorded. Four more that survey item 8 found: `.claude/skills/diagram-conversion/SKILL.md`, `ARCHITECTURE.md`, `docs/audits/mermaid-lint-ci.md` and `scripts/tests/test_source_size_ratchet.py`. Also reconcile that README's "Required status checks" section (line 120) with survey item 6: no repository carrying `mermaid-lint.yml` requires its job as a status check, so the rename costs nothing here, and the section should say what is true rather than warning generically. Whatever you write in `docs/audits/mermaid-lint-ci.md` must not contain `phase <number>`: `plan-phase-references` flags that anywhere outside a `plans/` directory and it is already failing on two other pages (survey item 12). Then run the before-and-after procedure in `docs/consistency-audits.md` (`tools/audit-snapshot.sh` then `--diff`) against fresh clones of the matrix, and state in the commit message how many repositories newly fail, including this one. Any `audit-manage-issues.py` run is `--dry-run`. Convert this repository's own copy first, then roll out one pull request per repository. Record each landing in this section. Commit subject: `Make mermaid lint a shared workflow.` |
+| 6d | medium | sonnet | worktree | Add a test under `scripts/tests/` asserting that every template 6a classified as shared is a caller stub: it calls `shakenfist/actions` at `@main`, and it has no `run:` steps of its own. Then write `docs/templates.md` (decision 7; there is no `templates/README.md` and `docs/consistency-audits.md` has no templates section to extend -- survey item 9), documenting the convention that a template meant to be identical everywhere is a caller and anything else says in its README why it is not, and how drift in a template that stays a template is caught. Link it from the "Related" section of `docs/consistency-audits.md` and mention it in `AGENTS.md` as one line, because it is a convention change. Use no `phase <number>` anywhere in it: `plan-phase-references` flags that outside a `plans/` directory. This step does not close an issue -- #151 closed on 2026-10-13, before this phase was planned, and decision 8 removed that instruction. The condition it sets is a definition-of-done item for this phase instead: every template 6a classified is either a caller stub or says in its README how drift in its copies is caught, with a template still queued for 6e counting as neither. The two directories 6a leaves out are outside the condition: `shared-blocks/` already meets it, because its README describes the version marker and the audit that flags a repository carrying an old version, and `renovate/` is owned by `PLAN-renovate-cadence.md`, whose shared preset replaces the copies. Commit subject: `Document the template caller convention.` |
+| 6e | medium | sonnet | worktree | For each remaining template in 6a's rollout order, repeat 6c's shape: callee in `actions`, stub template, criterion change with tests, then one pull request per repository using the `consistency-fix` skill. Decision 3 sets the order: `codeql-analysis.yml`, `pr-re-review.yml`, `export-repo-config.yml` (stub convergence only -- it is already a caller), `pr-retest.yml`, `prune-reviews.yml`, then whatever else 6a classified as shared. Required status checks are listed before each change, and a ruleset is edited only where a context names a workflow-level job (decision 4): on this reading that is hunkydory alone, whose required `Analyze` is the CodeQL job name and whose queue wedges on the `codeql-analysis.yml` landing until its ruleset is edited in the same step. Re-read hunkydory's ruleset at the time rather than trusting survey item 6, because a stale reading is how a queue wedges. Each template is its own pull request in this repository, and its landing is recorded here. Where a criterion's tests would grow a file at its `tools/source-size-baseline` entry, split as decision 2 did rather than raising the baseline. Commit subject: one per template, `Make <template> a shared workflow.` |
+
+**Risks and mitigations.**
+
+- *6a classifies a template as shared whose copies differ for a
+  reason it could not see.* The rollout then flattens a deliberate
+  per-repository choice, and the repository's CI quietly does
+  something other than what it did. The mitigation is the `with:`
+  input test stated as a requirement rather than a preference
+  (decision 5), and `templates/issue-link-check/` as the worked
+  example of a difference that survived as an input. The management
+  session reads 6a's cited lines for each "drift" verdict on a
+  template with more than two versions, rather than the verdict.
+- *The `codeql-analysis.yml` landing wedges hunkydory's merge
+  queue.* Its ruleset requires `Analyze`, which the caller renames.
+  6e edits that ruleset in the same step, and re-reads it first.
+  If the edit is forgotten the symptom is loud -- nothing merges in
+  hunkydory -- and the remedy is one ruleset edit, so this is a
+  disruption rather than a loss.
+- *The byte-identical JSON claim in 6b is asserted rather than
+  tested.* A reordered `CHECKS` changes a published artifact's
+  bytes, and the next day's results diff against every repository.
+  6b captures the audit JSON before and after and shows they match;
+  the management session re-runs that comparison rather than reading
+  the claim.
+- *`tools/source-size-ratchet.py --update` lowers an entry this
+  phase should have split instead.* The tool never raises an entry,
+  so it cannot hide growth, but it can quietly bless a file that
+  stayed large. 6b states the resulting line count, and decision 2's
+  expectation is that the entry disappears; a lowered entry instead
+  of a dropped one is a finding for the management session, not a
+  pass.
+- *The pilot's answer to "how does a developer run the lint by hand"
+  is written and then not followed.* `AGENTS.md:86` is loaded into
+  every session in this repository, so an instruction there that
+  names a deleted script is worse than no instruction. 6c changes
+  `AGENTS.md` in the same pull request as the deletion, and the
+  definition of done names that file.
+- *This phase lands while phases 4 and 5 are still held, and a later
+  reader reads the Execution table as the execution order.* Decision
+  1 accepts that. The mitigation is the note in the table itself,
+  beside the one the 2026-11-21 renumbering already needed.
+
+**Back brief gate.** Two gates, both cheap now and expensive later.
+Confirm decision 1 -- running this phase before 4 and 5 without
+renumbering -- before 6a runs. And confirm 6a's classification table,
+in particular every template it moves out of `templates/`, before 6b
+starts, because 6c and 6e are the rollout of whatever that table
+says and a reclassification afterwards is a second fleet-wide pass.
+
+**Definition of done.**
+
+- `pre-commit run --all-files` passes, and
+  `tools/source-size-baseline` has no entry raised by this phase.
+  Entries lowered or dropped by `--update` are expected (decision 2).
+- The audit results JSON for this repository is byte-identical
+  across 6b, demonstrated in that step's commit message.
+- Every template directory under `templates/` except
+  `shared-blocks/` and `renovate/` appears in 6a's classification
+  table with one of the three outcomes and a stated reason, including
+  `source-size-ratchet/`, which fits none of them.
+- Every template 6a classified is either a caller stub calling
+  `shakenfist/actions` at `@main` with no `run:` steps of its own, or
+  says in its README how drift in its copies is caught. A template
+  still queued for 6e counts as neither, so this item is met only
+  when the rollout has finished or the remainder is named in a
+  follow-up issue cited here.
+- A test under `scripts/tests/` fails if a template 6a classified as
+  shared stops being a caller stub.
+- `docs/templates.md` exists, is linked from
+  `docs/consistency-audits.md`'s "Related" section and from
+  `AGENTS.md`, and contains no `phase <number>`.
+- No file under `docs/` or `README.md` that this phase writes or
+  edits adds a `plan-phase-references` finding: the count stays at
+  the two pre-existing ones (survey item 12) or lower.
+- `AGENTS.md` names a command for linting a diagram by hand that
+  exists in the tree at the commit that lands 6c.
+- For each landing, the commit message states how many repositories
+  newly fail which criterion, measured with `tools/audit-snapshot.sh`
+  before and after, and the first scheduled audit after it reports
+  that number.
+- Each repository whose ruleset named a workflow-level context that
+  this phase renamed had that ruleset edited in the same step, and
+  its queue is shown merging afterwards. On this reading that is
+  hunkydory alone.
 
 ### Phase 7: push audit
 
@@ -3156,33 +3599,51 @@ intend to do aligns with that plan.
   phase 4 added the table entry, so the criterion measures this
   repository as well as `actions`. The issue itself was closed earlier,
   by the pull request that landed that plan's first two phases.
+- Two criteria fail on this repository's main as of 2026-11-29,
+  found by phase 6's survey and deliberately left there (that
+  phase's decision 9). `plan-phase-references` has two findings,
+  `docs/audits/bypass-actor-identity.md:173` and
+  `docs/audits/moving-ref-source-protection.md:206`, both in
+  specifications this plan wrote; whoever next edits either page
+  rewrites the citation to link the plan instead of naming a number.
+  `review-coverage` reports 6 files needing review against a
+  threshold of 5, which clears in a review session rather than in a
+  pull request that changes code.
+- `templates/issue-fix/` has exactly one live copy in the fleet, in
+  shakenfist, and no criterion measuring it. A template with one
+  adopter is the adopter's file written twice. Phase 6's step 6a
+  classifies it; if the answer is that the template is redundant,
+  deleting it is a change separate from that phase's rollout.
 
 Related issues, as of writing:
 
 - #153 is the issue this plan answers. It was closed on
   2026-10-03 by phase 1 (development#209), ahead of the policy
   write-up in phase 5, so no phase closes it.
-- #151 (templates/mermaid-lint/ has no staleness mechanism) is
-  closed by phase 6: 6b stops the fleet carrying a copy of
-  `mermaid-lint.sh`, and 6c makes "a caller, or a README saying
-  how drift is caught" the answer for every template, closing
-  once 6d has converted the rest. The issue's other drift path,
-  this repository's `tools/mermaid-lint.sh` against the
-  template, was open when it was filed and has since been
-  pinned byte-identical by `MermaidLintDeploymentTest`; what
-  remains open is drift in the fleet's copies. Its README
-  symptom has no drift path: the template's `README.md` is not
-  in its Files table and is not copied into adopting
-  repositories, which carry only the script, the workflow and
-  their own `tools/mermaid-lint-exclude`. Until phase 6 lands,
-  fleet copies are re-synced by hand when they lag. On
-  2026-10-13 the `tools/mermaid-lint.sh` copies in instar,
-  occystrap and
-  shakenfist lagged the template's exclusion-file hardening,
-  the drift this phase removes. Re-sync pull requests were
-  opened directly rather than left waiting for phase 6
-  (instar#657, occystrap#160, shakenfist#4519); 6a should
-  check whether they landed rather than assume it.
+- #151 (templates/mermaid-lint/ has no staleness mechanism) was
+  **closed on 2026-10-13** as completed, by the three re-sync pull
+  requests below, so no phase closes it -- phase 6's decision 8
+  removed the instruction that one would. Phase 6 still answers the
+  question it asked, in that phase's step 6d: "a caller, or a README
+  saying how drift is caught" becomes the requirement for every
+  template. The issue's other drift path, this repository's
+  `tools/mermaid-lint.sh` against the template, was open when it was
+  filed and has since been pinned byte-identical by
+  `MermaidLintDeploymentTest`; what remains open is drift in the
+  fleet's copies. Its README symptom has no drift path: the
+  template's `README.md` is not in its Files table and is not copied
+  into adopting repositories, which carry only the script, the
+  workflow and their own `tools/mermaid-lint-exclude`. Until phase 6
+  lands, fleet copies are re-synced by hand when they lag. On
+  2026-10-13 the `tools/mermaid-lint.sh` copies in instar, occystrap
+  and shakenfist lagged the template's exclusion-file hardening, the
+  drift phase 6 removes, and the re-sync pull requests were opened
+  directly rather than left waiting for it: instar#657,
+  occystrap#160 and shakenfist#4519, **all three merged on
+  2026-10-13**. That is the evidence that closing the issue did not
+  fix the mechanism. Six weeks later `mermaid-lint.yml` is at four
+  distinct versions across nine copies again, which is the case for
+  converting the template rather than re-syncing it.
 - #88 (standardise renovate groupings) interacts with open
   question 4's grouping rule.
 - #58 (Dependency Dashboard) is where phase 3a's pinning pull
