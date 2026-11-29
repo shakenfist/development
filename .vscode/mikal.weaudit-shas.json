@@ -21,6 +21,10 @@
       "sha": "e1e9f80b8dfc29fbc9440143fd2f804d43bace80",
       "date": "2026-09-01"
     },
+    ".github/exported-config/ruleset-protect-default-branch-history.json": {
+      "sha": "b10d0ef5d8d38b923ff15fb4a331b2e36d01dd00",
+      "date": "2026-11-30"
+    },
     ".github/exported-config/rulesets-summary.json": {
       "sha": "63b5043da65a8228e4c56540364b6a253ef14cbe",
       "date": "2026-09-01"
@@ -100,6 +104,10 @@
     "docs/audits/README.md": {
       "sha": "60e0d3258292f6156e3f1c53fd494ec619d918a3",
       "date": "2026-11-29"
+    },
+    "docs/audits/bypass-actor-identity.md": {
+      "sha": "437bf6c0482f2bfe36ac997f63c4a571620948b4",
+      "date": "2026-11-30"
     },
     "docs/audits/ci-review-automation.md": {
       "sha": "ceb7b6ba2ae57439dc519581f22e8e98530816a8",
@@ -184,6 +192,10 @@
     "docs/audits/mermaid-lint-ci.md": {
       "sha": "820c00c1669077d5e07e65439a01cdc3986c7178",
       "date": "2026-10-19"
+    },
+    "docs/audits/moving-ref-source-protection.md": {
+      "sha": "812020fc80ce1cd3b562bbb7445fa7bdcaed345d",
+      "date": "2026-11-30"
     },
     "docs/audits/npm-pin-indirect-dependencies.md": {
       "sha": "38d030fe3fc547238a6109e280051312e4585532",
@@ -401,6 +413,10 @@
       "sha": "d23aace6aa4bf6e1db54ade3bd446fb2995ac32e",
       "date": "2026-10-19"
     },
+    "scripts/audit/checks/github_config.py": {
+      "sha": "ebeb6258029fd950d7eb1edcf0fcdbb96d09b7de",
+      "date": "2026-11-30"
+    },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
@@ -576,6 +592,14 @@
     "scripts/tests/test_docs_content.py": {
       "sha": "5aa2c2a84fb6bc3a7a024e3d695ea27eb2741d9a",
       "date": "2026-10-28"
+    },
+    "scripts/tests/test_github_config.py": {
+      "sha": "af15bc6bb215f29424aae01aa851386956a63768",
+      "date": "2026-11-30"
+    },
+    "scripts/tests/test_github_config_moving_ref.py": {
+      "sha": "29651eb06bc9ab2ba97b2a87d1ed6448f55375db",
+      "date": "2026-11-30"
     },
     "scripts/tests/test_hooks.py": {
       "sha": "9846a41d01e3d7eb72026dd279e59c5a9c26925f",

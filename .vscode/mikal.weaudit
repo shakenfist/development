@@ -1047,6 +1047,38 @@
     {
       "path": ".pre-commit-config.yaml",
       "author": "mikal"
+    },
+    {
+      "path": ".github/exported-config/ruleset-protect-default-branch-history.json",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/exported-config",
+      "author": "mikal"
+    },
+    {
+      "path": ".github",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/bypass-actor-identity.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/moving-ref-source-protection.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/github_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_config_moving_ref.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
