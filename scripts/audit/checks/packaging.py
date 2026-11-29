@@ -643,7 +643,7 @@ class DependencyNameNormalization(Check):
 
         content = repo.read('pyproject.toml')
         if content is None:
-            return self.skip('No pyproject.toml (not a Python package)')
+            return self.unreadable('pyproject.toml')
         try:
             data = tomllib.loads(content)
         except tomllib.TOMLDecodeError as e:
@@ -1197,7 +1197,7 @@ class VersionFileGitignore(Check):
 
         content = repo.read('pyproject.toml')
         if content is None:
-            return self.skip('No pyproject.toml (not a Python package)')
+            return self.unreadable('pyproject.toml')
 
         match = re.search(
             r'^\s*(?:write_to|version_file|version-file)\s*=\s*'
@@ -2186,7 +2186,7 @@ class PythonVersionTargeting(Check):
 
         content = repo.read('pyproject.toml')
         if content is None:
-            return self.skip('No pyproject.toml (not a Python package)')
+            return self.unreadable('pyproject.toml')
         try:
             data = tomllib.loads(content)
         except tomllib.TOMLDecodeError as e:
@@ -2290,7 +2290,7 @@ class RustUnwrapLint(Check):
 
         root_content = repo.read(root_manifest)
         if root_content is None:
-            return self.skip('No Cargo.toml (not a Rust project)')
+            return self.unreadable(root_manifest)
         if not (
             toml_section_has_key(
                 root_content, 'workspace.lints.clippy', lint_pattern
@@ -2368,7 +2368,7 @@ class Flake8Wrap(Check):
 
         content = repo.read('tools/flake8wrap.sh')
         if content is None:
-            return self.skip('No tools/flake8wrap.sh')
+            return self.unreadable('tools/flake8wrap.sh')
 
         issues = []
         if 'SC2086' not in content:

@@ -766,6 +766,31 @@ class RustFunctionLengthLintTest(CheckTestCase):
     def test_without_cargo_toml_it_does_not_apply(self):
         self.assert_skip(self.check(), containing='No Cargo.toml')
 
+    def test_an_unreadable_manifest_fails_rather_than_skipping(self):
+        """A Cargo.toml the audit cannot read is not "not a Rust project".
+
+        `applies()` passes on `has_cargo_toml`, which asks whether the
+        name is occupied; the read then asks whether the audit will
+        read what occupies it. This branch is reached exactly when the
+        two disagree, and it used to answer with the same wording as
+        the absent case -- so the audit said the repository was not a
+        Rust project when it had been told that it was, and
+        `not_applicable` closed any open issue for the criterion.
+
+        A `fail` rather than the `error` development#472 asked for:
+        the unreadable manifest is this repository's own content, so
+        there is a verdict, and `error` would fail the whole audit leg
+        and hold the fleet's compliance page back. `Check.unreadable`
+        carries that reasoning.
+        """
+        self.fixture.init_git()
+        self.fixture.write_all({'crates/thing/Cargo.toml': self.MEMBER})
+        self.fixture.commit()
+        os.mkdir(os.path.join(self.fixture.path, 'Cargo.toml'))
+        self.assert_fail(
+            self.check(has_cargo_toml=True),
+            'Cargo.toml is there but is not a file the audit can read')
+
     def test_a_configured_workspace_passes(self):
         self.assert_pass(self.build())
 

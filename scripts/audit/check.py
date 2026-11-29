@@ -162,3 +162,56 @@ class Check(abc.ABC):
 
     def skip(self, details, **extra):
         return self.result(NOT_APPLICABLE, details, **extra)
+
+    def unreadable(self, path):
+        """The verdict for a file this check was told is there and is not.
+
+        For the shape where `applies()` or a `Repo.props` entry has
+        passed on a file's presence and `run()` then reads it:
+
+            content = repo.read('pyproject.toml')
+            if content is None:
+                return self.unreadable('pyproject.toml')
+
+        The two existence tests are not the same question. `props` and
+        `Repo.exists()` ask whether a name is occupied; `Repo.read()`
+        asks whether the audit will read what occupies it. The gap
+        between them is where a check has been told the file exists
+        and then cannot read it.
+
+        The gap is narrower than it looks, and it is worth saying
+        which shapes are in it. `exists_within()` resolves and follows
+        symlinks, so a dangling link and a link out of the checkout
+        are absent to the properties too: such a repository skips at
+        the first gate, which is the right answer. What is left is a
+        name occupied by something that is not a readable regular file
+        -- a directory, a file over the 2 MB cap, a file that cannot
+        be opened -- reached directly or through a symlink that stays
+        inside the checkout.
+
+        Every such site used to return the same `skip()` as the absent
+        case, which states the opposite of what is true -- "No
+        Cargo.toml (not a Rust project)" for a repository that has a
+        directory called Cargo.toml -- and `not_applicable` closes any
+        open issue for the criterion on the strength of it.
+
+        `fail` rather than the `error` development#472 asked for, and
+        the reason is kept here because the issue argued the other way
+        from the policy page. `error` is for a tool that did not
+        answer, and a non-transient one fails the whole audit leg
+        (`scripts/audit-raised.py`), which holds back the compliance
+        page for the entire fleet. Raising here would let any audited
+        repository do that by committing a directory called
+        `pyproject.toml` -- audited content steering the audit, which
+        `scripts/tests/test_containment.py` exists to prevent and
+        forbids in as many words. And it is not needed: unlike a 502
+        from GitHub this is the audited repository's own content, so
+        there is a verdict the evidence supports, and it is a finding
+        against that repository rather than a statement about the
+        audit. `fail` says so, files the issue on the repository that
+        caused it, and leaves the fleet's page alone.
+        """
+        return self.fail(
+            f'{path} is there but is not a file the audit can read '
+            '(a directory, a file over the 2 MB cap, or a file that cannot '
+            'be opened), so the criterion could not be measured')

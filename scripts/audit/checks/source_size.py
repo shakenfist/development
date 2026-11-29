@@ -606,7 +606,7 @@ class RustFunctionLengthLint(Check):
 
         root_content = repo.read(root_manifest)
         if root_content is None:
-            return self.skip('No Cargo.toml (not a Rust project)')
+            return self.unreadable(root_manifest)
         if not (
             toml_section_has_key(
                 root_content, 'workspace.lints.clippy', TOO_MANY_LINES_LINT)
