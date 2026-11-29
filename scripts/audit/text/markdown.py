@@ -329,9 +329,20 @@ def strip_markdown_code(markdown):
     that looks like a relative link (e.g. `[x](y)` shown as sample
     text). Markdown does not render links inside code, so we must not
     audit them either.
+
+    A fenced block's lines are blanked rather than dropped. CommonMark
+    lets a fence interrupt a paragraph, so a fence may sit directly
+    against the prose either side with no blank line between them.
+    Dropping those lines joined that prose into one paragraph, and an
+    unpaired backtick before the fence could then pair with a backtick
+    after it, removing everything between -- including any links in
+    that prose, which then never reached the link checks. CommonMark
+    does not allow that: a code span cannot cross a fenced block, and
+    a fence always ends the paragraph before it. A blank line per
+    fenced line says exactly that, and keeps each line's offset.
     """
-    out = [line for _, line, role in iter_fence_roles(markdown.splitlines())
-           if role == OUTSIDE]
+    out = [line if role == OUTSIDE else ''
+           for _, line, role in iter_fence_roles(markdown.splitlines())]
 
     # Inline code spans. A span may wrap across lines -- prose wrapped
     # at 65 columns does it constantly -- but it cannot contain a

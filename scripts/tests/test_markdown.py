@@ -51,6 +51,44 @@ class StripMarkdownCodeTest(unittest.TestCase):
         )
         self.assertIn('[real](../README.md)', stripped)
 
+    def test_a_span_cannot_cross_a_fence_with_no_blank_line(self):
+        """CommonMark lets a fence interrupt a paragraph.
+
+        So a fence may sit directly against the prose either side.
+        Dropping the fenced lines joined that prose into one
+        paragraph, and the unpaired backtick before the fence then
+        paired with the backtick after it: INLINE_CODE_RE removed
+        everything between, link and all, so `docs/x.md` never reached
+        the three link checks that read through here. A code span
+        cannot cross a fenced block, and a fence ends the paragraph
+        before it.
+        """
+        stripped = strip_markdown_code(
+            'Run `make then see the output:\n'
+            '```\n'
+            'build log\n'
+            '```\n'
+            'See [the docs](docs/x.md) for `details`.\n'
+        )
+        self.assertIn('[the docs](docs/x.md)', stripped)
+        # The fence's own body is still gone, and the paired span
+        # after the fence is still stripped.
+        self.assertNotIn('build log', stripped)
+        self.assertNotIn('`details`', stripped)
+
+    def test_a_fence_blanks_its_lines_rather_than_dropping_them(self):
+        """Which is what keeps the prose either side apart.
+
+        Asserted on the shape rather than only on the symptom: a
+        future reader comparing line offsets against the source needs
+        the count to hold, and a fix that special-cased the blank line
+        instead of blanking the fence would pass the test above.
+        """
+        source = 'before\n```\nx\n```\nafter\n'
+        stripped = strip_markdown_code(source)
+        self.assertEqual(
+            len(stripped.splitlines()), len(source.splitlines()))
+
 
 class IterFenceRolesTest(unittest.TestCase):
     """The one fence loop in the package, and that it stays the one."""
