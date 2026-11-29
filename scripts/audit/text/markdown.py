@@ -94,15 +94,40 @@ def iter_lines_outside_fences(lines):
         yield offset, line if role == OUTSIDE else ''
 
 
-# An ATX heading's optional closing sequence of hashes, which
-# CommonMark requires to be preceded by whitespace (or to be the whole
-# text) and allows trailing whitespace after. It is syntax rather than
-# content, so it is stripped here rather than left to callers: two
-# readers of the same document disagreeing about whether a heading is
-# named "Push audit" or "Push audit ##" reported a plan for not having
-# a heading it plainly has, and filed that verbatim as an issue on
-# another repository.
-MD_HEADING_CLOSING_RE = re.compile(r'(?:^|\s+)#+[ \t]*$')
+def strip_heading_closing_sequence(text):
+    r"""Return an ATX heading's text with its closing hashes removed.
+
+    CommonMark requires the closing sequence to be preceded by
+    whitespace (or to be the whole text) and allows trailing
+    whitespace after it. It is syntax rather than content, so it is
+    stripped here rather than left to callers: two readers of the same
+    document disagreeing about whether a heading is named "Push audit"
+    or "Push audit ##" reported a plan for not having a heading it
+    plainly has, and filed that verbatim as an issue on another
+    repository.
+
+    Written as three rstrips rather than as a regex because the regex
+    it replaces, `(?:^|\s+)#+[ \t]*$`, was quadratic: on a heading
+    holding a long run of whitespace not followed by a hash, every
+    character of the run is a start position from which `\s+`
+    consumes the rest of the run before failing. 20,000 spaces took
+    1.5 seconds, and `Repo.read` caps a file at 2 MB, so a single
+    heading line near that cap would outlast the audit leg's
+    thirty-minute timeout -- over markdown read from repositories this
+    one does not control. Each rstrip here scans its own run once.
+    """
+    trimmed = text.rstrip()
+    if not trimmed.endswith('#'):
+        return text
+    body = trimmed.rstrip('#')
+    if not body:
+        # The whole text is a closing sequence: an empty heading.
+        return ''
+    if body[-1].isspace():
+        return body.rstrip()
+    # No whitespace before the hashes, so they are content: a heading
+    # named "C#", or one ending in an issue reference.
+    return text
 
 
 def markdown_heading(line):
@@ -116,7 +141,7 @@ def markdown_heading(line):
     match = MD_HEADING_RE.match(line.lstrip())
     if not match:
         return None
-    return len(match.group(1)), MD_HEADING_CLOSING_RE.sub('', match.group(2))
+    return len(match.group(1)), strip_heading_closing_sequence(match.group(2))
 
 
 def markdown_table_cells(line):
