@@ -1,0 +1,75 @@
+# Shared blocks in plan files
+
+A plan is planned from the blocks it carries. Where a plan's embedded
+copy of a shared block is behind the canonical one, the planner reading
+it is working from wording this repository has already replaced -- and
+until this criterion existed, nothing looked.
+
+`plan-template` reads `PLAN-TEMPLATE.md` and `push-audit` reads
+`PUSH-AUDIT.md`. Between them that was every file in a repository whose
+shared blocks were checked, while most copies of a block live in
+`docs/plans/PLAN-*.md`. Ten copies across eight plans in this
+repository were stale when that was first measured, and the one that
+mattered was a plan whose next phase was being planned from it: `v4` of
+`plan-push-audit-phase` added a five-item floor for a repository with
+no `PUSH-AUDIT.md`, and the planner reading `v3` did not know the floor
+existed.
+
+## What we check
+
+For every plan `docs/plans/index.md` links whose status is **not**
+terminal, every `<!-- shared-block: NAME vN -->` marker in the plan
+file names the version the canonical `templates/shared-blocks/NAME.md`
+carries.
+
+Versions only. The body is never compared, and that is a decision
+rather than an economy: `plan-closeout-sections` ships `...`
+placeholders under *Future work* and *Bugs fixed during this work* that
+each plan is meant to replace with its own content, and the block's end
+marker sits after them. A plan that has done what the block asks
+therefore differs from the canonical wording necessarily, and eight of
+this repository's plans do. A criterion that compared bodies would
+report every one of them for complying, and a criterion that fails for
+compliance is worse than no criterion. `PLAN-TEMPLATE.md` escapes this
+only because it is the one file that still carries the placeholders
+unfilled, which is why `plan-template` can afford the stricter
+comparison and this cannot.
+
+Live plans only. A plan whose index status is `Complete`, `Abandoned`
+or `Superseded` is not reported. This is the same carve-out
+[plan-audit-phase](plan-audit-phase.md) makes, for the same reason:
+nobody plans a phase from a finished plan, so a stale block in one
+misleads no one, while binding them would turn every future version
+bump into a sweep across every plan every repository has ever closed.
+The cost of that is not the sweep itself but that the sweep is prose,
+and `plan-phase-landing` exists to keep prose out of pull requests.
+
+## What we deliberately do not check
+
+* **A plan the index does not link.** That is
+  [plan-index](plan-index.md)'s finding, under its own title. Reading
+  an unindexed plan here would report one file twice for one cause.
+* **A plan the index links whose file is missing or unreadable.**
+  Likewise `plan-index`'s. A file that cannot be opened has no marker
+  to read, so failing for it would make one broken link fail two
+  criteria.
+* **A marker naming a block with no canonical copy.** `plan-template`
+  and `push-audit` report an unknown block where a repository is
+  required to carry one. A plan naming a block this repository has
+  never shipped is a different complaint from a stale one.
+* **Whether a plan carries any block at all.** A plan predating the
+  blocks is not made to acquire one. Which blocks a file must embed is
+  `plan-template`'s business; this criterion is about the version in a
+  marker that is already there.
+
+## How to fix it
+
+Copy the whole marked region -- the begin marker through
+`<!-- shared-block-end -->` -- from
+`templates/shared-blocks/<name>.md` in shakenfist/development over the
+copy in the plan file. The blocks are verbatim copies by design; see
+[templates/shared-blocks/README.md](https://github.com/shakenfist/development/blob/main/templates/shared-blocks/README.md)
+for the mechanism and for what each version added.
+
+<!-- consistency-audit:compliance -->
+See [compliance.md#plan-shared-blocks](compliance.md#plan-shared-blocks).

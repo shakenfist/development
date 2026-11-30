@@ -23,8 +23,8 @@ import traceback
 
 from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
-    ci_workflows, distros, docs_content, github_config, llm_docs, mermaid_lint, npm_dependencies, packaging, plans,
-    release, review, runners, source_size,
+    ci_workflows, distros, docs_content, github_config, llm_docs, mermaid_lint, npm_dependencies, packaging,
+    plan_blocks, plans, release, review, runners, source_size,
 )
 
 
@@ -50,6 +50,7 @@ CHECKS = [
     plans.PushAudit(),
     plans.PlanTemplate(),
     plans.PlanRetirement(),
+    plan_blocks.PlanSharedBlocks(),
     release.ReleaseProcess(),
     packaging.Renovate(),
     packaging.PinIndirectDependencies(),

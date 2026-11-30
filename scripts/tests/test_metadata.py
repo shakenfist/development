@@ -130,6 +130,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/plan-retirement.md',
         'template': None,
     },
+    'plan-shared-blocks': {
+        'spec': 'docs/audits/plan-shared-blocks.md',
+        'template': 'templates/shared-blocks/',
+    },
     'release-process': {
         'spec': 'docs/audits/release-process.md',
         'template': 'templates/release-automation/',
@@ -401,6 +405,7 @@ FROZEN_ISSUE_TITLES = {
     'push-audit': 'Pre-push audit file',
     'plan-template': 'Plan template',
     'plan-retirement': 'Completed plans awaiting retirement',
+    'plan-shared-blocks': 'Shared blocks in plan files',
     'secret-scanning-ci': 'Secret scanning in CI',
     'fuzz-nightly-reporting': 'Fuzz nightly reporting',
     'scheduled-workflow-health': 'Scheduled workflow health',
@@ -444,6 +449,7 @@ FROZEN_CHECK_ORDER = [
     'push-audit',
     'plan-template',
     'plan-retirement',
+    'plan-shared-blocks',
     'release-process',
     'renovate',
     'pin-indirect-dependencies',
@@ -718,13 +724,13 @@ class ContractTest(unittest.TestCase):
         ids = [check.id for check in CHECKS]
         self.assertEqual(sorted(ids), sorted(set(ids)))
 
-    def test_only_three_checks_take_a_constructor_argument(self):
+    def test_only_four_checks_take_a_constructor_argument(self):
         """Pins the set CheckTestCase.check(check_args=) exists for.
 
-        `base.py` and docs/consistency-audits.md both name these three
-        rather than pointing at a grep, because three is the content
+        `base.py` and docs/consistency-audits.md both name these four
+        rather than pointing at a grep, because four is the content
         of the sentence and not an accident of who calls it. Naming
-        them only stays honest if a fourth cannot appear quietly, so
+        them only stays honest if a fifth cannot appear quietly, so
         it is asserted here rather than left to a reader to re-derive.
         """
         takes_argument = {}
@@ -740,6 +746,7 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(
             {'PushAudit': ['blocks_dir'],
              'PlanTemplate': ['blocks_dir'],
+             'PlanSharedBlocks': ['blocks_dir'],
              'SfuiVendor': ['canonical_url']},
             takes_argument)
 
