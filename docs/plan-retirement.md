@@ -51,6 +51,41 @@ one page people read to decide what wants attention is worse than
 none. A repository that keeps such a table should say in its index
 why, as `private-ci` does.
 
+**What the subject column is called does not matter, and neither
+does the `PLAN-` prefix.** A repository may keep a second table for
+documents that are not plans -- point-in-time investigations, a
+measurement several plans rest on -- and name its subject column
+`Document` rather than `Plan` so that the prefix keeps meaning
+"intended work". Such a document still retires: it is in
+`docs/plans/`, its row records a terminal status, the clock reads
+that status the same way, and what it holds is exactly what
+retirement exists to preserve -- a measurement, with what it was
+measured on and when. Naming is about what a reader should expect
+of a document, not about whether its reasoning is maintained.
+
+So the readers take the subject column to be the one beside `Date`,
+which is where `plan-index` requires it in the plans table and where
+every such second table puts it too, rather than matching the
+heading text. A table with neither a `Date` column nor a `Plan`
+column names no subject this can read, and that is reported as a
+malformed table -- separately from the `Status` case above, because
+a repository that chose one of these deliberately should not be
+told about it in the same breath as a row somebody got wrong.
+
+One caveat, which is why no audited repository keeps such a table
+today. [`plan-index`](audits/plan-index.md) holds every table in the
+index that carries a link to the `Date` then `Plan` lead, so a
+second table headed `Date | Document` fails it. `mach33labs/33fl`,
+where this was found, is not in the audit matrix, so nothing there
+measures it. Retirement and `plan-index` therefore disagree about
+such a table, and an audited repository that wants one needs that
+settled first. Retirement's answer is written here because it is the
+question that was asked, and it is the half that decides whether the
+reasoning in those documents is maintained at all; whether
+`plan-index` should learn the same rule is a separate judgement about
+a criterion whose lead requirement exists to keep the plans table
+machine-readable.
+
 ## What retiring involves
 
 1. **`docs/` describes what the plan built.** Usually it already

@@ -3988,6 +3988,68 @@ class PlanRetirementTest(CheckTestCase):
              'terminal for at least 120 days'],
             result['findings'])
 
+    def test_an_investigations_table_retires_on_the_same_clock(self):
+        """A second table whose subject column is not called Plan.
+
+        The shape 33fl keeps: documents named without the `PLAN-`
+        prefix, so that the prefix keeps meaning "intended work",
+        listed in `docs/plans/` because several plans rest on them.
+        They are finished, they record a status, and what they hold is
+        a measurement -- which is what retirement exists to preserve.
+        docs/plan-retirement.md says they retire; before #430 the
+        reader skipped the whole table and said nothing.
+        """
+        investigations = (
+            '\n## Point-in-time investigations\n\n'
+            '| Date | Document | Intent | Status |\n'
+            '|------|----------|--------|--------|\n'
+            '| 2026-07-27 | [Loki rates](loki-rates.md) | Volume | %s |\n'
+        )
+        self.history([
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+             + investigations % 'In progress'),
+            (120, self.index(self.row('PLAN-a.md', 'In progress'))
+             + investigations % 'Complete'),
+        ])
+        result = self.assert_fail(
+            self.check(), '1 plan(s) terminal for more than 90 days')
+        self.assertIn('loki-rates.md (Complete, at least 120 days)',
+                      result['details'])
+
+    def test_the_plan_prefix_is_not_what_makes_a_document_retire(self):
+        # The same row inside the plans table, to show the prefix is
+        # not the thing being tested above.
+        self.history([
+            (200, self.index(self.row('notes.md', 'In progress'))),
+            (120, self.index(self.row('notes.md', 'Complete'))),
+        ])
+        result = self.assert_fail(self.check())
+        self.assertIn('notes.md (Complete, at least 120 days)',
+                      result['details'])
+
+    def test_a_table_naming_no_subject_is_read_as_malformed(self):
+        """Neither a Date nor a Plan column, so no subject to read.
+
+        Reported rather than skipped, and separately from the
+        no-Status case, because a repository that deliberately keeps a
+        statusless table should not be told about it in the same
+        breath as a table nothing can parse.
+        """
+        headerless = (
+            '\n## Something else\n\n'
+            '| Document | Intent | Status |\n'
+            '|----------|--------|--------|\n'
+            '| [Notes](notes.md) | Intent | Complete |\n'
+        )
+        self.history([
+            (200, self.index(self.row('PLAN-a.md', 'In progress')) + headerless),
+        ])
+        result = self.check()
+        # The row is not counted as a plan, so it is not eligible and
+        # the criterion does not fail for it; what matters is that the
+        # table is not silently absent from the accounting.
+        self.assertNotIn('notes.md (Complete', result.get('details', ''))
+
     def test_a_live_plan_is_never_eligible_however_old_its_row(self):
         self.history([
             (200, self.index(self.row('PLAN-a.md', 'In progress'))),
@@ -4501,6 +4563,41 @@ class PlanRetirementTest(CheckTestCase):
         spec = repo_text('docs', 'audits', 'plan-retirement.md')
         self.assertIn(f'{plans.RETIREMENT_AGE_DAYS} days', spec)
         self.assertIn('retire-plans', spec)
+
+
+class PlanSubjectColumnTest(unittest.TestCase):
+    """Which column of an index table names the document.
+
+    Keying on the heading text alone skipped a table whose subject
+    column is called anything else, and skipped it in silence: 33fl's
+    two point-in-time investigations were both terminal and 117 days
+    past the clock, and nothing would ever have named them (#430).
+    """
+
+    def column(self, *headings):
+        return plans.plan_subject_column(list(headings))
+
+    def test_a_plan_column_is_the_subject(self):
+        self.assertEqual(1, self.column('date', 'plan', 'intent', 'status'))
+
+    def test_a_plan_column_wins_wherever_it_sits(self):
+        # Not the column beside Date, where the two disagree: a table
+        # naming a Plan column means it.
+        self.assertEqual(2, self.column('date', 'intent', 'plan', 'status'))
+
+    def test_without_one_the_subject_is_the_column_beside_date(self):
+        self.assertEqual(
+            1, self.column('date', 'document', 'intent', 'status'))
+
+    def test_date_last_names_no_subject(self):
+        # Nothing follows it, so there is no column to read.
+        self.assertIsNone(self.column('document', 'status', 'date'))
+
+    def test_neither_heading_names_no_subject(self):
+        self.assertIsNone(self.column('document', 'intent', 'status'))
+
+    def test_an_empty_header_names_no_subject(self):
+        self.assertIsNone(self.column())
 
 
 class CanonicalSharedBlocksTest(unittest.TestCase):

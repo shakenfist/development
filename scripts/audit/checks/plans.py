@@ -415,6 +415,35 @@ def plan_table_columns(cells):
     return [plan_cell_text(cell).lower() for cell in cells]
 
 
+def plan_subject_column(header):
+    """Which column of a plan index table names the document, or None.
+
+    `Plan` where the header says so. Otherwise the column beside
+    `Date`, which is where PLAN_INDEX_LEAD_COLUMNS requires the
+    subject in the plans table and where a second table of
+    point-in-time investigations puts its `Document` column too.
+
+    Reading the heading text alone skipped such a table entirely, and
+    silently: its rows could be terminal and years past the clock and
+    nothing would ever name them (#430). What a column is called is a
+    statement about what a reader should expect of the document, not
+    about whether its reasoning is maintained, so it does not decide
+    eligibility. docs/plan-retirement.md is the convention.
+
+    None where the header names neither, which is a table whose
+    subject nothing can identify rather than a deliberate choice.
+    """
+    if not header:
+        return None
+    if 'plan' in header:
+        return header.index('plan')
+    if 'date' in header:
+        column = header.index('date') + 1
+        if column < len(header):
+            return column
+    return None
+
+
 def plan_index_summarise(label, items):
     """One problem string naming at most PLAN_INDEX_MAX_SHOWN items."""
     shown = ', '.join(items[:PLAN_INDEX_MAX_SHOWN])
@@ -1934,10 +1963,10 @@ def plan_retirement_index(content, repository=None):
       only wants the statuses.
     * `cross_repository`: one 'line N' per row whose Plan link leaves
       this repository by any other route.
-    * `unreadable`: one 'line N (why)' per row with a Plan cell this
-      cannot read.
+    * `unreadable`: one 'line N (why)' per row with a subject cell
+      this cannot read.
     * `unstatused`: {header line number: [plan file names]} for the
-      tables that have a Plan column and no Status column.
+      tables that name a subject and have no Status column.
 
     One function reads the index as it stands and the index as it stood
     at every revision the clock examines, which is why the statuses
@@ -1950,8 +1979,18 @@ def plan_retirement_index(content, repository=None):
     Rows are sorted into the same five buckets the retire-plans helper
     sorts them into, and in the same order, because the criterion that
     names a plan and the skill that retires it have to agree about
-    which rows are in play. A table with no Plan column is not read at
-    all: that is plan-index's finding, under its own title.
+    which rows are in play.
+
+    The subject column is found by plan_subject_column, which takes
+    the column beside `Date` where the heading is not `Plan`, so a
+    second table of point-in-time investigations headed `Document`
+    retires on the same clock as the plans above it
+    (docs/plan-retirement.md says why, and #430 is the case). Keying
+    on the heading text skipped such a table in silence: nothing else
+    read it either, because plan_index_entries only records a link
+    whose basename starts with `PLAN-`, so an investigation named
+    without the prefix was invisible to every criterion rather than
+    being plan-index's finding as this once claimed.
     """
     found = {}
     retired = []
@@ -1967,17 +2006,18 @@ def plan_retirement_index(content, repository=None):
         if is_header:
             header_lineno = lineno
             continue
-        if cells is None or not header or 'plan' not in header:
+        column = plan_subject_column(header)
+        if cells is None or column is None:
             continue
 
-        column = header.index('plan')
         targets = (PLAN_LINK_RE.findall(cells[column])
                    if column < len(cells) else [])
         if not targets:
             # A plan nothing links cannot be retired by a tool that
             # finds its files through the index, so the row is reported
             # rather than passed over in silence.
-            unreadable.append(f'line {lineno} (its Plan cell links nothing)')
+            unreadable.append(
+                f'line {lineno} (its {header[column]} cell links nothing)')
             continue
 
         local = [path for path in
@@ -2279,9 +2319,10 @@ class PlanRetirement(Check):
         about them reads as approval. A row already retired, whose
         link is a permalink into this repository. A row naming a plan
         in another repository, which neither this history can date nor
-        this repository's pull request can retire. A row whose Plan
-        cell this cannot read. And the plans in a table with no Status
-        column, which can never become eligible: that is reported on a
+        this repository's pull request can retire. A row whose
+        subject cell this cannot read. And the plans in a table with
+        no Status column, which can never become eligible: that is
+        reported on a
         passing result and never failed, because a repository may have
         decided deliberately not to record a status it would have to
         invent, and nothing here can tell that apart from an omission.
