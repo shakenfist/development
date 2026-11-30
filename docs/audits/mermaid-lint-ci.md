@@ -210,11 +210,12 @@ names it in `tools/mermaid-lint-exclude`, one path per line, each
 turned into an `:(exclude,literal)` pathspec so that a line is the
 path it reads as rather than a glob or pathspec magic. The checker
 reads that file out of the caller's own checkout and the workflow
-cannot read it at all, so the same move-together rule applies: a line added there is added to both of the workflow's
-`paths` lists as `!path/**`. A line that drops no tracked markdown
-file fails the run, and so does an exclude file that is present but
-not committed, because an exclusion that silently drops nothing
-leaves the tree linted while the file says it is not.
+cannot read it at all, so the same move-together rule applies: a line
+added there is added to both of the workflow's `paths` lists as
+`!path/**`. A line that drops no tracked markdown file fails the run,
+and so does an exclude file that is present but not committed, because
+an exclusion that silently drops nothing leaves the tree linted while
+the file says it is not.
 
 ### The runner
 
@@ -239,13 +240,19 @@ stub for `.github/workflows/mermaid-lint.yml`, and a wrapper for
 that a by-hand run is the same code as the lane. A project that
 already has a CI gate job may prefer to put the action's step into a
 job that gate covers instead of taking the shipped workflow; the
-template's README covers that, and why a path-filtered workflow must
-not simply be made a required status check.
+template's README covers that, why a path-filtered workflow must not
+simply be made a required status check, and why a host job for the
+step wants `contents: read` and an uncredentialed checkout -- a
+composite action runs with the calling job's token, and the shipped
+workflow gives it less than a gate job usually holds.
 
-No repository carrying this lane requires its job as a status check --
-read across the fleet's effective branch rules, every required context
-is either an aggregate gate job or another workflow's -- so moving the
-step into a shared action renamed nothing that a ruleset depends on.
+As counted on 2026-11-30, no repository carrying this lane required
+its job as a status check: read across the fleet's effective branch
+rules, every required context was either an aggregate gate job or
+another workflow's. Nothing re-measures that, so treat it as the
+reading it was. The conversion is safe either way, because it changes
+neither the workflow's `name:` nor its job id, so no status-check
+context moved.
 
 ## Projects
 

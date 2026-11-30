@@ -15,9 +15,10 @@ already large.
 import re
 
 from audit.check import Check
-from audit.files import file_mentions, require_tracked_paths
+from audit.files import require_tracked_paths
 from audit.text.workflows import (
-    step_action, step_uses, workflow_job_blocks, workflow_step_blocks)
+    step_action, step_uses, strip_yaml_comments, workflow_job_blocks,
+    workflow_step_blocks)
 
 
 # The shared composite action an adopting repository calls, and the one
@@ -141,11 +142,30 @@ def runs_its_own_copy(repo):
     than one per repository -- but it is the difference between "no
     lint here" and "the lint here is a stale copy of the fleet's", and
     the second deserves its own instruction.
+
+    Read as steps, for the same reason the caller detection above is:
+    the path this names is also a `paths:` filter entry in the caller
+    stub, so a workflow that keeps the filter entry after its step has
+    gone would otherwise be told to replace a step it no longer has.
+    That is precisely the half-converted shape this criterion exists
+    to catch, so getting its remedy wrong is worse here than
+    elsewhere. Trailing comments go too: a step mentioning the old
+    path in a comment about having stopped running it is not a run of
+    it.
     """
-    return sorted(
-        name for name in repo.workflows()
-        if file_mentions(repo, f'.github/workflows/{name}',
-                         MERMAID_LINT_SCRIPT))
+    names = []
+    for name in sorted(repo.workflows()):
+        content = repo.workflow(name)
+        if content is None:
+            continue
+        for _, body in workflow_job_blocks(content):
+            for step in workflow_step_blocks(body):
+                if MERMAID_LINT_SCRIPT not in strip_yaml_comments(
+                        step, trailing=True):
+                    continue
+                if name not in names:
+                    names.append(name)
+    return names
 
 
 class MermaidLintCi(Check):
@@ -179,11 +199,29 @@ class MermaidLintCi(Check):
         how a developer runs the lint by hand -- but it is not what CI
         runs, and requiring it would make a missing wrapper look like a
         missing lint.
+
+        Calling the action and *also* still running a local copy fails
+        rather than passing on the strength of the caller. It is the
+        residue a half-finished conversion leaves, it burns a virtual
+        machine on a checker that takes no fixes, and two checkers on
+        one pull request can disagree -- which is the state this
+        criterion exists to end rather than one it should certify.
         """
         if not repo_has_mermaid(repo):
             return self.skip('No mermaid diagrams to lint')
 
         at_main, pinned_elsewhere = mermaid_lint_callers(repo)
+        stale = runs_its_own_copy(repo)
+
+        if at_main and stale:
+            return self.fail(
+                f'mermaid diagrams are linted twice: '
+                f'{MERMAID_LINT_ACTION_REF} is called, and a local copy '
+                f'of {MERMAID_LINT_SCRIPT} still runs from '
+                f'{", ".join(stale)}, so a stale checker can disagree '
+                f'with the shared one on the same pull request: delete '
+                f'that step')
+
         if at_main:
             return self.ok('mermaid diagrams are rendered by CI')
 
@@ -196,7 +234,6 @@ class MermaidLintCi(Check):
                 f'templates/mermaid-lint/ from the development '
                 f'repository)')
 
-        stale = runs_its_own_copy(repo)
         if stale:
             return self.fail(
                 f'mermaid diagrams are linted by a local copy of '

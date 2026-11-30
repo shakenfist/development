@@ -147,12 +147,30 @@ them forever. Two ways out, both fine:
   `check_paths` output, and let the gate's "success or skipped" jq do
   the rest. ryll's `ci.yml` is the worked example of that pattern.
 
-No repository carrying this lane requires its job as a status check:
-read across the fleet's effective branch rules, every required context
-is either an aggregate gate job name or belongs to another workflow.
-So moving the step into a shared action renamed nothing a ruleset
-depends on, and the warning above is about what a repository might do
-next rather than about anything it has to undo.
+Read the second one's cost before taking it. A composite action runs
+inside the host job, with that job's token, environment and checkout,
+and a gate job usually has more of each than this lane needs -- a
+credentialed checkout and wider `permissions:` among them. The shipped
+workflow is deliberately narrow (`contents: read`,
+`persist-credentials: false`, a fork guard, nothing else in the job),
+so folding the step into a gate job hands `shakenfist/actions` at
+`@main` whatever that job carries. That is a real change rather than a
+theoretical one: before the conversion the step ran a script from the
+repository's own reviewed checkout. So give the host job
+`contents: read` and a `persist-credentials: false` checkout, or no
+more than the lane needs, and keep the diagram lint out of a job that
+holds a deployment credential. What makes `@main` acceptable at all is
+that `shakenfist/actions` requires a pull request and CI on its default
+branch, which the `moving-ref-source-protection` audit measures.
+
+As counted on 2026-11-30, no repository carrying this lane required
+its job as a status check: read across the fleet's effective branch
+rules, every required context was either an aggregate gate job name or
+belonged to another workflow. Nothing re-measures that, so treat it as
+the reading it was rather than a standing fact. The conversion is safe
+regardless, because it changes neither this workflow's `name:` nor its
+job id, so no status-check context moved; the warning above is about
+what a repository might do next rather than anything it has to undo.
 
 Do not simply add `merge_group:` to the trigger list: `paths` is not
 supported on that event, so every merge would spin a virtual machine
@@ -354,14 +372,15 @@ first commit of one.
 The checker drops `REVIEWS.md` from its own candidate set for the same
 reason, and the two exclusions have to move together. It lints the
 whole tree on every run, not the changed files, so a file the workflow
-never triggers on but the checker still reads is the worst of both: a broken diagram merges green on the pull request that
-introduced it, and then fails whichever unrelated markdown pull
-request comes next, plus every developer's pre-push audit, naming a
-file that author never touched. It is excluded rather than
-un-excluded because a diagram inside generated review tracking is not
-what this lane is for; name the file as an argument to lint it
-anyway. The pathspec is a literal, so like the workflow's pattern it
-means the file at the repository root and not a `docs/REVIEWS.md`.
+never triggers on but the checker still reads is the worst of both: a
+broken diagram merges green on the pull request that introduced it,
+and then fails whichever unrelated markdown pull request comes next,
+plus every developer's pre-push audit, naming a file that author never
+touched. It is excluded rather than un-excluded because a diagram
+inside generated review tracking is not what this lane is for; name
+the file as an argument to lint it anyway. The pathspec is a literal,
+so like the workflow's pattern it means the file at the repository
+root and not a `docs/REVIEWS.md`.
 
 Those paths are literals, so a repository that renames the workflow,
 or keeps its exclusion list somewhere other than

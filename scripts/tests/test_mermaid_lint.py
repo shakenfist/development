@@ -7,7 +7,10 @@ Run with: python3 scripts/tests/test_mermaid_lint.py
 
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -160,6 +163,53 @@ class MermaidLintCiTest(CheckTestCase):
         self.assert_fail(result,
                          containing='shakenfist/actions/mermaid-lint@main')
 
+    def test_a_caller_and_a_leftover_local_step_is_not_a_pass(self):
+        """The residue a half-finished conversion leaves.
+
+        Adding the shared action and forgetting to delete the old step
+        is the likeliest mistake in a conversion, and the letter of
+        this criterion -- a workflow calls the action at @main -- is
+        satisfied by it. It fails anyway: the local copy takes no
+        fixes to the checker, it spends a virtual machine, and two
+        checkers on one pull request can disagree about the same
+        diagram, which is the state this criterion exists to end
+        rather than one it should certify.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.WRAPPER,
+            '.github/workflows/mermaid-lint.yml': (
+                self.WORKFLOW + '      - run: ./tools/mermaid-lint.sh\n'),
+        })
+        self.assert_fail(result, containing='linted twice')
+        self.assert_fail(result, containing='mermaid-lint.yml')
+        self.assert_fail(result, containing='delete that step')
+
+    def test_a_path_filter_naming_the_old_script_is_not_a_step(self):
+        """A trigger that watches a file does not run it.
+
+        The caller stub's own path filter named tools/mermaid-lint.sh
+        for as long as the lane ran it, so a half-converted workflow
+        that drops the step and keeps the filter entry is a real
+        shape. Reading the workflow as text would report it as linted
+        by a local copy and tell the author to replace a step that is
+        no longer there; read as steps, it is a repository with no
+        caller, which is both true and actionable.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            '.github/workflows/mermaid-lint.yml': (
+                'name: Mermaid lint\non:\n  pull_request:\n    paths:\n'
+                "      - '**.md'\n      - 'tools/mermaid-lint.sh'\n"
+                'permissions:\n  contents: read\njobs:\n'
+                '  mermaid-lint:\n'
+                '    runs-on: [self-hosted, vm, debian-13-docker, s]\n'
+                '    steps:\n'
+                '      - uses: actions/checkout@v7\n'),
+        })
+        self.assert_fail(result, containing='no CI workflow calls')
+        self.assertNotIn('a local copy of', result['details'])
+
     def test_a_caller_pinned_off_main_is_told_what_is_wrong(self):
         """A pin is not a half-pass, and not the same fault either.
 
@@ -193,7 +243,13 @@ class MermaidLintCiTest(CheckTestCase):
                 '# workflow.\nname: CI\n'
             ),
         })
-        self.assert_fail(result)
+        # The verdict alone does not pin this: a reading that took the
+        # comment for a step would also fail, reporting a caller at
+        # some other ref. What is being asserted is that the comment
+        # was not read as a step at all, which is the no-caller
+        # message and not that one.
+        self.assert_fail(result, containing='no CI workflow calls')
+        self.assertNotIn('other than @main', result['details'])
 
     def test_a_diagram_in_a_plan_still_needs_the_linter(self):
         """The linter renders every tracked markdown file.
@@ -318,8 +374,14 @@ class MermaidLintDeploymentTest(unittest.TestCase):
         avoid, and a wrapper that grew one would be a second checker.
         """
         wrapper = repo_file('tools', 'mermaid-lint.sh').decode('utf-8')
-        self.assertIn('SHAKENFIST_ACTIONS', wrapper)
-        self.assertIn('tools/mermaid-lint.sh', wrapper)
+        # On a line of code rather than anywhere in the file: the
+        # usage comment at the top names this path too, so a match
+        # against the whole text would survive the discovery line
+        # being edited to look for a differently named script.
+        code = '\n'.join(line for line in wrapper.splitlines()
+                         if not line.lstrip().startswith('#'))
+        self.assertIn('SHAKENFIST_ACTIONS', code)
+        self.assertIn('/tools/mermaid-lint.sh"', code)
         self.assertNotIn('sha256:', wrapper)
         self.assertNotIn('mermaid-cli', wrapper)
 
@@ -451,6 +513,151 @@ class MermaidLintDeploymentTest(unittest.TestCase):
         for paths in self._path_filters():
             self.assertEqual(
                 negated, [p[1:] for p in paths if p.startswith('!')])
+
+
+class MermaidLintWrapperTest(unittest.TestCase):
+    """The wrapper is run here rather than read.
+
+    This repository argues everywhere else that a shell script has to
+    be executed to be tested: test_ci_prune_reviews.py and
+    test_source_size_ratchet.py both say so in as many words, and the
+    module that ran the checker said it loudest before it moved to
+    shakenfist/actions with the checker. This wrapper ships
+    byte-identical to nine repositories and is the one piece of the
+    lane with no executed coverage in either repository now, so the
+    discovery order, the argument forwarding, the deliberate absence
+    of a cd and both failure messages are exercised against a stub
+    checker.
+
+    Nothing here reaches the network or starts a container. The stub
+    records how it was called and exits, and HOME is redirected into
+    the fixture so that the real clone on a developer's machine
+    cannot satisfy the discovery and make a case vacuous.
+    """
+
+    def setUp(self):
+        self.home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.home, True)
+        self.repo = os.path.join(self.home, 'adopter')
+        os.makedirs(os.path.join(self.repo, 'tools'))
+        os.makedirs(os.path.join(self.repo, 'docs'))
+        subprocess.run(['git', 'init', '-q'], cwd=self.repo, check=True)
+        self.wrapper = os.path.join(self.repo, 'tools', 'mermaid-lint.sh')
+        with open(self.wrapper, 'wb') as handle:
+            handle.write(repo_file('tools', 'mermaid-lint.sh'))
+        os.chmod(self.wrapper, 0o755)
+
+    def _clone(self, where, marker, executable=True):
+        """A stub shakenfist/actions clone whose checker reports itself."""
+        tools = os.path.join(where, 'tools')
+        os.makedirs(tools, exist_ok=True)
+        path = os.path.join(tools, 'mermaid-lint.sh')
+        with open(path, 'w') as handle:
+            handle.write('#!/bin/bash\n'
+                         'echo "checker: %s"\n'
+                         'echo "argv: $*"\n'
+                         'echo "cwd: $(pwd)"\n' % marker)
+        os.chmod(path, 0o755 if executable else 0o644)
+        return path
+
+    def _run(self, args=(), cwd=None, actions=None):
+        environ = dict(os.environ)
+        environ['HOME'] = self.home
+        environ.pop('SHAKENFIST_ACTIONS', None)
+        if actions is not None:
+            environ['SHAKENFIST_ACTIONS'] = actions
+        return subprocess.run(
+            [self.wrapper] + list(args), cwd=cwd or self.repo, env=environ,
+            timeout=60, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            universal_newlines=True)
+
+    def test_the_environment_variable_wins_over_a_sibling_clone(self):
+        """Discovery order is the order the README documents.
+
+        A developer with a clone beside the repository and another
+        somewhere else sets the variable to choose, so the variable
+        has to beat the sibling rather than merely be consulted when
+        there is no sibling.
+        """
+        self._clone(os.path.join(self.home, 'actions'), 'sibling')
+        chosen = os.path.join(self.home, 'elsewhere')
+        self._clone(chosen, 'variable')
+        result = self._run(actions=chosen)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('checker: variable', result.stdout)
+        self.assertNotIn('sibling', result.stdout)
+
+    def test_the_sibling_clone_is_found_without_the_variable(self):
+        self._clone(os.path.join(self.home, 'actions'), 'sibling')
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('checker: sibling', result.stdout)
+
+    def test_an_argument_is_forwarded_and_the_directory_kept(self):
+        """The absence of a cd, which is a deliberate divergence.
+
+        tools/review-tracking.sh beside this one cds to the
+        repository root before exec, and this file says why it does
+        not: the checker resolves a named file against the directory
+        it was invoked from, so the documented per-file form has to
+        work from anywhere in the tree. A cd here would resolve that
+        name against the root instead -- a different file, or a "no
+        such file" for one that is right there.
+        """
+        self._clone(os.path.join(self.home, 'actions'), 'sibling')
+        docs = os.path.join(self.repo, 'docs')
+        result = self._run(args=('shape.md', 'other.md'), cwd=docs)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('argv: shape.md other.md', result.stdout)
+        reported = [line[len('cwd: '):] for line in result.stdout.splitlines()
+                    if line.startswith('cwd: ')]
+        self.assertEqual(len(reported), 1, result.stdout)
+        self.assertEqual(os.path.realpath(reported[0]),
+                         os.path.realpath(docs))
+
+    def test_a_checker_that_is_not_executable_says_which_bit_to_set(self):
+        """The discovery tests for the file, not for the bit.
+
+        A clone sitting exactly where expected with the bit dropped
+        -- a zip export, a copy across filesystems, a restrictive
+        umask -- would otherwise fall through to "cannot find a
+        clone", sending somebody who has already done both of the
+        things that message asks for looking in the wrong place.
+        """
+        path = self._clone(os.path.join(self.home, 'actions'), 'sibling',
+                           executable=False)
+        result = self._run()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('not executable', result.stderr)
+        # The path is named as the candidate was composed, which is
+        # what it searched rather than what it resolves to, so the
+        # assertion is that the path it offers to chmod is the file.
+        named = [line.split('chmod +x ', 1)[1]
+                 for line in result.stderr.splitlines()
+                 if 'chmod +x ' in line]
+        self.assertEqual(len(named), 1, result.stderr)
+        self.assertEqual(os.path.realpath(named[0]), os.path.realpath(path))
+
+    def test_with_no_clone_it_lists_what_it_searched(self):
+        """A failure a developer can act on without reading the script."""
+        result = self._run()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('Cannot find a shakenfist/actions clone',
+                      result.stderr)
+        self.assertIn('SHAKENFIST_ACTIONS', result.stderr)
+        self.assertIn(os.path.join(self.home, 'src', 'shakenfist', 'actions',
+                                   'tools', 'mermaid-lint.sh'),
+                      result.stderr)
+        self.assertIn('actions/tools/mermaid-lint.sh', result.stderr)
+
+    def test_the_checkers_exit_status_is_the_wrappers(self):
+        """A red lint must not be reported green by the indirection."""
+        clone = os.path.join(self.home, 'actions')
+        self._clone(clone, 'sibling')
+        with open(os.path.join(clone, 'tools', 'mermaid-lint.sh'), 'a') as f:
+            f.write('exit 3\n')
+        result = self._run()
+        self.assertEqual(result.returncode, 3, result.stdout)
 
 
 if __name__ == '__main__':

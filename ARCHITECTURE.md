@@ -43,6 +43,9 @@ projects consistent. It contains no application code.
   automated reviewer gated on both.
 - `.github/workflows/mermaid-lint.yml` -- renders every mermaid
   diagram on pull requests and pushes to main that touch markdown. It
+  is a caller stub: the steps are the `mermaid-lint` composite action
+  in `shakenfist/actions`, called at `@main`, and what stays here is
+  the triggers, their path filters, the fork guard and the runner. It
   runs on a docker-capable runner rather than `static`, which is why it
   is a workflow of its own rather than a step in `ci.yml`.
 - `.github/workflows/issue-link-check.yml` -- this repository's
