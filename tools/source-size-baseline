@@ -19,4 +19,4 @@
 4559 scripts/tests/test_plans.py
 1569 scripts/tests/test_registry.py
 1570 scripts/tests/test_release.py
-2554 scripts/tests/test_review_tracking.py
+2581 scripts/tests/test_review_tracking.py
