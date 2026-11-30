@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from audit.checks import plan_blocks  # noqa: E402
 from audit.text.shared_blocks import extract_shared_blocks  # noqa: E402
 from audit.checks.plans import PLAN_STATUSES, PLAN_TERMINAL_STATUSES  # noqa: E402
+from audit.repo import READ_MAX_BYTES  # noqa: E402
 from tests.base import REPO_ROOT, CheckTestCase, repo_text  # noqa: E402
 
 
@@ -78,6 +79,75 @@ class PlanSharedBlocksTest(CheckTestCase):
         self.fixture.write('README.md', '# Thing\n')
         result = self.check(check_args={'blocks_dir': self.blocks_dir})
         self.assert_skip(result, containing='No docs/plans/index.md')
+
+    def test_an_unreadable_index_is_a_finding_not_not_applicable(self):
+        # repo.read() answers None for a directory at the path exactly
+        # as it does for an absent file, and a not_applicable closes
+        # this criterion's open issue as though the repository had
+        # stopped planning this way. The same case plan-index keeps.
+        plans_dir = os.path.join(self.fixture.path, 'docs', 'plans')
+        os.makedirs(os.path.join(plans_dir, 'index.md'))
+        result = self.check(check_args={'blocks_dir': self.blocks_dir})
+        self.assert_fail(result, containing='could not be read')
+
+    def test_a_plans_directory_linked_out_of_the_clone_is_still_skipped(self):
+        """The one unreadable shape that stays not_applicable.
+
+        plan-index decides that a docs/plans which is itself a link out
+        of the clone is not a directory this audit has, so an index
+        inside one is *absent* rather than unreadable --
+        plan_index_unreadable_detail exists to make the two criteria
+        reading the same index say the same thing about it. Reading it
+        through unreadable_file_detail instead skipped one criterion
+        and filed an issue from the other off one broken shape.
+        """
+        elsewhere = self.tempdir()
+        with open(os.path.join(elsewhere, 'index.md'), 'w') as f:
+            f.write(INDEX_HEADER)
+        os.makedirs(os.path.join(self.fixture.path, 'docs'))
+        os.symlink(elsewhere,
+                   os.path.join(self.fixture.path, 'docs', 'plans'))
+        result = self.check(check_args={'blocks_dir': self.blocks_dir})
+        self.assert_skip(result, containing='No docs/plans/index.md')
+
+    def test_live_plans_whose_files_are_all_unreadable_say_so(self):
+        """The skip must not claim the index has no live rows.
+
+        `live` counts plans whose markers were read, so an index
+        linking live plans whose files are all missing skipped with
+        "No plan in a live status" -- untrue about the index, and it
+        closes this criterion's issue on the strength of it. Which
+        plan is unreadable stays plan-index's finding; that there were
+        rows at all is this criterion's to admit.
+        """
+        result = self._check(
+            INDEX_HEADER
+            + self._row('PLAN-gone.md', 'In progress')
+            + self._row('PLAN-also-gone.md', 'In progress'),
+        )
+        self.assert_skip(result, containing='No readable plan in a live')
+        self.assertIn('2 linked plan(s) could not be read',
+                      result['details'])
+
+    def test_an_oversize_live_plan_is_counted_as_unread(self):
+        """The other half of the count, reached by a different shape.
+
+        Above, the link resolves to nothing. Here it resolves to a
+        real file that `repo.read()` declines: plan_index_target_path
+        asks `os.path.isfile`, so a directory or a dangling link at
+        the path never gets as far as the read, and the only shape
+        that does is a plan over the 2 MB cap. Without a case for it
+        the second increment is unreachable by any test, which a
+        mutant removing it proved.
+        """
+        result = self._check(
+            INDEX_HEADER + self._row('PLAN-huge.md', 'In progress'),
+            {'docs/plans/PLAN-huge.md':
+                'x' * (READ_MAX_BYTES + 1)},
+        )
+        self.assert_skip(result, containing='No readable plan in a live')
+        self.assertIn('1 linked plan(s) could not be read',
+                      result['details'])
 
     def test_an_index_with_no_live_plan_does_not_apply(self):
         result = self._check(
@@ -169,6 +239,14 @@ class PlanSharedBlocksTest(CheckTestCase):
         self.assert_fail(result)
         self.assertIn('plan-file-conventions.md', result['details'])
         self.assertNotIn('Copy each verbatim', result['details'])
+        # A sentence, like the multi-block branch beside it:
+        # copy_hint's own wording is a lower-case unpunctuated clause
+        # because its other callers parenthesise it, and used raw here
+        # it read ". copy it verbatim from ..." in an issue body.
+        self.assertIn('. Copy it verbatim from', result['details'])
+        self.assertTrue(
+            result['details'].endswith('.'),
+            f"the hint is not a finished sentence: {result['details']}")
 
     def test_a_fenced_stale_marker_in_a_live_plan_passes(self):
         # The whole-check path for the fence rule, not only
@@ -398,17 +476,34 @@ class StaleBlocksTest(unittest.TestCase):
     def test_the_markers_agree_with_the_shared_block_extractor(self):
         # block_markers repeats the extractor's scan to get a line
         # number, so the two must not drift about what a marker says.
+        # The last line puts two begin markers on one line, which is
+        # the shape that told the two readers apart: the extractor's
+        # finditer runs over the document, so it always saw both.
         content = (
             '<!-- shared-block: thing v4 -->\nBody.\n'
             '<!-- shared-block-end -->\n'
             '<!-- shared-block: other v12 -->\nBody.\n'
             '<!-- shared-block-end -->\n'
+            '<!-- shared-block: third v1 --><!-- shared-block: fourth v2 -->\n'
         )
         self.assertEqual(
             [(name, version) for name, version, _text
              in extract_shared_blocks(content)],
             [(name, version) for _lineno, name, version
              in plan_blocks.block_markers(content)],
+        )
+
+    def test_two_markers_on_one_line_are_both_found(self):
+        # block_markers scans line by line for the line number, so a
+        # `search` there saw one marker where extract_shared_blocks'
+        # finditer over the whole document sees two -- and the one it
+        # dropped is the one no version gets compared for. Nothing in
+        # the tree writes two markers on a line; that is the reason to
+        # pin it rather than to wait for one.
+        content = '<!-- shared-block: thing v3 --><!-- shared-block: other v1 -->\n'
+        self.assertEqual(
+            [(1, 'thing', 3), (1, 'other', 1)],
+            plan_blocks.block_markers(content),
         )
 
     def test_the_same_stale_block_twice_is_reported_once(self):
@@ -565,16 +660,24 @@ class PlanSharedBlocksDeploymentTest(unittest.TestCase):
         # The committed state, not a fixture: this repository is the
         # source of the canonical blocks, so a stale copy here is the
         # one instance nobody can excuse. #477 was exactly this.
+        #
+        # 'pass' and not "not fail": a not_applicable passes the weaker
+        # assertion, and not_applicable is what every way of the
+        # criterion ceasing to look at this repository produces -- the
+        # index path moving, every plan here going terminal, the
+        # directory test above answering no. Those are exactly the
+        # cases this guard exists to catch, so it has to name the
+        # status it wants.
         from audit.repo import Repo
         repo = Repo(REPO_ROOT, 'development')
         result = plan_blocks.PlanSharedBlocks().run(repo)
-        self.assertNotEqual(
-            'fail', result['status'],
-            f"this repository fails plan-shared-blocks: "
+        self.assertEqual(
+            'pass', result['status'],
+            f"this repository does not pass plan-shared-blocks: "
             f"{result.get('details')}")
 
 
-class LivePlanRunbookParagraphTest(unittest.TestCase):
+class PlanRunbookParagraphTest(unittest.TestCase):
     """The per-repository paragraph beside the block, kept in step.
 
     `plan-shared-blocks` closes the blind spot where a live plan
@@ -589,34 +692,41 @@ class LivePlanRunbookParagraphTest(unittest.TestCase):
 
     So the claim is checked against the runbook rather than against a
     fixed wording. Where `PUSH-AUDIT.md` takes its range from
-    `AUDIT_RANGE`, a live plan that describes the range at all has to
-    say so; how it says it is its own business, which is why this
-    asserts the variable's name and not a sentence. Terminal plans are
-    carved out for the reason the criterion carves them out: nobody
-    plans a phase from a finished plan.
+    `AUDIT_RANGE`, a plan that describes the range at all has to say
+    so; how it says it is its own business, which is why this asserts
+    the variable's name and not a sentence.
+
+    Every plan in `docs/plans/`, not the live ones. The criterion
+    carves terminal plans out because a *version bump* would otherwise
+    sweep every plan every repository has ever closed, every time, and
+    that sweep is prose. This is not a version: it is one false
+    sentence about this repository's own runbook, wrong in a finished
+    plan exactly as it is in a live one, and fixed once. Binding only
+    the live plans left six terminal files saying it -- with their
+    block bumped to v5 beside the paragraph that contradicted v5 --
+    and nothing to notice.
     """
 
     #: The paragraph's opening, which is template text and so is the
     #: one part every copy shares.
     OPENING = '**In this repository.** `PUSH-AUDIT.md`'
 
-    def _live_plans(self):
-        from audit.checks.plans import plan_index_entries
-        index = repo_text('docs', 'plans', 'index.md')
-        terminal = {status.lower() for status in PLAN_TERMINAL_STATUSES}
-        live = []
-        for name, _target, status in plan_index_entries(index):
-            if status is None or status.lower() in terminal:
+    def _plans(self):
+        """Every master plan file in docs/plans/, by name.
+
+        The directory rather than the index, because a plan the index
+        does not link still carries the paragraph and still misleads
+        whoever opens it; an unindexed plan is `plan-index`'s finding
+        under its own title, not a reason to stop reading the file.
+        """
+        plans_dir = os.path.join(REPO_ROOT, 'docs', 'plans')
+        found = []
+        for name in sorted(os.listdir(plans_dir)):
+            if not name.startswith('PLAN-') or not name.endswith('.md'):
                 continue
-            path = os.path.join(REPO_ROOT, 'docs', 'plans', name)
-            if os.path.exists(path):
-                live.append((name, path))
-            # A linked plan with no file is plan-index's finding, and
-            # the criterion this module tests leaves it there for the
-            # same reason. The assertion below that `live` is non-empty
-            # is what stops the whole set going quiet.
-        self.assertTrue(live, 'no live plan found in docs/plans/index.md')
-        return live
+            found.append((name, os.path.join(plans_dir, name)))
+        self.assertTrue(found, 'no plan files found in docs/plans/')
+        return found
 
     def test_the_runbook_takes_its_range_from_the_variable(self):
         # The premise the assertion below rests on. Were the runbook
@@ -625,9 +735,9 @@ class LivePlanRunbookParagraphTest(unittest.TestCase):
         runbook = repo_text('PUSH-AUDIT.md')
         self.assertIn('AUDIT_RANGE', runbook)
 
-    def test_every_live_plan_describes_the_runbook_s_range_correctly(self):
+    def test_every_plan_describes_the_runbook_s_range_correctly(self):
         stale = []
-        for name, path in self._live_plans():
+        for name, path in self._plans():
             with open(path) as f:
                 content = f.read()
             if self.OPENING not in content:
@@ -639,9 +749,9 @@ class LivePlanRunbookParagraphTest(unittest.TestCase):
                 stale.append(f'{name}: {" ".join(paragraph.split())[:120]}')
         self.assertEqual(
             [], stale,
-            'a live plan describes PUSH-AUDIT.md\'s diff range without '
-            'naming AUDIT_RANGE, so a planner reading it would not learn '
-            'to set the variable for an already-landed phase: '
+            'a plan describes PUSH-AUDIT.md\'s diff range without naming '
+            'AUDIT_RANGE, so a planner reading it would not learn to set '
+            'the variable for an already-landed phase: '
             + '; '.join(stale))
 
 

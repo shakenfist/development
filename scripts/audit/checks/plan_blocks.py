@@ -45,7 +45,7 @@ from audit.check import Check
 from audit.checks.plans import (
     PLAN_INDEX_MAX_SHOWN, PLAN_INDEX_PATH, PLAN_TERMINAL_STATUSES,
     plan_file_paths, plan_index_entries, plan_index_target_path,
-    unreadable_file_detail,
+    plan_index_unreadable_detail,
 )
 from audit.text.markdown import iter_lines_outside_fences
 from audit.text.shared_blocks import (
@@ -71,6 +71,13 @@ def block_markers(content):
     on the version's digits lives in SHARED_BLOCK_BEGIN_RE, so `int`
     is never handed more than it will convert.
 
+    Every marker on a line, not the first: `extract_shared_blocks`
+    scans the whole document with `finditer`, so a line carrying two
+    begin markers is two blocks to it, and a reader here that stopped
+    at the first would disagree with the authority it is pinned to --
+    silently, because the one it dropped is the one no version gets
+    compared for.
+
     A marker inside a fenced code block is sample text, not a copy of
     the block, which is the same reading every other structure reader
     in this package takes: `iter_markdown_table_rows` blanks fences
@@ -86,8 +93,7 @@ def block_markers(content):
     """
     markers = []
     for offset, line in iter_lines_outside_fences(content.splitlines()):
-        match = SHARED_BLOCK_BEGIN_RE.search(line)
-        if match:
+        for match in SHARED_BLOCK_BEGIN_RE.finditer(line):
             markers.append((offset + 1, match.group(1), int(match.group(2))))
     return markers
 
@@ -161,20 +167,34 @@ class PlanSharedBlocks(Check):
         to read; failing for it would make one broken link fail two
         criteria.
         """
+        # plan_index_unreadable_detail rather than
+        # unreadable_file_detail: the wrapper asks repo.exists('docs/
+        # plans') first, so a docs/plans that is a link out of the
+        # clone reads as absent here exactly as it does in plan-index,
+        # which is the divergence the wrapper was written to prevent
+        # -- otherwise one broken shape skips one criterion and files
+        # an issue from the other.
+        detail = plan_index_unreadable_detail(repo)
+        if detail is not None:
+            return self.fail(detail)
+
         content = repo.read(PLAN_INDEX_PATH)
         if content is None:
-            detail = unreadable_file_detail(repo, PLAN_INDEX_PATH)
-            if detail:
-                return self.fail(detail)
             return self.skip(f'No {PLAN_INDEX_PATH}')
 
+        # No test that docs/plans is a directory, which plan-index
+        # does make: it lists the directory before reading the index,
+        # where this has already read the index. A repo.read() that
+        # returned content is proof the directory is there and inside
+        # the clone, so the test cannot fail -- and a skip that cannot
+        # fire is worse than none, because it reads as a case somebody
+        # considered.
         plans_dir = repo.join(os.path.dirname(PLAN_INDEX_PATH))
-        if not os.path.isdir(plans_dir):
-            return self.skip(f'No {os.path.dirname(PLAN_INDEX_PATH)}/')
         paths = plan_file_paths(plans_dir)
         terminal = {status.lower() for status in PLAN_TERMINAL_STATUSES}
 
         live = 0
+        unread = 0
         problems = []
         findings = []
         stale_names = set()
@@ -184,10 +204,12 @@ class PlanSharedBlocks(Check):
                 continue
             path = plan_index_target_path(repo, plans_dir, target, name, paths)
             if path is None:
+                unread += 1
                 continue
             relative = repo.relative(path)
             text = repo.read(relative)
             if text is None:
+                unread += 1
                 continue
             live += 1
             for lineno, block, version, canonical in stale_blocks(
@@ -204,6 +226,18 @@ class PlanSharedBlocks(Check):
                 )
 
         if not live:
+            # Counted separately from `live` because `live` means "a
+            # plan whose markers were read", and an index linking live
+            # plans whose files are all missing would otherwise skip
+            # with "No plan in a live status" -- a statement about the
+            # index that is not true, closing this criterion's issue
+            # on the strength of it. Which plan is unreadable stays
+            # plan-index's finding; that there were rows is this
+            # criterion's to admit.
+            if unread:
+                return self.skip(
+                    f'No readable plan in a live status '
+                    f'({unread} linked plan(s) could not be read)')
             return self.skip('No plan in a live status')
         if problems:
             # One hint per repository, not per stale copy: where the
@@ -212,8 +246,15 @@ class PlanSharedBlocks(Check):
             # the blocks the detail just listed and leave the rest to
             # be inferred. Behind on two or three blocks at once is
             # what this repository's own starting state looked like.
+            # copy_hint's wording is lower case and unpunctuated
+            # because its other callers embed it in a parenthesised
+            # clause. Here it is a sentence of its own, beside a
+            # multi-block branch that already reads as one, so it is
+            # capitalised and stopped to match rather than landing in
+            # an issue body as ". copy it verbatim from ...".
             if len(stale_names) == 1:
                 hint = copy_hint(next(iter(stale_names)))
+                hint = f'{hint[0].upper()}{hint[1:]}.'
             else:
                 hint = (
                     'Copy each verbatim from '

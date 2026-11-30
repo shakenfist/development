@@ -358,8 +358,8 @@ class DeclaredReadsAreGuardedTest(unittest.TestCase):
     so a new spelling of the mistake is still the reviewer's to catch.
     That is the right scope for it: it refuses the form which was
     actually written six times, in the module where it was written,
-    without claiming to recognise the mistake in general. Three sites
-    in the tree match today and all three are ALLOWED.
+    without claiming to recognise the mistake in general. Four sites
+    in the tree match today and all four are ALLOWED.
     """
 
     #: The reads allowed to keep answering `not_applicable`, and the
@@ -370,13 +370,19 @@ class DeclaredReadsAreGuardedTest(unittest.TestCase):
     #: presence before them, so "no such file" is the honest reading
     #: of a `None` and there is no second question to disagree with.
     #:
-    #: plans.py's read of the plan index is the second, and it is not
-    #: that: plan-index does gate on the index. It is honest because
-    #: `plan_index_unreadable_detail(repo)` two lines above has
-    #: already failed for an index that is there and unreadable, so by
-    #: the read the only `None` left is the absent one.
+    #: The two reads of the plan index -- plans.py's and
+    #: plan_blocks.py's -- are the second, and it is not that: both
+    #: criteria gate on the index. They are honest because
+    #: `plan_index_unreadable_detail(repo)` above each has already
+    #: failed for an index that is there and unreadable, so by the
+    #: read the only `None` left is the absent one. That is also why
+    #: `plan_blocks.py` is on this list rather than keeping its own
+    #: `unreadable_file_detail` call: the wrapper is what makes the
+    #: two criteria say the same thing about a `docs/plans` that is a
+    #: link out of the clone.
     ALLOWED = {
         ('docs_content.py', "'README.md'"),
+        ('plan_blocks.py', 'PLAN_INDEX_PATH'),
         ('plans.py', 'PLAN_INDEX_PATH'),
     }
 

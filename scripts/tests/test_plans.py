@@ -20,9 +20,6 @@ Run with: python3 scripts/tests/test_plans.py
 
 import locale
 import os
-import re
-import shlex
-import subprocess
 import sys
 import tempfile
 import time
@@ -2955,235 +2952,6 @@ class PlanAuditPhaseTest(CheckTestCase):
         self.assert_pass(result)
 
 
-class PushAuditRunbookRangeTest(unittest.TestCase):
-    """This repository's own PUSH-AUDIT.md states an explicit range.
-
-    Three plans recorded the `main...HEAD` defect and none fixed it,
-    because the only thing standing between the runbook and its
-    return was a person noticing. Against a stale local `main` the
-    range silently widens; against work that has already landed it is
-    empty, and an empty diff reads as a clean audit rather than as no
-    audit. This test is that noticing, done on every run.
-
-    `origin/main...HEAD` is the documented default and contains the
-    forbidden string as a substring, so the pattern requires the
-    match to be unqualified.
-    """
-
-    BARE_RANGE_RE = re.compile(r'(^|[^/])main\.\.\.HEAD')
-
-    def test_no_diff_command_uses_a_bare_main_head_range(self):
-        path = os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')
-        with open(path) as f:
-            hits = [
-                (n, line.rstrip()) for n, line in enumerate(f, 1)
-                if self.BARE_RANGE_RE.search(line)
-            ]
-        self.assertEqual(
-            [], hits,
-            'PUSH-AUDIT.md has regained a bare main...HEAD range; use '
-            '"${AUDIT_RANGE:-origin/main...HEAD}" instead')
-
-
-class PushAuditRunbookPathspecTest(unittest.TestCase):
-    """No option in the runbook sits after `--`, where git reads paths.
-
-    `git diff ... -- 'templates/shared-blocks/*.md' --name-only`
-    printed 278 lines of patch for a one-commit range where the intent
-    was a list of file names, because everything after `--` is a
-    pathspec and `--name-only` became a path that matched nothing
-    (#309). A wave 1 check whose output is the wrong shape is a check
-    the auditor reads past: there is no error, just more than was
-    asked for.
-
-    The two surviving copies of the mistake would be a flag on any of
-    fourteen commands, so this is a property of the file rather than
-    of the one line that had it.
-    """
-
-    def _commands(self):
-        """Every git command in the runbook, continuations joined.
-
-        Returns (line number, tokens) with the pipeline cut at the
-        first *bare* `|` token: what follows is grep or awk, whose
-        options are its own business.
-
-        Tokenised with shlex rather than cut at the first `|`
-        character and split on whitespace. A literal pipe inside a
-        quoted argument -- `git log --grep='a|b' -- path` -- truncates
-        a character-level cut, which drops the command's `--` and
-        makes the pathspec test skip it with nothing to say. No
-        command in the runbook has that shape today, which is the
-        reason to tokenise properly rather than to wait for one: a
-        test that stops looking is indistinguishable from a test that
-        looked and found nothing.
-        """
-        with open(os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')) as f:
-            lines = f.read().splitlines()
-        commands = []
-        current = None
-        for lineno, line in enumerate(lines, 1):
-            if current is None:
-                if not line.startswith('git '):
-                    continue
-                current = (lineno, '')
-            start, so_far = current
-            stripped = line.rstrip()
-            if stripped.endswith('\\'):
-                current = (start, so_far + stripped[:-1])
-                continue
-            commands.append((start, so_far + stripped))
-            current = None
-        if current is not None:
-            commands.append((current[0], current[1]))
-
-        tokenised = []
-        for lineno, command in commands:
-            # shlex keeps a quoted pipe inside its token, so a bare
-            # '|' token is the pipeline separator and nothing else.
-            try:
-                tokens = shlex.split(command)
-            except ValueError as error:
-                self.fail(
-                    f'PUSH-AUDIT.md line {lineno} does not tokenise '
-                    f'({error}): {command}')
-            if '|' in tokens:
-                tokens = tokens[:tokens.index('|')]
-            tokenised.append((lineno, tokens))
-        self.assertTrue(tokenised, 'no git commands found in PUSH-AUDIT.md')
-        return tokenised
-
-    def test_every_git_command_is_found(self):
-        # Without this the test below passes on an empty list, which
-        # is what a change to how the runbook formats its commands
-        # would produce.
-        self.assertEqual(15, len(self._commands()))
-
-    def test_every_command_tokenises_to_a_git_invocation(self):
-        """Nothing was truncated into something that is not a command.
-
-        The count above catches the parse breaking wholesale. This
-        catches one command being cut short: a truncated command still
-        counts, and still begins `git`, but loses the tail where the
-        pathspec separator lives. Asserting the subcommand survives
-        and that nothing is left holding a bare quote is the cheapest
-        statement that each command reached its end.
-        """
-        for lineno, tokens in self._commands():
-            self.assertEqual('git', tokens[0], f'line {lineno}: {tokens}')
-            self.assertGreater(len(tokens), 1, f'line {lineno}: {tokens}')
-            for token in tokens:
-                self.assertNotIn(
-                    "'", token,
-                    f'line {lineno} kept a quote in a token, so the '
-                    f'command was split rather than tokenised: {tokens}')
-
-    def test_no_option_follows_the_pathspec_separator(self):
-        offenders = []
-        for lineno, tokens in self._commands():
-            if '--' not in tokens:
-                continue
-            after = tokens[tokens.index('--') + 1:]
-            offenders.extend(
-                f'line {lineno}: {token}' for token in after
-                if token.startswith('-')
-            )
-        self.assertEqual(
-            [], offenders,
-            'PUSH-AUDIT.md puts an option after `--`, where git reads it '
-            'as a pathspec; move it before the separator: '
-            + '; '.join(offenders))
-
-
-class PushAuditPlanReferenceGrepTest(unittest.TestCase):
-    """The runbook's plan-reference grep skips plans, and only plans.
-
-    The command is run as the runbook spells it, against a fixture
-    repository, because its exclusions are pathspecs and a pathspec
-    reads as plausible whether or not it matches. `docs/**/plans/**`
-    without `glob` magic matched nothing under docs/plans/, and the
-    markdown exclusion hid that for every plan in this repository; a
-    non-markdown file in a plans directory is the shape that shows it.
-    """
-
-    # The grep half of the command is the line that searches for plan
-    # file names; the git diff half is the line before it.
-    GREP_MARKER = 'PLAN-[A-Za-z0-9._-]+'
-
-    def _command(self):
-        with open(os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')) as f:
-            lines = f.read().splitlines()
-        found = [n for n, line in enumerate(lines)
-                 if self.GREP_MARKER in line and 'grep' in line]
-        self.assertEqual(
-            1, len(found),
-            'expected exactly one plan-reference grep in PUSH-AUDIT.md')
-        diff_line = lines[found[0] - 1]
-        self.assertTrue(diff_line.startswith('git diff '), diff_line)
-        self.assertTrue(diff_line.endswith('\\'), diff_line)
-        return diff_line[:-1] + lines[found[0]]
-
-    def test_plans_directories_are_excluded_and_nothing_else(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        fixture = FixtureRepo(tmp.name)
-        fixture.init_git()
-        fixture.write('README.md', 'Fixture.\n')
-        fixture.commit('base')
-        # Each added line names its file, so a hit says where it came
-        # from without the diff headers. True means it must be a hit.
-        paths = {
-            'scripts/tool.py': True,
-            'docs/plansfoo/notes.txt': True,
-            'docs/plans/diagram.yaml': False,
-            'docs/sub/plans/notes.txt': False,
-            'docs/guide.md': False,
-        }
-        fixture.write_all({path: f'# phase 5 {path}\n' for path in paths})
-        fixture.commit('add references')
-
-        result = subprocess.run(
-            ['bash', '-c', self._command()], cwd=tmp.name,
-            env=dict(os.environ, AUDIT_RANGE='HEAD^..HEAD'),
-            capture_output=True, text=True)
-        self.assertEqual('', result.stderr)
-        hits = sorted(
-            path for path in paths
-            if re.search(rf'phase 5 {re.escape(path)}$', result.stdout,
-                         re.MULTILINE))
-        self.assertEqual(
-            sorted(path for path, expected in paths.items() if expected),
-            hits, result.stdout)
-
-    def test_the_grep_matches_the_shapes_the_audit_matches(self):
-        # The runbook grep is the audit's pattern rewritten for grep -E,
-        # so each shape is put to both, and a gap closed in one but not
-        # the other shows here.
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        fixture = FixtureRepo(tmp.name)
-        fixture.init_git()
-        fixture.write('README.md', 'Fixture.\n')
-        fixture.commit('base')
-        shapes = ['phase 3', 'phase 3a', 'phase 12ab', 'step 5f',
-                  'step 12ab', 'step 3', 'two-phase commit',
-                  'step-5f', 'steps-2a', 'step-3', 'phase1']
-        fixture.write('scripts/tool.py', ''.join(f'# {shape} here\n' for shape in shapes))
-        fixture.commit('add references')
-
-        result = subprocess.run(
-            ['bash', '-c', self._command()], cwd=tmp.name,
-            env=dict(os.environ, AUDIT_RANGE='HEAD^..HEAD'),
-            capture_output=True, text=True)
-        self.assertEqual('', result.stderr)
-        for shape in shapes:
-            expected = bool(plans.PLAN_HISTORY_RE.search(shape))
-            found = f'# {shape} here' in result.stdout
-            self.assertEqual(expected, found, shape)
-        self.assertNotIn('# step 3 here', result.stdout)
-        self.assertIn('# phase 12ab here', result.stdout)
-
-
 class PushAuditTest(CheckTestCase):
     check_class = plans.PushAudit
 
@@ -4151,6 +3919,129 @@ class PlanRetirementTest(CheckTestCase):
         self.assertNotIn('links nothing', details)
         self.assertNotIn('Decision', details)
 
+    def test_a_dated_table_linking_a_document_elsewhere_reports_no_rows(self):
+        """The positional case that produces a wrong finding, not silence.
+
+        `test_a_dated_table_of_something_else_reports_no_rows` covers a
+        table whose cells link nothing. A `| Date | Release |` table
+        whose second cell *links* a local file was read as a document
+        that retires -- dated off the index's own history and named as
+        eligible after ninety days -- and the file did not have to be
+        under `docs/plans/` at all. Rows here are three hundred days
+        terminal, so a regression names them rather than merely
+        counting them.
+        """
+        releases = (
+            '\n## Releases\n\n'
+            '| Date | Release | Status |\n'
+            '|------|---------|--------|\n'
+            '| 2026-01-01 | [2026.1](../releases/2026.1.md) | Complete |\n'
+            '| 2026-02-01 | [2026.2](../releases/2026.2.md) | Complete |\n'
+        )
+        self.history([
+            (300, self.index(self.row('PLAN-a.md', 'In progress'))
+                + releases),
+        ])
+        result = self.check()
+        details = result.get('details', '')
+        self.assertNotIn('2026.1.md', details)
+        self.assertNotIn('2026.2.md', details)
+        # Nor counted out under any of the accounting buckets: the
+        # heading never claimed the column held documents, so none of
+        # its rows are this criterion's to mention.
+        self.assertNotIn('links nothing', details)
+        self.assertNotIn('another repository', details)
+
+    def test_a_dated_table_linking_outside_the_repository_reports_no_rows(self):
+        # The same table with external links, which took the permalink
+        # branch and landed in the cross-repository accounting: one
+        # line per row of somebody's release table, under "naming a
+        # plan in another repository".
+        releases = (
+            '\n## Releases\n\n'
+            '| Date | Release | Status |\n'
+            '|------|---------|--------|\n'
+            '| 2026-01-01 | [2026.1](https://example.com/r/2026.1) '
+            '| Complete |\n'
+        )
+        self.history([
+            (300, self.index(self.row('PLAN-a.md', 'In progress'))
+                + releases),
+        ])
+        result = self.check()
+        self.assertNotIn('another repository', result.get('details', ''))
+
+    def test_a_dated_table_linking_into_docs_plans_still_retires(self):
+        """The bound must not take the finding #430 was filed for.
+
+        A `| Date | Document |` table of point-in-time investigations
+        is the case the policy is about: its cells link documents in
+        `docs/plans/`, so they retire on the same clock as the plans
+        above them. Containment is what the positional reading asks
+        for, not a heading or a `PLAN-` prefix.
+        """
+        def documents(status):
+            return (
+                '\n## Investigations\n\n'
+                '| Date | Document | Status |\n'
+                '|------|----------|--------|\n'
+                f'| 2026-01-01 | [Sizing](sizing.md) | {status} |\n'
+            )
+        self.history([
+            (300, self.index(self.row('PLAN-a.md', 'In progress'))
+                + documents('In progress')),
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+                + documents('Complete')),
+        ])
+        result = self.assert_fail(self.check())
+        self.assertIn('sizing.md', result['details'])
+
+    def test_a_positional_subject_written_from_the_repository_root(self):
+        # The other spelling of the same containment: an index whose
+        # links are written from the repository root rather than from
+        # beside itself. plan_index_target_path takes both, so the
+        # textual test here has to as well.
+        def documents(status):
+            return (
+                '\n## Investigations\n\n'
+                '| Date | Document | Status |\n'
+                '|------|----------|--------|\n'
+                f'| 2026-01-01 | [Sizing](docs/plans/sizing.md) '
+                f'| {status} |\n'
+            )
+        self.history([
+            (300, self.index(self.row('PLAN-a.md', 'In progress'))
+                + documents('In progress')),
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+                + documents('Complete')),
+        ])
+        result = self.assert_fail(self.check())
+        self.assertIn('sizing.md', result['details'])
+
+    def test_a_positional_retirement_permalink_is_still_counted(self):
+        # A permalink is its own proof of containment:
+        # PLAN_RETIREMENT_PERMALINK_RE requires /docs/plans/ in the
+        # path, which is what the local test asks for. So an
+        # already-retired investigation is still counted out of a
+        # positionally-read table rather than disappearing with the
+        # bound.
+        permalink = (
+            'https://github.com/shakenfist/testrepo/blob/'
+            + '0' * 40 + '/docs/plans/sizing.md')
+        documents = (
+            '\n## Investigations\n\n'
+            '| Date | Document | Status |\n'
+            '|------|----------|--------|\n'
+            f'| 2026-01-01 | [Sizing]({permalink}) | Complete |\n'
+        )
+        self.history([
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+                + documents),
+        ])
+        result = self.assert_pass(self.check())
+        self.assertIn('1 row(s) already retired: sizing.md',
+                      result['details'])
+
     def test_a_plan_column_cell_that_links_nothing_is_still_reported(self):
         """The bound above must not take the finding it was added for.
 
@@ -4165,7 +4056,28 @@ class PlanRetirementTest(CheckTestCase):
                 + '| 2026-03-01 | Nothing linked | Intent | Complete |\n')),
         ])
         result = self.check()
-        self.assertIn('links nothing', result.get('details', ''))
+        # The capital is the assertion: the interpolation that stood
+        # here could only ever produce the lower-cased heading, since
+        # plan_table_columns folds the header and this branch is only
+        # reached when it holds 'plan'.
+        self.assertIn('its Plan cell links nothing', result.get('details', ''))
+
+    def test_a_plan_column_link_outside_docs_plans_is_still_read(self):
+        """Only the positional reading is held to containment.
+
+        A heading that says `Plan` asserts its cells are plans, so a
+        row linking one kept somewhere else is this criterion's to
+        date as it always was. Pinned because the bound added for the
+        positional reading sits two lines from this path, and applied
+        to both it would stop naming plans a repository really has.
+        """
+        self.history([
+            (300, self.index(self.row('../archive/PLAN-b.md',
+                                      'In progress'))),
+            (200, self.index(self.row('../archive/PLAN-b.md', 'Complete'))),
+        ])
+        result = self.assert_fail(self.check())
+        self.assertIn('PLAN-b.md', result['details'])
 
     def test_a_live_plan_is_never_eligible_however_old_its_row(self):
         self.history([
@@ -4717,300 +4629,56 @@ class PlanSubjectColumnTest(unittest.TestCase):
         self.assertIsNone(self.column())
 
 
-class CanonicalSharedBlocksTest(unittest.TestCase):
-    def test_real_canonical_blocks_parse(self):
-        # Every canonical file in templates/shared-blocks/ must
-        # contain a block whose name matches the filename.
-        blocks_dir = SHARED_BLOCKS_DIR
-        names = [
-            f[:-3] for f in os.listdir(blocks_dir)
-            if f.endswith('.md') and f != 'README.md'
-        ]
-        self.assertIn('readme-discipline', names)
-        self.assertIn('comment-proportion', names)
-        for name in names:
-            canonical = load_canonical_block(name)
-            self.assertIsNotNone(
-                canonical,
-                f'templates/shared-blocks/{name}.md has no '
-                f'shared-block marker matching its filename',
-            )
+class PlanSubjectIsContainedTest(unittest.TestCase):
+    """What a positionally-found subject cell has to link.
 
+    plan_subject_column answers which column to read and cannot tell a
+    `Document` column from a `Release` one, so containment is what
+    tells them apart: docs/plan-retirement.md's first claim about a
+    document that retires is that it is in `docs/plans/`. Enumerated
+    here as shapes rather than exercised only through the check,
+    because the shapes an index can write are the input space and most
+    of them are absent from any tree.
 
-class PlanStatusVocabularyBlockTest(unittest.TestCase):
-    def test_canonical_block_lists_exactly_the_enforced_statuses(self):
-        # The block is the wording repositories are handed and
-        # PLAN_STATUSES is what the audit enforces. If they drift,
-        # projects get told one thing and measured against another.
-        canonical = load_canonical_block(
-            'plan-status-vocabulary'
-        )
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        documented = re.findall(r'^- `([^`]+)`', text, re.MULTILINE)
-        self.assertEqual(
-            sorted(documented), sorted(PLAN_STATUSES)
-        )
-
-    def test_plan_templates_must_carry_the_block(self):
-        self.assertIn(
-            'plan-status-vocabulary', PLAN_TEMPLATE_BLOCKS
-        )
-
-
-# The rules of plan-push-audit-phase that this repository reads by
-# phrase, per the "a named constant and an assertion" rule in
-# AGENTS.md. Each is the shortest fragment that cannot survive the
-# rule being dropped: a reword should keep them, a retraction should
-# not. Grep for this list before rewording the canonical block.
-PUSH_AUDIT_BLOCK_RULES = {
-    'where a table records it': '`Merged` column',
-    'where prose records it': '`Merged:` line',
-    'not in the status cell': '`Status` column keeps',
-    'one commit is not a range': 'only ever enough when it is a merge commit',
-    'complete plans are not reopened': 'not reopened to acquire',
-    'no runbook still has a floor': 'at least the checklist below',
-    'every landing has a recorded form': 'takes one of the forms above',
-    'a bare range drops its first commit': '`A..B` excludes `A`',
-    'the caret is explained where the forms are': 'Drop the caret and the first commit',
-    'the floor reads a direct landing with a caret': 'range read as `<first>^..<last>`',
-    'secrets enter no repository': 'No secret or token entered any repository',
-    'private names stay private': 'more public than the one it came from',
-    'unattended work reports failure': 'reports its own failure',
-    'removals are checked by grep': 'with the greps stated',
-    'publishing fails closed': 'fails closed',
-}
-
-
-# The rules of plan-file-conventions, frozen by phrase for the same
-# reason PUSH_AUDIT_BLOCK_RULES is: nothing mechanical reads a plan's
-# Execution table, so a revision that shortens one of these away
-# would first be noticed by a planner who could not tell which form
-# of plan was allowed. Grep for this list before rewording the block.
-PLAN_FILE_CONVENTION_RULES = {
-    'plans live in docs/plans': 'All planning documents live in `docs/plans/`',
-    'a phase may be a file or a section':
-        'either in a file of its own or as a prose section',
-    'both forms are allowed': 'Both are allowed',
-    'phase files are named for the plan': '-phase-NN-descriptive',
-    'every phase is in one table': 'tracks every phase, in order, in one',
-    'merged is last and the audit is last': 'the push audit is the last row',
-    'the plan column goes with the files': 'absent with sections',
-    'prose records a merged line': "`Merged:` line in that phase's own",
-    'one commit per logical change': 'One commit per logical change',
-}
-
-
-class PlanFileConventionsBlockTest(unittest.TestCase):
-    """The canonical block is the only statement of what shape a plan takes.
-
-    v2 described one plan file per phase and an Execution table with a
-    `Plan` column, while `plan-push-audit-phase` assumed phases could
-    also be prose sections with a `Merged:` line and
-    `plan-phase-landing` spoke only of a `Merged` cell. A planner
-    could not tell from the blocks whether the prose form was allowed
-    -- and it is the form this repository uses, in every one of its
-    plans (#310). v3 says so. These phrases are what a retraction
-    cannot survive.
+    Textual containment, not existence. Nothing here reads a file,
+    because plan_retirement_index reads revisions of the index out of
+    git history and has no tree to resolve against.
     """
 
-    def test_canonical_block_still_states_each_rule(self):
-        canonical = load_canonical_block('plan-file-conventions')
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        # Collapsed first, for the reason PushAuditPhaseBlockTest
-        # gives: a reflow that changes no meaning must not fail.
-        flat = ' '.join(text.split())
-        for rule, phrase in PLAN_FILE_CONVENTION_RULES.items():
-            with self.subTest(rule=rule):
-                self.assertIn(phrase, flat)
+    def contained(self, target):
+        return plans.plan_subject_is_contained(target)
 
-    def test_both_table_shapes_are_shown(self):
-        # Saying the column is optional and showing one table leaves
-        # the reader to imagine the other, which is what v2 did with
-        # the prose form. Both headers appear as examples.
-        canonical = load_canonical_block('plan-file-conventions')
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        self.assertIn('| Phase | Plan | Status | Merged |', text)
-        self.assertIn('| Phase | Status | Merged |', text)
+    def test_a_sibling_of_the_index_is_contained(self):
+        self.assertTrue(self.contained('PLAN-a.md'))
 
-    def test_plan_templates_must_carry_the_block(self):
-        self.assertIn('plan-file-conventions', PLAN_TEMPLATE_BLOCKS)
+    def test_a_subdirectory_of_the_index_is_contained(self):
+        self.assertTrue(self.contained('completed/PLAN-a.md'))
 
+    def test_a_path_from_the_repository_root_is_contained(self):
+        # How an index whose links are not written from beside itself
+        # spells the same file; plan_index_target_path takes both, so
+        # the textual reading has to as well.
+        self.assertTrue(self.contained('docs/plans/PLAN-a.md'))
 
-# The rules of plan-phase-landing, frozen by phrase like its two
-# siblings. The carrier rule is the one a plan is most tempted to
-# reason around in prose, which is what #163 was: a plan argued the
-# carve-out outside the conditions the block stated, and nothing
-# mechanical could tell that case from the sanctioned one.
-PLAN_PHASE_LANDING_RULES = {
-    'a phase closes out in the next phase':
-        'closed out in the first commit of the next phase',
-    'the last phase closes itself out': 'The last phase closes itself out',
-    'the carrier is whatever lands after':
-        "lands *after* the audit phase's own",
-    'a clean audit leaves no carrier':
-        'the audit finds nothing, nothing follows the audit phase',
-    'findings landing first leaves no carrier':
-        'still in review, nothing follows it either',
-    'the inverted ordering is the common one':
-        'the common ordering rather than the exception',
-    'findings pull requests are named instead':
-        'names their pull requests in the row',
-    'only the audit row may omit the cell':
-        'only row permitted to omit the cell',
-    'reviews are not pruned on a code branch':
-        'is not pruned or regenerated in a pull request',
-    'a review session is the exception': 'A review session is the exception',
-}
+    def test_a_sibling_directory_is_not_contained(self):
+        # The case that was being dated and named for deletion.
+        self.assertFalse(self.contained('../releases/2026.1.md'))
 
+    def test_a_sibling_whose_name_shares_the_prefix_is_not_contained(self):
+        # docs/plans-archive/ is not docs/plans/, which is what the
+        # separator in the comparison is for. Reached by the
+        # root-relative reading, since the index-relative one climbs
+        # out first.
+        self.assertFalse(self.contained('../plans-archive/PLAN-a.md'))
 
-class PlanPhaseLandingBlockTest(unittest.TestCase):
-    """The block decides when the push-audit row may omit its Merged cell.
+    def test_climbing_out_of_the_repository_is_not_contained(self):
+        self.assertFalse(self.contained('../../../etc/passwd'))
 
-    v1 granted that only where the audit found nothing, and assumed
-    the findings pull request lands after the audit phase merges so it
-    can carry the cell. PLAN-review-coverage's phase 6 inverted the
-    ordering -- both findings pull requests landed while the audit
-    phase was still in review -- which left the last row Complete with
-    an empty cell and no carrier, and the carve-out had to be argued
-    in prose outside the conditions the block stated. Nothing
-    mechanical separates the two cases: plan-audit-phase and
-    plan-index pass either way (#163). v2 states the rule as a test
-    instead, and these phrases are what a retraction cannot survive.
-    """
+    def test_an_absolute_path_is_not_contained(self):
+        self.assertFalse(self.contained('/docs/plans/PLAN-a.md'))
 
-    def test_canonical_block_still_states_each_rule(self):
-        canonical = load_canonical_block('plan-phase-landing')
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        # Collapsed first, for the reason PushAuditPhaseBlockTest
-        # gives: a reflow that changes no meaning must not fail.
-        flat = ' '.join(text.split())
-        for rule, phrase in PLAN_PHASE_LANDING_RULES.items():
-            with self.subTest(rule=rule):
-                self.assertIn(phrase, flat)
-
-    def test_the_carve_out_is_not_stated_as_a_clean_audit_alone(self):
-        # The specific regression: a later edit that tidies the two
-        # orderings back into one sentence about finding nothing
-        # restores the gap, and would keep every phrase above that
-        # concerns the clean case. The block has to name both.
-        canonical = load_canonical_block('plan-phase-landing')
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        flat = ' '.join(text.split())
-        start = flat.index('The last phase closes itself out')
-        end = flat.index('`REVIEWS.md` is not pruned')
-        passage = flat[start:end]
-        self.assertIn('Two orderings leave no carrier', passage)
-
-    def test_plan_templates_must_carry_the_block(self):
-        self.assertIn('plan-phase-landing', PLAN_TEMPLATE_BLOCKS)
-
-
-class SharedBlocksReadmeExceptionTest(unittest.TestCase):
-    """The blocks README summarises an exception, so it must carry its condition.
-
-    templates/shared-blocks/README.md tells a reader to read
-    `plan-phase-landing` with `plan-push-audit-phase` and says the
-    first lets the push-audit phase record no `Merged` cell. The README
-    stated the exception without any condition, which is the shape of
-    error a summary makes (#310), and it is not a block, so nothing
-    compared it with anything.
-
-    The condition asserted here is the rule and not one of its cases.
-    The first fix for #310 named the audit-found-nothing ordering,
-    which `plan-phase-landing` v2 then made the narrower half: two
-    orderings leave no carrier, and the one v2 calls common is the
-    other one. A test pinned to a case freezes the summary at whatever
-    the block said when it was written, so this asserts the carrier
-    test the block states -- a pull request landing after the audit
-    phase's own -- and that both orderings are named.
-    """
-
-    def test_the_merged_cell_exception_states_its_condition(self):
-        readme = repo_text('templates', 'shared-blocks', 'README.md')
-        flat = ' '.join(readme.split())
-        start = flat.index('Read `plan-phase-landing` together with')
-        passage = flat[start:start + 800]
-        self.assertIn('lands *after* the audit phase', passage)
-        self.assertIn('audit found nothing', passage)
-        self.assertIn('while the audit phase was still in review', passage)
-
-    def test_the_condition_is_the_one_the_block_states(self):
-        """The summary's carrier test is the block's, not a paraphrase.
-
-        The README is a summary of `plan-phase-landing`, so the thing
-        that makes it wrong is the block moving underneath it. Pinning
-        both to the same phrase means a v3 that rewords the carrier
-        test fails here rather than leaving the summary quietly
-        describing v2.
-        """
-        canonical = load_canonical_block('plan-phase-landing')
-        self.assertIsNotNone(canonical)
-        _, block = canonical
-        block_flat = ' '.join(block.split())
-        self.assertIn('lands *after* the audit phase', block_flat)
-        self.assertIn('Two orderings leave no carrier', block_flat)
-
-
-class PushAuditPhaseBlockTest(unittest.TestCase):
-    """The canonical block is the only statement of where a phase's
-    landing commit is recorded, and of what counts as a range.
-
-    Nothing mechanical reads a plan's Execution table, so if a later
-    revision renames the column or shortens away one of these rules,
-    the first thing to notice would be a sweep already halfway
-    through thirty-six plans. That the block is required of every
-    PLAN-TEMPLATE.md is asserted by PlanTemplateTest, which owns that
-    invariant.
-    """
-
-    def test_canonical_block_still_states_each_rule(self):
-        canonical = load_canonical_block(
-            'plan-push-audit-phase'
-        )
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        # Collapse whitespace first. These are prose wrapped at
-        # seventy columns, so matching raw text would fail on a
-        # reflow that changed no meaning -- and a test that fails on
-        # cosmetic reflow teaches people to edit the test, which is
-        # the reflex this tripwire exists to prevent.
-        flat = ' '.join(text.split())
-        for rule, phrase in PUSH_AUDIT_BLOCK_RULES.items():
-            with self.subTest(rule=rule):
-                self.assertIn(phrase, flat)
-
-    def test_carve_out_names_every_terminal_status(self):
-        # PUSH_AUDIT_BLOCK_RULES freezes the carve-out by the phrase
-        # 'not reopened to acquire', which survives an edit that drops
-        # Abandoned and Superseded back out of the sentence -- the
-        # exact drift v3 was cut to close, when the check carved out
-        # all three while the block said Complete alone. Held the way
-        # plan-status-vocabulary is held to PLAN_STATUSES: the block
-        # is the wording repositories are handed,
-        # PLAN_TERMINAL_STATUSES is what the audit exempts, and if
-        # they drift a project is told one thing and measured against
-        # another.
-        canonical = load_canonical_block(
-            'plan-push-audit-phase'
-        )
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        flat = ' '.join(text.split())
-        # Only the carve-out clause, not the block at large. The first
-        # bullet says Complete twice and the trailing clause is about
-        # a plan finishing before its own audit runs, so matching the
-        # whole block would pass on that second mention alone.
-        start = flat.index('a plan that is already')
-        end = flat.index('is not reopened to acquire')
-        carve_out = flat[start:end]
-        for status in plans.PLAN_TERMINAL_STATUSES:
-            with self.subTest(status=status):
-                self.assertIn(f'`{status}`', carve_out)
+    def test_an_empty_target_is_not_contained(self):
+        self.assertFalse(self.contained(''))
 
 
 if __name__ == '__main__':

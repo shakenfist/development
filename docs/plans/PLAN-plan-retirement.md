@@ -394,10 +394,15 @@ copy lives in shakenfist/development at
 
 **In this repository.** `PUSH-AUDIT.md` exists at the repository
 root and is referenced from `AGENTS.md`, so the final phase runs
-it rather than explaining its absence. Note that every diff
-command in it is written against `main...HEAD`: a stale local
-`main` silently widens the audit to unrelated history, so fetch
-before starting, or read it as `origin/main...HEAD`.
+it rather than explaining its absence. Every diff command in it
+takes its range from `AUDIT_RANGE`, written
+`"${AUDIT_RANGE:-origin/main...HEAD}"` so that an unset variable
+diffs `origin/main...HEAD` rather than the working tree, which on
+a clean checkout is empty and passes every check over nothing.
+Work that has already landed sets `AUDIT_RANGE` explicitly; the
+runbook says what to set it to for each shape of landing, and
+requires a `git fetch origin` first, because `origin/main` is
+itself a cached ref.
 
 <!-- shared-block: plan-phase-landing v2 -->
 Phase landing (shared block; do not edit -- the canonical copy

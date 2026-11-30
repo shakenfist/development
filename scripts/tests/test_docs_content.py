@@ -753,10 +753,29 @@ class CriterionFileListRestatementTest(unittest.TestCase):
         6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten',
     }
 
+    # The phrases these two documents are sliced on. Named and
+    # asserted before being used, which is what AGENTS.md asks of any
+    # parse of a document by phrase: a reword then fails saying which
+    # sentence moved, rather than raising ValueError out of the middle
+    # of a test body.
+    CANONICAL_HEADING = '## Adding a criterion'
+    RESTATEMENT_ANCHOR = 'has all '
+    RESTATEMENT_END = '\n*'
+
+    def _anchored(self, text, anchor, where, start=0):
+        """The offset of anchor in text, asserted rather than assumed."""
+        found = text.find(anchor, start)
+        self.assertNotEqual(
+            -1, found,
+            f'{where} no longer carries {anchor!r}; this test slices on '
+            f'that phrase, so reword the test with the document')
+        return found
+
     def _canonical(self):
         """The paths *Adding a criterion* names, in its own order."""
         page = repo_file('docs', 'consistency-audits.md').decode('utf-8')
-        start = page.index('## Adding a criterion')
+        start = self._anchored(
+            page, self.CANONICAL_HEADING, 'docs/consistency-audits.md')
         section = page[start:]
         end = section.find('\n## ', 1)
         if end != -1:
@@ -793,8 +812,11 @@ class CriterionFileListRestatementTest(unittest.TestCase):
         # The count agreeing is not the list agreeing: the omission
         # that was found was a correct-looking list of five.
         template = self._template()
-        start = template.index('has all ')
-        bullet = template[start:template.index('\n*', start)]
+        start = self._anchored(
+            template, self.RESTATEMENT_ANCHOR, 'PLAN-TEMPLATE.md')
+        end = self._anchored(
+            template, self.RESTATEMENT_END, 'PLAN-TEMPLATE.md', start)
+        bullet = template[start:end]
         for canonical in self._canonical():
             with self.subTest(path=canonical):
                 self.assertIn(

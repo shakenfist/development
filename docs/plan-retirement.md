@@ -75,6 +75,18 @@ blocks are not checked. That is deliberate --
 *What we deliberately do not check* -- and it is why this paragraph
 says retirement rather than the readers.
 
+A column found that way has to show what it holds, because its
+heading does not: a row counts as a subject only where its cell
+links a document in `docs/plans/`, either as a local path or as a
+permalink into this repository. A table headed `| Date | Release |`
+whose second cell links `../releases/2026.1.md` is therefore not
+read as a document that retires -- a `Plan` heading asserts its
+cells are plans, a column found by its position asserts nothing,
+and without that bound such a row would be dated off the index's
+own history and named for deletion after ninety days. Nothing else
+about the row is reported either, for the reason the paragraph
+below gives about rows that carry no link at all.
+
 A table with neither a `Date` column nor a `Plan` column names no
 subject retirement can read, so it is skipped here rather than
 reported. Where such a table carries a link,
