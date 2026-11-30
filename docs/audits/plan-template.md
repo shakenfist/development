@@ -81,7 +81,14 @@ version of each of:
   changes code or documentation, because the `prune-reviews` workflow
   heals it on the next push to the default branch. It amends the
   block above, whose account of the `Merged` column it states the
-  single exception to.
+  single exception to. Since v2 that exception is stated as a test --
+  whether any pull request lands after the audit phase's own -- and
+  it covers the ordering v1 did not: findings whose pull requests
+  land while the audit phase is still in review, which leaves no
+  carrier even though the audit found plenty. v1 granted the free
+  pass only where the audit found nothing, so a plan in the inverted
+  ordering had to argue the carve-out in prose outside the conditions
+  the block stated, which `PLAN-review-coverage.md`'s phase 6 did.
 
 Every embedded block must be verbatim and at the current version.
 

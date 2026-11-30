@@ -4625,6 +4625,77 @@ class PlanFileConventionsBlockTest(unittest.TestCase):
         self.assertIn('plan-file-conventions', PLAN_TEMPLATE_BLOCKS)
 
 
+# The rules of plan-phase-landing, frozen by phrase like its two
+# siblings. The carrier rule is the one a plan is most tempted to
+# reason around in prose, which is what #163 was: a plan argued the
+# carve-out outside the conditions the block stated, and nothing
+# mechanical could tell that case from the sanctioned one.
+PLAN_PHASE_LANDING_RULES = {
+    'a phase closes out in the next phase':
+        'closed out in the first commit of the next phase',
+    'the last phase closes itself out': 'The last phase closes itself out',
+    'the carrier is whatever lands after':
+        "lands *after* the audit phase's own",
+    'a clean audit leaves no carrier':
+        'the audit finds nothing, nothing follows the audit phase',
+    'findings landing first leaves no carrier':
+        'still in review, nothing follows it either',
+    'the inverted ordering is the common one':
+        'the common ordering rather than the exception',
+    'findings pull requests are named instead':
+        'names their pull requests in the row',
+    'only the audit row may omit the cell':
+        'only row permitted to omit the cell',
+    'reviews are not pruned on a code branch':
+        'is not pruned or regenerated in a pull request',
+    'a review session is the exception': 'A review session is the exception',
+}
+
+
+class PlanPhaseLandingBlockTest(unittest.TestCase):
+    """The block decides when the push-audit row may omit its Merged cell.
+
+    v1 granted that only where the audit found nothing, and assumed
+    the findings pull request lands after the audit phase merges so it
+    can carry the cell. PLAN-review-coverage's phase 6 inverted the
+    ordering -- both findings pull requests landed while the audit
+    phase was still in review -- which left the last row Complete with
+    an empty cell and no carrier, and the carve-out had to be argued
+    in prose outside the conditions the block stated. Nothing
+    mechanical separates the two cases: plan-audit-phase and
+    plan-index pass either way (#163). v2 states the rule as a test
+    instead, and these phrases are what a retraction cannot survive.
+    """
+
+    def test_canonical_block_still_states_each_rule(self):
+        canonical = load_canonical_block('plan-phase-landing')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        # Collapsed first, for the reason PushAuditPhaseBlockTest
+        # gives: a reflow that changes no meaning must not fail.
+        flat = ' '.join(text.split())
+        for rule, phrase in PLAN_PHASE_LANDING_RULES.items():
+            with self.subTest(rule=rule):
+                self.assertIn(phrase, flat)
+
+    def test_the_carve_out_is_not_stated_as_a_clean_audit_alone(self):
+        # The specific regression: a later edit that tidies the two
+        # orderings back into one sentence about finding nothing
+        # restores the gap, and would keep every phrase above that
+        # concerns the clean case. The block has to name both.
+        canonical = load_canonical_block('plan-phase-landing')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        flat = ' '.join(text.split())
+        start = flat.index('The last phase closes itself out')
+        end = flat.index('`REVIEWS.md` is not pruned')
+        passage = flat[start:end]
+        self.assertIn('Two orderings leave no carrier', passage)
+
+    def test_plan_templates_must_carry_the_block(self):
+        self.assertIn('plan-phase-landing', PLAN_TEMPLATE_BLOCKS)
+
+
 class SharedBlocksReadmeExceptionTest(unittest.TestCase):
     """The blocks README summarises an exception, so it must carry its condition.
 

@@ -532,7 +532,7 @@ command in it is written against `main...HEAD`: a stale local
 `main` silently widens the audit to unrelated history, so fetch
 before starting, or read it as `origin/main...HEAD`.
 
-<!-- shared-block: plan-phase-landing v1 -->
+<!-- shared-block: plan-phase-landing v2 -->
 Phase landing (shared block; do not edit -- the canonical copy
 lives in shakenfist/development at
 `templates/shared-blocks/plan-phase-landing.md`):
@@ -559,15 +559,25 @@ Three rules keep them out of the way.
 - **The last phase closes itself out.** The push-audit phase is
   the last row of every plan, so no next phase will carry its
   close-out. Where the audit raises findings, the plan is not
-  complete until they are resolved or declined, and those land as
-  their own pull request after the audit phase has merged -- so
-  that pull request is the carrier, and it can record the audit
-  phase's merge commit, which by then is known. Where the audit
-  finds nothing there is no carrier, and no follow-up pull
-  request is opened for the sake of one cell: the phase sets its
-  own `Status`, and the plan's index row, to `Complete` in its
-  own pull request, and records no `Merged` cell. It is the only
-  row permitted to omit one. The column exists so that the
+  complete until they are resolved or declined. The test for who
+  carries the cell is whether a pull request lands *after* the
+  audit phase's own: that one is the carrier, and it can record
+  the audit phase's merge commit, which by then is known.
+
+  Two orderings leave no carrier, and neither is worth a
+  follow-up pull request opened for the sake of one cell. Where
+  the audit finds nothing, nothing follows the audit phase. Where
+  the audit raised findings but their pull requests landed while
+  the audit phase was still in review, nothing follows it either
+  -- and that is the common ordering rather than the exception,
+  because an audit phase that runs more than one review round is
+  most of them, and a finding is usually fixed as soon as it is
+  found. In both the phase sets its own `Status`, and the plan's
+  index row, to `Complete` in its own pull request and records no
+  `Merged` cell; where the findings landed first it names their
+  pull requests in the row instead, so what the audit produced is
+  still reachable from the table. The push-audit row is the only
+  row permitted to omit the cell. The column exists so that the
   push-audit phase can reconstruct what to audit; the audit phase
   is last, so nothing ever reads its own row.
 
