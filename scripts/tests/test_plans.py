@@ -640,6 +640,7 @@ class PlanHistoryInSourceTest(CheckTestCase):
             'decision': '# Per decision 3, frob twice.\n',
             'decision with a sub-number': '# See decision 6.4.\n',
             'lettered step': '# Pending step 5f.\n',
+            'hyphenated lettered step': '# Pending step-5f.\n',
         }
         for name, line in shapes.items():
             with self.subTest(shape=name):
@@ -684,6 +685,37 @@ class PlanHistoryInSourceTest(CheckTestCase):
         # ordinary sense; only the lettered form is a plan's.
         result = self._check({
             'src/frob.py': '# Step 3: close the file.\n# Steps 4 and 5 retry.\n',
+        })
+        self.assert_pass(result)
+
+    def test_a_hyphenated_lettered_step_is_matched(self):
+        # The leak this closed: the audit reported a repository clean
+        # while twelve step-4c and step-3d citations sat in its source,
+        # seven of them in test module docstrings. The review found
+        # them; the check could not, because the step shape required
+        # whitespace before the number where the phase shape already
+        # took a hyphen.
+        result = self._check({
+            'src/a.py': '# The step-4a bar.\n',
+            'src/b.rs': '//! Step-3d simulation harness.\n',
+        })
+        assert_found(self, result, 'src/a.py:1')
+        assert_found(self, result, 'src/b.rs:1')
+        self.assertIn('2 plan history reference(s)', result['details'])
+
+    def test_a_bare_hyphenated_step_and_a_joined_phase_pass(self):
+        # Where the hyphen stops, measured over the fleet's clones
+        # rather than argued: step-429 is an HTTP status code in
+        # private-ci, and phase1/phase2 are git branch names in a
+        # kerbside test fixture, ten of them. Widening to either shape
+        # would have filed those as plan history. Pinned so that
+        # widening is a decision rather than an accident.
+        result = self._check({
+            'src/frob.py': (
+                '# The after window\'s step-429 false positives.\n'
+                '# Branch phase1 lands before phase2.\n'
+                '# Checked out as phase_1.\n'
+            ),
         })
         self.assert_pass(result)
 
@@ -3023,7 +3055,8 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         fixture.write('README.md', 'Fixture.\n')
         fixture.commit('base')
         shapes = ['phase 3', 'phase 3a', 'phase 12ab', 'step 5f',
-                  'step 12ab', 'step 3', 'two-phase commit']
+                  'step 12ab', 'step 3', 'two-phase commit',
+                  'step-5f', 'steps-2a', 'step-3', 'phase1']
         fixture.write('scripts/tool.py', ''.join(f'# {shape} here\n' for shape in shapes))
         fixture.commit('add references')
 

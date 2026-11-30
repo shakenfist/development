@@ -2549,6 +2549,33 @@ class ThisRepositoryTest(unittest.TestCase):
                     % (kind, pattern, self.rt.SCOPE_PATH),
                 )
 
+    def test_this_repository_has_no_review_scope_orphans(self):
+        """The opposite failure to the case above, and the live one.
+
+        That case catches a pattern matching nothing. This catches a
+        file matching no pattern: tools/source-size-baseline, which
+        has no extension, fell out of review scope with nothing
+        anywhere saying so (#417), and the six scope_orphans() cases
+        above all run against fixtures. The weekly
+        review-scope-completeness audit was the first thing to
+        notice, which is a week of a file being unreviewed and
+        looking reviewed.
+
+        The failure message names both fixes because the right one
+        depends on the file, and the audit's own detail string says
+        the same thing to another repository.
+        """
+        orphans = self.rt.scope_orphans()['orphans']
+        self.assertEqual(
+            [], orphans,
+            '%d tracked file(s) are in neither the include nor the '
+            'exclude list in %s, so they are out of review scope with '
+            'nothing saying so: %s. Either add an `include` pattern '
+            'that names them, or an `exclude` entry with a comment '
+            'saying why they are not reviewed.'
+            % (len(orphans), self.rt.SCOPE_PATH, ', '.join(orphans)),
+        )
+
 
 if __name__ == '__main__':
     unittest.main()
