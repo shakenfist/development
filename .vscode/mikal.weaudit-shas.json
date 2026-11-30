@@ -401,10 +401,6 @@
       "sha": "4f0f4391251374a00b66c7ad711b00e32dc2ad3d",
       "date": "2026-10-14"
     },
-    "scripts/audit/checks/docs_content.py": {
-      "sha": "d23aace6aa4bf6e1db54ade3bd446fb2995ac32e",
-      "date": "2026-10-19"
-    },
     "scripts/audit/checks/github_config.py": {
       "sha": "ebeb6258029fd950d7eb1edcf0fcdbb96d09b7de",
       "date": "2026-11-30"
@@ -436,10 +432,6 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
-    },
-    "scripts/audit/registry.py": {
-      "sha": "bd1294184c0526905ab45505e45f6fafca772908",
-      "date": "2026-11-29"
     },
     "scripts/audit/repo.py": {
       "sha": "2902789798ae2cb3835b7fe9b4ef3a2487b2eae3",
@@ -553,10 +545,6 @@
       "sha": "6b651ae5d0f23436f91ccfb243802bbe854c538f",
       "date": "2026-10-14"
     },
-    "scripts/tests/test_docs_content.py": {
-      "sha": "5aa2c2a84fb6bc3a7a024e3d695ea27eb2741d9a",
-      "date": "2026-10-28"
-    },
     "scripts/tests/test_github_config.py": {
       "sha": "af15bc6bb215f29424aae01aa851386956a63768",
       "date": "2026-11-30"
@@ -584,10 +572,6 @@
     "scripts/tests/test_manage_issues.py": {
       "sha": "a95f13092003fb574e8d8a84d2ec91c378d22220",
       "date": "2026-11-15"
-    },
-    "scripts/tests/test_metadata.py": {
-      "sha": "2fc5b95a035ddd0dbae8c651193838f8b1298ff9",
-      "date": "2026-11-29"
     },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
@@ -708,10 +692,6 @@
     "templates/issue-link-check/issue-link-check.yml": {
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
-    },
-    "templates/mermaid-lint/README.md": {
-      "sha": "4f48fabdf3f3606633084ee202854e28f908832d",
-      "date": "2026-10-28"
     },
     "templates/mermaid-lint/mermaid-lint.sh": {
       "sha": "22f14bf915f76875950bb5589212b55ab0a91db1",

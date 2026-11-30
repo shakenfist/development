@@ -417,10 +417,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/docs_content.py",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pr-retest.yml",
       "author": "mikal"
     },
@@ -541,19 +537,11 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_docs_content.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_review_tracking.py",
       "author": "mikal"
     },
     {
       "path": "scripts/tests/test_review.py",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint/README.md",
       "author": "mikal"
     },
     {
@@ -933,15 +921,7 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/registry.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/llm_docs.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_metadata.py",
       "author": "mikal"
     },
     {
@@ -954,10 +934,6 @@
     },
     {
       "path": "templates/mermaid-lint/mermaid-lint.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint",
       "author": "mikal"
     },
     {
@@ -986,10 +962,6 @@
     },
     {
       "path": "templates/release-automation",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {
