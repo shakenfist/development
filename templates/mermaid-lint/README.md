@@ -157,7 +157,7 @@ and `.github/workflows/mermaid-lint.yml` there are byte-identical
 copies of the two files in this directory, so drift between the
 template and a real deployment shows up as a diff rather than as a
 surprise. `MermaidLintDeploymentTest` in
-`scripts/tests/test_docs_content.py` asserts it. shellcheck lints
+`scripts/tests/test_mermaid_lint.py` asserts it. shellcheck lints
 the copy in this directory in place, so identity is not about lint
 coverage: an identical copy can inherit this repository's review
 of the template through review tracking's `import`, and a copy

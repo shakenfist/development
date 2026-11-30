@@ -417,6 +417,88 @@ FROZEN_ISSUE_TITLES = {
     'rust-function-length-lint': 'Rust function length lint',
 }
 
+#: The order of CHECKS, frozen. The module docstring of
+#: scripts/audit/registry.py says the order is part of the bytes of the
+#: published results JSON, and nothing has pinned it since the ORDER
+#: table that once did was deleted: the uniqueness test catches a
+#: duplicate and not a reshuffle. A new criterion is appended here at
+#: the position it holds in CHECKS; a moved or renamed one is supposed
+#: to be hard.
+FROZEN_CHECK_ORDER = [
+    'llm-tooling',
+    'llm-doc-structure',
+    'llm-context-lint',
+    'llm-context-lint-ci',
+    'llm-doc-naming',
+    'readme-structure',
+    'readme-absolute-links',
+    'docs-external-links',
+    'diagram-format',
+    'docs-line-references',
+    'mermaid-lint-ci',
+    'plan-phase-references',
+    'plan-source-references',
+    'plan-history-in-source',
+    'plan-index',
+    'plan-audit-phase',
+    'push-audit',
+    'plan-template',
+    'plan-retirement',
+    'release-process',
+    'renovate',
+    'pin-indirect-dependencies',
+    'dependency-name-normalization',
+    'pyproject-usage',
+    'version-file-gitignore',
+    'release-artifacts-exclude-plans',
+    'console-logging',
+    'header-sanitization',
+    'python-version-targeting',
+    'rust-unwrap-lint',
+    'flake8wrap',
+    'unused-declared-dependency',
+    'undeclared-direct-dependency',
+    'renovate-lockstep-groups',
+    'npm-pin-indirect-dependencies',
+    'npm-unused-declared-dependency',
+    'npm-undeclared-direct-dependency',
+    'self-hosted-runners',
+    'static-runner-tags',
+    'vm-runner-size',
+    'eol-distro',
+    'eol-producers',
+    'ci-review-automation',
+    'workflow-permissions',
+    'pre-commit-config',
+    'devpi-fallback',
+    'devpi-stale-ip',
+    'expensive-lane-path-filter',
+    'review-scope-ci',
+    'merge-group-cancellation',
+    'secret-scanning-ci',
+    'fuzz-nightly-reporting',
+    'scheduled-workflow-health',
+    'reusable-workflow-secrets',
+    'pre-commit-node-version',
+    'review-marks-pre-commit',
+    'review-coverage',
+    'review-scope-completeness',
+    'review-tracking-templates',
+    'sfui-vendor',
+    'export-repo-config',
+    'default-branch-naming',
+    'github-security',
+    'delete-branch-on-merge',
+    'merge-queue-config',
+    'release-merge-queue',
+    'release-environment-protection',
+    'bypass-actor-identity',
+    'moving-ref-source-protection',
+    'scope-coverage',
+    'source-size-ratchet',
+    'rust-function-length-lint',
+]
+
 FROZEN_COLUMN_NAMES = {
     'workflow-permissions': 'Permissions',
     'pre-commit-config': 'Linting',
@@ -438,6 +520,10 @@ class FrozenMetadataTest(unittest.TestCase):
     def test_issue_titles_match_the_frozen_table(self):
         """A renamed title orphans every open issue for that criterion."""
         self.assertEqual(ISSUE_TITLES, FROZEN_ISSUE_TITLES)
+
+    def test_check_order_matches_the_frozen_list(self):
+        """The results JSON reports checks in this order."""
+        self.assertEqual([c.id for c in CHECKS], FROZEN_CHECK_ORDER)
 
     def test_column_names_match_the_frozen_table(self):
         self.assertEqual(_update_docs().COLUMN_NAMES, FROZEN_COLUMN_NAMES)

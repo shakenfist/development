@@ -15,9 +15,8 @@
 2401 scripts/audit/checks/plans.py
 1859 scripts/review-tracking.py
 3848 scripts/tests/test_ci_workflows.py
-2128 scripts/tests/test_docs_content.py
 2922 scripts/tests/test_packaging.py
 4526 scripts/tests/test_plans.py
-1581 scripts/tests/test_registry.py
+1569 scripts/tests/test_registry.py
 1570 scripts/tests/test_release.py
 2554 scripts/tests/test_review_tracking.py
