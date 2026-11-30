@@ -505,10 +505,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/plan-history-in-source.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/plan-index.md",
       "author": "mikal"
     },
@@ -534,10 +530,6 @@
     },
     {
       "path": "scripts/tests/test_check_audit_read_token.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_review_tracking.py",
       "author": "mikal"
     },
     {
@@ -649,10 +641,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_plans.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit_snapshot.py",
       "author": "mikal"
     },
@@ -698,10 +686,6 @@
     },
     {
       "path": "scripts/tests/test_base.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/plans.py",
       "author": "mikal"
     },
     {
@@ -778,10 +762,6 @@
     },
     {
       "path": "README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "PUSH-AUDIT.md",
       "author": "mikal"
     },
     {
