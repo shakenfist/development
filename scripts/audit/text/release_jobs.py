@@ -14,6 +14,7 @@ readers, never another check module.
 """
 
 import collections
+import os
 import re
 
 from audit.text.workflows import (
@@ -34,11 +35,11 @@ CHECKOUT_ACTION = 'actions/checkout'
 RUNNER_TEMP_RE = re.compile(r'\$\{\{\s*runner\.temp\s*\}\}')
 
 
-#: The `path` inputs to actions/checkout which name the workspace
-#: root itself, which is where it puts the repository when no path is
-#: given. Anything else is a subdirectory, and scopes the cleaning to
-#: that subdirectory.
-WORKSPACE_ROOT_PATHS = frozenset({'', '.', './'})
+#: A `path` input which is exactly the `github.workspace` expression.
+#: That expression expands to the directory checkout fills when no
+#: path is given, so such a path names the workspace root; one with
+#: anything after it names a subdirectory of it like any other.
+GITHUB_WORKSPACE_RE = re.compile(r'^\$\{\{\s*github\.workspace\s*\}\}')
 
 
 #: Actions which take a path input and run the work inside a Docker
@@ -94,6 +95,26 @@ def input_is(inputs, key, expected):
     return value.strip().strip('"').strip("'").lower() == expected
 
 
+def is_workspace_root(value):
+    """Does this actions/checkout `path` name the workspace root itself?
+
+    Where checkout puts the repository when no path is given, and so
+    the one place its clean reaches the whole workspace rather than
+    one directory inside it.
+
+    Normalised rather than compared against a list of spellings.
+    `path: .`, `./`, `.//`, `./.` and `src/..` are one directory
+    written five ways, and the rule's direction makes that worth
+    getting right: an unrecognised spelling of the root reads as a
+    subdirectory, which produces a finding against a workflow that
+    does clean. A whole-value `${{ github.workspace }}` is folded
+    first, because that expression is the root and nothing else here
+    would recognise it.
+    """
+    path = GITHUB_WORKSPACE_RE.sub('.', unquote(value).strip(), count=1)
+    return os.path.normpath(path or '.') == '.'
+
+
 def job_checks_out(body):
     """Does this job start from a workspace checkout has cleaned?
 
@@ -109,8 +130,10 @@ def job_checks_out(body):
     `clean: false` turns it off and hands back exactly the inherited
     workspace the exemption exists to rule out.
 
-    `path: <dir>` scopes it. Checkout runs its clean inside the
-    directory it checks out into, so a `path: src` checkout leaves
+    `path: <dir>` scopes it, for any `<dir>` which is not the
+    workspace root -- is_workspace_root() says which spellings those
+    are. Checkout runs its clean inside the directory it checks out
+    into, so a `path: src` checkout leaves
     everything around `src/` as the previous job on that runner left
     it -- and a job that then downloads into the workspace root, or
     into `dist/`, inherits that directory's stale contents while
@@ -126,7 +149,7 @@ def job_checks_out(body):
         inputs = step_with_inputs(step)
         if input_is(inputs, 'clean', 'false'):
             continue
-        if unquote(inputs.get('path', '')) not in WORKSPACE_ROOT_PATHS:
+        if not is_workspace_root(inputs.get('path', '')):
             continue
         return True
     return False

@@ -787,9 +787,31 @@ class RustFunctionLengthLintTest(CheckTestCase):
         self.fixture.write_all({'crates/thing/Cargo.toml': self.MEMBER})
         self.fixture.commit()
         os.mkdir(os.path.join(self.fixture.path, 'Cargo.toml'))
-        self.assert_fail(
-            self.check(has_cargo_toml=True),
-            'Cargo.toml is there but is not a file the audit can read')
+        # Which Cargo.toml matters, and a substring cannot say.
+        # `has_cargo_toml` is satisfied by either the root manifest or
+        # `src/Cargo.toml`, and the selection used to be made by which
+        # one read() would return: a root directory called Cargo.toml
+        # failed that test, so the finding named `src/Cargo.toml`,
+        # which this repository does not have at all -- and
+        # 'Cargo.toml is there ...' matches that sentence as a
+        # substring, so the one test for this branch could not see it.
+        # assert_unreadable() compares the whole detail.
+        self.assert_unreadable(self.check(has_cargo_toml=True), 'Cargo.toml')
+
+    def test_an_unreadable_src_manifest_names_the_src_manifest(self):
+        """The mirror case, so both branches of the selection are covered.
+
+        `src/Cargo.toml` is the other name `has_cargo_toml` accepts.
+        With no root manifest at all the selection must fall through
+        to it, and the finding must name it rather than the root.
+        """
+        self.fixture.init_git()
+        self.fixture.write_all({'crates/thing/Cargo.toml': self.MEMBER})
+        self.fixture.commit()
+        os.mkdir(os.path.join(self.fixture.path, 'src'))
+        os.mkdir(os.path.join(self.fixture.path, 'src', 'Cargo.toml'))
+        self.assert_unreadable(
+            self.check(has_cargo_toml=True), 'src/Cargo.toml')
 
     def test_a_configured_workspace_passes(self):
         self.assert_pass(self.build())

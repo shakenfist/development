@@ -19,10 +19,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks.release import release_workspace_issues  # noqa: E402
+from audit.checks.release import (  # noqa: E402
+    release_container_path_issues, release_workspace_issues,
+)
 from audit.github import FakeGitHub  # noqa: E402
 from audit.repo import Repo  # noqa: E402
-from audit.text.release_jobs import job_checks_out  # noqa: E402
+from audit.text.release_jobs import (  # noqa: E402
+    is_workspace_root, job_checks_out,
+)
 from audit.text.workflows import workflow_job_blocks  # noqa: E402
 
 
@@ -57,6 +61,11 @@ DOWNLOAD_TO_RUNNER_TEMP = (
     '        with:\n'
     '          pattern: release-*\n'
     '          path: ${{ runner.temp }}/dist/\n'
+)
+PUBLISH_TO_PYPI = (
+    '      - uses: pypa/gh-action-pypi-publish@v1\n'
+    '        with:\n'
+    '          packages-dir: dist/\n'
 )
 
 
@@ -106,7 +115,8 @@ class JobChecksOutTest(unittest.TestCase):
         rejecting it would report a finding against a workflow that
         spelled the default out.
         """
-        for spelling in ('.', './', '"."', "'.'"):
+        for spelling in ('.', './', '"."', "'.'", './/', './.', 'src/..',
+                         '${{ github.workspace }}'):
             with self.subTest(path=spelling):
                 steps = (
                     '      - uses: actions/checkout@v7\n'
@@ -123,6 +133,83 @@ class JobChecksOutTest(unittest.TestCase):
         """
         self.assertTrue(
             job_checks_out(job_body(CHECKOUT_INTO_SRC + CHECKOUT)))
+
+
+class IsWorkspaceRootTest(unittest.TestCase):
+    """Which `path` spellings name the workspace root itself.
+
+    Normalised rather than matched against a list, because the rule
+    fails towards a finding: an unrecognised spelling of the root
+    reads as a subdirectory, and the job is then told its workspace
+    is dirty when checkout cleaned all of it. None of these spellings
+    appears in the fleet today, which is why the list of literals was
+    defensible -- and why the normalisation is cheap insurance against
+    the first one that does.
+    """
+
+    def test_the_root_however_it_is_spelled(self):
+        for value in ('', '.', './', './/', './.', 'src/..', '"."', "'.'",
+                      ' . ', './/.', '${{ github.workspace }}',
+                      '${{  github.workspace  }}'):
+            with self.subTest(path=value):
+                self.assertTrue(is_workspace_root(value), value)
+
+    def test_a_subdirectory_however_it_is_spelled(self):
+        for value in ('src', 'src/', './src', 'a/b', '..',
+                      '${{ github.workspace }}/src'):
+            with self.subTest(path=value):
+                self.assertFalse(is_workspace_root(value), value)
+
+
+class ReleaseContainerPathIssuesTest(unittest.TestCase):
+    """The other rule reading the same predicate, and its wording.
+
+    This rule asks for the opposite of the workspace rule --
+    workspace-relative paths, and therefore a checkout to clean the
+    workspace they sit in -- so a `path:`-scoped checkout is newly
+    reachable here. Its finding used to say the job "does not check
+    out ... Add actions/checkout", written when the predicate meant
+    "this job checks out": a job with `path: src` would have been told
+    it does not check out, which is false, and told to add an action
+    it already has.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def repo(self, steps):
+        path = os.path.join(self.tmp.name, '.github', 'workflows')
+        os.makedirs(path, exist_ok=True)
+        with open(os.path.join(path, 'release.yml'), 'w') as f:
+            f.write(one_job(steps))
+        return Repo(self.tmp.name, 'testrepo', 'shakenfist',
+                    github=FakeGitHub(),
+                    props={'only_checks': [], 'has_workflows_dir': True})
+
+    def test_a_path_scoped_checkout_is_a_finding_that_says_why(self):
+        issues = release_container_path_issues(
+            self.repo(CHECKOUT_INTO_SRC + PUBLISH_TO_PYPI))
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn('does not start from a checkout that cleans the '
+                      'workspace', issues[0])
+        self.assertIn('workspace root', issues[0])
+        # The two false sentences the old wording carried.
+        self.assertNotIn('it does not check out', issues[0])
+        self.assertNotIn('Add "actions/checkout"', issues[0])
+
+    def test_a_root_checkout_is_not_a_finding(self):
+        self.assertEqual(
+            [],
+            release_container_path_issues(
+                self.repo(CHECKOUT + PUBLISH_TO_PYPI)))
+
+    def test_no_checkout_at_all_is_still_a_finding(self):
+        issues = release_container_path_issues(
+            self.repo(PUBLISH_TO_PYPI))
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn('does not start from a checkout that cleans the '
+                      'workspace', issues[0])
 
 
 class ReleaseWorkspaceIssuesTest(unittest.TestCase):

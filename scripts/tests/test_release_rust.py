@@ -819,6 +819,25 @@ class GithubReleaseTest(RustReleaseCase):
         self.assertEqual([], self.issues(release_rust.rust_github_release_issues))
         self.assertIn('the github-release job does not start from a cleaned checkout', self.details())
 
+    def test_a_path_scoped_checkout_hands_the_finding_to_the_workspace_rule(self):
+        """The newly reachable third case between the two above.
+
+        `workspace_judged` asks whether the workspace rule is already
+        reporting this job, so that the two rules do not say the same
+        thing twice. job_checks_out() now answers False for a
+        `path:`-scoped checkout, so such a job moves from this rule's
+        finding to the workspace rule's -- which is the right one: it
+        names the cleaning rather than invariant 12's runner.temp
+        requirement, and a scoped checkout is exactly a job that did
+        not clean the directory it downloads into.
+        """
+        text = FILLED.replace('path: ${{ runner.temp }}/dist/', 'path: dist/')
+        self.release(in_job(
+            text, 'github-release', '    steps:\n',
+            '    steps:\n      - uses: actions/checkout@v7\n        with:\n          path: src\n'))
+        self.assertEqual([], self.issues(release_rust.rust_github_release_issues))
+        self.assertIn('the github-release job does not start from a cleaned checkout', self.details())
+
     def test_runner_temp_must_be_the_root_of_the_path(self):
         self.assertIn('not to a path under', self.release_issues(
             'path: ${{ runner.temp }}/dist/', 'path: out/${{ runner.temp }}/dist/'))

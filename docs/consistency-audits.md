@@ -463,11 +463,12 @@ it was told is there and could not read. `Repo.props` and
 whether the audit will read what occupies it. A check that gates on
 the first and then reads is reading in a state where the two can
 disagree -- a directory called `pyproject.toml`, a file over the 2 MB
-cap, a file that cannot be opened -- and seven sites used to report
-that with the same `skip()` as the absent case, saying the repository
-is not the kind of repository the criterion is about and closing its
-issue on no evidence. `Check.unreadable(path)` is the verdict to
-return instead, and `DeclaredReadsAreGuardedTest` in
+cap, a file that cannot be opened -- and six such sites, one in each
+of six criteria, used to report that with the same `skip()` as the
+absent case, saying the repository is not the kind of repository the
+criterion is about and closing its issue on no evidence.
+`Check.unreadable(repo, path)` is the verdict to return instead, and
+`DeclaredReadsAreGuardedTest` in
 `scripts/tests/test_containment.py`'s sibling
 `scripts/tests/test_audit_seams.py` refuses the old shape at review
 time.

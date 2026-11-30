@@ -587,7 +587,7 @@ class ReleaseProcessTest(CheckTestCase):
         self.publishing_workflow(path='dist/', subject='dist/*',
                                  packages='dist/')
         self.assert_fail(self.check(has_pyproject_toml=True),
-                         containing='does not check out')
+                         containing='does not start from a checkout')
 
     def test_the_proven_good_container_shape_passes(self):
         self.publishing_workflow(path='dist/', subject='dist/*',

@@ -339,7 +339,15 @@ def strip_markdown_code(markdown):
     that prose, which then never reached the link checks. CommonMark
     does not allow that: a code span cannot cross a fenced block, and
     a fence always ends the paragraph before it. A blank line per
-    fenced line says exactly that, and keeps each line's offset.
+    fenced line says exactly that, so a fenced block contributes
+    exactly as many lines as it occupied.
+
+    That is a claim about fences and not about the function: the
+    inline-code pass below removes spans which wrap across lines, and
+    their newlines go with them, so the returned text is not offset
+    stable overall. Both callers scan it with finditer over the whole
+    text and report nothing positional, so nothing depends on more
+    than the fence claim.
     """
     out = [line if role == OUTSIDE else ''
            for _, line, role in iter_fence_roles(markdown.splitlines())]

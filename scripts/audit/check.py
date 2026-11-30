@@ -16,6 +16,7 @@ first. The scheduler asks the cheap question before the expensive one.
 """
 
 import abc
+import os
 import subprocess
 
 
@@ -163,7 +164,7 @@ class Check(abc.ABC):
     def skip(self, details, **extra):
         return self.result(NOT_APPLICABLE, details, **extra)
 
-    def unreadable(self, path):
+    def unreadable(self, repo, path):
         """The verdict for a file this check was told is there and is not.
 
         For the shape where `applies()` or a `Repo.props` entry has
@@ -171,7 +172,7 @@ class Check(abc.ABC):
 
             content = repo.read('pyproject.toml')
             if content is None:
-                return self.unreadable('pyproject.toml')
+                return self.unreadable(repo, 'pyproject.toml')
 
         The two existence tests are not the same question. `props` and
         `Repo.exists()` ask whether a name is occupied; `Repo.read()`
@@ -210,8 +211,34 @@ class Check(abc.ABC):
         against that repository rather than a statement about the
         audit. `fail` says so, files the issue on the repository that
         caused it, and leaves the fleet's page alone.
+
+        The repo is taken so that "is there" is checked rather than
+        asserted. The claim rests on the caller having gated on the
+        same name it reads, and a caller which gated on one name and
+        read another -- `Cargo.toml` occupied, `src/Cargo.toml` read
+        -- would otherwise state a path's presence on no evidence,
+        which is the class of false statement this helper exists to
+        remove. `os.path.lexists` rather than `Repo.exists`, because a
+        dangling link and a link out of the checkout occupy the name
+        without existing to the properties: they reach here only from
+        a caller that did not gate, and the honest thing to say about
+        them is still that the name is taken.
+
+        An absent path is a disagreement between the caller's gate and
+        the path it passed -- a bug here rather than in the audited
+        repository -- so it is reported as what it is instead of being
+        dressed up as either verdict. Still `fail`: `error` would fail
+        the leg, `not_applicable` would close the issue, and both of
+        those are the mistakes above.
         """
+        if not os.path.lexists(repo.join(path)):
+            return self.fail(
+                f'{path} was read because the criterion had been told it '
+                'was there, and it is not there at all, so the criterion '
+                'could not be measured (an audit bug, not a finding about '
+                'this repository)')
         return self.fail(
             f'{path} is there but is not a file the audit can read '
-            '(a directory, a file over the 2 MB cap, or a file that cannot '
-            'be opened), so the criterion could not be measured')
+            '(a directory, a device, a link out of the repository, a file '
+            'over the 2 MB cap, or a file that cannot be opened), so the '
+            'criterion could not be measured')
