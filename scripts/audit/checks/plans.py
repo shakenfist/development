@@ -432,6 +432,12 @@ def plan_subject_column(header):
 
     None where the header names neither, which is a table whose
     subject nothing can identify rather than a deliberate choice.
+
+    The fallback is positional and so cannot tell a `Document` column
+    from a `Decision` one. Callers that report a cell they could not
+    read therefore have to ask whether the heading said `Plan` before
+    they complain: this answers which column to read, never whether
+    reading it was a good idea.
     """
     if not header:
         return None
@@ -1964,7 +1970,9 @@ def plan_retirement_index(content, repository=None):
     * `cross_repository`: one 'line N' per row whose Plan link leaves
       this repository by any other route.
     * `unreadable`: one 'line N (why)' per row with a subject cell
-      this cannot read.
+      this cannot read -- but only where the header says `Plan`, so
+      that a dated table of something else does not report every row
+      as a plan nothing links.
     * `unstatused`: {header line number: [plan file names]} for the
       tables that name a subject and have no Status column.
 
@@ -2013,9 +2021,24 @@ def plan_retirement_index(content, repository=None):
         targets = (PLAN_LINK_RE.findall(cells[column])
                    if column < len(cells) else [])
         if not targets:
+            if 'plan' not in header:
+                # The column was found positionally, so the heading
+                # does not assert it holds documents at all. A table
+                # headed `| Date | Decision | Status |` would otherwise
+                # contribute one finding per row, naming rows that are
+                # not plans as plans nothing links -- noise that
+                # plan-index cannot even report alongside, because a
+                # table carrying no link is not one it holds to the
+                # lead-column rule. docs/plan-retirement.md is the
+                # convention. A row of such a table that *does* link a
+                # local plan file still retires: what is dropped here
+                # is the complaint, not the reading.
+                continue
             # A plan nothing links cannot be retired by a tool that
             # finds its files through the index, so the row is reported
-            # rather than passed over in silence.
+            # rather than passed over in silence. The heading says
+            # `Plan`, so an empty cell is a plans table with a row
+            # somebody got wrong rather than a table of something else.
             unreadable.append(
                 f'line {lineno} (its {header[column]} cell links nothing)')
             continue

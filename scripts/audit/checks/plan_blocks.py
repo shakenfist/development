@@ -43,18 +43,14 @@ import os
 
 from audit.check import Check
 from audit.checks.plans import (
-    PLAN_INDEX_PATH, PLAN_TERMINAL_STATUSES, plan_file_paths,
-    plan_index_entries, plan_index_target_path, unreadable_file_detail,
+    PLAN_INDEX_MAX_SHOWN, PLAN_INDEX_PATH, PLAN_TERMINAL_STATUSES,
+    plan_file_paths, plan_index_entries, plan_index_target_path,
+    unreadable_file_detail,
 )
+from audit.text.markdown import iter_lines_outside_fences
 from audit.text.shared_blocks import (
     SHARED_BLOCK_BEGIN_RE, copy_hint, load_canonical_block,
 )
-
-
-#: How many stale copies are named before the detail is summarised.
-#: The same bound the plan criteria use, for the same reason: an issue
-#: title is an idempotency key and its body is read by a person.
-MAX_SHOWN = 5
 
 
 def block_markers(content):
@@ -74,19 +70,42 @@ def block_markers(content):
     extractor returns the block's text without its offset. The bound
     on the version's digits lives in SHARED_BLOCK_BEGIN_RE, so `int`
     is never handed more than it will convert.
+
+    A marker inside a fenced code block is sample text, not a copy of
+    the block, which is the same reading every other structure reader
+    in this package takes: `iter_markdown_table_rows` blanks fences
+    and `blank_generated_blocks` ignores a marker inside one, because
+    a document showing what a row or a marker looks like is showing an
+    example. `PLAN-review-unit-size.md` fences a `source-file-size`
+    block on purpose -- its prose says so -- and a plan quoting an
+    older version to reason about what changed must be able to leave
+    the quotation alone. The scan therefore runs over the lines with
+    fenced ones blanked; `iter_lines_outside_fences` preserves offsets
+    rather than dropping lines, so the line numbers in a finding still
+    point at the file.
     """
     markers = []
-    for match in SHARED_BLOCK_BEGIN_RE.finditer(content):
-        lineno = content.count('\n', 0, match.start()) + 1
-        markers.append((lineno, match.group(1), int(match.group(2))))
+    for offset, line in iter_lines_outside_fences(content.splitlines()):
+        match = SHARED_BLOCK_BEGIN_RE.search(line)
+        if match:
+            markers.append((offset + 1, match.group(1), int(match.group(2))))
     return markers
 
 
-def stale_blocks(content, blocks_dir=None):
+def stale_blocks(content, blocks_dir=None, canonical_blocks=None):
     """Every shared block in content whose version is not canonical.
 
     Returns a list of (line number, name, embedded version, canonical
     version), in document order, one entry per distinct complaint.
+
+    `canonical_blocks` is a `{name: load_canonical_block(name)}` cache
+    the caller keeps across plans. Built here instead, it is rebuilt
+    per file, so a repository with N live plans carrying M distinct
+    blocks reopens the canonical files N*M times for an answer that is
+    fixed for the life of the check. The cache is still filled lazily,
+    so a name no plan mentions is never looked up, and a missing entry
+    is loaded rather than treated as absent -- passing a cache is an
+    optimisation, never a statement about which blocks exist.
 
     A marker naming a block with no canonical file is not reported:
     that is `plan-template`'s and `push-audit`'s finding where it
@@ -99,7 +118,7 @@ def stale_blocks(content, blocks_dir=None):
     they read.
     """
     stale = []
-    seen = {}
+    seen = {} if canonical_blocks is None else canonical_blocks
     reported = set()
     for lineno, name, version in block_markers(content):
         if name not in seen:
@@ -158,7 +177,8 @@ class PlanSharedBlocks(Check):
         live = 0
         problems = []
         findings = []
-        first_block = None
+        stale_names = set()
+        canonical_blocks = {}
         for name, target, status in plan_index_entries(content):
             if status is None or status.lower() in terminal:
                 continue
@@ -171,9 +191,9 @@ class PlanSharedBlocks(Check):
                 continue
             live += 1
             for lineno, block, version, canonical in stale_blocks(
-                    text, blocks_dir=self.blocks_dir):
-                if first_block is None:
-                    first_block = block
+                    text, blocks_dir=self.blocks_dir,
+                    canonical_blocks=canonical_blocks):
+                stale_names.add(block)
                 problems.append(
                     f'{name} carries {block} v{version} '
                     f'(v{canonical} current)'
@@ -186,13 +206,32 @@ class PlanSharedBlocks(Check):
         if not live:
             return self.skip('No plan in a live status')
         if problems:
-            shown = '; '.join(problems[:MAX_SHOWN])
+            # One hint per repository, not per stale copy: where the
+            # stale blocks span more than one name, copy_hint's single
+            # file would send a maintainer reading the issue to one of
+            # the blocks the detail just listed and leave the rest to
+            # be inferred. Behind on two or three blocks at once is
+            # what this repository's own starting state looked like.
+            if len(stale_names) == 1:
+                hint = copy_hint(next(iter(stale_names)))
+            else:
+                hint = (
+                    'Copy each verbatim from '
+                    f'{self.template} in the development repository.'
+                )
+            # PLAN_INDEX_MAX_SHOWN rather than a local copy of 5: an
+            # issue title is an idempotency key and its body is read by
+            # a person, which is one reason and so wants one constant.
+            # The separator is '; ' and not plan_index_summarise's ', '
+            # because each problem here is a sentence about one plan
+            # rather than a plan's name.
+            shown = '; '.join(problems[:PLAN_INDEX_MAX_SHOWN])
             more = (
-                '' if len(problems) <= MAX_SHOWN
-                else f' (+{len(problems) - MAX_SHOWN} more)'
+                '' if len(problems) <= PLAN_INDEX_MAX_SHOWN
+                else f' (+{len(problems) - PLAN_INDEX_MAX_SHOWN} more)'
             )
             return self.fail(
-                f'{shown}{more}. {copy_hint(first_block)}',
+                f'{shown}{more}. {hint}',
                 findings=findings,
             )
         return self.ok(

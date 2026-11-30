@@ -21,6 +21,7 @@ Run with: python3 scripts/tests/test_plans.py
 import locale
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plans  # noqa: E402
 from audit.text import shared_blocks  # noqa: E402
-from audit.repo import READ_MAX_BYTES  # noqa: E402
+from audit.repo import READ_MAX_BYTES, Repo  # noqa: E402
 from tests.base import (  # noqa: E402
     REPO_ROOT, CheckTestCase, FixtureRepo, repo_text,
 )
@@ -3003,8 +3004,19 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
     def _commands(self):
         """Every git command in the runbook, continuations joined.
 
-        Only the part before the first pipe: what follows is grep or
-        awk, whose options are its own business.
+        Returns (line number, tokens) with the pipeline cut at the
+        first *bare* `|` token: what follows is grep or awk, whose
+        options are its own business.
+
+        Tokenised with shlex rather than cut at the first `|`
+        character and split on whitespace. A literal pipe inside a
+        quoted argument -- `git log --grep='a|b' -- path` -- truncates
+        a character-level cut, which drops the command's `--` and
+        makes the pathspec test skip it with nothing to say. No
+        command in the runbook has that shape today, which is the
+        reason to tokenise properly rather than to wait for one: a
+        test that stops looking is indistinguishable from a test that
+        looked and found nothing.
         """
         with open(os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')) as f:
             lines = f.read().splitlines()
@@ -3020,12 +3032,26 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
             if stripped.endswith('\\'):
                 current = (start, so_far + stripped[:-1])
                 continue
-            commands.append((start, (so_far + stripped).split('|')[0]))
+            commands.append((start, so_far + stripped))
             current = None
         if current is not None:
             commands.append((current[0], current[1]))
-        self.assertTrue(commands, 'no git commands found in PUSH-AUDIT.md')
-        return commands
+
+        tokenised = []
+        for lineno, command in commands:
+            # shlex keeps a quoted pipe inside its token, so a bare
+            # '|' token is the pipeline separator and nothing else.
+            try:
+                tokens = shlex.split(command)
+            except ValueError as error:
+                self.fail(
+                    f'PUSH-AUDIT.md line {lineno} does not tokenise '
+                    f'({error}): {command}')
+            if '|' in tokens:
+                tokens = tokens[:tokens.index('|')]
+            tokenised.append((lineno, tokens))
+        self.assertTrue(tokenised, 'no git commands found in PUSH-AUDIT.md')
+        return tokenised
 
     def test_every_git_command_is_found(self):
         # Without this the test below passes on an empty list, which
@@ -3033,10 +3059,28 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
         # would produce.
         self.assertEqual(15, len(self._commands()))
 
+    def test_every_command_tokenises_to_a_git_invocation(self):
+        """Nothing was truncated into something that is not a command.
+
+        The count above catches the parse breaking wholesale. This
+        catches one command being cut short: a truncated command still
+        counts, and still begins `git`, but loses the tail where the
+        pathspec separator lives. Asserting the subcommand survives
+        and that nothing is left holding a bare quote is the cheapest
+        statement that each command reached its end.
+        """
+        for lineno, tokens in self._commands():
+            self.assertEqual('git', tokens[0], f'line {lineno}: {tokens}')
+            self.assertGreater(len(tokens), 1, f'line {lineno}: {tokens}')
+            for token in tokens:
+                self.assertNotIn(
+                    "'", token,
+                    f'line {lineno} kept a quote in a token, so the '
+                    f'command was split rather than tokenised: {tokens}')
+
     def test_no_option_follows_the_pathspec_separator(self):
         offenders = []
-        for lineno, command in self._commands():
-            tokens = command.split()
+        for lineno, tokens in self._commands():
             if '--' not in tokens:
                 continue
             after = tokens[tokens.index('--') + 1:]
@@ -4027,28 +4071,101 @@ class PlanRetirementTest(CheckTestCase):
         self.assertIn('notes.md (Complete, at least 120 days)',
                       result['details'])
 
-    def test_a_table_naming_no_subject_is_read_as_malformed(self):
+    # The shape item 3 of development#488's review asked about: a
+    # table with neither a Date nor a Plan column. Retirement skips
+    # it, and these three cases are why that is not a silent drop.
+    SUBJECTLESS_TABLE = (
+        '\n## Something else\n\n'
+        '| Document | Intent | Status |\n'
+        '|----------|--------|--------|\n'
+        '| [Notes](notes.md) | Intent | Complete |\n'
+    )
+
+    def test_a_table_naming_no_subject_is_skipped_here(self):
         """Neither a Date nor a Plan column, so no subject to read.
 
-        Reported rather than skipped, and separately from the
-        no-Status case, because a repository that deliberately keeps a
-        statusless table should not be told about it in the same
-        breath as a table nothing can parse.
+        Skipped rather than reported. Where such a table carries a
+        link, plan-index already fails the repository for it -- it
+        holds every linked table in the index to the Date then Plan
+        lead -- and one cause failing two criteria is what the rest of
+        this module avoids. The test that it is not silently lost is
+        the next one, which asserts plan-index does report it.
         """
-        headerless = (
-            '\n## Something else\n\n'
-            '| Document | Intent | Status |\n'
-            '|----------|--------|--------|\n'
-            '| [Notes](notes.md) | Intent | Complete |\n'
-        )
         self.history([
-            (200, self.index(self.row('PLAN-a.md', 'In progress')) + headerless),
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+                + self.SUBJECTLESS_TABLE),
         ])
         result = self.check()
-        # The row is not counted as a plan, so it is not eligible and
-        # the criterion does not fail for it; what matters is that the
-        # table is not silently absent from the accounting.
-        self.assertNotIn('notes.md (Complete', result.get('details', ''))
+        details = result.get('details', '')
+        # Not eligible, and not named as unreadable or unstatused
+        # either: nothing about this table reaches this criterion.
+        self.assertNotIn('notes.md', details)
+        self.assertNotIn('Notes', details)
+
+    def test_plan_index_is_the_criterion_that_reports_it(self):
+        """The other half of the claim docs/plan-retirement.md makes.
+
+        Retirement skipping the table is only defensible because
+        something else fails for it. Asserting the skip alone would
+        pass just as well if plan-index stopped reporting it, which is
+        the state the prose says cannot happen -- so the fixture is
+        run through plan-index here rather than described.
+        """
+        index = (self.index(self.row('PLAN-a.md', 'In progress'))
+                 + self.SUBJECTLESS_TABLE)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        fixture = FixtureRepo(tmp.name)
+        fixture.write('docs/plans/index.md', index)
+        fixture.write('docs/plans/PLAN-a.md', '# A\n')
+        result = plans.PlanIndex().run(
+            Repo(fixture.path, 'testrepo', 'shakenfist'))
+        self.assertEqual('fail', result['status'], result.get('details'))
+        self.assertIn('not led by Date then Plan', result['details'])
+
+    def test_a_dated_table_of_something_else_reports_no_rows(self):
+        """A `| Date | Decision |` table is not an index of documents.
+
+        The subject column is found positionally where the heading is
+        not `Plan`, which cannot tell a `Document` column from a
+        `Decision` one. Unbounded, every row of a decision log or a
+        release table becomes one 'its decision cell links nothing'
+        finding -- and plan-index cannot report alongside it, because
+        a table carrying no link is not one it holds to the lead
+        columns. So nothing reports it, which makes the noise this
+        criterion's own.
+        """
+        decisions = (
+            '\n## Decisions\n\n'
+            '| Date | Decision | Status |\n'
+            '|------|----------|--------|\n'
+            '| 2026-01-01 | Use sqlite | Complete |\n'
+            '| 2026-02-01 | Drop eventlet | Complete |\n'
+        )
+        self.history([
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+                + decisions),
+        ])
+        result = self.check()
+        details = result.get('details', '')
+        self.assertNotIn('links nothing', details)
+        self.assertNotIn('Decision', details)
+
+    def test_a_plan_column_cell_that_links_nothing_is_still_reported(self):
+        """The bound above must not take the finding it was added for.
+
+        Where the heading says `Plan`, an empty cell is a plans table
+        with a row somebody got wrong, which is exactly the row this
+        report exists to name. Only the positional reading is
+        untrusted.
+        """
+        self.history([
+            (200, self.index(
+                self.row('PLAN-a.md', 'In progress')
+                + '| 2026-03-01 | Nothing linked | Intent | Complete |\n')),
+        ])
+        result = self.check()
+        self.assertIn('links nothing', result.get('details', ''))
 
     def test_a_live_plan_is_never_eligible_however_old_its_row(self):
         self.history([
@@ -4798,20 +4915,45 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
 
     templates/shared-blocks/README.md tells a reader to read
     `plan-phase-landing` with `plan-push-audit-phase` and says the
-    first lets the push-audit phase record no `Merged` cell. The block
-    allows that only where the audit found nothing; with findings, the
-    findings pull request carries the cell. The README stated the
-    exception without the condition, which is the shape of error a
-    summary makes (#310), and it is not a block, so nothing compared
-    it with anything.
+    first lets the push-audit phase record no `Merged` cell. The README
+    stated the exception without any condition, which is the shape of
+    error a summary makes (#310), and it is not a block, so nothing
+    compared it with anything.
+
+    The condition asserted here is the rule and not one of its cases.
+    The first fix for #310 named the audit-found-nothing ordering,
+    which `plan-phase-landing` v2 then made the narrower half: two
+    orderings leave no carrier, and the one v2 calls common is the
+    other one. A test pinned to a case freezes the summary at whatever
+    the block said when it was written, so this asserts the carrier
+    test the block states -- a pull request landing after the audit
+    phase's own -- and that both orderings are named.
     """
 
     def test_the_merged_cell_exception_states_its_condition(self):
         readme = repo_text('templates', 'shared-blocks', 'README.md')
         flat = ' '.join(readme.split())
         start = flat.index('Read `plan-phase-landing` together with')
-        passage = flat[start:start + 600]
+        passage = flat[start:start + 800]
+        self.assertIn('lands *after* the audit phase', passage)
         self.assertIn('audit found nothing', passage)
+        self.assertIn('while the audit phase was still in review', passage)
+
+    def test_the_condition_is_the_one_the_block_states(self):
+        """The summary's carrier test is the block's, not a paraphrase.
+
+        The README is a summary of `plan-phase-landing`, so the thing
+        that makes it wrong is the block moving underneath it. Pinning
+        both to the same phrase means a v3 that rewords the carrier
+        test fails here rather than leaving the summary quietly
+        describing v2.
+        """
+        canonical = load_canonical_block('plan-phase-landing')
+        self.assertIsNotNone(canonical)
+        _, block = canonical
+        block_flat = ' '.join(block.split())
+        self.assertIn('lands *after* the audit phase', block_flat)
+        self.assertIn('Two orderings leave no carrier', block_flat)
 
 
 class PushAuditPhaseBlockTest(unittest.TestCase):

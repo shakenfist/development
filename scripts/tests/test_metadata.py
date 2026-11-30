@@ -608,6 +608,60 @@ class DerivationTest(unittest.TestCase):
         ]
         self.assertEqual(missing, [])
 
+    def test_no_spec_page_carries_a_consistency_audit_marker(self):
+        """Specs are hand-written and reviewed; markers mean generated.
+
+        AGENTS.md says never to add a table or a marker to a criterion
+        specification, and PLAN-TEMPLATE.md lists it as a success
+        criterion, because a marked region is where
+        `audit-update-docs.py` writes and a spec page is where a human
+        review mark lives. Two spec pages asserted it of themselves
+        (test_distros.py), so adding a criterion was the one moment
+        the rule was enforced by review alone -- and
+        `plan-shared-blocks.md` shipped with an inert
+        `consistency-audit:compliance` marker on that path. Asserting
+        it over every registered spec makes the next one fail here
+        instead.
+
+        `compliance.md` is the generated page and carries the real
+        markers, and no criterion declares it as its spec, so it is
+        excluded by construction rather than by name.
+        """
+        marked = []
+        for check in CHECKS:
+            path = os.path.join(REPO_ROOT, check.spec)
+            if not os.path.exists(path):
+                # A declared spec that does not exist is
+                # test_every_spec_file_exists' finding, so skipping it
+                # here reports one cause once rather than never.
+                continue
+            with open(path) as f:
+                content = f.read()
+            if 'consistency-audit:' in content:
+                marked.append(check.spec)
+        self.assertEqual(sorted(set(marked)), [])
+
+    def test_every_spec_page_links_its_compliance_section(self):
+        """The spec says where the per-project table went.
+
+        PLAN-audit-compliance-split moved the tables out of the specs
+        and left each one a `## Projects` section pointing at the
+        anchor on `compliance.md`. A spec without it is a page whose
+        reader cannot get from the standard to who meets it, which is
+        the half of the split that is easy to forget when the marker
+        it replaced was what used to be copied.
+        """
+        missing = []
+        for check in CHECKS:
+            path = os.path.join(REPO_ROOT, check.spec)
+            if not os.path.exists(path):
+                continue  # test_every_spec_file_exists', as above.
+            with open(path) as f:
+                content = f.read()
+            if '## Projects' not in content:
+                missing.append(check.spec)
+        self.assertEqual(sorted(set(missing)), [])
+
     def test_criteria_sharing_a_spec_page_all_declare_a_column(self):
         """The step that broke the 2026-08-12 run, made structural.
 

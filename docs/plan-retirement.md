@@ -63,14 +63,30 @@ retirement exists to preserve -- a measurement, with what it was
 measured on and when. Naming is about what a reader should expect
 of a document, not about whether its reasoning is maintained.
 
-So the readers take the subject column to be the one beside `Date`,
+So retirement takes the subject column to be the one beside `Date`,
 which is where `plan-index` requires it in the plans table and where
 every such second table puts it too, rather than matching the
-heading text. A table with neither a `Date` column nor a `Plan`
-column names no subject this can read, and that is reported as a
-malformed table -- separately from the `Status` case above, because
-a repository that chose one of these deliberately should not be
-told about it in the same breath as a row somebody got wrong.
+heading text. Retirement only: the `plan-index` and
+`plan-shared-blocks` criteria read the index through a second reader
+that records only a link whose basename starts with `PLAN-`, so an
+investigation headed `Document` retires on this clock but its shared
+blocks are not checked. That is deliberate --
+[plan-shared-blocks](audits/plan-shared-blocks.md) says why under
+*What we deliberately do not check* -- and it is why this paragraph
+says retirement rather than the readers.
+
+A table with neither a `Date` column nor a `Plan` column names no
+subject retirement can read, so it is skipped here rather than
+reported. Where such a table carries a link,
+[`plan-index`](audits/plan-index.md) already fails the repository for
+it, under its own title, because it holds every linked table in the
+index to the `Date` then `Plan` lead -- and one cause failing two
+criteria is what the rest of this tooling avoids. Where it carries no
+link at all it is not an index of documents, and a subject column
+read out of it positionally would report every one of its rows as a
+plan nothing links. Neither case is a plan that retirement should be
+naming, and neither is silent: the first is somebody else's finding
+and the second is not a finding.
 
 One caveat, which is why no audited repository keeps such a table
 today. [`plan-index`](audits/plan-index.md) holds every table in the

@@ -74,9 +74,14 @@ may no longer grow without a reviewed baseline edit (see
 Read `plan-phase-landing` together with `plan-push-audit-phase`: the
 first lets the push-audit phase record no `Merged` cell, which is the
 one exception to the second's account of that column. The exception
-is conditional, and the condition is easy to drop in a summary like
-this one: it holds only where the audit found nothing, because then
-no findings pull request follows to carry the cell.
+is conditional, and the condition is easy to get wrong in a summary
+like this one -- v1 of this paragraph said it held only where the
+audit found nothing, which is the narrower of the two orderings it
+covers. The test is whether a pull request lands *after* the audit
+phase's own: that one is the carrier. It holds where none does,
+either because the audit found nothing, or because the findings pull
+requests landed while the audit phase was still in review -- and the
+second is the common ordering rather than the exception.
 `docs/audits/plan-template.md` states it in full.
 
 ## Updating a block

@@ -61,6 +61,27 @@ and `plan-phase-landing` exists to keep prose out of pull requests.
   blocks is not made to acquire one. Which blocks a file must embed is
   `plan-template`'s business; this criterion is about the version in a
   marker that is already there.
+* **A marker inside a fenced code block.** That is sample text, not a
+  copy of the block, and it is read the same way by every other
+  structure reader here: `iter_markdown_table_rows` blanks fenced
+  lines, and `blank_generated_blocks` ignores a generated-region
+  marker inside a fence for the same reason. A plan drafts a block
+  before it is canonical, quotes an older version to reason about what
+  changed, or shows what a marker looks like -- all three are a plan
+  talking *about* a block rather than carrying one, and the only fix a
+  version check could offer is to overwrite the quotation.
+  `PLAN-review-unit-size.md` fences its draft of `source-file-size`
+  v1 and says in its own prose why: "it carries its own markers, which
+  is why it is fenced here rather than embedded".
+* **A document in `docs/plans/` without the `PLAN-` prefix.** The
+  index is read through `plan_index_entries`, which records only a
+  link whose basename starts with `PLAN-`, so an investigation headed
+  `Document` rather than `Plan` is out of scope here even though
+  [plan-retirement](plan-retirement.md) clocks it. The two criteria
+  disagree on purpose: retirement asks whether a document's reasoning
+  is still maintained, which is true of an investigation, and this
+  asks whether a planner would be misled by a stale convention, which
+  needs the document to be a plan.
 
 ## How to fix it
 
@@ -71,5 +92,8 @@ copy in the plan file. The blocks are verbatim copies by design; see
 [templates/shared-blocks/README.md](https://github.com/shakenfist/development/blob/main/templates/shared-blocks/README.md)
 for the mechanism and for what each version added.
 
-<!-- consistency-audit:compliance -->
-See [compliance.md#plan-shared-blocks](compliance.md#plan-shared-blocks).
+## Projects
+
+Per-project compliance for this criterion is regenerated
+on every run of the consistency audit: see
+[the compliance page](compliance.md#plan-shared-blocks).

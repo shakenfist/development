@@ -126,6 +126,90 @@ class PlanSharedBlocksTest(CheckTestCase):
         self.assert_fail(result)
         self.assertIn('templates/shared-blocks', result['details'])
 
+    def test_the_hint_names_the_directory_when_two_blocks_are_behind(self):
+        """One hint per repository, and it has to cover every finding.
+
+        A single-file hint chosen from the first stale block sends a
+        maintainer to one of the blocks the detail just listed and
+        leaves the rest to be inferred. Behind on two blocks at once is
+        what this repository's own starting state looked like.
+        """
+        result = self._check(
+            INDEX_HEADER
+            + self._row('PLAN-one.md', 'In progress')
+            + self._row('PLAN-two.md', 'In progress'),
+            {
+                'docs/plans/PLAN-one.md':
+                    self._block('plan-file-conventions', '1'),
+                'docs/plans/PLAN-two.md':
+                    self._block('plan-closeout-sections', '0'),
+            },
+        )
+        self.assert_fail(result)
+        self.assertIn('Copy each verbatim', result['details'])
+        self.assertIn('templates/shared-blocks/', result['details'])
+        # Not one of the two names, which would be the arbitrary pick.
+        self.assertNotIn('plan-file-conventions.md', result['details'])
+        self.assertNotIn('plan-closeout-sections.md', result['details'])
+
+    def test_the_hint_names_the_file_when_one_block_is_behind(self):
+        # The single-block case keeps the more useful hint: the exact
+        # file to copy, which is what closes the issue.
+        result = self._check(
+            INDEX_HEADER
+            + self._row('PLAN-one.md', 'In progress')
+            + self._row('PLAN-two.md', 'In progress'),
+            {
+                'docs/plans/PLAN-one.md':
+                    self._block('plan-file-conventions', '1'),
+                'docs/plans/PLAN-two.md':
+                    self._block('plan-file-conventions', '2'),
+            },
+        )
+        self.assert_fail(result)
+        self.assertIn('plan-file-conventions.md', result['details'])
+        self.assertNotIn('Copy each verbatim', result['details'])
+
+    def test_a_fenced_stale_marker_in_a_live_plan_passes(self):
+        # The whole-check path for the fence rule, not only
+        # stale_blocks': a live plan quoting an old version passes.
+        result = self._check(
+            INDEX_HEADER + self._row('PLAN-live.md', 'In progress'),
+            {'docs/plans/PLAN-live.md':
+                '```markdown\n'
+                + self._block('plan-file-conventions', '1')
+                + '```\n'},
+        )
+        self.assert_pass(result)
+
+    def test_more_than_five_stale_copies_are_summarised(self):
+        """The '+N more' truncation, which the bound exists for.
+
+        An issue body is read by a person, so the detail names five
+        and counts the rest. Untested, a change to the bound or to the
+        join would show up as a wall of text in somebody's issue.
+        """
+        rows = ''.join(
+            self._row(f'PLAN-{n}.md', 'In progress') for n in range(7))
+        plans = {
+            f'docs/plans/PLAN-{n}.md':
+                self._block('plan-file-conventions', '1')
+            for n in range(7)
+        }
+        result = self._check(INDEX_HEADER + rows, plans)
+        self.assert_fail(result)
+        self.assertIn('(+2 more)', result['details'])
+        # Both halves of the bound: five named, and the count of what
+        # was dropped. Asserting the '+N more' alone passes on a
+        # detail that names all seven and then says two were held
+        # back, which is the wall of text the bound exists to avoid.
+        named = [n for n in range(7)
+                 if f'PLAN-{n}.md' in result['details']]
+        self.assertEqual(5, len(named), result['details'])
+        # The findings list is where the per-file detail lives, and it
+        # is not truncated: an issue body renders all of it.
+        self.assertEqual(7, len(result['findings']))
+
     def test_every_stale_copy_is_listed_in_the_result(self):
         result = self._check(
             INDEX_HEADER
@@ -336,6 +420,102 @@ class StaleBlocksTest(unittest.TestCase):
             ),
         )
 
+    def test_a_fenced_marker_at_a_stale_version_is_not_reported(self):
+        """A fenced marker is sample text, like every other reader here.
+
+        A plan drafts a block before it is canonical, or quotes an
+        older version on purpose to reason about what changed.
+        `PLAN-review-unit-size.md` fences its draft of
+        `source-file-size` v1 and says in its prose why. Reporting it
+        offers one fix -- overwrite the quotation -- which destroys the
+        record the fence exists to keep.
+        """
+        self.assertEqual([], self._stale(
+            'Draft block, fenced because it carries its own markers:\n'
+            '\n'
+            '```markdown\n'
+            '<!-- shared-block: thing v3 -->\n'
+            'Wording as it stood.\n'
+            '<!-- shared-block-end -->\n'
+            '```\n'
+        ))
+
+    def test_a_tilde_fence_hides_a_marker_too(self):
+        # iter_lines_outside_fences reads both fence characters, so
+        # asserting only the backtick form would leave the other
+        # depending on a helper this test never exercises.
+        self.assertEqual([], self._stale(
+            '~~~markdown\n'
+            '<!-- shared-block: thing v3 -->\n'
+            '~~~\n'
+        ))
+
+    def test_an_embedded_marker_after_a_fence_is_still_read(self):
+        """The fence must close rather than swallow the rest of the file.
+
+        A plan that quotes a block and then carries one is the shape
+        where blanking too much looks exactly like passing: the
+        criterion would report nothing and read as compliant.
+        """
+        self.assertEqual(
+            [(6, 'thing', 2, 4)],
+            self._stale(
+                '```markdown\n'
+                '<!-- shared-block: thing v3 -->\n'
+                '```\n'
+                '\n'
+                'And the copy this plan actually carries:\n'
+                '<!-- shared-block: thing v2 -->\n'
+            ),
+        )
+
+    def test_a_cache_the_caller_keeps_gives_the_same_answer(self):
+        """The hoisted canonical cache is an optimisation and nothing more.
+
+        `run()` builds one dict and passes it to every plan, so the
+        canonical files are opened once per run rather than once per
+        plan. A cache that changed an answer -- by treating a name it
+        has not loaded as absent, say -- would silently stop reporting
+        a block.
+        """
+        shared = {}
+        first = plan_blocks.stale_blocks(
+            '<!-- shared-block: thing v3 -->',
+            blocks_dir=self.blocks_dir, canonical_blocks=shared)
+        self.assertEqual([(1, 'thing', 3, 4)], first)
+        self.assertIn('thing', shared)
+        second = plan_blocks.stale_blocks(
+            '<!-- shared-block: thing v2 -->',
+            blocks_dir=self.blocks_dir, canonical_blocks=shared)
+        self.assertEqual([(1, 'thing', 2, 4)], second)
+        uncached = plan_blocks.stale_blocks(
+            '<!-- shared-block: thing v2 -->', blocks_dir=self.blocks_dir)
+        self.assertEqual(uncached, second)
+
+    def test_an_unterminated_fence_hides_the_rest_of_the_file(self):
+        """Pinned, not endorsed: a stray fence blanks what follows.
+
+        `iter_lines_outside_fences` reads an unterminated fence as
+        blanking the document from the stray marker on, which is what
+        the heading scan and every other structure reader here already
+        do -- a malformed file reads as having no structure rather than
+        as having structure invented from its code. For this criterion
+        that means a plan with an unbalanced fence stops being checked
+        and passes, which is a silent skip rather than a wrong answer,
+        and the alternative is worse: guessing where the fence should
+        have closed.
+
+        Asserted so the behaviour is a decision somebody made. If this
+        ever matters, the fix is a criterion that reports unbalanced
+        fences, not a second guess inside this one.
+        """
+        self.assertEqual([], self._stale(
+            '```markdown\n'
+            'An example, and the fence is never closed.\n'
+            '\n'
+            '<!-- shared-block: thing v3 -->\n'
+        ))
+
     def test_a_block_with_no_canonical_file_is_skipped(self):
         self.assertEqual([], self._stale('<!-- shared-block: other v1 -->'))
 
@@ -392,6 +572,77 @@ class PlanSharedBlocksDeploymentTest(unittest.TestCase):
             'fail', result['status'],
             f"this repository fails plan-shared-blocks: "
             f"{result.get('details')}")
+
+
+class LivePlanRunbookParagraphTest(unittest.TestCase):
+    """The per-repository paragraph beside the block, kept in step.
+
+    `plan-shared-blocks` closes the blind spot where a live plan
+    carries a stale copy of a *block*. The paragraph immediately after
+    the `plan-push-audit-phase` block is not a block -- it is each
+    repository's own account of its runbook -- so no criterion can
+    compare it with anything, and thirteen plans here went on saying
+    `PUSH-AUDIT.md`'s diff commands were written against a bare
+    `main...HEAD` for as long as it took somebody to read one. That is
+    the same failure one layer out, and the thing a planner is misled
+    by is the same: a range that silently audits nothing.
+
+    So the claim is checked against the runbook rather than against a
+    fixed wording. Where `PUSH-AUDIT.md` takes its range from
+    `AUDIT_RANGE`, a live plan that describes the range at all has to
+    say so; how it says it is its own business, which is why this
+    asserts the variable's name and not a sentence. Terminal plans are
+    carved out for the reason the criterion carves them out: nobody
+    plans a phase from a finished plan.
+    """
+
+    #: The paragraph's opening, which is template text and so is the
+    #: one part every copy shares.
+    OPENING = '**In this repository.** `PUSH-AUDIT.md`'
+
+    def _live_plans(self):
+        from audit.checks.plans import plan_index_entries
+        index = repo_text('docs', 'plans', 'index.md')
+        terminal = {status.lower() for status in PLAN_TERMINAL_STATUSES}
+        live = []
+        for name, _target, status in plan_index_entries(index):
+            if status is None or status.lower() in terminal:
+                continue
+            path = os.path.join(REPO_ROOT, 'docs', 'plans', name)
+            if os.path.exists(path):
+                live.append((name, path))
+            # A linked plan with no file is plan-index's finding, and
+            # the criterion this module tests leaves it there for the
+            # same reason. The assertion below that `live` is non-empty
+            # is what stops the whole set going quiet.
+        self.assertTrue(live, 'no live plan found in docs/plans/index.md')
+        return live
+
+    def test_the_runbook_takes_its_range_from_the_variable(self):
+        # The premise the assertion below rests on. Were the runbook
+        # to go back to a literal range, that test would be demanding
+        # the wrong thing of every plan rather than failing here.
+        runbook = repo_text('PUSH-AUDIT.md')
+        self.assertIn('AUDIT_RANGE', runbook)
+
+    def test_every_live_plan_describes_the_runbook_s_range_correctly(self):
+        stale = []
+        for name, path in self._live_plans():
+            with open(path) as f:
+                content = f.read()
+            if self.OPENING not in content:
+                continue
+            start = content.index(self.OPENING)
+            end = content.find('\n\n', start)
+            paragraph = content[start:end if end != -1 else len(content)]
+            if 'AUDIT_RANGE' not in paragraph:
+                stale.append(f'{name}: {" ".join(paragraph.split())[:120]}')
+        self.assertEqual(
+            [], stale,
+            'a live plan describes PUSH-AUDIT.md\'s diff range without '
+            'naming AUDIT_RANGE, so a planner reading it would not learn '
+            'to set the variable for an already-landed phase: '
+            + '; '.join(stale))
 
 
 if __name__ == '__main__':
