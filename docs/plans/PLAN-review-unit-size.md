@@ -55,7 +55,7 @@ beside it. The tree moves; re-derive before relying on any of
 them, and say so in the phase if the figure has shifted enough to
 change a decision.
 
-<!-- shared-block: plan-file-conventions v1 -->
+<!-- shared-block: plan-file-conventions v2 -->
 Plan file conventions (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
 `templates/shared-blocks/plan-file-conventions.md`):
@@ -65,12 +65,14 @@ copy lives in shakenfist/development at
   named for their master plan, sit in the same directory as it,
   and append `-phase-NN-descriptive` before the `.md` extension.
 - The master plan tracks its phases in a table under its Execution
-  section:
+  section. `Merged` is last, and the push audit is the last row,
+  for the reasons given in `plan-push-audit-phase`:
 
-  | Phase | Plan | Status |
-  |-------|------|--------|
-  | 1. Schema migration | PLAN-thing-phase-01-schema.md | Not started |
-  | 2. Public API | PLAN-thing-phase-02-api.md | Not started |
+  | Phase | Plan | Status | Merged |
+  |-------|------|--------|--------|
+  | 1. Schema migration | PLAN-thing-phase-01-schema.md | Not started | |
+  | 2. Public API | PLAN-thing-phase-02-api.md | Not started | |
+  | 3. Push audit | - | Not started | |
 
 - One commit per logical change, and at minimum one commit per
   phase. Unrelated changes are not batched into a single commit.
@@ -443,7 +445,7 @@ reads that table, and this repository is inside its own audit
 matrix, so a status that drifts out of the vocabulary fails our
 own tooling before it fails anybody else's.
 
-<!-- shared-block: plan-push-audit-phase v3 -->
+<!-- shared-block: plan-push-audit-phase v4 -->
 Push audit phase (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
 `templates/shared-blocks/plan-push-audit-phase.md`):
@@ -508,7 +510,32 @@ copy lives in shakenfist/development at
 - A repository with no `PUSH-AUDIT.md` still carries the phase, and
   the phase says that the runbook does not exist yet and what was
   done instead. Silently omitting it is what let the audit go
-  untriggered for as long as it did.
+  untriggered for as long as it did. What is done instead is at
+  least the checklist below, applied to the recorded ranges: it is
+  a floor, not a substitute for a runbook, and a plan adds the
+  questions its own repository's blast radius raises. Each item
+  gets a verdict, or a sentence saying why it does not apply.
+  Do not borrow another repository's runbook instead: a runbook is
+  written for one repository's blast radius.
+  1. Every recorded landing takes one of the forms above: a merge
+     commit with two parents, whose diff is read against its first
+     parent; every commit of a direct landing, or its `first..last`
+     range; a landing in another repository, whose own audit is
+     cited; or a statement that no range is recoverable, naming the
+     paths the audit read.
+  2. Anything the diff added that runs unattended -- cron, a timer,
+     a scheduled workflow, a self-update -- reports its own failure
+     somewhere a human sees, or is named as not doing so.
+  3. No secret or token entered any repository, and no private
+     hostname or IP address entered a repository more public than
+     the one it came from.
+  4. Anything the diff removed or renamed has no consumer left,
+     checked by grep across every repository that could consume it
+     rather than by assumption, with the greps stated.
+  5. Where the repository publishes something -- an image, a
+     release, a package -- a broken change fails closed: one that
+     publishes nothing is recoverable, one that publishes something
+     wrong is not.
 <!-- shared-block-end -->
 
 **In this repository.** `PUSH-AUDIT.md` exists at the repository
@@ -641,7 +668,7 @@ its own markers, which is why it is fenced here rather than
 embedded.
 
 ```markdown
-<!-- shared-block: source-file-size v1 -->
+<!-- shared-block: source-file-size v2 -->
 Source file size (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
 `templates/shared-blocks/source-file-size.md`):
@@ -653,12 +680,31 @@ copy lives in shakenfist/development at
   worth raising in review at all.
 - Treat a source file over roughly 800 lines as a candidate to
   split, and one over roughly 1,500 as wanting a stated reason to
-  stay whole. Both are advisory. Neither is a gate, there is no
-  hard cap, and a reviewer who raises one is opening a question,
-  not recording a defect.
+  stay whole. These hold whether or not a repository tracks review
+  per file: tracking is what makes the cost repeat and become
+  measurable, not what makes a long file expensive to read.
+- There is no cap, and no file is ever forced to split: a file
+  already over 1,500 lines may stay exactly that long. What it may
+  not do is grow, and no file may cross 1,500, without a reviewed
+  edit to the repository's baseline of oversize files -- the
+  ratchet in shakenfist/development's
+  `templates/source-size-ratchet/` checks that on every commit.
+  Raising an entry is allowed: it is the stated reason, asked for
+  where a reviewer cannot scroll past it. Where a repository has
+  not adopted the ratchet, the push auditor applies the same rule
+  by hand.
+- The push auditor reads the files the diff touches, not only the
+  diff. A branch that grows a file already over 800 lines is a
+  finding to raise even when its own addition is small, because
+  per-diff review is how slow growth gets past: every step looks
+  reasonable on its own. Under 1,500 the finding opens a question
+  rather than recording a defect. A raised baseline entry is
+  reviewed as the decision it is, and its reason belongs in the
+  pull request description.
 - Generated files, vendored trees and protocol or data tables are
   exempt: they are not read the way source is, and a tool that
-  counts them is measuring the wrong thing.
+  counts them -- the ratchet included -- is measuring the wrong
+  thing, so they belong in its exclusion list, not its baseline.
 - Split along a seam that already exists -- one module's public
   entry point, one check, one subcommand, one endpoint -- so that
   a later change touches one of the pieces rather than all of
@@ -667,9 +713,12 @@ copy lives in shakenfist/development at
 - Length is never reduced by deleting the comments and docstrings
   that explain why the code is the way it is. Those are what make
   a long file reviewable, and trading them for a line count makes
-  the review worse while making the number better. Cut duplicated
-  scaffolding first; see `comment-proportion` for what earns its
-  length.
+  the review worse while making the number better. A diff that
+  shrinks a baselined file by deleting rationale comments or
+  docstrings is a finding, not a win: the ratchet counts lines and
+  cannot tell the difference, so the reviewer has to. Cut
+  duplicated scaffolding first; see `comment-proportion` for what
+  earns its length.
 <!-- shared-block-end -->
 ```
 
