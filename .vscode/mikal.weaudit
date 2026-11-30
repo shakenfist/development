@@ -657,10 +657,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/codeql-analysis.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pr-re-review.yml",
       "author": "mikal"
     },
@@ -738,14 +734,6 @@
     },
     {
       "path": "templates/test-drift-fix",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/codeql/codeql-analysis.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/codeql",
       "author": "mikal"
     },
     {
@@ -873,19 +861,11 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/mermaid-lint.yml",
       "author": "mikal"
     },
     {
       "path": ".github/workflows/consistency-audit.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
       "author": "mikal"
     },
     {
@@ -942,10 +922,6 @@
     },
     {
       "path": "templates/release-automation",
-      "author": "mikal"
-    },
-    {
-      "path": ".pre-commit-config.yaml",
       "author": "mikal"
     },
     {

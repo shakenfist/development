@@ -33,10 +33,6 @@
       "sha": "9ab6e13ac54ca2113b44483d0932d176e328d895",
       "date": "2026-11-19"
     },
-    ".github/workflows/codeql-analysis.yml": {
-      "sha": "f9e0c8a01e5341267947151fefab721c5a7a3842",
-      "date": "2026-11-16"
-    },
     ".github/workflows/consistency-audit.yml": {
       "sha": "14173b37a68e9afe44b8f892c8c29728b3d0bfe4",
       "date": "2026-11-29"
@@ -65,10 +61,6 @@
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
     },
-    ".github/workflows/renovate-fleet.yml": {
-      "sha": "642caec7d3bd6b72abee051a3dae2344c4ba60cb",
-      "date": "2026-11-29"
-    },
     ".github/workflows/secret-scan.yml": {
       "sha": "06815927ddee6c25cc2ce8d62656563f70432025",
       "date": "2026-11-16"
@@ -76,10 +68,6 @@
     ".gitignore": {
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
-    },
-    ".pre-commit-config.yaml": {
-      "sha": "e8bbabbf359162e3c9b7ccabb9c4f8a28595beb5",
-      "date": "2026-11-29"
     },
     "AGENTS.md": {
       "sha": "f764b451e7387863708f2a6732336a9b497d9571",
@@ -628,10 +616,6 @@
     "templates/codeql/README.md": {
       "sha": "d70d68e44cfe1b1d4c6908b7e8b1d206be933224",
       "date": "2026-10-01"
-    },
-    "templates/codeql/codeql-analysis.yml": {
-      "sha": "f9e0c8a01e5341267947151fefab721c5a7a3842",
-      "date": "2026-11-17"
     },
     "templates/export-repo-config/README.md": {
       "sha": "c7853c882f153d7a34cf927a765eb9715674e4d0",
