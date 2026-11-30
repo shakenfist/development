@@ -4557,12 +4557,93 @@ PUSH_AUDIT_BLOCK_RULES = {
     'complete plans are not reopened': 'not reopened to acquire',
     'no runbook still has a floor': 'at least the checklist below',
     'every landing has a recorded form': 'takes one of the forms above',
+    'a bare range drops its first commit': '`A..B` excludes `A`',
+    'the caret is explained where the forms are': 'Drop the caret and the first commit',
+    'the floor reads a direct landing with a caret': 'range read as `<first>^..<last>`',
     'secrets enter no repository': 'No secret or token entered any repository',
     'private names stay private': 'more public than the one it came from',
     'unattended work reports failure': 'reports its own failure',
     'removals are checked by grep': 'with the greps stated',
     'publishing fails closed': 'fails closed',
 }
+
+
+# The rules of plan-file-conventions, frozen by phrase for the same
+# reason PUSH_AUDIT_BLOCK_RULES is: nothing mechanical reads a plan's
+# Execution table, so a revision that shortens one of these away
+# would first be noticed by a planner who could not tell which form
+# of plan was allowed. Grep for this list before rewording the block.
+PLAN_FILE_CONVENTION_RULES = {
+    'plans live in docs/plans': 'All planning documents live in `docs/plans/`',
+    'a phase may be a file or a section':
+        'either in a file of its own or as a prose section',
+    'both forms are allowed': 'Both are allowed',
+    'phase files are named for the plan': '-phase-NN-descriptive',
+    'every phase is in one table': 'tracks every phase, in order, in one',
+    'merged is last and the audit is last': 'the push audit is the last row',
+    'the plan column goes with the files': 'absent with sections',
+    'prose records a merged line': "`Merged:` line in that phase's own",
+    'one commit per logical change': 'One commit per logical change',
+}
+
+
+class PlanFileConventionsBlockTest(unittest.TestCase):
+    """The canonical block is the only statement of what shape a plan takes.
+
+    v2 described one plan file per phase and an Execution table with a
+    `Plan` column, while `plan-push-audit-phase` assumed phases could
+    also be prose sections with a `Merged:` line and
+    `plan-phase-landing` spoke only of a `Merged` cell. A planner
+    could not tell from the blocks whether the prose form was allowed
+    -- and it is the form this repository uses, in every one of its
+    plans (#310). v3 says so. These phrases are what a retraction
+    cannot survive.
+    """
+
+    def test_canonical_block_still_states_each_rule(self):
+        canonical = load_canonical_block('plan-file-conventions')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        # Collapsed first, for the reason PushAuditPhaseBlockTest
+        # gives: a reflow that changes no meaning must not fail.
+        flat = ' '.join(text.split())
+        for rule, phrase in PLAN_FILE_CONVENTION_RULES.items():
+            with self.subTest(rule=rule):
+                self.assertIn(phrase, flat)
+
+    def test_both_table_shapes_are_shown(self):
+        # Saying the column is optional and showing one table leaves
+        # the reader to imagine the other, which is what v2 did with
+        # the prose form. Both headers appear as examples.
+        canonical = load_canonical_block('plan-file-conventions')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        self.assertIn('| Phase | Plan | Status | Merged |', text)
+        self.assertIn('| Phase | Status | Merged |', text)
+
+    def test_plan_templates_must_carry_the_block(self):
+        self.assertIn('plan-file-conventions', PLAN_TEMPLATE_BLOCKS)
+
+
+class SharedBlocksReadmeExceptionTest(unittest.TestCase):
+    """The blocks README summarises an exception, so it must carry its condition.
+
+    templates/shared-blocks/README.md tells a reader to read
+    `plan-phase-landing` with `plan-push-audit-phase` and says the
+    first lets the push-audit phase record no `Merged` cell. The block
+    allows that only where the audit found nothing; with findings, the
+    findings pull request carries the cell. The README stated the
+    exception without the condition, which is the shape of error a
+    summary makes (#310), and it is not a block, so nothing compared
+    it with anything.
+    """
+
+    def test_the_merged_cell_exception_states_its_condition(self):
+        readme = repo_text('templates', 'shared-blocks', 'README.md')
+        flat = ' '.join(readme.split())
+        start = flat.index('Read `plan-phase-landing` together with')
+        passage = flat[start:start + 600]
+        self.assertIn('audit found nothing', passage)
 
 
 class PushAuditPhaseBlockTest(unittest.TestCase):

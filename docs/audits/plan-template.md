@@ -14,7 +14,14 @@ version of each of:
 
 * **`plan-file-conventions`** -- where plans live, how phase files are
   named, how phases are tracked, and the one-commit-per-logical-change
-  rule;
+  rule. Since v3 it says that a phase may be planned in a file of its
+  own or as a prose section of the master plan, that both are
+  allowed, and that the Execution table's `Plan` column is present
+  with phase files and absent with sections, because there is no file
+  to name. v2 described only the phase-file form while
+  `plan-push-audit-phase` assumed the prose form was available, so a
+  planner could not tell from the blocks whether the form this
+  repository uses was sanctioned;
 * **`plan-status-vocabulary`** -- the fixed set of terms a status cell
   may hold, in the plan's phase table and in `docs/plans/index.md`
   (the `plan-index` audit enforces the index half);
@@ -56,7 +63,15 @@ version of each of:
   no secret or token entered a repository and no private hostname or
   address entered a more public one, that nothing removed has a
   consumer left, and that publishing fails closed -- each with a
-  verdict or a reason it does not apply; and
+  verdict or a reason it does not apply. Since v5 the block says that
+  `first..last` is the label the `Merged` column records and not the
+  range to diff: `A..B` excludes `A`, so a direct landing is read as
+  `<first>^..<last>`, and the floor's first item says so too. This
+  repository's runbook has carried that warning since it was written
+  (`PUSH-AUDIT.md`), but a repository with no runbook had only the
+  floor, and the commit a dropped caret loses is the first of the
+  phase -- which is where a version bump or a column addition tends
+  to live; and
 * **`plan-phase-landing`** -- that a phase is closed out in the first
   commit of the next phase rather than in a pull request of its own,
   so that the merge commit the `Merged` cell records is known by the

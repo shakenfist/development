@@ -72,8 +72,12 @@ may no longer grow without a reviewed baseline edit (see
 `docs/audits/push-audit.md`).
 
 Read `plan-phase-landing` together with `plan-push-audit-phase`: the
-first says the push-audit phase records no `Merged` cell, which is
-the one exception to the second's account of that column.
+first lets the push-audit phase record no `Merged` cell, which is the
+one exception to the second's account of that column. The exception
+is conditional, and the condition is easy to drop in a summary like
+this one: it holds only where the audit found nothing, because then
+no findings pull request follows to carry the cell.
+`docs/audits/plan-template.md` states it in full.
 
 ## Updating a block
 
