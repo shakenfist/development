@@ -2984,6 +2984,73 @@ class PushAuditRunbookRangeTest(unittest.TestCase):
             '"${AUDIT_RANGE:-origin/main...HEAD}" instead')
 
 
+class PushAuditRunbookPathspecTest(unittest.TestCase):
+    """No option in the runbook sits after `--`, where git reads paths.
+
+    `git diff ... -- 'templates/shared-blocks/*.md' --name-only`
+    printed 278 lines of patch for a one-commit range where the intent
+    was a list of file names, because everything after `--` is a
+    pathspec and `--name-only` became a path that matched nothing
+    (#309). A wave 1 check whose output is the wrong shape is a check
+    the auditor reads past: there is no error, just more than was
+    asked for.
+
+    The two surviving copies of the mistake would be a flag on any of
+    fourteen commands, so this is a property of the file rather than
+    of the one line that had it.
+    """
+
+    def _commands(self):
+        """Every git command in the runbook, continuations joined.
+
+        Only the part before the first pipe: what follows is grep or
+        awk, whose options are its own business.
+        """
+        with open(os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')) as f:
+            lines = f.read().splitlines()
+        commands = []
+        current = None
+        for lineno, line in enumerate(lines, 1):
+            if current is None:
+                if not line.startswith('git '):
+                    continue
+                current = (lineno, '')
+            start, so_far = current
+            stripped = line.rstrip()
+            if stripped.endswith('\\'):
+                current = (start, so_far + stripped[:-1])
+                continue
+            commands.append((start, (so_far + stripped).split('|')[0]))
+            current = None
+        if current is not None:
+            commands.append((current[0], current[1]))
+        self.assertTrue(commands, 'no git commands found in PUSH-AUDIT.md')
+        return commands
+
+    def test_every_git_command_is_found(self):
+        # Without this the test below passes on an empty list, which
+        # is what a change to how the runbook formats its commands
+        # would produce.
+        self.assertEqual(15, len(self._commands()))
+
+    def test_no_option_follows_the_pathspec_separator(self):
+        offenders = []
+        for lineno, command in self._commands():
+            tokens = command.split()
+            if '--' not in tokens:
+                continue
+            after = tokens[tokens.index('--') + 1:]
+            offenders.extend(
+                f'line {lineno}: {token}' for token in after
+                if token.startswith('-')
+            )
+        self.assertEqual(
+            [], offenders,
+            'PUSH-AUDIT.md puts an option after `--`, where git reads it '
+            'as a pathspec; move it before the separator: '
+            + '; '.join(offenders))
+
+
 class PushAuditPlanReferenceGrepTest(unittest.TestCase):
     """The runbook's plan-reference grep skips plans, and only plans.
 
