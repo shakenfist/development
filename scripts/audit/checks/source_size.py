@@ -29,7 +29,7 @@ import re
 from audit.check import Check, ToolFailure
 from audit.files import (
     PRE_COMMIT_RUN_ALL_RE, check_file_contains, file_matches,
-    require_tracked_paths, toml_section_has_key,
+    require_tracked_paths, rust_root_manifest, toml_section_has_key,
 )
 from audit.repo import DEVELOPMENT_ROOT, READ_MAX_BYTES, read_within
 from audit.text.pre_commit import item_value, scan_pre_commit_yaml
@@ -596,17 +596,14 @@ class RustFunctionLengthLint(Check):
         they are not in `packaging.py`, so that module is not a
         dependency of this one.
         """
-        if repo.isfile('Cargo.toml'):
-            root_manifest = 'Cargo.toml'
-        else:
-            root_manifest = 'src/Cargo.toml'
+        root_manifest = rust_root_manifest(repo)
         root_dir = os.path.dirname(root_manifest)
 
         issues = []
 
         root_content = repo.read(root_manifest)
         if root_content is None:
-            return self.skip('No Cargo.toml (not a Rust project)')
+            return self.unreadable(repo, root_manifest)
         if not (
             toml_section_has_key(
                 root_content, 'workspace.lints.clippy', TOO_MANY_LINES_LINT)

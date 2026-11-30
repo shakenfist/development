@@ -14,6 +14,7 @@ readers, never another check module.
 """
 
 import collections
+import os
 import re
 
 from audit.text.workflows import (
@@ -32,6 +33,13 @@ CHECKOUT_ACTION = 'actions/checkout'
 
 #: A reference to the per-job temporary directory.
 RUNNER_TEMP_RE = re.compile(r'\$\{\{\s*runner\.temp\s*\}\}')
+
+
+#: A `path` input which is exactly the `github.workspace` expression.
+#: That expression expands to the directory checkout fills when no
+#: path is given, so such a path names the workspace root; one with
+#: anything after it names a subdirectory of it like any other.
+GITHUB_WORKSPACE_RE = re.compile(r'^\$\{\{\s*github\.workspace\s*\}\}')
 
 
 #: Actions which take a path input and run the work inside a Docker
@@ -87,6 +95,26 @@ def input_is(inputs, key, expected):
     return value.strip().strip('"').strip("'").lower() == expected
 
 
+def is_workspace_root(value):
+    """Does this actions/checkout `path` name the workspace root itself?
+
+    Where checkout puts the repository when no path is given, and so
+    the one place its clean reaches the whole workspace rather than
+    one directory inside it.
+
+    Normalised rather than compared against a list of spellings.
+    `path: .`, `./`, `.//`, `./.` and `src/..` are one directory
+    written five ways, and the rule's direction makes that worth
+    getting right: an unrecognised spelling of the root reads as a
+    subdirectory, which produces a finding against a workflow that
+    does clean. A whole-value `${{ github.workspace }}` is folded
+    first, because that expression is the root and nothing else here
+    would recognise it.
+    """
+    path = GITHUB_WORKSPACE_RE.sub('.', unquote(value).strip(), count=1)
+    return os.path.normpath(path or '.') == '.'
+
+
 def job_checks_out(body):
     """Does this job start from a workspace checkout has cleaned?
 
@@ -96,14 +124,32 @@ def job_checks_out(body):
     which checks out starts from a known state even on a runner that
     has built this repository before.
 
-    `clean: false` turns that off and hands back exactly the inherited
-    workspace the exemption exists to rule out, so it does not count.
-    The whole exemption rests on the cleaning, not on the checkout.
+    Two inputs take the cleaning away, and the whole exemption rests
+    on the cleaning rather than on the checkout, so neither counts:
+
+    `clean: false` turns it off and hands back exactly the inherited
+    workspace the exemption exists to rule out.
+
+    `path: <dir>` scopes it, for any `<dir>` which is not the
+    workspace root -- is_workspace_root() says which spellings those
+    are. Checkout runs its clean inside the directory it checks out
+    into, so a `path: src` checkout leaves
+    everything around `src/` as the previous job on that runner left
+    it -- and a job that then downloads into the workspace root, or
+    into `dist/`, inherits that directory's stale contents while
+    reading as though it had cleaned. andris's release.yml reasons
+    exactly this out in a comment above its own github-release job,
+    and downloads into `runner.temp` because of it; this is that
+    reasoning moved into the check, where it holds for every
+    repository rather than for the one whose author thought of it.
     """
     for step in workflow_step_blocks(body):
         if step_action(step) != CHECKOUT_ACTION:
             continue
-        if input_is(step_with_inputs(step), 'clean', 'false'):
+        inputs = step_with_inputs(step)
+        if input_is(inputs, 'clean', 'false'):
+            continue
+        if not is_workspace_root(inputs.get('path', '')):
             continue
         return True
     return False

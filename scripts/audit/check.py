@@ -16,6 +16,7 @@ first. The scheduler asks the cheap question before the expensive one.
 """
 
 import abc
+import os
 import subprocess
 
 
@@ -162,3 +163,82 @@ class Check(abc.ABC):
 
     def skip(self, details, **extra):
         return self.result(NOT_APPLICABLE, details, **extra)
+
+    def unreadable(self, repo, path):
+        """The verdict for a file this check was told is there and is not.
+
+        For the shape where `applies()` or a `Repo.props` entry has
+        passed on a file's presence and `run()` then reads it:
+
+            content = repo.read('pyproject.toml')
+            if content is None:
+                return self.unreadable(repo, 'pyproject.toml')
+
+        The two existence tests are not the same question. `props` and
+        `Repo.exists()` ask whether a name is occupied; `Repo.read()`
+        asks whether the audit will read what occupies it. The gap
+        between them is where a check has been told the file exists
+        and then cannot read it.
+
+        The gap is narrower than it looks, and it is worth saying
+        which shapes are in it. `exists_within()` resolves and follows
+        symlinks, so a dangling link and a link out of the checkout
+        are absent to the properties too: such a repository skips at
+        the first gate, which is the right answer. What is left is a
+        name occupied by something that is not a readable regular file
+        -- a directory, a file over the 2 MB cap, a file that cannot
+        be opened -- reached directly or through a symlink that stays
+        inside the checkout.
+
+        Every such site used to return the same `skip()` as the absent
+        case, which states the opposite of what is true -- "No
+        Cargo.toml (not a Rust project)" for a repository that has a
+        directory called Cargo.toml -- and `not_applicable` closes any
+        open issue for the criterion on the strength of it.
+
+        `fail` rather than the `error` development#472 asked for, and
+        the reason is kept here because the issue argued the other way
+        from the policy page. `error` is for a tool that did not
+        answer, and a non-transient one fails the whole audit leg
+        (`scripts/audit-raised.py`), which holds back the compliance
+        page for the entire fleet. Raising here would let any audited
+        repository do that by committing a directory called
+        `pyproject.toml` -- audited content steering the audit, which
+        `scripts/tests/test_containment.py` exists to prevent and
+        forbids in as many words. And it is not needed: unlike a 502
+        from GitHub this is the audited repository's own content, so
+        there is a verdict the evidence supports, and it is a finding
+        against that repository rather than a statement about the
+        audit. `fail` says so, files the issue on the repository that
+        caused it, and leaves the fleet's page alone.
+
+        The repo is taken so that "is there" is checked rather than
+        asserted. The claim rests on the caller having gated on the
+        same name it reads, and a caller which gated on one name and
+        read another -- `Cargo.toml` occupied, `src/Cargo.toml` read
+        -- would otherwise state a path's presence on no evidence,
+        which is the class of false statement this helper exists to
+        remove. `os.path.lexists` rather than `Repo.exists`, because a
+        dangling link and a link out of the checkout occupy the name
+        without existing to the properties: they reach here only from
+        a caller that did not gate, and the honest thing to say about
+        them is still that the name is taken.
+
+        An absent path is a disagreement between the caller's gate and
+        the path it passed -- a bug here rather than in the audited
+        repository -- so it is reported as what it is instead of being
+        dressed up as either verdict. Still `fail`: `error` would fail
+        the leg, `not_applicable` would close the issue, and both of
+        those are the mistakes above.
+        """
+        if not os.path.lexists(repo.join(path)):
+            return self.fail(
+                f'{path} was read because the criterion had been told it '
+                'was there, and it is not there at all, so the criterion '
+                'could not be measured (an audit bug, not a finding about '
+                'this repository)')
+        return self.fail(
+            f'{path} is there but is not a file the audit can read '
+            '(a directory, a device, a link out of the repository, a file '
+            'over the 2 MB cap, or a file that cannot be opened), so the '
+            'criterion could not be measured')

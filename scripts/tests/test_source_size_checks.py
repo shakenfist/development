@@ -766,6 +766,53 @@ class RustFunctionLengthLintTest(CheckTestCase):
     def test_without_cargo_toml_it_does_not_apply(self):
         self.assert_skip(self.check(), containing='No Cargo.toml')
 
+    def test_an_unreadable_manifest_fails_rather_than_skipping(self):
+        """A Cargo.toml the audit cannot read is not "not a Rust project".
+
+        `applies()` passes on `has_cargo_toml`, which asks whether the
+        name is occupied; the read then asks whether the audit will
+        read what occupies it. This branch is reached exactly when the
+        two disagree, and it used to answer with the same wording as
+        the absent case -- so the audit said the repository was not a
+        Rust project when it had been told that it was, and
+        `not_applicable` closed any open issue for the criterion.
+
+        A `fail` rather than the `error` development#472 asked for:
+        the unreadable manifest is this repository's own content, so
+        there is a verdict, and `error` would fail the whole audit leg
+        and hold the fleet's compliance page back. `Check.unreadable`
+        carries that reasoning.
+        """
+        self.fixture.init_git()
+        self.fixture.write_all({'crates/thing/Cargo.toml': self.MEMBER})
+        self.fixture.commit()
+        os.mkdir(os.path.join(self.fixture.path, 'Cargo.toml'))
+        # Which Cargo.toml matters, and a substring cannot say.
+        # `has_cargo_toml` is satisfied by either the root manifest or
+        # `src/Cargo.toml`, and the selection used to be made by which
+        # one read() would return: a root directory called Cargo.toml
+        # failed that test, so the finding named `src/Cargo.toml`,
+        # which this repository does not have at all -- and
+        # 'Cargo.toml is there ...' matches that sentence as a
+        # substring, so the one test for this branch could not see it.
+        # assert_unreadable() compares the whole detail.
+        self.assert_unreadable(self.check(has_cargo_toml=True), 'Cargo.toml')
+
+    def test_an_unreadable_src_manifest_names_the_src_manifest(self):
+        """The mirror case, so both branches of the selection are covered.
+
+        `src/Cargo.toml` is the other name `has_cargo_toml` accepts.
+        With no root manifest at all the selection must fall through
+        to it, and the finding must name it rather than the root.
+        """
+        self.fixture.init_git()
+        self.fixture.write_all({'crates/thing/Cargo.toml': self.MEMBER})
+        self.fixture.commit()
+        os.mkdir(os.path.join(self.fixture.path, 'src'))
+        os.mkdir(os.path.join(self.fixture.path, 'src', 'Cargo.toml'))
+        self.assert_unreadable(
+            self.check(has_cargo_toml=True), 'src/Cargo.toml')
+
     def test_a_configured_workspace_passes(self):
         self.assert_pass(self.build())
 

@@ -266,6 +266,35 @@ def iter_doc_content_files(repo):
                 yield rel
 
 
+def rust_root_manifest(repo):
+    """The root Cargo.toml of a Rust repository, root or under src/.
+
+    The selection the `has_cargo_toml` property makes, so that a
+    criterion gating on that property reads the manifest the property
+    saw. The property is
+    `present('Cargo.toml') or present('src', 'Cargo.toml')`, so the
+    question here is which name is *occupied*, not which one reads:
+    selecting by `Repo.isfile()` -- "is there a file read() returns"
+    -- answered `src/Cargo.toml` for a repository whose root
+    `Cargo.toml` is a directory, and the unreadable verdict then
+    named a path that was not there at all.
+
+    `Repo.exists()` rather than `os.path.lexists`, because the
+    property resolves and follows symlinks too: a dangling root
+    `Cargo.toml`, or one pointing out of the checkout, is absent to
+    both, and such a repository is asked about `src/Cargo.toml` or
+    skips at the first gate exactly as it did before.
+
+    Shared by the two criteria which read the manifest -- rust-lint's
+    unwrap_used rule and source-size-ratchet's too_many_lines rule --
+    because two copies of a selection are how one of them stops
+    agreeing with the property both gate on.
+    """
+    if repo.exists('Cargo.toml'):
+        return 'Cargo.toml'
+    return 'src/Cargo.toml'
+
+
 #: What a criterion raises when tracked_paths() returns None, through
 #: require_tracked_paths(). One wording, because the four callers used
 #: to carry four.

@@ -409,6 +409,30 @@ class CheckTestCase(unittest.TestCase):
             self.assertIn(containing, result['details'])
         return result
 
+    def assert_unreadable(self, result, path):
+        """Assert Check.unreadable()'s verdict, naming exactly this path.
+
+        A `fail` rather than a `skip`, because the criterion was told
+        the file was there: `not_applicable` says the repository is
+        not the kind of repository the criterion is about, and closes
+        its open issue on the strength of a file nobody read.
+
+        The path is asserted exactly, which is the part a substring
+        cannot do. 'Cargo.toml is there but ...' is a substring of
+        'src/Cargo.toml is there but ...', so a test written that way
+        passed while the finding named a path the repository did not
+        have -- which is how the selection bug in the two Rust
+        manifest sites survived its own test.
+        """
+        self.assert_fail(result)
+        self.assertEqual(
+            result['details'],
+            f'{path} is there but is not a file the audit can read (a '
+            'directory, a device, a link out of the repository, a file over '
+            'the 2 MB cap, or a file that cannot be opened), so the '
+            'criterion could not be measured')
+        return result
+
     def assert_tool_failure(self, run, containing=None):
         """Assert that calling run() raises ToolFailure, and return it.
 

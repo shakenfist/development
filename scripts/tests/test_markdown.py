@@ -8,6 +8,7 @@ Run with: python3 scripts/tests/test_markdown.py
 import ast
 import os
 import sys
+import time
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -16,7 +17,7 @@ from audit.text.markdown import (  # noqa: E402
     FENCE_BODY, FENCE_CLOSER, FENCE_OPENER, OUTSIDE, iter_fence_roles,
     iter_fenced_blocks, iter_lines_outside_fences, iter_markdown_headings,
     iter_markdown_table_rows, markdown_heading, markdown_table_cells,
-    strip_markdown_code,
+    strip_heading_closing_sequence, strip_markdown_code,
 )
 from tests.base import REPO_ROOT  # noqa: E402
 
@@ -49,6 +50,44 @@ class StripMarkdownCodeTest(unittest.TestCase):
             'a stray ` backtick\n\n[real](../README.md)\n'
         )
         self.assertIn('[real](../README.md)', stripped)
+
+    def test_a_span_cannot_cross_a_fence_with_no_blank_line(self):
+        """CommonMark lets a fence interrupt a paragraph.
+
+        So a fence may sit directly against the prose either side.
+        Dropping the fenced lines joined that prose into one
+        paragraph, and the unpaired backtick before the fence then
+        paired with the backtick after it: INLINE_CODE_RE removed
+        everything between, link and all, so `docs/x.md` never reached
+        the three link checks that read through here. A code span
+        cannot cross a fenced block, and a fence ends the paragraph
+        before it.
+        """
+        stripped = strip_markdown_code(
+            'Run `make then see the output:\n'
+            '```\n'
+            'build log\n'
+            '```\n'
+            'See [the docs](docs/x.md) for `details`.\n'
+        )
+        self.assertIn('[the docs](docs/x.md)', stripped)
+        # The fence's own body is still gone, and the paired span
+        # after the fence is still stripped.
+        self.assertNotIn('build log', stripped)
+        self.assertNotIn('`details`', stripped)
+
+    def test_a_fence_blanks_its_lines_rather_than_dropping_them(self):
+        """Which is what keeps the prose either side apart.
+
+        Asserted on the shape rather than only on the symptom: a
+        future reader comparing line offsets against the source needs
+        the count to hold, and a fix that special-cased the blank line
+        instead of blanking the fence would pass the test above.
+        """
+        source = 'before\n```\nx\n```\nafter\n'
+        stripped = strip_markdown_code(source)
+        self.assertEqual(
+            len(stripped.splitlines()), len(source.splitlines()))
 
 
 class IterFenceRolesTest(unittest.TestCase):
@@ -182,6 +221,60 @@ class MarkdownHeadingTest(unittest.TestCase):
             [text for _, text, _ in iter_markdown_headings(content)],
             ['Real'],
         )
+
+    def test_an_empty_heading_is_all_closing_sequence(self):
+        """`## ##` is a heading whose whole text is syntax.
+
+        The closing-sequence rule allows the sequence to be the entire
+        text, so the name is empty rather than "##".
+        """
+        self.assertEqual(markdown_heading('## ##'), (2, ''))
+        self.assertEqual(markdown_heading('## ###   '), (2, ''))
+
+    def test_reading_a_closing_sequence_is_linear(self):
+        """The bound is the point, not the length.
+
+        The regex this replaced, `(?:^|\\s+)#+[ \\t]*$`, backtracked
+        quadratically over a run of whitespace with no hash after it:
+        every character of the run was a start position from which
+        `\\s+` consumed the rest of the run before failing. It was
+        measured at 4x per doubling -- 0.09s at 5,000 characters,
+        1.35s at 20,000 -- and `Repo.read` caps a file at 2 MB, so one
+        heading line near that cap ran past the audit leg's
+        thirty-minute timeout, over markdown this repository does not
+        control.
+
+        Both shapes are timed because only the second is slow: a run
+        the pattern can never complete is the bad case, and a run it
+        can is the control that the strip still happens at all.
+        """
+        for name, line in (
+            ('no closing hashes', '# heading' + ' ' * 200_000 + 'x'),
+            ('closing hashes', '# heading' + ' ' * 200_000 + '##'),
+        ):
+            with self.subTest(line=name):
+                start = time.monotonic()
+                level, text = markdown_heading(line)
+                elapsed = time.monotonic() - start
+                self.assertEqual(level, 1)
+                self.assertLess(elapsed, 5)
+        # And the strip is still correct at that length.
+        self.assertEqual(
+            markdown_heading('# heading' + ' ' * 200_000 + '##'),
+            (1, 'heading'))
+
+    def test_trailing_whitespace_alone_is_left_on(self):
+        """Only the closing-hash path trims, as the regex did.
+
+        A heading with trailing spaces and no closing sequence keeps
+        them: callers that care strip, and one that compares against a
+        literal would otherwise be comparing against a different
+        string depending on whether hashes happened to follow.
+        """
+        self.assertEqual(markdown_heading('## Push audit   '),
+                         (2, 'Push audit   '))
+        self.assertEqual(strip_heading_closing_sequence('Push audit   '),
+                         'Push audit   ')
 
 
 class MarkdownTableCellsTest(unittest.TestCase):

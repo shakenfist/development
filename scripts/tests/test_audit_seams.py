@@ -5,6 +5,7 @@
 Run with: python3 scripts/tests/test_audit_seams.py
 """
 
+import ast
 import contextlib
 import io
 import os
@@ -20,7 +21,8 @@ from audit.github import (  # noqa: E402
     CompletedCommand, FakeGitHub, GhCli, RecordingGitHubClient,
 )
 from audit.registry import run_all, run_check  # noqa: E402
-from audit.repo import Repo  # noqa: E402
+from audit.repo import READ_MAX_BYTES, Repo  # noqa: E402
+from tests.base import REPO_ROOT  # noqa: E402
 
 
 class Sample(Check):
@@ -154,6 +156,297 @@ class RepoTest(unittest.TestCase):
         self.assertTrue(repo.props['not_python'])
         self.assertIn('publishes no releases',
                       repo.props['default_branch_exception'])
+
+
+class UnreadableVerdictTest(unittest.TestCase):
+    """The verdict for a file the check was told is there and is not.
+
+    `Repo.props` and `Repo.exists()` ask whether a name is occupied;
+    `Repo.read()` asks whether the audit will read what occupies it.
+    What sits in the gap between the two questions used to be reported
+    with the same `skip()` as the absent case, which states the
+    opposite of what is true and closes the criterion's open issue on
+    the strength of it.
+
+    Which shapes are in that gap is asserted here rather than assumed,
+    because the issue that asked for this listed two that are not: a
+    dangling symlink and a symlink out of the checkout are absent to
+    `exists_within()` as well, since it resolves and follows, so such
+    a repository skips at the first gate and never reaches the read.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = fixture_repo(self.tmp.name)
+        self.check = Sample()
+
+    def path(self, *parts):
+        return os.path.join(self.tmp.name, *parts)
+
+    def test_each_unreadable_shape_is_a_finding_against_the_repository(self):
+        """One case per shape the properties call present and read refuses.
+
+        Each is built as a real file in a real directory rather than
+        faked, because the point is a disagreement between two readers
+        of the filesystem, and a stubbed read cannot disagree with
+        anything. The `exists()` assertion in the loop is half the
+        test: a shape the properties also call absent is one the read
+        is never reached for, and asserting on the verdict alone would
+        not notice the difference.
+        """
+        shapes = {}
+
+        os.mkdir(self.path('a-directory.toml'))
+        shapes['a directory'] = 'a-directory.toml'
+
+        with open(self.path('oversize.toml'), 'w') as f:
+            f.write('x' * (READ_MAX_BYTES + 1))
+        shapes['a file over the read cap'] = 'oversize.toml'
+
+        # Mode 0 denies every user but root, which ignores the
+        # permission bits entirely: as root the open succeeds, read()
+        # returns the content, and this shape asserts the opposite of
+        # what the filesystem does. The directory and over-cap shapes
+        # below hold for any user, so the suite still covers the
+        # disagreement when this one is left out.
+        if not (hasattr(os, 'geteuid') and os.geteuid() == 0):
+            with open(self.path('unopenable.toml'), 'w') as f:
+                f.write('[package]\n')
+            os.chmod(self.path('unopenable.toml'), 0)
+            shapes['a file that cannot be opened'] = 'unopenable.toml'
+
+        os.mkdir(self.path('inside'))
+        os.symlink(self.path('a-directory.toml'),
+                   self.path('inside', 'link.toml'))
+        shapes['a symlink inside the checkout to one of them'] = (
+            'inside/link.toml')
+
+        for name, rel in shapes.items():
+            with self.subTest(shape=name):
+                self.assertTrue(self.repo.exists(rel), name)
+                self.assertIsNone(self.repo.read(rel), name)
+                result = self.check.unreadable(self.repo, rel)
+                self.assertEqual(result['status'], FAIL)
+                self.assertIn(rel, result['details'])
+                self.assertIn('is there but is not a file the audit can '
+                              'read', result['details'])
+
+    def test_it_is_a_verdict_and_not_an_audit_error(self):
+        """Which is the decision behind this helper, so it is pinned.
+
+        development#472 asked for `error` via ToolFailure. A
+        non-transient tool failure fails the whole audit leg
+        (`scripts/audit-raised.py`), which holds back the compliance
+        page for the fleet, so raising here would let any audited
+        repository do that by committing a directory called
+        `pyproject.toml`. test_containment.py forbids exactly that,
+        and a verdict is available because the unreadable file is the
+        audited repository's own content rather than an outage on
+        ours.
+        """
+        os.mkdir(self.path('Cargo.toml'))
+        result = self.check.unreadable(self.repo, 'Cargo.toml')
+        self.assertEqual(result['status'], FAIL)
+        self.assertNotEqual(result['status'], ERROR)
+        self.assertNotEqual(result['status'], NOT_APPLICABLE)
+        self.assertNotIn('tool_failure', result)
+
+    def test_it_does_not_claim_a_path_is_there_without_looking(self):
+        """The claim "{path} is there" is checked, not asserted.
+
+        It rests on the caller having gated on the same name it reads,
+        and the two Rust manifest sites did not: they chose between
+        `Cargo.toml` and `src/Cargo.toml` by which one `read()` would
+        return, so a root `Cargo.toml` occupied by a directory sent
+        them to `src/Cargo.toml` -- absent -- and the verdict asserted
+        the presence of a path that was not there, in an issue filed
+        against that repository. rust_root_manifest() fixes the
+        selection; this refuses the false sentence whatever a future
+        caller does.
+
+        Still a `fail`: `error` fails the whole leg and
+        `not_applicable` closes the issue, so the honest thing is to
+        reach a verdict and say in it that the audit, not the
+        repository, is the one with the problem.
+        """
+        result = self.check.unreadable(self.repo, 'nowhere.toml')
+        self.assertEqual(result['status'], FAIL)
+        self.assertIn('nowhere.toml', result['details'])
+        self.assertIn('it is not there at all', result['details'])
+        self.assertIn('an audit bug', result['details'])
+        self.assertNotIn('is there but', result['details'])
+
+    def test_a_name_occupied_by_a_link_out_is_reported_as_occupied(self):
+        """A dangling or escaping link takes the name without existing.
+
+        No gate sends a criterion here for one -- the properties call
+        both absent, which the test below asserts -- so this is about
+        what the helper says if one arrives anyway. The name is taken,
+        so "is there but is not a file the audit can read" is the true
+        sentence and `os.path.lexists` rather than `Repo.exists` is
+        what distinguishes it from a name that is free.
+        """
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        outside = os.path.join(elsewhere.name, 'escapee.toml')
+        with open(outside, 'w') as f:
+            f.write('[package]\n')
+        os.symlink(self.path('nowhere.toml'), self.path('dangling.toml'))
+        os.symlink(outside, self.path('escaping.toml'))
+
+        for rel in ('dangling.toml', 'escaping.toml'):
+            with self.subTest(shape=rel):
+                self.assertFalse(self.repo.exists(rel))
+                result = self.check.unreadable(self.repo, rel)
+                self.assertEqual(result['status'], FAIL)
+                self.assertIn('is there but is not a file the audit can '
+                              'read', result['details'])
+
+    def test_a_shape_the_properties_also_call_absent_never_gets_here(self):
+        """Why the gap is narrower than the issue asking for this said.
+
+        `exists_within()` resolves and follows symlinks, so a dangling
+        link and a link that leaves the checkout are absent to the
+        properties as well. A repository shaped that way skips at the
+        criterion's first gate, correctly, and the read is never
+        reached.
+        """
+        # The escape target gets a temporary directory of its own
+        # rather than a fixed name beside this test's: writing
+        # `<tmp>/../escapee.toml` puts a predictably named file in
+        # whatever TMPDIR points at, where a concurrent run of this
+        # suite collides with it and a leftover from a crashed run is
+        # what the next run's open() truncates.
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        outside = os.path.join(elsewhere.name, 'escapee.toml')
+        with open(outside, 'w') as f:
+            f.write('[package]\n')
+
+        os.symlink(self.path('nowhere.toml'), self.path('dangling.toml'))
+        os.symlink(outside, self.path('escaping.toml'))
+
+        for rel in ('dangling.toml', 'escaping.toml'):
+            with self.subTest(shape=rel):
+                self.assertFalse(self.repo.exists(rel))
+                self.assertIsNone(self.repo.read(rel))
+
+
+class DeclaredReadsAreGuardedTest(unittest.TestCase):
+    """No criterion may answer `not_applicable` for a file it cannot read.
+
+    The shape is `content = repo.read(path)` followed by
+    `if content is None: return self.skip(...)`, and six sites were
+    written that way, one in each of six criteria. Where the presence
+    of the file has already been established -- by a `Repo.props`
+    entry or by `applies()` -- that branch is reached only when the
+    file is there and unreadable, so `not_applicable` is a false
+    statement about the repository and `self.unreadable(repo, path)`
+    is what the site wants instead.
+
+    Asserted over the source because the mistake is local and
+    plausible at every new read: the two-line form looks like
+    defensive coding, and nothing about it says that the caller had
+    already asked whether the file was there.
+
+    A lint rather than a proof. It matches the adjacent two-line form
+    specifically: an `ast.Assign` of a one-argument `repo.read()` to a
+    single name, immediately followed by an `if <name> is None` whose
+    only statement returns `self.skip(...)`. A walrus, a tuple target,
+    an intervening statement and a multi-statement body all pass it,
+    so a new spelling of the mistake is still the reviewer's to catch.
+    That is the right scope for it: it refuses the form which was
+    actually written six times, in the module where it was written,
+    without claiming to recognise the mistake in general. Three sites
+    in the tree match today and all three are ALLOWED.
+    """
+
+    #: The reads allowed to keep answering `not_applicable`, and the
+    #: two reasons they are honest.
+    #:
+    #: docs_content.py's two reads of README.md (readme-structure and
+    #: its link rule) are the first: nothing established the file's
+    #: presence before them, so "no such file" is the honest reading
+    #: of a `None` and there is no second question to disagree with.
+    #:
+    #: plans.py's read of the plan index is the second, and it is not
+    #: that: plan-index does gate on the index. It is honest because
+    #: `plan_index_unreadable_detail(repo)` two lines above has
+    #: already failed for an index that is there and unreadable, so by
+    #: the read the only `None` left is the absent one.
+    ALLOWED = {
+        ('docs_content.py', "'README.md'"),
+        ('plans.py', 'PLAN_INDEX_PATH'),
+    }
+
+    @staticmethod
+    def _read_target(node):
+        """The argument of a `repo.read(...)`/`repo.read_blob(...)` call."""
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            return None
+        target, value = node.targets[0], node.value
+        if not isinstance(target, ast.Name) or not isinstance(value, ast.Call):
+            return None
+        func = value.func
+        if (isinstance(func, ast.Attribute)
+                and func.attr in ('read', 'read_blob')
+                and isinstance(func.value, ast.Name)
+                and func.value.id == 'repo'
+                and len(value.args) == 1):
+            return target.id, ast.unparse(value.args[0])
+        return None
+
+    @staticmethod
+    def _skips_on_none(node, name):
+        """Is this `if <name> is None: return self.skip(...)`?"""
+        if not isinstance(node, ast.If) or len(node.body) != 1:
+            return False
+        test = node.test
+        if not (isinstance(test, ast.Compare)
+                and isinstance(test.left, ast.Name)
+                and test.left.id == name
+                and len(test.ops) == 1
+                and isinstance(test.ops[0], ast.Is)
+                and isinstance(test.comparators[0], ast.Constant)
+                and test.comparators[0].value is None):
+            return False
+        returned = node.body[0]
+        return (isinstance(returned, ast.Return)
+                and isinstance(returned.value, ast.Call)
+                and isinstance(returned.value.func, ast.Attribute)
+                and returned.value.func.attr == 'skip'
+                and isinstance(returned.value.func.value, ast.Name)
+                and returned.value.func.value.id == 'self')
+
+    def test_no_check_skips_a_file_it_could_not_read(self):
+        checks = os.path.join(
+            REPO_ROOT, 'scripts', 'audit', 'checks')
+        found = []
+        for name in sorted(os.listdir(checks)):
+            if not name.endswith('.py'):
+                continue
+            with open(os.path.join(checks, name), encoding='utf-8') as f:
+                tree = ast.parse(f.read(), filename=name)
+            for node in ast.walk(tree):
+                body = getattr(node, 'body', None)
+                if not isinstance(body, list):
+                    continue
+                for first, second in zip(body, body[1:]):
+                    read = self._read_target(first)
+                    if not read:
+                        continue
+                    variable, path = read
+                    if not self._skips_on_none(second, variable):
+                        continue
+                    if (name, path) in self.ALLOWED:
+                        continue
+                    found.append(f'{name}:{second.lineno}: reads {path} and '
+                                 f'reports not_applicable when it cannot')
+        self.assertEqual(
+            found, [],
+            'use Check.unreadable() for a file whose presence the '
+            'criterion has already established:\n  ' + '\n  '.join(found))
 
 
 class GitHubClientTest(unittest.TestCase):

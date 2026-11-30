@@ -240,7 +240,11 @@ def release_container_path_issues(repo):
 
     The requirement is therefore the opposite of the workspace rule:
     workspace-relative paths, and so a checkout to clean the
-    workspace they sit in.
+    workspace they sit in. "A checkout which cleans that workspace" is
+    what job_checks_out() answers and what the finding says, rather
+    than "a checkout": a `clean: false` or `path:`-scoped checkout is
+    a checkout and leaves the directory these paths resolve in exactly
+    as the last job on that runner left it.
     """
     content = repo.workflow('release.yml')
     if content is None:
@@ -281,9 +285,13 @@ def release_container_path_issues(repo):
             issues.append(
                 f'the {name} job runs {sorted(containers)[0]} in a '
                 'container, so its paths must be workspace-relative, but it '
-                'does not check out -- and this pool may be persistent, so '
-                'the workspace is whatever the last job left. Add '
-                '"actions/checkout", which cleans with git clean -ffdx')
+                'does not start from a checkout that cleans the workspace '
+                'they sit in -- and this pool may be persistent, so that '
+                'workspace is whatever the last job left. Check out at the '
+                'workspace root with "actions/checkout", which cleans with '
+                'git clean -ffdx; a "clean: false" or "path:"-scoped '
+                'checkout does not, because checkout runs its clean inside '
+                'the directory it checks out into')
 
     return issues
 
