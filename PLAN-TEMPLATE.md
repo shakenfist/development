@@ -433,7 +433,7 @@ add the file to `docs/audits/README.md`, add its lines to
 `FROZEN_METADATA` and `FROZEN_ISSUE_TITLES` in
 `scripts/tests/test_metadata.py`, and add tests to
 `scripts/tests/test_plans.py` covering pass, fail and
-not-applicable." A brief that names four of the criterion's five
+not-applicable." A brief that names five of the criterion's six
 files is the characteristic defect here, and the frozen tables are
 the one most often left out.
 
@@ -536,10 +536,14 @@ because the following statements will be true:
 * `pre-commit run --all-files` passes.
 * `scripts/audit-check.py` run against this repository reports no
   new failures, or the plan states which verdicts moved and why.
-* Any new or changed criterion has all five of its files in step:
-  the `Check` subclass in `scripts/audit/checks/<family>.py`, its
-  registration in `CHECKS` in `scripts/audit/registry.py`, the
-  specification under `docs/audits/`, its row in
+* Any new or changed criterion has all six of its files in step,
+  in the order *Adding a criterion* in
+  `docs/consistency-audits.md` lists them -- that page is the one
+  list, and this is a restatement of it: the `Check` subclass in
+  `scripts/audit/checks/<family>.py`, its registration in `CHECKS`
+  in `scripts/audit/registry.py`, its tests in
+  `scripts/tests/test_<family>.py`, the specification
+  `docs/audits/<check-id>.md`, its row in
   `docs/audits/README.md`, and its frozen lines in
   `FROZEN_METADATA` and `FROZEN_ISSUE_TITLES` in
   `scripts/tests/test_metadata.py` -- plus a

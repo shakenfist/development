@@ -716,6 +716,93 @@ class ReviewTrackingDeploymentTest(unittest.TestCase):
             self.assertEqual(re.findall(r'\b(main|develop|master)\b', text), [], name)
 
 
+class CriterionFileListRestatementTest(unittest.TestCase):
+    """PLAN-TEMPLATE.md restates the criterion file list; it must agree.
+
+    *Adding a criterion* in docs/consistency-audits.md says it is "the
+    one list of them", and AGENTS.md links there rather than keeping
+    its own. PLAN-TEMPLATE.md does keep its own -- twice, in the
+    worked brief and in Success criteria -- because a plan written
+    from the template is read without the audit documentation beside
+    it.
+
+    Two copies of a list drift, and this one did: the template said
+    five files and omitted the test module while the canonical list
+    said six, and every plan written from the template inherited the
+    five. Nothing failed, because no check reads prose. This test is
+    that reading, done on every run: the count the template states is
+    computed from the canonical list rather than written here, so
+    adding a seventh file to docs/consistency-audits.md fails until
+    the template is brought along.
+    """
+
+    # The canonical list is a numbered list whose every item opens
+    # with the bolded path it is about.
+    CANONICAL_RE = re.compile(r'^\d+\. \*\*`([^`]+)`\*\*', re.MULTILINE)
+
+    # The two sentences in PLAN-TEMPLATE.md that state the count. Each
+    # captures the number word so it can be compared, rather than
+    # being asserted against a literal spelled out here.
+    COUNT_RES = (
+        re.compile(r"names \w+ of the criterion's (\w+)\s+files"),
+        re.compile(r'has all (\w+) of its files in step'),
+    )
+
+    NUMBER_WORDS = {
+        1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five',
+        6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten',
+    }
+
+    def _canonical(self):
+        """The paths *Adding a criterion* names, in its own order."""
+        page = repo_file('docs', 'consistency-audits.md').decode('utf-8')
+        start = page.index('## Adding a criterion')
+        section = page[start:]
+        end = section.find('\n## ', 1)
+        if end != -1:
+            section = section[:end]
+        paths = self.CANONICAL_RE.findall(section)
+        self.assertTrue(paths, 'no numbered file list under Adding a criterion')
+        return paths
+
+    def _template(self):
+        return repo_file('PLAN-TEMPLATE.md').decode('utf-8')
+
+    def test_the_canonical_list_is_the_six_files_agents_md_promises(self):
+        # A guard on the guard: if the canonical list stops being
+        # readable by CANONICAL_RE the tests below pass vacuously, so
+        # the shape it depends on is asserted once, here.
+        self.assertEqual(6, len(self._canonical()))
+
+    def test_both_stated_counts_match_the_canonical_list(self):
+        expected = self.NUMBER_WORDS[len(self._canonical())]
+        template = self._template()
+        for pattern in self.COUNT_RES:
+            with self.subTest(pattern=pattern.pattern):
+                found = pattern.findall(template)
+                self.assertEqual(
+                    1, len(found),
+                    'expected exactly one count sentence matching '
+                    f'{pattern.pattern!r} in PLAN-TEMPLATE.md')
+                self.assertEqual(
+                    expected, found[0],
+                    'PLAN-TEMPLATE.md states a criterion file count that '
+                    'docs/consistency-audits.md does not')
+
+    def test_the_restatement_names_every_canonical_file(self):
+        # The count agreeing is not the list agreeing: the omission
+        # that was found was a correct-looking list of five.
+        template = self._template()
+        start = template.index('has all ')
+        bullet = template[start:template.index('\n*', start)]
+        for canonical in self._canonical():
+            with self.subTest(path=canonical):
+                self.assertIn(
+                    canonical, bullet,
+                    f'PLAN-TEMPLATE.md\'s Success criteria bullet does not '
+                    f'name {canonical}')
+
+
 class ReadmeAbsoluteLinksTest(CheckTestCase):
     """README.md is rendered off the landing page, where relative breaks."""
 
