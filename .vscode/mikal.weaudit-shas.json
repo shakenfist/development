@@ -17,6 +17,10 @@
       "sha": "cf7c807de18a9170b83aa2a57d719f8fc3b3935e",
       "date": "2026-09-04"
     },
+    ".github/actionlint.yaml": {
+      "sha": "446a9d0a4b9846772a26de94d975405b99e30661",
+      "date": "2026-12-01"
+    },
     ".github/exported-config/repository-settings.json": {
       "sha": "e1e9f80b8dfc29fbc9440143fd2f804d43bace80",
       "date": "2026-09-01"
@@ -32,6 +36,10 @@
     ".github/workflows/ci.yml": {
       "sha": "9ab6e13ac54ca2113b44483d0932d176e328d895",
       "date": "2026-11-19"
+    },
+    ".github/workflows/codeql-analysis.yml": {
+      "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
+      "date": "2026-12-01"
     },
     ".github/workflows/consistency-audit.yml": {
       "sha": "14173b37a68e9afe44b8f892c8c29728b3d0bfe4",
@@ -60,6 +68,10 @@
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
+    },
+    ".github/workflows/renovate-fleet.yml": {
+      "sha": "544b58f753efcac095016c0966afe6cc82e1a945",
+      "date": "2026-12-01"
     },
     ".github/workflows/secret-scan.yml": {
       "sha": "06815927ddee6c25cc2ce8d62656563f70432025",
