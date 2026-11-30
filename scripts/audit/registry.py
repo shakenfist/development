@@ -23,8 +23,8 @@ import traceback
 
 from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
-    ci_workflows, distros, docs_content, github_config, llm_docs, npm_dependencies, packaging, plans, release,
-    review, runners, source_size,
+    ci_workflows, distros, docs_content, github_config, llm_docs, mermaid_lint, npm_dependencies, packaging, plans,
+    release, review, runners, source_size,
 )
 
 
@@ -41,7 +41,7 @@ CHECKS = [
     docs_content.DocsExternalLinks(),
     docs_content.DiagramFormat(),
     docs_content.DocsLineReferences(),
-    docs_content.MermaidLintCi(),
+    mermaid_lint.MermaidLintCi(),
     plans.PlanPhaseReferences(),
     plans.PlanSourceReferences(),
     plans.PlanHistoryInSource(),
