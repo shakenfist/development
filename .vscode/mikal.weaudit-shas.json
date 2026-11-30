@@ -277,10 +277,6 @@
       "sha": "0faae83433bd015dfa575e03b74c17c09df5f6bf",
       "date": "2026-10-28"
     },
-    "docs/audits/release-process.md": {
-      "sha": "a9ee1f4945b32b23eb1193aa1e03f8826d78b81e",
-      "date": "2026-10-30"
-    },
     "docs/audits/renovate-lockstep-groups.md": {
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
@@ -397,10 +393,6 @@
       "sha": "86ffeb2a5deffaa05b04df768a1e43d2448435a0",
       "date": "2026-09-02"
     },
-    "scripts/audit/check.py": {
-      "sha": "55a4203b53400d3ad8017659648b10127307e522",
-      "date": "2026-11-15"
-    },
     "scripts/audit/checks/__init__.py": {
       "sha": "d54faddeed246c3b084571825d542bf04c1bb930",
       "date": "2026-09-02"
@@ -425,10 +417,6 @@
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
     },
-    "scripts/audit/checks/packaging.py": {
-      "sha": "24eb1238393a310612750fe13f5829bd9f15de64",
-      "date": "2026-11-26"
-    },
     "scripts/audit/checks/plans.py": {
       "sha": "0570a082dd6fba7edc6e88a82263faf564e511e1",
       "date": "2026-11-17"
@@ -440,14 +428,6 @@
     "scripts/audit/checks/review.py": {
       "sha": "687697d623f4cf5056337baab65181bb0a4e95b2",
       "date": "2026-10-31"
-    },
-    "scripts/audit/checks/source_size.py": {
-      "sha": "b0f0d0c5077e11659c89ba386213ce08fcfe1c2c",
-      "date": "2026-11-29"
-    },
-    "scripts/audit/files.py": {
-      "sha": "dff3a07232173ff1825c13bccb786ad8a70bedeb",
-      "date": "2026-11-29"
     },
     "scripts/audit/github.py": {
       "sha": "772572eac09fa77019ee4e6ac01652aef62f90a8",
@@ -473,10 +453,6 @@
       "sha": "dc2515cc9e2cdd5083c39a803bfdbcafb37dbe0d",
       "date": "2026-09-02"
     },
-    "scripts/audit/text/markdown.py": {
-      "sha": "1b68c386cc05dcba98cf5cc3056e86623fffabd9",
-      "date": "2026-10-22"
-    },
     "scripts/audit/text/patterns.py": {
       "sha": "21ddbde5c6299cc54617409746712cc970e1cb61",
       "date": "2026-10-22"
@@ -488,10 +464,6 @@
     "scripts/audit/text/python_source.py": {
       "sha": "3279930e796e7d42ea3a4a1382d180d4391d94a8",
       "date": "2026-10-22"
-    },
-    "scripts/audit/text/release_jobs.py": {
-      "sha": "010ff9e2ca3eb924c806fa47f8a88531b21eb95e",
-      "date": "2026-10-30"
     },
     "scripts/audit/text/shared_blocks.py": {
       "sha": "b379c2cdddfe65b8a6018e3897abd5ce3892e34b",
@@ -525,10 +497,6 @@
       "sha": "531d26fbe639291831bc7dff3a4959a702b09fe8",
       "date": "2026-09-04"
     },
-    "scripts/tests/base.py": {
-      "sha": "b6f3bbbeac0c690812cddb967be6b12246f6216c",
-      "date": "2026-11-25"
-    },
     "scripts/tests/fake_issues.py": {
       "sha": "10460b6ae248872a437175ef41c04844a8d319a3",
       "date": "2026-10-18"
@@ -540,10 +508,6 @@
     "scripts/tests/test_audit_common.py": {
       "sha": "cdae27ad94220840281832f75e1545e7880b438b",
       "date": "2026-10-18"
-    },
-    "scripts/tests/test_audit_seams.py": {
-      "sha": "5b4eeabd4341bf97e0a3d76c2cc6df559bfe894c",
-      "date": "2026-10-21"
     },
     "scripts/tests/test_audit_snapshot.py": {
       "sha": "658a30966a911bbd5b20c9f0190a33d0257c45ac",
@@ -621,10 +585,6 @@
       "sha": "a95f13092003fb574e8d8a84d2ec91c378d22220",
       "date": "2026-11-15"
     },
-    "scripts/tests/test_markdown.py": {
-      "sha": "732418e9457f543d3f9cea5e7dd5f8ec917d0ef4",
-      "date": "2026-10-21"
-    },
     "scripts/tests/test_metadata.py": {
       "sha": "2fc5b95a035ddd0dbae8c651193838f8b1298ff9",
       "date": "2026-11-29"
@@ -661,14 +621,6 @@
       "sha": "590ae99c7fd0b50fff0e9025c3ce8dacb83a2cd3",
       "date": "2026-11-26"
     },
-    "scripts/tests/test_release.py": {
-      "sha": "150cc97f0a03011407dbe46234ff791ae8ea97b6",
-      "date": "2026-10-30"
-    },
-    "scripts/tests/test_release_rust.py": {
-      "sha": "93c5246bd187356a296734c5ab6afb7193a13303",
-      "date": "2026-11-17"
-    },
     "scripts/tests/test_release_version.py": {
       "sha": "3522e57d1aab3c4e667a3e27b33ad26b0bb94460",
       "date": "2026-10-21"
@@ -692,10 +644,6 @@
     "scripts/tests/test_review_tracking.py": {
       "sha": "e496cee2b162d7c1a1d5f0b9b87c8d79f920e8d6",
       "date": "2026-10-28"
-    },
-    "scripts/tests/test_source_size_checks.py": {
-      "sha": "fc460f46e91153e6d2a0d4a4840601cb2e2b3831",
-      "date": "2026-11-29"
     },
     "scripts/tests/test_source_size_ratchet.py": {
       "sha": "aa5b5c2d7d5054e57267b495bb0b7f474e115e52",

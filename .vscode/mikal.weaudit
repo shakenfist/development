@@ -449,10 +449,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_audit_seams.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_check_audit_smoke.py",
       "author": "mikal"
     },
@@ -462,10 +458,6 @@
     },
     {
       "path": "scripts/tests/test_llm_docs.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_markdown.py",
       "author": "mikal"
     },
     {
@@ -490,10 +482,6 @@
     },
     {
       "path": "scripts/check-audit-smoke.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/text/markdown.py",
       "author": "mikal"
     },
     {
@@ -597,19 +585,7 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_release.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/release_rust.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/text/release_jobs.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/release-process.md",
       "author": "mikal"
     },
     {
@@ -693,10 +669,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/check.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_audit_snapshot.py",
       "author": "mikal"
     },
@@ -746,10 +718,6 @@
     },
     {
       "path": "scripts/audit/repo.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_release_rust.py",
       "author": "mikal"
     },
     {
@@ -869,10 +837,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/base.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_audit_workflow.py",
       "author": "mikal"
     },
@@ -898,10 +862,6 @@
     },
     {
       "path": "templates/renovate",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/packaging.py",
       "author": "mikal"
     },
     {
@@ -973,23 +933,11 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/source_size.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_source_size_checks.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/registry.py",
       "author": "mikal"
     },
     {
       "path": "scripts/audit/checks/llm_docs.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/files.py",
       "author": "mikal"
     },
     {
@@ -1054,10 +1002,6 @@
     },
     {
       "path": ".github/exported-config",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
       "author": "mikal"
     },
     {
