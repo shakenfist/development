@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import runners  # noqa: E402
 from audit.text import workflows  # noqa: E402
-from tests.base import CheckTestCase, repo_text  # noqa: E402
+from tests.base import REPO_ROOT, CheckTestCase, repo_text  # noqa: E402
 
 
 VM_SIZE_LABELS = runners.VM_SIZE_LABELS
@@ -600,6 +600,85 @@ class StaticRunnerTagsTest(CheckTestCase):
         span = content[start + len(self.LABEL_SENTENCE_START):end]
         documented = set(re.findall(r'`([^`]+)`', span))
         self.assertEqual(set(STATIC_ALLOWED_LABELS), documented)
+
+
+class ShippedTemplateRunnersTest(CheckTestCase):
+    """The fleet's own runner criteria, run over the templates we ship.
+
+    The fixture cases above prove the checks behave. These prove that
+    what this repository hands the fleet would pass them.
+    `templates/release-automation/release.yml` shipped
+    `runs-on: [self-hosted, static, persistent]` while
+    STATIC_ALLOWED_LABELS held only 'self-hosted' and 'static', so
+    every repository adopting it would have had a static-runner-tags
+    issue filed against it inviting that label's deletion -- and this
+    suite stayed green from the day the template landed until #455
+    fixed the constant. The `actionlint-templates` hook checks that a
+    label is *declared*, not that the fleet's own audit accepts it,
+    and the per-criterion cases above only ever see fixtures.
+
+    Every workflow under templates/ is copied into one fixture
+    repository's .github/workflows/, with its path flattened so that
+    two release.yml copies do not collide, and the real criteria are
+    run over it. A template added later is covered on the day it
+    lands with nothing to add here, which is the point: the runner
+    request nobody thought to check is the one this catches.
+    """
+
+    TEMPLATES = os.path.join(REPO_ROOT, 'templates')
+
+    def setUp(self):
+        super().setUp()
+        self.shipped = {}
+        for directory, _, names in os.walk(self.TEMPLATES):
+            for name in sorted(names):
+                if not name.endswith(('.yml', '.yaml')):
+                    continue
+                path = os.path.join(directory, name)
+                relative = os.path.relpath(path, self.TEMPLATES)
+                with open(path) as f:
+                    content = f.read()
+                self.fixture.workflow(relative.replace(os.sep, '-'), content)
+                self.shipped[relative] = content
+
+    def _requesting(self, label):
+        """The shipped templates whose `runs-on:` names this label."""
+        found = set()
+        for relative, content in self.shipped.items():
+            for line in content.splitlines():
+                match = workflows.RUNS_ON_RE.match(line)
+                if not match:
+                    continue
+                if label in (parse_runner_labels(match.group(1)) or []):
+                    found.add(relative)
+        return sorted(found)
+
+    def test_the_templates_were_found(self):
+        """Guard the scan, not the criteria.
+
+        A walk that selected nothing would make the three cases below
+        pass while measuring nothing, which is the shape of the
+        failure this class exists to catch one level down. The two
+        label groups are named rather than counted so that a template
+        losing its `runs-on:` line shows up here instead of being
+        absorbed by whatever is left.
+        """
+        self.assertTrue(
+            self.shipped,
+            'no workflow templates found under %s' % self.TEMPLATES)
+        self.assertTrue(self._requesting('static'),
+                        'no shipped template requests a static runner')
+        self.assertTrue(self._requesting('vm'),
+                        'no shipped template requests a vm runner')
+
+    def test_no_shipped_template_requests_impossible_static_labels(self):
+        self.assert_pass(runners.StaticRunnerTags().run(self.repo()))
+
+    def test_every_shipped_template_vm_job_names_a_size(self):
+        self.assert_pass(runners.VmRunnerSize().run(self.repo()))
+
+    def test_no_shipped_template_asks_for_a_github_hosted_runner(self):
+        self.assert_pass(runners.SelfHostedRunners().run(self.repo()))
 
 
 if __name__ == '__main__':
