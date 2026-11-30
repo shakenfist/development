@@ -1939,6 +1939,25 @@ class MergeGroupCancellationTest(CheckTestCase):
         result = self._check({'ci.yml': self._merge_group_workflow(job)})
         self.assert_fail(result, containing='per-attempt queue ref')
 
+    def test_a_one_lane_matrix_of_self_hosted_runners_is_in_scope(self):
+        # The test above passes on its second lane: the matrix reader
+        # used to match from the outer bracket of the nested list, so
+        # the first lane arrived with a '[' glued to 'self-hosted' and
+        # was skipped. One lane leaves nothing to rescue the job, so
+        # the whole matrix dropped out of this audit and the defect it
+        # looks for went unreported. instar writes one-lane matrices.
+        job = (
+            '  cluster:\n'
+            '    strategy:\n'
+            '      matrix:\n'
+            '        runner: [[self-hosted, vm, debian-12, l]]\n'
+            '    runs-on: ${{ matrix.runner }}\n'
+            + self.QUEUE_REF_KEY
+            + '    steps:\n      - run: deploy.sh\n'
+        )
+        result = self._check({'ci.yml': self._merge_group_workflow(job)})
+        self.assert_fail(result, containing='per-attempt queue ref')
+
     def _persistent_matrix_job(self, lanes):
         return (
             '  publish:\n'
@@ -1952,11 +1971,12 @@ class MergeGroupCancellationTest(CheckTestCase):
 
     def test_a_matrix_of_persistent_static_runners_is_out_of_scope(self):
         # The matrix path subtracts the same set as the literal one.
-        # The persistent lane is last: the matrix reader cannot see
-        # the first lane of an inline nested list, so putting it first
-        # would pass without reading it.
+        # The persistent lane is first, which is the position the
+        # matrix reader used to be unable to see: when this was
+        # written the lane had to go last or it passed without being
+        # read at all.
         job = self._persistent_matrix_job(
-            '[self-hosted, static], [self-hosted, static, persistent]')
+            '[self-hosted, static, persistent], [self-hosted, static]')
         result = self._check({'ci.yml': self._merge_group_workflow(job)})
         self.assert_pass(result)
 

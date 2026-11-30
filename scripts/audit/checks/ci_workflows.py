@@ -788,7 +788,15 @@ def job_runs_on_scarce_runner(body):
             # reads names a self-hosted pool other than static.
             if matrix is None or 'self-hosted' not in matrix:
                 continue
-            for value in re.findall(r'\[[^\]]*\]', matrix):
+            # Innermost lists only. A matrix writes its lanes as a
+            # nested list, and an outer-bracket pattern matches from
+            # the outer '[', so the first lane arrived as
+            # '[[self-hosted, ...' and parse_runner_labels read
+            # '[self-hosted' as a label. 'self-hosted' was then absent
+            # and the lane skipped, which dropped a one-lane matrix
+            # out of this audit entirely, and with it any matrix whose
+            # only scarce lane is first.
+            for value in re.findall(r'\[[^\[\]]*\]', matrix):
                 resolved = parse_runner_labels(value)
                 if not resolved or 'self-hosted' not in resolved:
                     continue
