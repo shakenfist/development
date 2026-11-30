@@ -219,15 +219,17 @@ repos:
         # its own. A pattern that did not watch the config would be
         # the exact defect that test exists to catch.
         #
-        # And tools/, because the mermaid-lint tests read
-        # tools/mermaid-lint.sh: one pins it byte-identical to the
-        # template copy that goes to the fleet, and another runs it to
-        # check it selects the same files the audit does. Editing only
-        # the script is exactly the commit that breaks either. The
-        # directory rather than the one file, deliberately and in the
-        # shape of every other clause here: the suite reaches into
-        # tools/ and the next thing it reaches for should not need a
-        # pattern edit nobody remembers to make.
+        # And tools/, because several suites read a script there
+        # rather than a Python file: the mermaid-lint, review-tracking
+        # and source-size-ratchet tests each pin a deployed copy
+        # byte-identical to the template copy that goes to the fleet,
+        # and test_check_audit_read_token.py runs a script out of
+        # tools/ outright. Editing only the script is exactly the
+        # commit that breaks one of those. The directory rather than
+        # the named files, deliberately and in the shape of every
+        # other clause here: the suite reaches into tools/ and the
+        # next thing it reaches for should not need a pattern edit
+        # nobody remembers to make.
         #
         # And renovate-fleet.json, because the packaging tests load the
         # real preset and assert that each Renovate check's helper accepts

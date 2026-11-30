@@ -1,11 +1,11 @@
 """The criterion that mermaid diagrams are linted in CI.
 
 A repository that carries a mermaid diagram has to run the shared lint
-wrapper over its documentation, because mermaid fails at render time
+action over its documentation, because mermaid fails at render time
 rather than at commit time. This module holds the one criterion in that
 family, the names it needs to decide whether a repository has a diagram
-at all, and the fence pattern both the audit and the wrapper script
-draw their line around.
+at all, and the fence pattern both the audit and the checker draw their
+line around.
 
 It is a module of its own, not part of docs_content, so that the
 criterion and its tests can change without growing a file that is
@@ -16,12 +16,27 @@ import re
 
 from audit.check import Check
 from audit.files import file_mentions, require_tracked_paths
+from audit.text.workflows import (
+    step_action, step_uses, workflow_job_blocks, workflow_step_blocks)
 
 
-# The wrapper an adopting repository copies from
-# templates/mermaid-lint/. Named rather than pattern-matched, because
+# The shared composite action an adopting repository calls, and the one
+# ref the fleet calls it at. Named rather than pattern-matched, because
 # what makes this measurable is that every project runs the same
-# script.
+# checker: a caller stub is the one shape a presence check can measure
+# completely, where "carries a copy of a script" measured nine
+# repositories carrying four versions of it.
+MERMAID_LINT_ACTION = 'shakenfist/actions/mermaid-lint'
+MERMAID_LINT_ACTION_REF = f'{MERMAID_LINT_ACTION}@main'
+
+
+# What an unconverted repository still has. Not required any more, and
+# named only so that a repository running its own copy is told what to
+# do rather than told that nothing lints its diagrams. The file keeps
+# that path in every adopter -- it becomes a wrapper that finds a
+# shakenfist/actions clone and execs the real checker, which is what
+# keeps the by-hand command in AGENTS.md true -- so its presence says
+# nothing either way. Its presence in a *workflow* does.
 MERMAID_LINT_SCRIPT = 'tools/mermaid-lint.sh'
 
 
@@ -31,15 +46,21 @@ MERMAID_LINT_SCRIPT = 'tools/mermaid-lint.sh'
 # a diagram to lint would call a repository covered for a diagram its
 # linter never sees.
 #
-# tools/mermaid-lint.sh draws the same line and then acts on it more
-# strongly: it selects this form to lint and refuses the two forms
-# GitHub renders but mmdc does not -- a tilde fence, and a language
+# The checker draws the same line and then acts on it more strongly:
+# it selects this form to lint and refuses the two forms GitHub
+# renders but mmdc does not -- a tilde fence, and a language
 # separated from the backticks by a space. So the two agree about
 # what a diagram is and disagree about what to do with the rest --
-# N/A here, exit 1 there. The script also tracks fence state, so a
+# N/A here, exit 1 there. The checker also tracks fence state, so a
 # fence nested inside a longer one is an example rather than a
 # diagram; this regex is a line match and does not, which at worst
 # asks for a linter that then finds nothing to lint.
+#
+# This pattern is duplicated in shakenfist/actions, in the test that
+# compares the checker's stateful scan against it, because that
+# repository cannot import this one. Nothing compares the two copies:
+# a change here is a change there as well, or the audit and the
+# checker stop agreeing about what a diagram is.
 # docs/audits/mermaid-lint-ci.md is the spec.
 MERMAID_FENCE_RE = re.compile(r'^\s*```mermaid\b')
 
@@ -51,11 +72,11 @@ def repo_has_mermaid(repo):
     linter renders every tracked markdown file, so a diagram in a plan
     or a template counts for whether the linter is needed even though
     it is out of scope for diagram-format. The index rather than a
-    walk for the same reason tools/mermaid-lint.sh gives -- a
-    vendored or ignored tree is excluded for free, and the answer is
-    about the files the linter will actually be handed. A listing git
-    cannot give is a ToolFailure, so the check reports `error` rather
-    than calling the repository diagram-free.
+    walk for the same reason the checker gives -- a vendored or
+    ignored tree is excluded for free, and the answer is about the
+    files the linter will actually be handed. A listing git cannot
+    give is a ToolFailure, so the check reports `error` rather than
+    calling the repository diagram-free.
 
     Each path is read through `Repo.read`, so one that is not a file
     inside the checkout reads as None. A committed `*.md` symlink whose
@@ -75,6 +96,58 @@ def repo_has_mermaid(repo):
     return False
 
 
+def mermaid_lint_callers(repo):
+    """The workflows here that call the shared action, and how.
+
+    Returns two lists of workflow names: those with a step calling the
+    action at `@main`, and those calling it at some other ref. The
+    second is separated out so that a pin to a tag or a sha is told
+    what is wrong with it rather than reported as no lint at all --
+    the fleet calls everything in shakenfist/actions at `@main`, and a
+    repository pinned elsewhere silently stops taking fixes to the
+    checker.
+
+    Read as steps rather than by a text match, so that the action
+    named in a comment, in a usage example in a different workflow's
+    header, or under `paths:` is not mistaken for a step that runs it.
+    """
+    at_main = []
+    pinned_elsewhere = []
+    for name in sorted(repo.workflows()):
+        content = repo.workflow(name)
+        if content is None:
+            continue
+        for _, body in workflow_job_blocks(content):
+            for step in workflow_step_blocks(body):
+                if step_action(step) != MERMAID_LINT_ACTION:
+                    continue
+                # Named once however many steps call it: the message
+                # below lists workflows for somebody to go and edit,
+                # and a name repeated reads as two files.
+                found = (at_main if step_uses(step) == MERMAID_LINT_ACTION_REF
+                         else pinned_elsewhere)
+                if name not in found:
+                    found.append(name)
+    return at_main, pinned_elsewhere
+
+
+def runs_its_own_copy(repo):
+    """The workflows here that still run a local copy of the checker.
+
+    The shape every adopter had before the checker moved into
+    shakenfist/actions: a step running `./tools/mermaid-lint.sh` out of
+    the repository's own checkout. It is not a second way to pass --
+    the point of the conversion is that there is one checker rather
+    than one per repository -- but it is the difference between "no
+    lint here" and "the lint here is a stale copy of the fleet's", and
+    the second deserves its own instruction.
+    """
+    return sorted(
+        name for name in repo.workflows()
+        if file_mentions(repo, f'.github/workflows/{name}',
+                         MERMAID_LINT_SCRIPT))
+
+
 class MermaidLintCi(Check):
     id = 'mermaid-lint-ci'
     spec = 'docs/audits/mermaid-lint-ci.md'
@@ -91,30 +164,49 @@ class MermaidLintCi(Check):
         page. That is the gap this closes, and it is why the check applies
         to repositories that *have* diagrams rather than to all of them.
 
-        Both halves are required. The script alone is a thing nobody runs,
-        and a workflow step alone would mean each project inventing its
-        own invocation of a container -- the whole point of shipping the
-        wrapper is that the docker arguments, the entrypoint override and
-        the exit-status handling are written once.
+        What is required is a CI workflow calling
+        shakenfist/actions/mermaid-lint@main. That is the whole of it:
+        the container pin, the fence rules, the exclusion handling and
+        the exit-status handling live in that action, so there is
+        nothing left for a repository to carry a copy of. A repository
+        still running its own `tools/mermaid-lint.sh` from a workflow
+        is told to replace that step, because its copy is a version of
+        the checker that takes no fixes.
+
+        The file at `tools/mermaid-lint.sh` is deliberately *not*
+        required. Every adopter keeps one -- a wrapper that finds a
+        shakenfist/actions clone and execs the real checker, which is
+        how a developer runs the lint by hand -- but it is not what CI
+        runs, and requiring it would make a missing wrapper look like a
+        missing lint.
         """
         if not repo_has_mermaid(repo):
             return self.skip('No mermaid diagrams to lint')
 
-        missing = []
-        if not repo.exists(MERMAID_LINT_SCRIPT):
-            missing.append(MERMAID_LINT_SCRIPT)
+        at_main, pinned_elsewhere = mermaid_lint_callers(repo)
+        if at_main:
+            return self.ok('mermaid diagrams are rendered by CI')
 
-        if not any(
-            file_mentions(
-                repo, f'.github/workflows/{workflow}', MERMAID_LINT_SCRIPT)
-            for workflow in repo.workflows()
-        ):
-            missing.append('a CI workflow that runs it')
-
-        if missing:
+        if pinned_elsewhere:
             return self.fail(
-                f'mermaid diagrams are not linted: missing '
-                f'{" and ".join(missing)} (copy '
+                f'mermaid diagrams are linted by '
+                f'{MERMAID_LINT_ACTION} at a ref other than @main, in '
+                f'{", ".join(pinned_elsewhere)}, so the lane does not '
+                f'take fixes to the checker: call it at @main (copy '
                 f'templates/mermaid-lint/ from the development '
                 f'repository)')
-        return self.ok('mermaid diagrams are rendered by CI')
+
+        stale = runs_its_own_copy(repo)
+        if stale:
+            return self.fail(
+                f'mermaid diagrams are linted by a local copy of '
+                f'{MERMAID_LINT_SCRIPT}, in {", ".join(stale)}, rather '
+                f'than by the shared checker: replace that step with '
+                f'"uses: {MERMAID_LINT_ACTION_REF}" (copy '
+                f'templates/mermaid-lint/ from the development '
+                f'repository)')
+
+        return self.fail(
+            f'mermaid diagrams are not linted: no CI workflow calls '
+            f'{MERMAID_LINT_ACTION_REF} (copy '
+            f'templates/mermaid-lint/ from the development repository)')

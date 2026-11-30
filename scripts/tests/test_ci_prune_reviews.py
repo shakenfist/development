@@ -8,8 +8,10 @@ downloads. Neither is checkable by reading it: a landing loop that
 pushes a stale commit, or a digest check that no longer runs, still
 looks right. So these run the template copy -- the one the fleet
 gets, and which ReviewTrackingDeploymentTest pins this repository's
-tools/ copy to -- against a throwaway origin and checkout, the way
-MermaidLintScriptTest runs mermaid-lint.sh.
+tools/ copy to -- against a throwaway origin and checkout, with
+stubs on PATH standing in for what it would reach outside them. That
+is the same arrangement the mermaid diagram checker's tests use, which
+moved to shakenfist/actions with the checker itself.
 
 Nothing here reaches the network. curl, sha256sum, uname and sleep
 are stubs on PATH; so is git, a wrapper that logs every call and

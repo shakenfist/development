@@ -85,10 +85,17 @@ reason in the pull request description; see
 so a broken diagram commits cleanly and breaks a page instead: run
 `tools/mermaid-lint.sh` after editing one. It needs docker, which is
 why it is not a hook and why `mermaid-lint.yml` runs on a
-docker-capable runner rather than `static`. Diagrams of structure or
+docker-capable runner rather than `static`. That file is a wrapper: it
+finds a `shakenfist/actions` clone -- beside this one, at
+`~/src/shakenfist/actions`, or wherever `SHAKENFIST_ACTIONS` points --
+and runs the checker from there, which is the same code
+`mermaid-lint.yml` runs through
+`shakenfist/actions/mermaid-lint@main`. Without a clone it says what
+it searched for rather than failing quietly. Diagrams of structure or
 flow are mermaid rather than ASCII here, enforced by the
-`diagram-format` audit; `templates/shared-blocks/diagram-discipline.md`
-says which drawn blocks are deliberately *not* diagrams.
+`diagram-format` audit;
+`templates/shared-blocks/diagram-discipline.md` says which drawn
+blocks are deliberately *not* diagrams.
 
 `PUSH-AUDIT.md` is a runbook followed in place before pushing:
 `pre-commit`, the diff-level greps, then four judgment sub-agents over

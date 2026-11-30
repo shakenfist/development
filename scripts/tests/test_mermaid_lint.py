@@ -38,12 +38,36 @@ class MermaidLintCiTest(CheckTestCase):
     DIAGRAM = (
         '# Shape\n\n```mermaid\nflowchart TB\n  a --> b\n```\n'
     )
+    # The caller stub, reduced to what the criterion reads. The real
+    # one is templates/mermaid-lint/mermaid-lint.yml, which
+    # MermaidLintDeploymentTest compares against this repository's
+    # deployed copy; this is a fixture, so it carries no comments and
+    # none of the trigger detail the criterion does not look at.
     WORKFLOW = (
         'name: Mermaid lint\non:\n  pull_request:\n'
         'permissions:\n  contents: read\njobs:\n'
-        '  lint:\n    runs-on: [self-hosted, vm, debian-12-docker, s]\n'
-        '    steps:\n      - run: ./tools/mermaid-lint.sh\n'
+        '  mermaid-lint:\n'
+        '    runs-on: [self-hosted, vm, debian-13-docker, s]\n'
+        '    steps:\n'
+        '      - uses: actions/checkout@v7\n'
+        '      - uses: shakenfist/actions/mermaid-lint@main\n'
     )
+    # What every adopter looked like before the checker moved into
+    # shakenfist/actions: the repository's own copy of the script, run
+    # out of its own checkout.
+    STALE_WORKFLOW = (
+        'name: Mermaid lint\non:\n  pull_request:\n'
+        'permissions:\n  contents: read\njobs:\n'
+        '  mermaid-lint:\n'
+        '    runs-on: [self-hosted, vm, debian-13-docker, s]\n'
+        '    steps:\n'
+        '      - uses: actions/checkout@v7\n'
+        '      - run: ./tools/mermaid-lint.sh\n'
+    )
+    # The wrapper every adopter keeps at tools/mermaid-lint.sh. Its
+    # presence says nothing about whether CI lints anything, which is
+    # what several cases below exist to pin.
+    WRAPPER = '#!/bin/bash\nexec "${SHAKENFIST_ACTIONS}/tools/mermaid-lint.sh"\n'
 
     def test_not_applicable_without_mermaid(self):
         result = self._check({'README.md': '# Project\n\nNo pictures.\n'})
@@ -72,38 +96,101 @@ class MermaidLintCiTest(CheckTestCase):
         os.symlink('docs/shape.md',
                    os.path.join(self.fixture.path, 'ARCHITECTURE.md'))
         self.fixture.commit()
-        self.assert_fail(self.check(), containing='tools/mermaid-lint.sh')
+        self.assert_fail(self.check(),
+                         containing='shakenfist/actions/mermaid-lint@main')
 
-    def test_fails_without_the_script(self):
+    def test_passes_with_the_caller(self):
+        """One requirement: a workflow calling the shared action.
+
+        The wrapper at tools/mermaid-lint.sh is present here because
+        every adopter keeps one, not because the criterion asks for
+        it -- test_passes_without_the_wrapper is the other half of
+        that.
+        """
         result = self._check({
             'ARCHITECTURE.md': self.DIAGRAM,
-            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
-        })
-        self.assert_fail(result, containing='tools/mermaid-lint.sh')
-
-    def test_fails_without_a_workflow(self):
-        result = self._check({
-            'ARCHITECTURE.md': self.DIAGRAM,
-            'tools/mermaid-lint.sh': '#!/bin/bash\n',
-        })
-        self.assert_fail(result, containing='CI workflow')
-
-    def test_passes_with_both(self):
-        result = self._check({
-            'ARCHITECTURE.md': self.DIAGRAM,
-            'tools/mermaid-lint.sh': '#!/bin/bash\n',
+            'tools/mermaid-lint.sh': self.WRAPPER,
             '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
         })
         self.assert_pass(result)
 
-    def test_a_workflow_that_only_mentions_it_in_a_comment_fails(self):
-        """Describing what something else does is not doing it."""
+    def test_passes_without_the_wrapper(self):
+        """The by-hand wrapper is not what CI runs.
+
+        Requiring it would report a repository whose diagrams are
+        linted on every pull request as one whose diagrams are not
+        linted, and the remedy it named would change nothing in CI.
+        The wrapper is held to the template by
+        MermaidLintDeploymentTest instead, which is where a comparison
+        of bytes belongs.
+        """
         result = self._check({
             'ARCHITECTURE.md': self.DIAGRAM,
-            'tools/mermaid-lint.sh': '#!/bin/bash\n',
+            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
+        })
+        self.assert_pass(result)
+
+    def test_fails_without_a_caller(self):
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.WRAPPER,
+        })
+        self.assert_fail(result,
+                         containing='shakenfist/actions/mermaid-lint@main')
+
+    def test_a_local_copy_of_the_checker_is_a_stale_copy(self):
+        """The shape every adopter had before the checker moved.
+
+        A repository running its own tools/mermaid-lint.sh from a
+        workflow does lint its diagrams today, with whatever version
+        of the checker it copied -- nine repositories carried four
+        versions, and the criterion that only asked whether the file
+        was there could not see it. So this fails, like any other
+        repository that does not call the shared action, but says
+        which workflow holds the step and what to replace it with
+        rather than reporting that nothing lints anything.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': '#!/bin/bash\n# the real checker\n',
+            '.github/workflows/mermaid-lint.yml': self.STALE_WORKFLOW,
+        })
+        self.assert_fail(result, containing='a local copy of')
+        self.assert_fail(result, containing='mermaid-lint.yml')
+        self.assert_fail(result,
+                         containing='shakenfist/actions/mermaid-lint@main')
+
+    def test_a_caller_pinned_off_main_is_told_what_is_wrong(self):
+        """A pin is not a half-pass, and not the same fault either.
+
+        Everything in shakenfist/actions is consumed at @main, which
+        is what makes a fix to the checker reach the fleet. A
+        repository pinned to a tag or a sha keeps a lane that looks
+        green forever while taking no fixes, so it is told about the
+        ref rather than told to add a lane it already has.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            '.github/workflows/mermaid-lint.yml': self.WORKFLOW.replace(
+                'mermaid-lint@main', 'mermaid-lint@v1'),
+        })
+        self.assert_fail(result, containing='other than @main')
+        self.assert_fail(result, containing='mermaid-lint.yml')
+
+    def test_a_workflow_that_only_mentions_it_in_a_comment_fails(self):
+        """Describing what something else does is not doing it.
+
+        Read as steps rather than as text, so the action named in a
+        comment, in another workflow's usage example or under `paths:`
+        is not mistaken for a step that runs it.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.WRAPPER,
             '.github/workflows/ci.yml': (
-                '# Diagrams are linted by tools/mermaid-lint.sh in\n'
-                '# its own workflow.\nname: CI\n'
+                '# Diagrams are linted by\n'
+                '# shakenfist/actions/mermaid-lint@main in its own\n'
+                '# workflow.\nname: CI\n'
             ),
         })
         self.assert_fail(result)
@@ -125,12 +212,13 @@ class MermaidLintCiTest(CheckTestCase):
         It finds no chart in a ~~~mermaid block and exits zero, so
         calling such a repository applicable would mark it covered for
         a diagram its linter never renders. The audit matches the same
-        narrow form the script selects on.
+        narrow form the checker selects on.
 
         The two then part company about what to do with such a block:
-        the audit declines to count it, the script refuses it. See
-        MermaidLintScriptTest.test_a_tilde_fence_is_refused, which
-        pins the other half of that deliberate disagreement.
+        the audit declines to count it, the checker refuses it. The
+        other half of that deliberate disagreement is pinned by
+        test_a_tilde_fence_is_refused in shakenfist/actions'
+        tests/test_mermaid_lint.py, which runs the checker.
         """
         result = self._check({
             'docs/x.md': (
@@ -162,11 +250,12 @@ class MermaidLintCiTest(CheckTestCase):
         """The linter renders it, so a broken one fails that lane.
 
         A directory name is no reason to skip a file the index holds:
-        tools/mermaid-lint.sh lists by `git ls-files`, not by a list of
-        names, and the audit has to agree with it about what it renders.
+        the checker lists by `git ls-files`, not by a list of names,
+        and the audit has to agree with it about what it renders.
         """
         result = self._check({'vendor/notes.md': self.DIAGRAM})
-        self.assert_fail(result, containing='tools/mermaid-lint.sh')
+        self.assert_fail(result,
+                         containing='shakenfist/actions/mermaid-lint@main')
 
     def test_a_directory_that_is_not_a_checkout_is_a_tool_failure(self):
         """No listing is no verdict: not "no diagrams here"."""
@@ -184,9 +273,16 @@ class MermaidLintDeploymentTest(unittest.TestCase):
     repository's review of the template through import, and if the
     two drift, the copy shipped to the fleet is not the one this
     repository runs.
+
+    Both files the template ships are now small -- a wrapper that
+    finds a shakenfist/actions clone, and a caller stub -- because the
+    checker and the workflow's steps live in that repository. That
+    makes the comparison cheaper rather than less useful: a stub is
+    the one shape a byte comparison measures completely, which is the
+    whole argument for the conversion.
     """
 
-    def test_script_matches_the_template(self):
+    def test_the_wrapper_matches_the_template(self):
         self.assertEqual(
             repo_file('tools', 'mermaid-lint.sh'),
             repo_file('templates', 'mermaid-lint', 'mermaid-lint.sh'),
@@ -198,29 +294,56 @@ class MermaidLintDeploymentTest(unittest.TestCase):
             repo_file('templates', 'mermaid-lint', 'mermaid-lint.yml'),
         )
 
-    def test_the_skill_pins_the_same_image(self):
-        """The image is named in two places, so it can be bumped in one.
+    def test_the_template_is_a_caller_stub(self):
+        """No steps of its own, and the shared action at @main.
 
-        The skill hands an agent a copy-pasteable docker run. A tag is
-        mutable, so both references carry the digest; a bump that
-        moves only one of them leaves the other pulling something
-        nobody chose, which is the whole reason for pinning.
+        This is what the criterion now measures in every adopter, so
+        the template it tells them to copy has to be that shape. A
+        `run:` step reappearing here is the conversion coming undone
+        one repository at a time, starting with this one.
         """
-        script = repo_file('tools', 'mermaid-lint.sh').decode('utf-8')
+        workflow = self._workflow()
+        self.assertNotIn('run:', workflow)
+        self.assertIn('uses: shakenfist/actions/mermaid-lint@main',
+                      workflow)
+
+    def test_the_wrapper_finds_the_checker_rather_than_being_it(self):
+        """The wrapper discovers a clone; it does not lint anything.
+
+        Two properties. It names the environment variable and the
+        candidate paths the template README documents, so the message
+        a developer without a clone reads matches the instructions
+        they are given. And it holds no image reference: a second copy
+        of the pin is the outcome the digest arrangement exists to
+        avoid, and a wrapper that grew one would be a second checker.
+        """
+        wrapper = repo_file('tools', 'mermaid-lint.sh').decode('utf-8')
+        self.assertIn('SHAKENFIST_ACTIONS', wrapper)
+        self.assertIn('tools/mermaid-lint.sh', wrapper)
+        self.assertNotIn('sha256:', wrapper)
+        self.assertNotIn('mermaid-cli', wrapper)
+
+    def test_the_skill_quotes_no_image_digest(self):
+        """The pin lives in one repository, so nothing can half-move it.
+
+        The image is pinned by tag and digest in shakenfist/actions'
+        tools/mermaid-lint.sh, and that is the only copy in the fleet.
+        The skill used to carry a second one in a copy-pasteable
+        docker run, with this test comparing the two; the script is in
+        another repository now, so that comparison cannot run here and
+        a digest quoted in both with nothing comparing them is worse
+        than either arrangement.
+
+        So the skill names the checker instead of quoting its pin, and
+        this is the guard that it stays that way. A digest reappearing
+        here fails rather than going unnoticed for however long it
+        takes the two to drift.
+        """
         skill = repo_file('.claude', 'skills', 'diagram-conversion',
                           'SKILL.md').decode('utf-8')
-
-        # The script composes the reference from a tag and a digest,
-        # so that neither line has to be 129 characters wide.
-        script_tags = re.findall(r'mermaid-cli:([0-9][^"@\s]*)', script)
-        script_digests = re.findall(r'@(sha256:[0-9a-f]{64})', script)
-        skill_refs = re.findall(
-            r'mermaid-cli:([0-9][^@\s]*)@(sha256:[0-9a-f]{64})', skill)
-
-        self.assertEqual(len(script_tags), 1, script_tags)
-        self.assertEqual(len(script_digests), 1, script_digests)
-        self.assertEqual(len(skill_refs), 1, skill_refs)
-        self.assertEqual([(script_tags[0], script_digests[0])], skill_refs)
+        self.assertEqual([], re.findall(r'sha256:[0-9a-f]{64}', skill))
+        self.assertEqual([], re.findall(r'mermaid-cli:[0-9]', skill))
+        self.assertIn('tools/mermaid-lint.sh', skill)
 
     def _workflow(self):
         return repo_file('templates', 'mermaid-lint',
@@ -298,21 +421,36 @@ class MermaidLintDeploymentTest(unittest.TestCase):
         self.assertIn('persist-credentials: false',
                       step[step.index('with:') + 1:])
 
-    def test_the_script_excludes_what_the_workflow_excludes(self):
-        """The two halves of the REVIEWS.md exclusion travel together.
+    def test_reviews_md_is_the_only_built_in_exclusion(self):
+        """The two halves of an exclusion have to travel together.
 
-        The workflow decides when the lane runs; the script decides
+        The workflow decides when the lane runs; the checker decides
         what it reads, and it reads the whole tree. A file excluded
         from one and not the other is a diagram that merges green on
         its own pull request and then fails somebody else's.
+
+        There is exactly one pair that cannot be checked from one
+        side: REVIEWS.md, which both halves hard-code. The checker is
+        in shakenfist/actions now, so this side can only assert that
+        the filter adds no *second* hard-coded negation -- the other
+        half of the REVIEWS.md pair is pinned there, by
+        test_reviews_md_is_skipped_by_the_tree_walk. Every other
+        exclusion a repository wants goes through
+        tools/mermaid-lint-exclude, which the checker reads out of the
+        caller's own checkout, so those two halves cannot drift: the
+        file the filter names is the file the checker obeys.
+
+        A negation appearing here that is not REVIEWS.md is therefore
+        either an exclusion that should have gone in that file, or a
+        change that needs the matching one in the other repository,
+        and both want a human to look.
         """
-        script = repo_file('templates', 'mermaid-lint',
-                           'mermaid-lint.sh').decode('utf-8')
         negated = [p[1:] for p in self._path_filters()[0]
                    if p.startswith('!')]
         self.assertEqual(negated, ['REVIEWS.md'], negated)
-        for name in negated:
-            self.assertIn(':(exclude)%s' % name, script)
+        for paths in self._path_filters():
+            self.assertEqual(
+                negated, [p[1:] for p in paths if p.startswith('!')])
 
 
 if __name__ == '__main__':

@@ -15,13 +15,26 @@ than drawn in ASCII. Converting them is covered by the
 
 | File | Destination | Description |
 |------|-------------|-------------|
-| `mermaid-lint.sh` | `tools/mermaid-lint.sh` | Renders every tracked markdown file that contains a mermaid fence |
-| `mermaid-lint.yml` | `.github/workflows/mermaid-lint.yml` | Runs the script on markdown-touching pull requests |
+| `mermaid-lint.yml` | `.github/workflows/mermaid-lint.yml` | Caller stub: calls `shakenfist/actions/mermaid-lint@main` on markdown-touching pull requests |
+| `mermaid-lint.sh` | `tools/mermaid-lint.sh` | Wrapper for running the lint by hand: finds a `shakenfist/actions` clone and runs the checker from it |
 | -- | `tools/mermaid-lint-exclude` | Optional, written by the adopting repository: trees to leave alone, one path per line |
 
-Both copy directly, with no per-project substitution. A project that
-already has a CI gate job may prefer to add the script as a step there
-rather than take the workflow -- see "Required status checks" below.
+Both copy directly, with no per-project substitution. Neither holds the
+checker: it is `tools/mermaid-lint.sh` in `shakenfist/actions`, run in
+CI by the `mermaid-lint` composite action and by hand through the
+wrapper, so a local pass and a green lane mean the same thing. A
+project that already has a CI gate job may prefer to put the action's
+step into a job that gate covers rather than take the workflow -- see
+"Required status checks" below.
+
+**Why a shared action rather than a copied script.** Nine repositories
+carried four distinct versions of the 650-line checker, and the
+criterion that measured them could only ask whether the file was
+present. A caller stub is the one shape a presence check measures
+completely. What a repository legitimately chooses -- when the lane
+runs, on what runner, and which of its own trees to leave alone --
+stays here, in the workflow's triggers and in
+`tools/mermaid-lint-exclude`.
 
 ## Why a container
 
@@ -88,16 +101,19 @@ would not reach the daemon doing the pull.
 The job refuses pull requests from forks, with a
 `head.repo.full_name` guard. The reason is where the code runs. The
 container is sandboxed by `--network none` and a read-only mount, but
-`tools/mermaid-lint.sh` itself is bash on the runner host, and the job
-runs the pull request's own copy of it. A fork can edit that script,
-and because the script is in the path filter, editing it is enough to
-start the lane. Push and dispatch runs are unaffected: they only ever
-run the repository's own code.
+the checker itself is bash on the runner host.
+
+A fork can no longer edit that checker -- it comes from
+`shakenfist/actions` at `@main` rather than from the pull request's
+checkout, which is one of the things the conversion bought. The guard
+stays because a fork can still edit this workflow, and editing it is
+enough to start the lane. Push and dispatch runs are unaffected: they
+only ever run the repository's own code.
 
 This is defence in depth rather than the boundary. The `vm` runner is
 discarded after the job, and the guard lives in a workflow file the
-pull request can edit, so it stops a fork that changes the script,
-not one that also deletes the guard. That case is GitHub's approval
+pull request can edit, so it stops a fork that changes the lane, not
+one that also deletes the guard. That case is GitHub's approval
 for fork pull request workflows, which it enforces server-side, but
 only as far as the repository sets it. The default asks for approval
 from first-time contributors alone. A repository that runs this lane
@@ -126,10 +142,17 @@ them forever. Two ways out, both fine:
 
 - **Leave it advisory.** It runs when markdown changes, which is when
   it can find anything, and a red X on the pull request is enough.
-- **Fold it into the repository's existing gate.** Add the script as a
+- **Fold it into the repository's existing gate.** Put the action's
   step in a job the gate already covers, guarded by the repository's
   `check_paths` output, and let the gate's "success or skipped" jq do
   the rest. ryll's `ci.yml` is the worked example of that pattern.
+
+No repository carrying this lane requires its job as a status check:
+read across the fleet's effective branch rules, every required context
+is either an aggregate gate job name or belongs to another workflow.
+So moving the step into a shared action renamed nothing a ruleset
+depends on, and the warning above is about what a repository might do
+next rather than about anything it has to undo.
 
 Do not simply add `merge_group:` to the trigger list: `paths` is not
 supported on that event, so every merge would spin a virtual machine
@@ -157,12 +180,15 @@ and `.github/workflows/mermaid-lint.yml` there are byte-identical
 copies of the two files in this directory, so drift between the
 template and a real deployment shows up as a diff rather than as a
 surprise. `MermaidLintDeploymentTest` in
-`scripts/tests/test_mermaid_lint.py` asserts it. shellcheck lints
-the copy in this directory in place, so identity is not about lint
-coverage: an identical copy can inherit this repository's review
-of the template through review tracking's `import`, and a copy
-that drifted means the file shipped to the fleet is not the file
-run here. Sync from here rather than editing either copy in place.
+`scripts/tests/test_mermaid_lint.py` asserts it, and also that the
+workflow is a caller stub -- no `run:` steps, and the action at
+`@main` -- so the conversion cannot come undone one repository at a
+time starting with that one. shellcheck lints the wrapper in this
+directory in place, so identity is not about lint coverage: an
+identical copy can inherit this repository's review of the template
+through review tracking's `import`, and a copy that drifted means the
+file shipped to the fleet is not the file run here. Sync from here
+rather than editing either copy in place.
 
 ## Using it by hand
 
@@ -171,12 +197,37 @@ tools/mermaid-lint.sh            # every tracked markdown file
 tools/mermaid-lint.sh docs/x.md  # just this one
 ```
 
-A named file is resolved against your current directory, so the second
-form works from anywhere in the tree, and a path that does not resolve
-is an error rather than an empty run. That matters because the
-per-file form is exactly the invocation a typo reaches, and a linter
-that exits zero on a file it never read is the failure this script
-exists to prevent.
+That is the same command it has always been, and it is in every
+adopter's `AGENTS.md` -- but `tools/mermaid-lint.sh` is now a wrapper
+rather than the checker. It looks for `tools/mermaid-lint.sh` in a
+`shakenfist/actions` clone, in this order:
+
+1. `${SHAKENFIST_ACTIONS}`, if that variable is set;
+2. `../actions`, beside the repository;
+3. `~/src/shakenfist/actions`.
+
+It tests for the file rather than for its executable bit, so a clone
+in the right place with the bit dropped -- a zip export, a copy across
+filesystems, a restrictive umask -- is told to `chmod +x` rather than
+sent to look for a clone it has already made. With no clone found it
+exits 1 and prints the three paths it looked at, which is the message
+worth having: "cannot find it" without saying where it looked sends
+somebody to re-read the instructions they have already followed. This
+is the same discovery shape `tools/review-tracking.sh` already uses to
+find a `shakenfist/development` clone.
+
+It does not `cd` to the repository root first, which is where it
+diverges from that script. The checker takes its own root from
+`git rev-parse --show-toplevel` and resolves a named file against the
+directory it was invoked from, so the per-file form works from
+anywhere in the tree; a `cd` in the wrapper would quietly resolve such
+a path against the root instead -- a different file, or a "no such
+file" for one that is right there.
+
+A path that does not resolve is an error rather than an empty run.
+That matters because the per-file form is exactly the invocation a
+typo reaches, and a linter that exits zero on a file it never read is
+the failure this lane exists to prevent.
 
 For the same reason, check the exit status directly. Piping the script
 into `tail` or `grep` reports the filter's status, not the script's,
@@ -293,17 +344,17 @@ nested inside a blockquoted fence is, which is a new rule with a new
 blind spot of its own. Put a diagram at the top level rather than in
 a blockquote.
 
-The workflow's path filter names the script and the workflow itself
-alongside `**.md`, so a pull request that edits the checker and no
-markdown still runs it. `!REVIEWS.md` is last, because a later pattern
-wins; a repository with no `REVIEWS.md` keeps the line so the
-exclusion is in force from the first commit of one.
+The workflow's path filter names the workflow itself and
+`tools/mermaid-lint-exclude` alongside `**.md`, so a pull request that
+edits the lane or an exclusion and no markdown still runs it.
+`!REVIEWS.md` is last, because a later pattern wins; a repository with
+no `REVIEWS.md` keeps the line so the exclusion is in force from the
+first commit of one.
 
-`mermaid-lint.sh` drops `REVIEWS.md` from its own candidate set for
-the same reason, and the two exclusions have to move together. The
-script lints the whole tree on every run, not the changed files, so a
-file the workflow never triggers on but the script still reads is the
-worst of both: a broken diagram merges green on the pull request that
+The checker drops `REVIEWS.md` from its own candidate set for the same
+reason, and the two exclusions have to move together. It lints the
+whole tree on every run, not the changed files, so a file the workflow
+never triggers on but the checker still reads is the worst of both: a broken diagram merges green on the pull request that
 introduced it, and then fails whichever unrelated markdown pull
 request comes next, plus every developer's pre-push audit, naming a
 file that author never touched. It is excluded rather than
@@ -312,14 +363,25 @@ what this lane is for; name the file as an argument to lint it
 anyway. The pathspec is a literal, so like the workflow's pattern it
 means the file at the repository root and not a `docs/REVIEWS.md`.
 
-Those two paths are literals, so a repository that renames the
-workflow, or installs the script somewhere other than `tools/`, must
-update them to match. A path filter that matches nothing looks
-exactly like a path filter that had nothing to match, so the lane
-would silently stop running on changes to itself -- which is the gap
-the two paths were added to close. The same applies to a repository
-that folds the script into an existing gate job rather than taking
-the shipped workflow: that job's own filter needs the script's path.
+Those paths are literals, so a repository that renames the workflow,
+or keeps its exclusion list somewhere other than
+`tools/mermaid-lint-exclude`, must update them to match. A path filter
+that matches nothing looks exactly like a path filter that had nothing
+to match, so the lane would silently stop running on changes to itself
+-- which is the gap those entries were added to close. The same
+applies to a repository that puts the action's step into an existing
+gate job rather than taking the shipped workflow: that job's own
+filter needs them.
+
+What no path filter can name is the checker, which lives in
+`shakenfist/actions` and is called at `@main`. A change to it reaches
+this lane on the next run that something else triggers, and never
+triggers one of its own. That is inherent to sharing at a moving ref
+rather than an oversight here: the checker's own repository runs it
+against a suite of fixtures on every pull request there, which is a
+better test than this lane is, and a bad one surfaces in every adopter
+on the next markdown change. The copied script this replaced could be
+named in the filter, and the fleet held four versions of it instead.
 
 ## Repository-local exclusions
 
@@ -380,8 +442,9 @@ reason the `REVIEWS.md` paragraphs above give.
 
 ## The pinned image
 
-`mermaid-lint.sh` pins `ghcr.io/mermaid-js/mermaid-cli/mermaid-cli` to
-an exact tag *and* to that tag's digest. A tag is mutable and this
+The checker -- `tools/mermaid-lint.sh` in `shakenfist/actions` -- pins
+`ghcr.io/mermaid-js/mermaid-cli/mermaid-cli` to an exact tag *and* to
+that tag's digest. A tag is mutable and this
 runs a third-party container on a runner with a docker daemon, so the
 digest is what actually pins it; the tag stays for readability.
 Renovate's stock managers do not read a docker reference out of a
@@ -392,12 +455,19 @@ missing, taking the new digest from the pull, and re-run the script
 over the whole repository afterwards: a mermaid major version can
 reject a diagram its predecessor accepted.
 
-Three references move together. Two are in `mermaid-lint.sh` and so
-travel to every adopting repository: `IMAGE_TAG`, and the digest
-composed onto it -- two lines rather than one because a digest is 71
-characters and cannot be wrapped. The third is the by-hand `docker
-run` in the development repository's `diagram-conversion` skill,
-which pins the same image so that an agent following the skill does
-not pull a mutable tag. `MermaidLintDeploymentTest` asserts the skill
-and the script name the same tag and digest, so a half-done bump
-fails the suite rather than going unnoticed.
+There is one copy of that pin in the fleet, and it is in that one
+file: `IMAGE_TAG`, and the digest composed onto it -- two lines rather
+than one because a digest is 71 characters and cannot be wrapped. It
+used to travel into every adopting repository with the script, and the
+`diagram-conversion` skill in the development repository carried a
+third copy in a by-hand `docker run`, with a test comparing the two.
+Both of those are gone: the adopters call the action, and the skill
+names the checker instead of quoting its digest.
+
+Nothing compares a second copy because there is no second copy, which
+is the arrangement to keep. A digest quoted in two repositories with
+nothing comparing them is the worst of the three options, so
+`MermaidLintDeploymentTest` now asserts that neither the wrapper nor
+the skill holds an image reference at all -- a digest reappearing in
+either fails the suite rather than going unnoticed until the two
+drift.
