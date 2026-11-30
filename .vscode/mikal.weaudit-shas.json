@@ -81,6 +81,10 @@
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
     },
+    ".pre-commit-config.yaml": {
+      "sha": "ad857bff0099936580707096864c581c86da6955",
+      "date": "2026-12-01"
+    },
     "AGENTS.md": {
       "sha": "f764b451e7387863708f2a6732336a9b497d9571",
       "date": "2026-11-17"
@@ -92,6 +96,10 @@
     "PLAN-TEMPLATE.md": {
       "sha": "2586a6e49881abcb8c0a00414eac30364bd53da7",
       "date": "2026-10-28"
+    },
+    "PUSH-AUDIT.md": {
+      "sha": "5dd11af24f2dd0915180b3f001739e8676296589",
+      "date": "2026-12-01"
     },
     "README.md": {
       "sha": "b5e5509d9cb9e529de4cda9642b8c4ccbc84e3b4",
@@ -181,6 +189,10 @@
       "sha": "3dd0b2fb0bab55ab115518573b7bf82fea04e768",
       "date": "2026-10-18"
     },
+    "docs/audits/merge-group-cancellation.md": {
+      "sha": "74565f8a7c16bd136b4835057bf418367b3ad5f4",
+      "date": "2026-12-01"
+    },
     "docs/audits/merge-queue-config.md": {
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
       "date": "2026-11-15"
@@ -212,6 +224,10 @@
     "docs/audits/plan-audit-phase.md": {
       "sha": "6e82d2b8322c35161c22f44585caedfc5264f458",
       "date": "2026-11-15"
+    },
+    "docs/audits/plan-history-in-source.md": {
+      "sha": "3370f0b20bc11a943a7aaaf8601dad73e737f544",
+      "date": "2026-12-01"
     },
     "docs/audits/plan-index.md": {
       "sha": "c86f0eb31b2748f641c60c9d5077b961183a148d",
@@ -269,9 +285,17 @@
       "sha": "0faae83433bd015dfa575e03b74c17c09df5f6bf",
       "date": "2026-10-28"
     },
+    "docs/audits/release-process.md": {
+      "sha": "d3c3a06b1ee14e473f745eaab6aac28ac1966f73",
+      "date": "2026-12-01"
+    },
     "docs/audits/renovate-lockstep-groups.md": {
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
+    },
+    "docs/audits/renovate.md": {
+      "sha": "da50aa938203b910f7d0793cc4d3545c5475e42f",
+      "date": "2026-12-01"
     },
     "docs/audits/reusable-workflow-secrets.md": {
       "sha": "2ebc5177a729dd8b6025ea36afdd1b305f7b536f",
@@ -337,6 +361,10 @@
       "sha": "179afb0f85bc331ee7c78e5e8c20c8b497b242c3",
       "date": "2026-10-05"
     },
+    "docs/audits/workflow-standards.md": {
+      "sha": "de5111b2455b538d03f1ec7fccbb86c1669e492a",
+      "date": "2026-12-01"
+    },
     "docs/automated-pr-review.md": {
       "sha": "de3e153a8c87e04156f45b9f2e70860a644cf2cb",
       "date": "2026-10-20"
@@ -349,9 +377,17 @@
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
     },
+    "docs/consistency-audits.md": {
+      "sha": "730464c2e5bfcc0a43419a705181108ebb880954",
+      "date": "2026-12-01"
+    },
     "docs/plan-retirement.md": {
       "sha": "a1ab4ab7462319b8fec4490c3cbfcf674bda8645",
       "date": "2026-11-15"
+    },
+    "docs/release-automation.md": {
+      "sha": "1d89999b1f11c1f449f6bca05f2d0a9c3b07c638",
+      "date": "2026-12-01"
     },
     "renovate-fleet.json": {
       "sha": "d32f32ac11aaa2f7c32478a7e4b52c30f4483daf",
@@ -749,6 +785,10 @@
       "sha": "d70d68e44cfe1b1d4c6908b7e8b1d206be933224",
       "date": "2026-10-01"
     },
+    "templates/codeql/codeql-analysis.yml": {
+      "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
+      "date": "2026-12-01"
+    },
     "templates/export-repo-config/README.md": {
       "sha": "c7853c882f153d7a34cf927a765eb9715674e4d0",
       "date": "2026-10-01"
@@ -788,6 +828,10 @@
     "templates/issue-link-check/issue-link-check.yml": {
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
+    },
+    "templates/mermaid-lint/README.md": {
+      "sha": "0c4e8700abdba2f4f3f1f0aede472021a40568e9",
+      "date": "2026-12-01"
     },
     "templates/mermaid-lint/mermaid-lint.sh": {
       "sha": "22f14bf915f76875950bb5589212b55ab0a91db1",
