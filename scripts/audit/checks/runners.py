@@ -12,7 +12,7 @@ from audit.check import Check
 from audit.text.workflows import (
     BIND_PREFIX, BOUND_PREFIX, GITHUB_HOSTED_LABEL_RE, JOB_USES_RE, RUNNER_EXCEPTION_RE, RUNS_ON_RE,
     STATIC_ALLOWED_LABELS, is_runner_label_value, literal_runner_labels, parse_runner_labels,
-    split_runner_labels, strip_yaml_comments, workflow_job_blocks,
+    split_runner_labels, strip_yaml_comments, workflow_job_blocks, workflow_job_key_lines,
 )
 
 
@@ -190,7 +190,7 @@ def _cloud_building_callees(body):
     return found
 
 
-def _vm_sizes_and_marker(body):
+def _vm_sizes_and_marker(body, key_line=''):
     """The literal sizes a job's "vm" `runs-on` names, and its marker.
 
     The marker is this criterion's own, CLOUD_SIZE_EXCEPTION_RE, which
@@ -209,6 +209,13 @@ def _vm_sizes_and_marker(body):
     expression rather than giving up on the line follows
     literal_runner_labels(): the fleet writes a size literally even
     where the image comes from a matrix.
+
+    `key_line` is the job's own `jobs:` key line, which is not part of
+    the body workflow_job_blocks() returns. It stands in as the line
+    above a `runs-on:` which opens the body, because that is where the
+    line above actually is -- vm-runner-size, which scans raw workflow
+    lines, reads a marker there, and the specification promises the
+    placement for this criterion too.
     """
     lines = body.splitlines()
     for i, line in enumerate(lines):
@@ -218,9 +225,10 @@ def _vm_sizes_and_marker(body):
         labels = literal_runner_labels(match.group(1))
         if 'vm' not in labels:
             continue
+        above = lines[i - 1] if i > 0 else key_line
         excused = bool(
             CLOUD_SIZE_EXCEPTION_RE.search(line)
-            or (i > 0 and CLOUD_SIZE_EXCEPTION_RE.search(lines[i - 1])))
+            or CLOUD_SIZE_EXCEPTION_RE.search(above))
         return [x for x in labels if x in VM_SIZE_LABELS], excused
     return None
 
@@ -517,9 +525,29 @@ class CloudRunnerSize(Check):
         sequence is invisible here, as it is to every other check in
         this module.
 
+        One shape is measured by neither criterion: a `runs-on:` whose
+        `vm` label arrives through an expression while its size is
+        literal. It is out of scope here because the `vm` label is
+        what puts a job in a shared combination, and `vm-runner-size`
+        passes it because it already names a size. Judging a literal
+        plain size without a literal `vm` would mean filing findings
+        against jobs this module cannot tell are `vm` jobs at all,
+        which is the false positive the design trades coverage for.
+        No workflow in the fleet writes it.
+
+        Detection reads workflow files only, so a cloud builder
+        reached through a repository-local composite action is not
+        seen: a job whose `uses:` names `./.github/actions/deploy`
+        calls nothing this check recognises, even where that
+        composite's own action.yml calls a builder. Indirection
+        through a local reusable workflow is covered instead, because
+        the callee's own job is scanned in its own file.
+
         A cloud-building job whose runner genuinely needs more than
         the cloud sizes offer marks the line
-        'audit-ok: cloud-runner-size' with the reason.
+        'audit-ok: cloud-runner-size' with the reason, on the
+        `runs-on:` itself or the line immediately above it -- the job
+        key line included, where the `runs-on:` is the job's first.
         """
         if not repo.props['has_workflows_dir']:
             return self.skip('No .github/workflows/ directory')
@@ -530,14 +558,17 @@ class CloudRunnerSize(Check):
 
         cloud_jobs = []
         judged = 0
+        excused_count = 0
         findings = []
         for wf in sorted(workflows):
-            for job, body in workflow_job_blocks(repo.workflow(wf)):
+            content = repo.workflow(wf)
+            key_lines = workflow_job_key_lines(content)
+            for job, body in workflow_job_blocks(content):
                 callees = _cloud_building_callees(body)
                 if not callees:
                     continue
                 cloud_jobs.append(f'{wf}:{job}')
-                runs_on = _vm_sizes_and_marker(body)
+                runs_on = _vm_sizes_and_marker(body, key_lines.get(job, ''))
                 if runs_on is None:
                     continue
                 sizes, excused = runs_on
@@ -547,6 +578,7 @@ class CloudRunnerSize(Check):
                 if any(size in CLOUD_SIZE_LABELS for size in sizes):
                     continue
                 if excused:
+                    excused_count += 1
                     continue
                 findings.append(
                     f'{wf}:{job} (calls {", ".join(callees)} on '
@@ -577,6 +609,16 @@ class CloudRunnerSize(Check):
                 f'whose runner genuinely needs more marks the line '
                 f'"audit-ok: cloud-runner-size" with the reason',
                 findings=findings)
+        if excused_count:
+            # The pass detail is the only record of what was measured
+            # in the results JSON, so it says that some of these jobs
+            # pass by marker rather than by naming a cloud size --
+            # which is precisely what an excused job does not do.
+            return self.ok(
+                f'All {judged} cloud-building "vm" job(s) name a '
+                f'cloud runner size ({excused_count} marked as '
+                f'deliberate exceptions instead) in '
+                f'{len(workflows)} workflow(s)')
         return self.ok(
             f'All {judged} cloud-building "vm" job(s) name a cloud '
             f'runner size in {len(workflows)} workflow(s)')

@@ -389,6 +389,44 @@ class VmRunnerSizeTest(CheckTestCase):
         self.assertEqual(set(VM_SIZE_LABELS), documented)
 
 
+class WorkflowJobKeyLinesTest(unittest.TestCase):
+    """The key line and the body must come from one scan of the file.
+
+    CloudRunnerSize reads a job's runner from the body and a marker
+    which may sit on the job key, so the two readers have to agree
+    about where each job starts; they are projections of one scan so
+    that they cannot drift apart.
+    """
+
+    WORKFLOW = (
+        'on:\n  pull_request:\njobs:\n'
+        '  one:  # audit-ok: cloud-runner-size, a reason\n'
+        '    runs-on: [self-hosted, vm, debian-13, m]\n'
+        '  "two":\n'
+        '    runs-on: [self-hosted, static]\n')
+
+    def test_the_key_line_is_returned_with_its_comment(self):
+        keys = workflows.workflow_job_key_lines(self.WORKFLOW)
+        self.assertEqual(
+            '  one:  # audit-ok: cloud-runner-size, a reason', keys['one'])
+
+    def test_a_quoted_key_is_returned_under_its_bare_name(self):
+        keys = workflows.workflow_job_key_lines(self.WORKFLOW)
+        self.assertEqual('  "two":', keys['two'])
+
+    def test_the_two_readers_see_the_same_jobs(self):
+        self.assertEqual(
+            [name for name, _ in
+             workflows.workflow_job_blocks(self.WORKFLOW)],
+            list(workflows.workflow_job_key_lines(self.WORKFLOW)))
+
+    def test_the_key_line_is_not_part_of_the_body(self):
+        # The body starts after the key line, which is why a
+        # body-based reader needs the line handed to it.
+        bodies = dict(workflows.workflow_job_blocks(self.WORKFLOW))
+        self.assertNotIn('one:', bodies['one'])
+
+
 class CloudRunnerSizeTest(CheckTestCase):
     """A job that builds a cloud has to ask for a cloud size.
 
@@ -450,6 +488,43 @@ class CloudRunnerSizeTest(CheckTestCase):
             '[self-hosted, vm, debian-13, m]  '
             '# audit-ok: cloud-runner-size, the deploy needs the RAM')})
         self.assert_pass(result)
+        # An excused job is the one job which does not name a cloud
+        # size, so the pass detail must not claim that it does.
+        self.assertIn('1 marked as deliberate exceptions',
+                      result['details'])
+
+    def test_the_pass_detail_claims_nothing_extra_without_a_marker(self):
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s-cloud]')})
+        self.assert_pass(result)
+        self.assertNotIn('deliberate exceptions', result['details'])
+
+    def test_the_marker_on_the_job_key_line_excuses_the_job(self):
+        # 'runs-on:' is usually a job's first line, which makes the
+        # job key the line immediately above it. The specification
+        # promises that placement, and vm-runner-size -- which scans
+        # raw workflow lines -- honours it, so reading the marker from
+        # the job body alone would make this a false finding against a
+        # maintainer who followed the documented escape hatch.
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n'
+            '  deploy:  # audit-ok: cloud-runner-size, needs the RAM\n'
+            '    runs-on: [self-hosted, vm, debian-13, m]\n'
+            '    steps:\n      - uses: %s\n' % self.BUILDER)})
+        self.assert_pass(result)
+
+    def test_the_job_key_line_of_another_job_does_not_excuse_it(self):
+        # The key line stands in only for the job it opens. Reading
+        # the raw file around a 'runs-on:' instead would let a marker
+        # on the job above excuse the job below.
+        job = ('    runs-on: [self-hosted, vm, debian-13, m]\n'
+               '    steps:\n      - uses: %s\n' % self.BUILDER)
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n'
+            '  one:  # audit-ok: cloud-runner-size, needs the RAM\n'
+            + job + '  two:\n' + job)})
+        self.assert_fail(result, containing='ci.yml:two')
+        self.assertNotIn('ci.yml:one', result['details'])
 
     def test_the_marker_on_the_line_above_excuses_the_job(self):
         result = self._check({'ci.yml': (
@@ -481,6 +556,23 @@ class CloudRunnerSizeTest(CheckTestCase):
                     '[self-hosted, vm, debian-13, s]',
                     uses='shakenfist/actions/%s@main' % callee)})
                 self.assert_fail(result, containing=callee)
+
+    def test_a_job_calling_two_builders_names_both(self):
+        # The realistic shape: set the environment up, then deploy
+        # into it. Both names belong in the finding, because the
+        # maintainer reading the issue is looking for why the job
+        # counts as cloud-building at all.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]',
+            steps=('      - uses: shakenfist/actions/'
+                   'setup-kerbside-environment@main\n'
+                   '      - uses: shakenfist/actions/'
+                   'deploy-kolla-ansible@main\n'))})
+        self.assert_fail(result, containing='setup-kerbside-environment')
+        self.assertEqual(
+            ['ci.yml:deploy (calls setup-kerbside-environment, '
+             'deploy-kolla-ansible on "s")'],
+            result['findings'])
 
     def test_a_relative_composite_reference_is_recognised(self):
         # shakenfist/actions calls its own composites by path.
@@ -617,6 +709,14 @@ class CloudRunnerSizeTest(CheckTestCase):
         content = repo_text('docs', 'audits', 'cloud-runner-size.md')
         for size in sorted(runners.CLOUD_SIZE_LABELS):
             self.assertIn('`%s`' % size, content)
+
+    def test_the_specification_names_the_exception_marker(self):
+        # The escape hatch is only an escape hatch if the page the
+        # issue links to says what to write. The marker and the page
+        # could otherwise drift apart silently.
+        self.assertIn(
+            'audit-ok: cloud-runner-size',
+            repo_text('docs', 'audits', 'cloud-runner-size.md'))
 
 
 class SelfHostedRunnerLabelPositionTest(CheckTestCase):

@@ -23,7 +23,10 @@ covered -- `shakenfist/actions/build-smoke-cluster@main`, a relative
 inside a comment calls nothing and does not count.
 `deploy-kerbside-on-shakenfist` is in the list ahead of its arrival:
 the plan that defined this criterion names it, and listing it now is
-cheaper than remembering to add it later.
+cheaper than remembering to add it later. It is a guess at a name,
+though, and a wrong guess matches nothing and fails no test, so the
+entry is to be confirmed against shakenfist/actions -- or dropped --
+once kerbside's deploy action lands.
 
 Detection by callee is coarse -- a job that only lints a composite
 action's YAML would count -- and it is the point. It cannot mistake a
@@ -36,10 +39,12 @@ Of those jobs, the ones judged are those whose `runs-on:` names the
 whose runner genuinely needs more than a cloud size offers -- kerbside's
 Kolla all-in-one on `m`, say -- marks the line
 `audit-ok: cloud-runner-size`, on the `runs-on:` itself or the line
-immediately above it, with the reason. The marker is this criterion's
-own and not `vm-runner-size`'s: the two ask different questions of the
-same line, and one marker answering both would let "the size comes
-from an expression" also excuse "the size is not a cloud token".
+immediately above it -- the job key line included, where the
+`runs-on:` is the job's first line -- with the reason. The marker is
+this criterion's own and not `vm-runner-size`'s: the two ask different
+questions of the same line, and one marker answering both would let
+"the size comes from an expression" also excuse "the size is not a
+cloud token".
 
 A repository where no job calls a cloud builder is not applicable, and
 so is one whose cloud-building jobs are all of the shapes below.
@@ -73,7 +78,7 @@ do.
 
 ## What we do not check
 
-Three shapes are deliberately out of scope.
+Four shapes are deliberately out of scope.
 
 * **A cloud-building job with no literal size.** That is
   [`vm-runner-size`](workflow-standards.md)'s finding, and one edit
@@ -93,12 +98,27 @@ Three shapes are deliberately out of scope.
   where the callee is in scope. The entry is in the list because the
   specification is a list of cloud builders rather than a list of
   shapes that happen to be reachable.
+* **A job whose `vm` label arrives through an expression** while its
+  size is written literally. The `vm` label is what puts a job in a
+  shared combination, so a job that does not name it literally is not
+  judged here -- and `vm-runner-size` passes it too, because it does
+  name a size. This is the one shape neither criterion measures.
+  Judging a literal plain size without a literal `vm` would file
+  findings against jobs that cannot be shown to be `vm` jobs at all,
+  which is the false positive this criterion's design trades coverage
+  for. No workflow in the fleet writes it.
 
 A `runs-on:` written as a block sequence over the following lines is
 not seen either, as it is not by any other check in
 [`workflow-standards.md`](workflow-standards.md): the pattern needs a
-value on the same line. This is recorded so the coverage claim is
-honest rather than assumed.
+value on the same line. Nor is a cloud builder reached through a
+*repository-local composite action* -- only workflow files are read,
+so a job whose `uses:` names `./.github/actions/deploy-cloud` calls
+nothing this criterion recognises, even where that composite's own
+`action.yml` calls a builder. Indirection through a local reusable
+workflow is covered, because the callee's own job is scanned in its
+own file, which makes the composite the asymmetric case. Both are
+recorded so the coverage claim is honest rather than assumed.
 
 ## Template
 
