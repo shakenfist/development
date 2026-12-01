@@ -29,14 +29,6 @@
       "author": "mikal"
     },
     {
-      "path": ".claude/skills/diagram-conversion/SKILL.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills/diagram-conversion",
-      "author": "mikal"
-    },
-    {
       "path": ".github/exported-config/repository-settings.json",
       "author": "mikal"
     },
@@ -153,15 +145,7 @@
       "author": "mikal"
     },
     {
-      "path": "templates/mermaid-lint/mermaid-lint.sh",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/plan-phase-landing.md",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/mermaid-lint.sh",
       "author": "mikal"
     },
     {
@@ -381,10 +365,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/mermaid-lint-ci.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/renovate-lockstep-groups.md",
       "author": "mikal"
     },
@@ -597,10 +577,6 @@
       "author": "mikal"
     },
     {
-      "path": ".claude/skills",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ci-prune-reviews.sh",
       "author": "mikal"
     },
@@ -637,10 +613,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_ci_prune_reviews.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit_snapshot.py",
       "author": "mikal"
     },
@@ -666,10 +638,6 @@
     },
     {
       "path": "docs/audits/push-audit.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_source_size_ratchet.py",
       "author": "mikal"
     },
     {
@@ -750,10 +718,6 @@
     },
     {
       "path": "README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "AGENTS.md",
       "author": "mikal"
     },
     {
@@ -845,10 +809,6 @@
       "author": "mikal"
     },
     {
-      "path": "ARCHITECTURE.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_packaging_renovate.py",
       "author": "mikal"
     },
@@ -858,10 +818,6 @@
     },
     {
       "path": "scripts/tests/test_npm_dependencies.py",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/mermaid-lint.yml",
       "author": "mikal"
     },
     {
@@ -890,10 +846,6 @@
     },
     {
       "path": "scripts/tests/test_issue_fix_measurement.py",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint/mermaid-lint.yml",
       "author": "mikal"
     },
     {
@@ -965,18 +917,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/mermaid_lint.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/base.py",
       "author": "mikal"
     },
@@ -998,10 +938,6 @@
     },
     {
       "path": "scripts/tests/test_review_tracking.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_mermaid_lint.py",
       "author": "mikal"
     },
     {
@@ -1034,10 +970,6 @@
     },
     {
       "path": "scripts/audit/checks/ci_workflows.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_mermaid_lint_script.py",
       "author": "mikal"
     },
     {
@@ -1105,19 +1037,7 @@
       "author": "mikal"
     },
     {
-      "path": ".pre-commit-config.yaml",
-      "author": "mikal"
-    },
-    {
       "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint",
       "author": "mikal"
     },
     {
@@ -1130,10 +1050,6 @@
     },
     {
       "path": "templates/codeql",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {

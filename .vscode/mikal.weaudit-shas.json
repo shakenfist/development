@@ -1,10 +1,6 @@
 {
   "version": 1,
   "files": {
-    ".claude/skills/diagram-conversion/SKILL.md": {
-      "sha": "da73cad9f9e2a81aca7aff32d644c0197d747ec2",
-      "date": "2026-09-06"
-    },
     ".claude/skills/review-tracking-adoption/SKILL.md": {
       "sha": "6a0659820e860cb6b21c8da36fca873811e72f7f",
       "date": "2026-11-01"
@@ -53,10 +49,6 @@
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
     },
-    ".github/workflows/mermaid-lint.yml": {
-      "sha": "3a9f12c6910d109a7d4e512462115d27addebc07",
-      "date": "2026-11-29"
-    },
     ".github/workflows/pr-re-review.yml": {
       "sha": "0f38d90143c93506f8c823ca6baf6ed2c7eef132",
       "date": "2026-11-16"
@@ -80,18 +72,6 @@
     ".gitignore": {
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
-    },
-    ".pre-commit-config.yaml": {
-      "sha": "ad857bff0099936580707096864c581c86da6955",
-      "date": "2026-12-01"
-    },
-    "AGENTS.md": {
-      "sha": "f764b451e7387863708f2a6732336a9b497d9571",
-      "date": "2026-11-17"
-    },
-    "ARCHITECTURE.md": {
-      "sha": "2f86345d8aa9ce1cc5b9c9d32b7cac2a7e6ff8a2",
-      "date": "2026-11-26"
     },
     "PLAN-TEMPLATE.md": {
       "sha": "2586a6e49881abcb8c0a00414eac30364bd53da7",
@@ -196,10 +176,6 @@
     "docs/audits/merge-queue-config.md": {
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
       "date": "2026-11-15"
-    },
-    "docs/audits/mermaid-lint-ci.md": {
-      "sha": "820c00c1669077d5e07e65439a01cdc3986c7178",
-      "date": "2026-10-19"
     },
     "docs/audits/moving-ref-source-protection.md": {
       "sha": "812020fc80ce1cd3b562bbb7445fa7bdcaed345d",
@@ -449,10 +425,6 @@
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
     },
-    "scripts/audit/checks/mermaid_lint.py": {
-      "sha": "bfab742d08cd4cc4995dfd7f0162579477c38f17",
-      "date": "2026-12-01"
-    },
     "scripts/audit/checks/npm_dependencies.py": {
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
@@ -613,10 +585,6 @@
       "sha": "11da7b42360c4037b712cc5111b19ce1fd3d1383",
       "date": "2026-10-21"
     },
-    "scripts/tests/test_ci_prune_reviews.py": {
-      "sha": "60456392d2699d3adbfeb64edf75fef172440015",
-      "date": "2026-11-15"
-    },
     "scripts/tests/test_ci_workflow_guards.py": {
       "sha": "139b40300dfb44465bfd10408f57aa378f722ed2",
       "date": "2026-11-19"
@@ -671,14 +639,6 @@
     },
     "scripts/tests/test_markdown.py": {
       "sha": "4ffcf07f64253eee48e60b22e8ed1ba34b1e7198",
-      "date": "2026-12-01"
-    },
-    "scripts/tests/test_mermaid_lint.py": {
-      "sha": "5ba9942255261344c55d49e51fd0dada99222838",
-      "date": "2026-12-01"
-    },
-    "scripts/tests/test_mermaid_lint_script.py": {
-      "sha": "e191cf49b9fe4165fbc61440783adf4119fe6962",
       "date": "2026-12-01"
     },
     "scripts/tests/test_metadata.py": {
@@ -765,10 +725,6 @@
       "sha": "629a8691159b3c8315ca51f1deb454b1bed628ca",
       "date": "2026-12-01"
     },
-    "scripts/tests/test_source_size_ratchet.py": {
-      "sha": "aa5b5c2d7d5054e57267b495bb0b7f474e115e52",
-      "date": "2026-11-16"
-    },
     "templates/ci-review-automation/README.md": {
       "sha": "88357350089f2356fb74240dd48461788b35dd6e",
       "date": "2026-10-22"
@@ -828,18 +784,6 @@
     "templates/issue-link-check/issue-link-check.yml": {
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
-    },
-    "templates/mermaid-lint/README.md": {
-      "sha": "0c4e8700abdba2f4f3f1f0aede472021a40568e9",
-      "date": "2026-12-01"
-    },
-    "templates/mermaid-lint/mermaid-lint.sh": {
-      "sha": "22f14bf915f76875950bb5589212b55ab0a91db1",
-      "date": "2026-09-22"
-    },
-    "templates/mermaid-lint/mermaid-lint.yml": {
-      "sha": "3a9f12c6910d109a7d4e512462115d27addebc07",
-      "date": "2026-11-29"
     },
     "templates/pin-indirect-dependencies/README.md": {
       "sha": "c340937342fdf83e0c24ec1c9ce6a024933e12b1",
@@ -1040,10 +984,6 @@
     "tools/ci-prune-reviews.sh": {
       "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",
       "date": "2026-11-01"
-    },
-    "tools/mermaid-lint.sh": {
-      "sha": "22f14bf915f76875950bb5589212b55ab0a91db1",
-      "date": "2026-09-22"
     },
     "tools/report-audit-failure.sh": {
       "sha": "44d17f77b0a35be27b7368141c1bdadb9200e807",
