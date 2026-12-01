@@ -877,14 +877,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/exported-config/ruleset-protect-default-branch-history.json",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/exported-config",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/bypass-actor-identity.md",
       "author": "mikal"
     },

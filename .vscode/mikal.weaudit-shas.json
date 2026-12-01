@@ -21,10 +21,6 @@
       "sha": "e1e9f80b8dfc29fbc9440143fd2f804d43bace80",
       "date": "2026-09-01"
     },
-    ".github/exported-config/ruleset-protect-default-branch-history.json": {
-      "sha": "b10d0ef5d8d38b923ff15fb4a331b2e36d01dd00",
-      "date": "2026-11-30"
-    },
     ".github/exported-config/rulesets-summary.json": {
       "sha": "63b5043da65a8228e4c56540364b6a253ef14cbe",
       "date": "2026-09-01"
