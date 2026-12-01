@@ -168,6 +168,11 @@ content scanner differs per project and takes judgment.
 
 - Python: single quotes, no external dependencies in the audit scripts
   (stdlib plus the `git` and `gh` CLIs only).
+- A template meant to be identical everywhere is a caller stub of
+  `shakenfist/actions`, not a file to copy; anything else says in its
+  README how drift in its copies is caught. `docs/templates.md` has
+  the convention, and `CONVERTED_TEMPLATES` in
+  `scripts/tests/test_templates.py` is what holds it.
 - Some of the prose here is parsed. `audit/scope.py` reads the
   in-scope and excluded lists out of `docs/audits/README.md` by
   splitting it on literal phrases, and raises `ScopeParseError` unless

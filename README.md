@@ -49,7 +49,10 @@ to create and close GitHub issues on the target repos.
 ## Templates
 
 Standardised configuration files for rolling out infrastructure
-to Shaken Fist projects:
+to Shaken Fist projects. Some of these are caller stubs that delegate
+their work to `shakenfist/actions` rather than files to copy --
+[`docs/templates.md`](https://github.com/shakenfist/development/blob/main/docs/templates.md)
+says which, why, and how the convention is held:
 
 - [`templates/release-automation/`](https://github.com/shakenfist/development/tree/main/templates/release-automation) --
   `release.yml` workflow and `RELEASE-SETUP.md` for PyPI releases

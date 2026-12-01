@@ -3556,6 +3556,46 @@ Enforcement table above and in Future work.
   digest the checker pins; a typo, which exits 1 rather than passing
   vacuously; and with no clone to find, which exits 1 listing what it
   searched for.
+- 2026-12-02. Step 6d, on branch
+  `workflow-ref-trust-phase-06-template-convention`, run in the same
+  session as the re-read that added survey item 15 and step 6f. The
+  test is `ConvertedTemplatesTest` in a new
+  `scripts/tests/test_templates.py`, not an addition to
+  `ConvergedTemplatesTest`: `scripts/tests/test_registry.py` is at its
+  `tools/source-size-baseline` entry to the line, so there was no room
+  to grow it, and decision 2's answer to that is to split rather than
+  raise. The list is `CONVERTED_TEMPLATES`, three entries, each naming
+  the one `shakenfist/actions` reference its template exists to call
+  rather than only the template path. That is the brief's amended
+  shape and the re-read is why: `templates/codeql/codeql-analysis.yml`
+  has no `run:` step while being a full copy, so "no `run:` steps"
+  discriminates nothing on its own, and
+  `templates/test-drift-fix/pr-fix-tests.yml` has no `run:` step *and*
+  calls `shakenfist/actions/pr-bot-trigger@main` while delegating its
+  real work to a local workflow, so it passes the predicate as first
+  written. Five tests: the listed templates exist, each calls its
+  named callee, none has a `run:` step, none delegates to `./`, and --
+  the one that makes the list load-bearing --
+  `test_the_list_names_every_caller_stub` fails on a template that
+  became a stub without being listed. Its generic detector is
+  deliberately narrower than the list entries, since it has to
+  separate a stub from a copy without being told which is which: no
+  `run:`, no local delegation, and at least one `shakenfist/actions`
+  reference, which excludes both trap files above. Six mutations were
+  run and all six were killed by the intended test: a list entry
+  naming a missing file, a `run:` step added to a stub, a converted
+  template dropped from the list, a callee re-pointed off `@main`, a
+  stub given a local `uses: ./`, and the bogus-entry case again after
+  `_listed_templates()` was added so that one stale entry fails the
+  existence test rather than erroring every test in the class.
+  `docs/templates.md` carries the convention and the two mechanisms
+  that hold it -- the test here, the criterion in the fleet -- and
+  states the composite action's wider exposure plainly rather than
+  leaving it to the plan. Audit after: the same three failures as
+  main, `plan-phase-references` still at exactly its two pre-existing
+  findings, so the definition-of-done item on that criterion holds;
+  `review-coverage` moves 15 to 17 for the two new in-scope files,
+  which a prune run clears.
 
 **Risks and mitigations.**
 
