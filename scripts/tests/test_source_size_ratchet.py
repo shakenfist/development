@@ -8,8 +8,9 @@ past its baseline and was not counted -- because it was untracked, or
 excluded by a pattern broader than meant, or miscounted by one line
 -- passes exactly like a file that did not grow. None of that is
 visible from reading the script. So these run the template copy, the
-one the fleet gets, against throwaway git repositories built here,
-the way MermaidLintScriptTest runs mermaid-lint.sh.
+one the fleet gets, against throwaway git repositories built here.
+That is the same arrangement the mermaid diagram checker's tests use,
+which moved to shakenfist/actions with the checker itself.
 
 The fixtures are small generated files either side of the threshold.
 Nothing here reaches the network.
