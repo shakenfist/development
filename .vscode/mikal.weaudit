@@ -717,10 +717,6 @@
       "author": "mikal"
     },
     {
-      "path": "README.md",
-      "author": "mikal"
-    },
-    {
       "path": "tools/source-size-ratchet.py",
       "author": "mikal"
     },
@@ -1029,10 +1025,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/release-process.md",
       "author": "mikal"
     },
@@ -1085,19 +1077,11 @@
       "author": "mikal"
     },
     {
-      "path": ".github",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/mermaid_lint.py",
       "author": "mikal"
     },
     {
       "path": ".pre-commit-config.yaml",
-      "author": "mikal"
-    },
-    {
-      "path": "AGENTS.md",
       "author": "mikal"
     },
     {

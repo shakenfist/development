@@ -81,10 +81,6 @@
       "sha": "dd7511ecf03d4ba1aeb2228a975140f14bef980d",
       "date": "2026-12-02"
     },
-    "AGENTS.md": {
-      "sha": "f48c59c752835f55e4b65f6c83738c84dcef1fb6",
-      "date": "2026-12-02"
-    },
     "ARCHITECTURE.md": {
       "sha": "38d4d064b8d84414dbe9fe737b14dff667db8949",
       "date": "2026-12-02"
@@ -96,10 +92,6 @@
     "PUSH-AUDIT.md": {
       "sha": "5dd11af24f2dd0915180b3f001739e8676296589",
       "date": "2026-12-01"
-    },
-    "README.md": {
-      "sha": "b5e5509d9cb9e529de4cda9642b8c4ccbc84e3b4",
-      "date": "2026-11-17"
     },
     "docs/audits/README.md": {
       "sha": "60e0d3258292f6156e3f1c53fd494ec619d918a3",
@@ -372,10 +364,6 @@
     "docs/code-review-tracking.md": {
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
-    },
-    "docs/consistency-audits.md": {
-      "sha": "730464c2e5bfcc0a43419a705181108ebb880954",
-      "date": "2026-12-01"
     },
     "docs/plan-retirement.md": {
       "sha": "a1ab4ab7462319b8fec4490c3cbfcf674bda8645",
