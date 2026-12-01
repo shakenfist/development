@@ -1,16 +1,18 @@
 """The criteria about where a workflow runs.
 
 Which runners a job asks for, whether the labels it names are static
-enough to schedule against, and whether a VM job declares a size.
+enough to schedule against, whether a VM job declares a size, and
+whether a job that builds a nested cloud declares one of the sizes
+reserved for that.
 """
 
 import re
 
 from audit.check import Check
 from audit.text.workflows import (
-    BIND_PREFIX, BOUND_PREFIX, GITHUB_HOSTED_LABEL_RE, RUNNER_EXCEPTION_RE, RUNS_ON_RE,
+    BIND_PREFIX, BOUND_PREFIX, GITHUB_HOSTED_LABEL_RE, JOB_USES_RE, RUNNER_EXCEPTION_RE, RUNS_ON_RE,
     STATIC_ALLOWED_LABELS, is_runner_label_value, literal_runner_labels, parse_runner_labels,
-    split_runner_labels,
+    split_runner_labels, strip_yaml_comments, workflow_job_blocks,
 )
 
 
@@ -46,6 +48,49 @@ VM_SIZE_LABELS = frozenset({
 # it is not a way to keep an unsized job, since writing "xs" costs one
 # word and states the same decision honestly.
 VM_SIZE_EXCEPTION_RE = re.compile(r'audit-ok:\s*vm-runner-size')
+
+
+# The two sizes reserved for a runner that builds a nested test cloud.
+# They are a subset of VM_SIZE_LABELS -- the vocabulary is one list --
+# and a job which builds a cloud has to name one of them rather than
+# the plain size with the same footprint.
+CLOUD_SIZE_LABELS = frozenset({'s-cloud', 's-cluster'})
+
+
+# What a cloud-building job calls: the reusable workflow which deploys
+# a smoke cluster, and the composite actions which deploy a cloud or
+# the environment one is built in. A job is recognised by what it
+# calls rather than by what it does, which is coarse -- a caller that
+# only lints the composite's YAML would count -- but cannot mistake a
+# lint job for a cloud build, and a false positive is the failure that
+# would make this criterion noise.
+#
+# The names are matched as the last element of a `uses:` path, so each
+# covers every spelling of the same callee: the fleet's
+# `shakenfist/actions/build-smoke-cluster@main`, a relative
+# `./deploy-proxmox-on-shakenfist`, and a pin to a sha or a tag. The
+# source of truth is shakenfist/actions, which this repository cannot
+# see; `deploy-kerbside-on-shakenfist` is named by the plan this
+# criterion comes from and does not exist there yet, so it is listed
+# ahead of its arrival rather than added later by whoever remembers.
+CLOUD_BUILDING_CALLEES = frozenset({
+    'smoke-cluster.yml',
+    'build-smoke-cluster',
+    'setup-kerbside-environment',
+    'deploy-kolla-ansible',
+    'deploy-proxmox-on-shakenfist',
+    'deploy-kerbside-on-shakenfist',
+})
+
+
+# Marker acknowledging a cloud-building job which genuinely needs a
+# runner larger than the cloud sizes -- kerbside's Kolla all-in-one on
+# "m", say. Its own name, not vm-runner-size's: the two criteria ask
+# different questions of the same line, and one marker excusing both
+# would let "the size comes from an expression" also excuse "the size
+# is not a cloud token". Placed on the `runs-on:` itself or the line
+# immediately above it, as its sibling's is.
+CLOUD_SIZE_EXCEPTION_RE = re.compile(r'audit-ok:\s*cloud-runner-size')
 
 
 # The labels a bound job may name besides its bound- and bind-
@@ -118,6 +163,66 @@ def _bound_form_problem(raw_labels):
     if any('${{' in x for x in bound):
         return BOUND_UNSIZED
     return 'names no "bound-<size>" with a size from the vocabulary'
+
+
+def _cloud_building_callees(body):
+    """The cloud-building workflows and actions a job body calls.
+
+    Returns the names in the order they are first called, so a finding
+    can say which call put the job in scope. Both a job-level `uses:`
+    (a reusable workflow) and a step's (a composite action) count: the
+    question is what the job pulls in, and the two are the same kind of
+    answer.
+
+    Comments are stripped, trailing ones included, because a `uses:`
+    written inside a comment calls nothing -- the one place in this
+    module that needs the comments is the audit-ok marker, which is
+    read from the raw lines instead.
+    """
+    found = []
+    for line in strip_yaml_comments(body, trailing=True).splitlines():
+        match = JOB_USES_RE.search(line)
+        if not match:
+            continue
+        callee = match.group(1).split('@')[0].rstrip('/').rsplit('/', 1)[-1]
+        if callee in CLOUD_BUILDING_CALLEES and callee not in found:
+            found.append(callee)
+    return found
+
+
+def _vm_sizes_and_marker(body):
+    """The literal sizes a job's "vm" `runs-on` names, and its marker.
+
+    The marker is this criterion's own, CLOUD_SIZE_EXCEPTION_RE, which
+    is why this reader lives beside the cloud constants rather than
+    with the general runner-label helpers.
+
+    Returns (sizes, excused), or None for a job with no `vm` runs-on
+    this module can read: a job which calls a reusable workflow and so
+    has no runs-on at all, a bound job, a static job, a GitHub-hosted
+    one, or a runs-on written as a block sequence (RUNS_ON_RE needs a
+    value on the same line, which the sibling runner checks also
+    require).
+
+    `sizes` holds the labels written literally, so it is empty for a
+    size which could only arrive through an expression. Dropping the
+    expression rather than giving up on the line follows
+    literal_runner_labels(): the fleet writes a size literally even
+    where the image comes from a matrix.
+    """
+    lines = body.splitlines()
+    for i, line in enumerate(lines):
+        match = RUNS_ON_RE.match(line)
+        if not match:
+            continue
+        labels = literal_runner_labels(match.group(1))
+        if 'vm' not in labels:
+            continue
+        excused = bool(
+            CLOUD_SIZE_EXCEPTION_RE.search(line)
+            or (i > 0 and CLOUD_SIZE_EXCEPTION_RE.search(lines[i - 1])))
+        return [x for x in labels if x in VM_SIZE_LABELS], excused
+    return None
 
 
 class SelfHostedRunners(Check):
@@ -372,3 +477,106 @@ class VmRunnerSize(Check):
             f'stated explicitly. A job which genuinely cannot name '
             f'one marks the line "audit-ok: vm-runner-size" with the '
             f'reason')
+
+
+class CloudRunnerSize(Check):
+    id = 'cloud-runner-size'
+    spec = 'docs/audits/cloud-runner-size.md'
+    template = None
+    issue_title = 'Cloud-building runner size'
+
+    def run(self, repo):
+        """Check that cloud-building "vm" jobs name a cloud size.
+
+        A runner is claimed for the per-dimension maximum of every job
+        pending in its (label, size) combination, so a job which builds
+        a nested cloud and shares a combination with lint jobs sets
+        every lint runner's claim -- and a large claim is refused on
+        capacity far more often than a small one. `s-cloud` and
+        `s-cluster` have the same footprint as `s` and exist only to
+        give those jobs a combination of their own, so what this
+        criterion measures is which pool the job joins rather than how
+        big its runner is.
+
+        A job is cloud-building if it calls one of
+        CLOUD_BUILDING_CALLEES. Detection is by callee rather than by
+        anything the job does, deliberately: it cannot mistake a lint
+        job for a cloud build, and a criterion that files findings
+        against jobs which build nothing is a criterion nobody reads.
+
+        Only a job which names a `vm` label and a literal size is
+        judged, which leaves three shapes out on purpose. A job with
+        no literal size is `vm-runner-size`'s finding, not this one's
+        -- two issues for one edit would be worse than one -- and that
+        covers both the sizeless job and the one whose size arrives
+        through an expression, which is how `smoke-cluster.yml` writes
+        its own. A job bound to a runner of its own names no `vm`
+        label and is out of scope for the reason the criterion exists:
+        its combination key carries its own token, so it shares a
+        claim with nothing. And a `runs-on:` written as a block
+        sequence is invisible here, as it is to every other check in
+        this module.
+
+        A cloud-building job whose runner genuinely needs more than
+        the cloud sizes offer marks the line
+        'audit-ok: cloud-runner-size' with the reason.
+        """
+        if not repo.props['has_workflows_dir']:
+            return self.skip('No .github/workflows/ directory')
+
+        workflows = repo.workflows()
+        if not workflows:
+            return self.skip('No workflow files found')
+
+        cloud_jobs = []
+        judged = 0
+        findings = []
+        for wf in sorted(workflows):
+            for job, body in workflow_job_blocks(repo.workflow(wf)):
+                callees = _cloud_building_callees(body)
+                if not callees:
+                    continue
+                cloud_jobs.append(f'{wf}:{job}')
+                runs_on = _vm_sizes_and_marker(body)
+                if runs_on is None:
+                    continue
+                sizes, excused = runs_on
+                if not sizes:
+                    continue
+                judged += 1
+                if any(size in CLOUD_SIZE_LABELS for size in sizes):
+                    continue
+                if excused:
+                    continue
+                findings.append(
+                    f'{wf}:{job} (calls {", ".join(callees)} on '
+                    f'"{", ".join(sizes)}")')
+
+        if not cloud_jobs:
+            return self.skip(
+                f'No job in {len(workflows)} workflow(s) calls a '
+                f'cloud-building workflow or composite action')
+        if not judged:
+            return self.skip(
+                f'{len(cloud_jobs)} job(s) build a test cloud, none of '
+                f'which names a literal size on a "vm" runner: '
+                f'{", ".join(cloud_jobs)}')
+        if findings:
+            return self.fail(
+                f'{len(findings)} cloud-building job(s) on a plain '
+                f'runner size: {", ".join(findings)}. A runner is '
+                f'claimed for the largest job pending in its '
+                f'(label, size) combination, so a job which builds a '
+                f'nested cloud sets the claim of every small job '
+                f'sharing its combination, and a large claim is '
+                f'refused on capacity far more often than a small '
+                f'one. Use "s-cloud" for a cloud on one node and '
+                f'"s-cluster" for a multi-node cluster; both have the '
+                f'same footprint as "s", so this changes which pool '
+                f'the job joins rather than the runner it gets. A job '
+                f'whose runner genuinely needs more marks the line '
+                f'"audit-ok: cloud-runner-size" with the reason',
+                findings=findings)
+        return self.ok(
+            f'All {judged} cloud-building "vm" job(s) name a cloud '
+            f'runner size in {len(workflows)} workflow(s)')
