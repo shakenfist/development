@@ -214,6 +214,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/workflow-standards.md',
         'template': None,
     },
+    'cloud-runner-size': {
+        'spec': 'docs/audits/cloud-runner-size.md',
+        'template': None,
+    },
     'ci-review-automation': {
         'spec': 'docs/audits/ci-review-automation.md',
         'template': 'templates/ci-review-automation/',
@@ -379,6 +383,7 @@ FROZEN_ISSUE_TITLES = {
     'self-hosted-runners': 'Workflow standards (self-hosted runners)',
     'static-runner-tags': 'Workflow standards (static runner tags)',
     'vm-runner-size': 'Workflow standards (vm runner size)',
+    'cloud-runner-size': 'Cloud-building runner size',
     'devpi-fallback': 'Workflow standards (devpi cache fallback)',
     'devpi-stale-ip': 'Workflow standards (devpi cache address)',
     'expensive-lane-path-filter': 'Expensive lane path filtering',
@@ -465,6 +470,7 @@ FROZEN_CHECK_ORDER = [
     'self-hosted-runners',
     'static-runner-tags',
     'vm-runner-size',
+    'cloud-runner-size',
     'eol-distro',
     'eol-producers',
     'ci-review-automation',

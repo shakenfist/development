@@ -226,8 +226,8 @@ WORKFLOW_JOB_RE = re.compile(
     r"""^([ \t]+)(["']?)([A-Za-z_][A-Za-z0-9_-]*)\2:[ \t]*(?:#.*)?$""")
 
 
-def workflow_job_blocks(content):
-    """Split a workflow into (job name, job text) pairs.
+def _workflow_job_records(content):
+    """Split a workflow into (job name, key line, job text) triples.
 
     Line-based rather than YAML-parsed, to avoid a PyYAML
     dependency, and matching how the rest of this module reads
@@ -241,6 +241,10 @@ def workflow_job_blocks(content):
     guards: a job this cannot see has no block at all, so a
     `secrets: inherit` in it reports a pass, for the reason
     SECRETS_INHERIT_RE gives.
+
+    The two public readers below are both projections of this one
+    scan, so where a job starts is decided once and they cannot
+    disagree about it.
     """
     lines = content.splitlines()
     in_jobs = False
@@ -257,10 +261,34 @@ def workflow_job_blocks(content):
         if match and indent is None:
             indent = match.group(1)
         if match and match.group(1) == indent:
-            blocks.append([match.group(3), []])
+            blocks.append([match.group(3), line, []])
         elif blocks:
-            blocks[-1][1].append(line)
-    return [(name, '\n'.join(body)) for name, body in blocks]
+            blocks[-1][2].append(line)
+    return [(name, key, '\n'.join(body)) for name, key, body in blocks]
+
+
+def workflow_job_blocks(content):
+    """Split a workflow into (job name, job text) pairs.
+
+    The job's own key line is not part of the text: the readers built
+    on this ask about a job's contents, and a key line is not one of
+    them. workflow_job_key_lines() has it for the caller which needs
+    it.
+    """
+    return [(name, body) for name, _, body in _workflow_job_records(content)]
+
+
+def workflow_job_key_lines(content):
+    """Each job's key line, by job name.
+
+    For a reader which has to see a comment written on the job key
+    itself -- an audit-ok marker, say, which is "the line immediately
+    above" a `runs-on:` that opens the job body, and which a check
+    scanning raw workflow lines would find there. The body
+    workflow_job_blocks() returns starts after the key line, so a
+    body-based reader cannot see it at all.
+    """
+    return {name: key for name, key, _ in _workflow_job_records(content)}
 
 
 # Quoting and a trailing comment are both forms GitHub Actions treats

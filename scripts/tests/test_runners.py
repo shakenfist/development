@@ -389,6 +389,336 @@ class VmRunnerSizeTest(CheckTestCase):
         self.assertEqual(set(VM_SIZE_LABELS), documented)
 
 
+class WorkflowJobKeyLinesTest(unittest.TestCase):
+    """The key line and the body must come from one scan of the file.
+
+    CloudRunnerSize reads a job's runner from the body and a marker
+    which may sit on the job key, so the two readers have to agree
+    about where each job starts; they are projections of one scan so
+    that they cannot drift apart.
+    """
+
+    WORKFLOW = (
+        'on:\n  pull_request:\njobs:\n'
+        '  one:  # audit-ok: cloud-runner-size, a reason\n'
+        '    runs-on: [self-hosted, vm, debian-13, m]\n'
+        '  "two":\n'
+        '    runs-on: [self-hosted, static]\n')
+
+    def test_the_key_line_is_returned_with_its_comment(self):
+        keys = workflows.workflow_job_key_lines(self.WORKFLOW)
+        self.assertEqual(
+            '  one:  # audit-ok: cloud-runner-size, a reason', keys['one'])
+
+    def test_a_quoted_key_is_returned_under_its_bare_name(self):
+        keys = workflows.workflow_job_key_lines(self.WORKFLOW)
+        self.assertEqual('  "two":', keys['two'])
+
+    def test_the_two_readers_see_the_same_jobs(self):
+        self.assertEqual(
+            [name for name, _ in
+             workflows.workflow_job_blocks(self.WORKFLOW)],
+            list(workflows.workflow_job_key_lines(self.WORKFLOW)))
+
+    def test_the_key_line_is_not_part_of_the_body(self):
+        # The body starts after the key line, which is why a
+        # body-based reader needs the line handed to it.
+        bodies = dict(workflows.workflow_job_blocks(self.WORKFLOW))
+        self.assertNotIn('one:', bodies['one'])
+
+
+class CloudRunnerSizeTest(CheckTestCase):
+    """A job that builds a cloud has to ask for a cloud size.
+
+    The criterion is about which pending pool the job joins, not how
+    big its runner is: s-cloud and s-cluster have s's footprint and
+    exist so that a cloud job stops setting every lint runner's
+    capacity claim.
+    """
+
+    check_class = runners.CloudRunnerSize
+
+    # The default cloud builder for the fixtures below. Written as the
+    # fleet writes it, at a moving @main.
+    BUILDER = 'shakenfist/actions/build-smoke-cluster@main'
+
+    def _check(self, workflows):
+        """The check over a repository made of these workflows."""
+        self.fixture.workflows(workflows)
+        return self.check(has_workflows_dir=True)
+
+    def _job(self, runs_on, uses=BUILDER, steps=None):
+        return (
+            'on:\n  pull_request:\njobs:\n  deploy:\n'
+            '    runs-on: %s\n'
+            '    steps:\n%s'
+            % (runs_on, steps or '      - uses: %s\n' % uses))
+
+    def test_a_cloud_job_on_a_plain_size_is_a_finding(self):
+        # The defect this check exists for: the job builds a cloud, so
+        # it sets the claim of every lint job pending on debian-13/s.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]')})
+        self.assert_fail(result, containing='ci.yml:deploy')
+        self.assertIn('build-smoke-cluster', result['details'])
+
+    def test_s_cloud_passes(self):
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s-cloud]')})
+        self.assert_pass(result)
+
+    def test_s_cluster_passes(self):
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s-cluster]')})
+        self.assert_pass(result)
+
+    def test_a_lint_job_is_not_a_finding(self):
+        # The no-false-positive case the whole design rests on.
+        # Detection by callee is coarse, and its one guarantee is that
+        # a job which builds nothing is never flagged -- whatever size
+        # it asks for.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]',
+            steps=('      - uses: actions/checkout@v7\n'
+                   '      - run: flake8 .\n'))})
+        self.assert_skip(result, containing='No job')
+
+    def test_the_marker_excuses_the_job(self):
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, m]  '
+            '# audit-ok: cloud-runner-size, the deploy needs the RAM')})
+        self.assert_pass(result)
+        # An excused job is the one job which does not name a cloud
+        # size, so the pass detail must not claim that it does.
+        self.assertIn('1 marked as deliberate exceptions',
+                      result['details'])
+
+    def test_the_pass_detail_claims_nothing_extra_without_a_marker(self):
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s-cloud]')})
+        self.assert_pass(result)
+        self.assertNotIn('deliberate exceptions', result['details'])
+
+    def test_the_marker_on_the_job_key_line_excuses_the_job(self):
+        # 'runs-on:' is usually a job's first line, which makes the
+        # job key the line immediately above it. The specification
+        # promises that placement, and vm-runner-size -- which scans
+        # raw workflow lines -- honours it, so reading the marker from
+        # the job body alone would make this a false finding against a
+        # maintainer who followed the documented escape hatch.
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n'
+            '  deploy:  # audit-ok: cloud-runner-size, needs the RAM\n'
+            '    runs-on: [self-hosted, vm, debian-13, m]\n'
+            '    steps:\n      - uses: %s\n' % self.BUILDER)})
+        self.assert_pass(result)
+
+    def test_the_job_key_line_of_another_job_does_not_excuse_it(self):
+        # The key line stands in only for the job it opens. Reading
+        # the raw file around a 'runs-on:' instead would let a marker
+        # on the job above excuse the job below.
+        job = ('    runs-on: [self-hosted, vm, debian-13, m]\n'
+               '    steps:\n      - uses: %s\n' % self.BUILDER)
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n'
+            '  one:  # audit-ok: cloud-runner-size, needs the RAM\n'
+            + job + '  two:\n' + job)})
+        self.assert_fail(result, containing='ci.yml:two')
+        self.assertNotIn('ci.yml:one', result['details'])
+
+    def test_the_marker_on_the_line_above_excuses_the_job(self):
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n  deploy:\n'
+            '    # audit-ok: cloud-runner-size, the deploy needs the RAM\n'
+            '    runs-on: [self-hosted, vm, debian-13, m]\n'
+            '    steps:\n      - uses: %s\n' % self.BUILDER)})
+        self.assert_pass(result)
+
+    def test_the_sibling_marker_does_not_excuse_the_job(self):
+        # vm-runner-size's marker answers "the size comes from an
+        # expression", which is not an answer to "the size is not a
+        # cloud token". Sharing one marker would let either statement
+        # silence both criteria.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]  '
+            '# audit-ok: vm-runner-size')})
+        self.assert_fail(result, containing='ci.yml:deploy')
+
+    def test_every_cloud_builder_is_recognised(self):
+        for callee in sorted(runners.CLOUD_BUILDING_CALLEES):
+            if callee.endswith('.yml'):
+                # A reusable workflow is called at job level, where
+                # there is no runs-on; covered on its own below.
+                continue
+            with self.subTest(callee=callee):
+                self.fresh_fixture()
+                result = self._check({'ci.yml': self._job(
+                    '[self-hosted, vm, debian-13, s]',
+                    uses='shakenfist/actions/%s@main' % callee)})
+                self.assert_fail(result, containing=callee)
+
+    def test_a_job_calling_two_builders_names_both(self):
+        # The realistic shape: set the environment up, then deploy
+        # into it. Both names belong in the finding, because the
+        # maintainer reading the issue is looking for why the job
+        # counts as cloud-building at all.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]',
+            steps=('      - uses: shakenfist/actions/'
+                   'setup-kerbside-environment@main\n'
+                   '      - uses: shakenfist/actions/'
+                   'deploy-kolla-ansible@main\n'))})
+        self.assert_fail(result, containing='setup-kerbside-environment')
+        self.assertEqual(
+            ['ci.yml:deploy (calls setup-kerbside-environment, '
+             'deploy-kolla-ansible on "s")'],
+            result['findings'])
+
+    def test_a_relative_composite_reference_is_recognised(self):
+        # shakenfist/actions calls its own composites by path.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, m]',
+            uses='./deploy-proxmox-on-shakenfist')})
+        self.assert_fail(result, containing='ci.yml:deploy')
+
+    def test_a_pinned_composite_reference_is_recognised(self):
+        # Renovate pins third-party actions to a sha with the release
+        # in a trailing comment; a fleet composite could be pinned the
+        # same way, and the reference is matched with the version
+        # dropped.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, l]',
+            uses=('shakenfist/actions/build-smoke-cluster@'
+                  '0123456789abcdef0123456789abcdef01234567  # v1.2.3'))})
+        self.assert_fail(result, containing='ci.yml:deploy')
+
+    def test_a_commented_out_call_is_not_a_call(self):
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]',
+            steps=('      # - uses: %s\n'
+                   '      - run: true\n' % self.BUILDER))})
+        self.assert_skip(result, containing='No job')
+
+    def test_a_call_named_in_a_trailing_comment_is_not_a_call(self):
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]',
+            steps='      - run: true  # uses: %s\n' % self.BUILDER)})
+        self.assert_skip(result, containing='No job')
+
+    def test_a_job_with_no_literal_size_is_the_siblings_finding(self):
+        # Reporting it here too would file two issues for one edit,
+        # and vm-runner-size's message already names the cloud sizes.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13]')})
+        self.assert_skip(result, containing='none of which names a literal')
+
+    def test_an_expression_size_is_not_judged(self):
+        # smoke-cluster.yml's own shape: the size is derived from the
+        # topology input, so nothing in the file says what it is.
+        result = self._check({'ci.yml': self._job(
+            "[self-hosted, vm, debian-13, \"${{ inputs.topology == "
+            "'localhost' && 's-cloud' || 's-cluster' }}\"]")})
+        self.assert_skip(result, containing='none of which names a literal')
+
+    def test_a_bound_cloud_job_is_out_of_scope(self):
+        # A bound runner's combination key carries the job's own token,
+        # so it shares a claim with nothing and the reason for the
+        # cloud sizes does not apply. kerbside and kerbside-patches
+        # build their cloud jobs this way.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, bound-debian-13, bound-l, '
+            '"bind-${{ github.run_id }}-${{ github.run_attempt }}-sf"]')})
+        self.assert_skip(result, containing='none of which names a literal')
+
+    def test_a_reusable_workflow_caller_is_out_of_scope(self):
+        # A job calling a reusable workflow has no runs-on of its own.
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n  smoke:\n'
+            '    uses: shakenfist/actions/.github/workflows/'
+            'smoke-cluster.yml@main\n'
+            '    with:\n      component: ryll\n')})
+        self.assert_skip(result, containing='none of which names a literal')
+
+    def test_a_static_job_is_not_in_scope(self):
+        # No vm label, so no combination of the kind this is about.
+        result = self._check({'ci.yml': self._job('[self-hosted, static]')})
+        self.assert_skip(result, containing='none of which names a literal')
+
+    def test_a_block_sequence_runs_on_is_not_examined(self):
+        # The blind spot the sibling runner checks share: the pattern
+        # needs a value on the same line. Recorded rather than wanted.
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n  deploy:\n'
+            '    runs-on:\n      - self-hosted\n      - vm\n'
+            '      - debian-13\n      - s\n'
+            '    steps:\n      - uses: %s\n' % self.BUILDER)})
+        self.assert_skip(result, containing='none of which names a literal')
+
+    def test_every_offending_job_is_reported(self):
+        # The fix is per job, so a pass naming only the first would
+        # hide the rest until the next weekly run.
+        job = ('    runs-on: [self-hosted, vm, debian-13, s]\n'
+               '    steps:\n      - uses: %s\n' % self.BUILDER)
+        result = self._check({'ci.yml': (
+            'on:\n  pull_request:\njobs:\n  one:\n' + job +
+            '  two:\n' + job)})
+        self.assert_fail(result, containing='ci.yml:one')
+        self.assertIn('ci.yml:two', result['details'])
+        self.assertEqual(2, len(result['findings']))
+
+    def test_a_sized_job_does_not_hide_an_unsized_sibling(self):
+        result = self._check({
+            'a.yml': self._job('[self-hosted, vm, debian-13, s-cloud]'),
+            'b.yml': self._job('[self-hosted, vm, debian-13, xl]')})
+        self.assert_fail(result, containing='b.yml:deploy')
+        self.assertNotIn('a.yml', result['details'])
+
+    def test_the_findings_are_carried_for_the_issue_body(self):
+        # audit-manage-issues.py renders a findings list as bullets
+        # under the issue's Findings heading, which is where the
+        # per-job locations belong.
+        result = self._check({'ci.yml': self._job(
+            '[self-hosted, vm, debian-13, s]')})
+        self.assertEqual(['ci.yml:deploy (calls build-smoke-cluster on "s")'],
+                         result['findings'])
+
+    def test_a_repository_without_workflows_is_not_applicable(self):
+        self.assert_skip(self.check(has_workflows_dir=False))
+
+    def test_an_empty_workflows_directory_does_not_apply(self):
+        self.fixture.workflows({})
+        self.assert_skip(self.check(has_workflows_dir=True),
+                         containing='No workflow files found')
+
+    def test_the_cloud_sizes_are_part_of_the_size_vocabulary(self):
+        # The vocabulary is one list. A cloud token this check demands
+        # which vm-runner-size does not know would make the two
+        # criteria contradict each other on the same line.
+        self.assertTrue(
+            runners.CLOUD_SIZE_LABELS.issubset(runners.VM_SIZE_LABELS))
+
+    def test_every_cloud_builder_is_named_in_the_specification(self):
+        # The check's list is the fleet's, and the specification is
+        # what somebody picking up the issue reads; a builder in one
+        # and not the other is a rule nobody can look up.
+        content = repo_text('docs', 'audits', 'cloud-runner-size.md')
+        for callee in sorted(runners.CLOUD_BUILDING_CALLEES):
+            self.assertIn('`%s`' % callee, content)
+
+    def test_the_specification_names_both_cloud_sizes(self):
+        content = repo_text('docs', 'audits', 'cloud-runner-size.md')
+        for size in sorted(runners.CLOUD_SIZE_LABELS):
+            self.assertIn('`%s`' % size, content)
+
+    def test_the_specification_names_the_exception_marker(self):
+        # The escape hatch is only an escape hatch if the page the
+        # issue links to says what to write. The marker and the page
+        # could otherwise drift apart silently.
+        self.assertIn(
+            'audit-ok: cloud-runner-size',
+            repo_text('docs', 'audits', 'cloud-runner-size.md'))
+
+
 class SelfHostedRunnerLabelPositionTest(CheckTestCase):
     """A GitHub-hosted label only counts where a runner can be named.
 

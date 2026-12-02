@@ -71,6 +71,7 @@ CHECKS = [
     runners.SelfHostedRunners(),
     runners.StaticRunnerTags(),
     runners.VmRunnerSize(),
+    runners.CloudRunnerSize(),
     distros.EolDistro(),
     distros.EolProducers(),
     ci_workflows.CiReviewAutomation(),
