@@ -14,6 +14,7 @@ shared-block consumers, and could move together to their own module.
 """
 
 import os
+import posixpath
 import re
 import time
 
@@ -495,12 +496,22 @@ def plan_subject_is_contained(target):
     climbing out all fail it on their own. The case that made this
     necessary is named in the caller, and PlanSubjectIsContainedTest
     enumerates the shapes, in both spellings.
+
+    `posixpath` and not `os.path`, so that the code does what the
+    paragraph above says. A markdown link's separator is `/` wherever
+    the audit runs; `os.path.normpath` on a platform whose `os.sep` is
+    `\\` would rewrite the separators and make the prefix test below
+    false for every target, dropping every positionally-found subject
+    with no finding -- the silent skip this module is written to
+    avoid. The audit runs on Linux today, where the two modules are
+    the same object, so this is what the comparison means rather than
+    a bug fixed.
     """
-    root = PLAN_SUBJECT_ROOT
-    candidate = os.path.normpath(target)
+    candidate = posixpath.normpath(target)
     if not candidate.startswith(PLAN_SUBJECT_ROOT_PREFIX):
-        candidate = os.path.normpath(os.path.join(root, target))
-    return candidate.startswith(root + '/')
+        candidate = posixpath.normpath(
+            posixpath.join(PLAN_SUBJECT_ROOT, target))
+    return candidate.startswith(PLAN_SUBJECT_ROOT + '/')
 
 
 def plan_index_summarise(label, items):
@@ -2157,6 +2168,16 @@ def plan_retirement_index(content, repository=None):
         index = header.index('status')
         status = plan_cell_text(cells[index]) if index < len(cells) else ''
         if status.lower() not in known:
+            # Not bounded by `positional`, unlike the three branches
+            # above, and deliberately. Those drop a complaint about a
+            # row that never showed it holds a document; this row has
+            # shown it -- plan_subject_is_contained passed above, so
+            # the cell links a file in `docs/plans/` -- and a document
+            # that retires with a status nothing can read is this
+            # criterion's business whatever its column is called. The
+            # heading decides who may be complained about; containment
+            # decides who is a subject, and a subject's status is
+            # always read.
             unreadable.append(
                 f'line {lineno} (its status "{plan_quote(status, limit=40)}" '
                 f'is not in the shared vocabulary)')

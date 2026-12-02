@@ -4188,6 +4188,58 @@ class PlanRetirementTest(CheckTestCase):
              'in the shared vocabulary)'],
             result['findings'])
 
+    def test_a_positional_subject_s_own_status_vocabulary_is_reported(self):
+        """The one branch the positional reading does not quieten.
+
+        The no-link, cross-repository and off-root branches all drop
+        their complaint for a positionally-found table, because its
+        heading never claimed to hold documents. This one does not,
+        and that asymmetry is the design: the row has already shown
+        what it holds, because containment passed, and a document
+        that retires with a status nothing can read is this
+        criterion's business whatever the column over it is called.
+
+        Pinned because the alternative reading -- gate it on
+        `not positional` like its three siblings -- is a one-word
+        change that looks like tidying up, and leaves a terminal
+        investigation with an invented status unnamed by anything.
+        """
+        documents = (
+            '\n## Investigations\n\n'
+            '| Date | Document | Status |\n'
+            '|------|----------|--------|\n'
+            '| 2026-01-01 | [Sizing](sizing.md) | parked |\n'
+        )
+        self.history([
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+                + documents),
+        ])
+        result = self.assert_pass(self.check())
+        self.assertIn(
+            '1 row(s) not read: line 13 (its status "parked" is not in '
+            'the shared vocabulary)', result['details'])
+
+    def test_a_positional_subject_table_with_no_status_column(self):
+        # The unstatused bucket reached through the positional reading
+        # rather than through a `Plan` heading. Containment makes the
+        # row a subject, so the table is counted and named on a
+        # passing result exactly as a plans table with no Status
+        # column is -- the two paths must not report it differently.
+        documents = (
+            '\n## Investigations\n\n'
+            '| Date | Document | Intent |\n'
+            '|------|----------|--------|\n'
+            '| 2026-01-01 | [Sizing](sizing.md) | Intent |\n'
+        )
+        self.history([
+            (200, self.index(self.row('PLAN-a.md', 'In progress'))
+                + documents),
+        ])
+        result = self.assert_pass(self.check())
+        self.assertIn(
+            '1 plan(s) in 1 table(s) with no Status column, which can '
+            'never become eligible: sizing.md', result['details'])
+
     def test_a_plan_whose_files_moved_recently_is_still_eligible(self):
         # The case the clock exists for: the row went terminal long
         # ago, and both the plan's files and the index have been

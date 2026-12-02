@@ -740,12 +740,20 @@ class CriterionFileListRestatementTest(unittest.TestCase):
     # with the bolded path it is about.
     CANONICAL_RE = re.compile(r'^\d+\. \*\*`([^`]+)`\*\*', re.MULTILINE)
 
-    # The two sentences in PLAN-TEMPLATE.md that state the count. Each
-    # captures the number word so it can be compared, rather than
-    # being asserted against a literal spelled out here.
+    # The two sentences in PLAN-TEMPLATE.md that state the count, with
+    # every number word in each one captured so all of them can be
+    # compared rather than only the trailing one, and the offset from
+    # the canonical list's length that each is expected to be. The
+    # worked brief's sentence states two counts: how many files the
+    # defective brief names, which is the list one short, and how many
+    # the criterion has. Capturing only the second left the first as an
+    # unchecked `\w+`, so a seventh canonical file would have demanded
+    # "seven files" while "five" stayed -- an example defect describing
+    # a brief that omits two files rather than the one it is about.
     COUNT_RES = (
-        re.compile(r"names \w+ of the criterion's (\w+)\s+files"),
-        re.compile(r'has all (\w+) of its files in step'),
+        (re.compile(r"names (\w+) of the criterion's (\w+)\s+files"),
+         (-1, 0)),
+        (re.compile(r'has all (\w+) of its files in step'), (0,)),
     )
 
     NUMBER_WORDS = {
@@ -793,18 +801,26 @@ class CriterionFileListRestatementTest(unittest.TestCase):
         # the shape it depends on is asserted once, here.
         self.assertEqual(6, len(self._canonical()))
 
-    def test_both_stated_counts_match_the_canonical_list(self):
-        expected = self.NUMBER_WORDS[len(self._canonical())]
+    def test_every_stated_count_matches_the_canonical_list(self):
+        canonical = len(self._canonical())
         template = self._template()
-        for pattern in self.COUNT_RES:
+        for pattern, offsets in self.COUNT_RES:
             with self.subTest(pattern=pattern.pattern):
-                found = pattern.findall(template)
+                found = list(pattern.finditer(template))
                 self.assertEqual(
                     1, len(found),
                     'expected exactly one count sentence matching '
                     f'{pattern.pattern!r} in PLAN-TEMPLATE.md')
+                groups = found[0].groups()
                 self.assertEqual(
-                    expected, found[0],
+                    len(offsets), len(groups),
+                    f'{pattern.pattern!r} captures {len(groups)} number(s) '
+                    f'but {len(offsets)} expectation(s) are declared for it')
+                expected = tuple(
+                    self.NUMBER_WORDS[canonical + offset]
+                    for offset in offsets)
+                self.assertEqual(
+                    expected, groups,
                     'PLAN-TEMPLATE.md states a criterion file count that '
                     'docs/consistency-audits.md does not')
 
@@ -823,6 +839,45 @@ class CriterionFileListRestatementTest(unittest.TestCase):
                     canonical, bullet,
                     f'PLAN-TEMPLATE.md\'s Success criteria bullet does not '
                     f'name {canonical}')
+
+
+class TestPlacementRuleTest(unittest.TestCase):
+    """The suite-placement rule stays stated where it is enforced from.
+
+    `SuiteLocationTest` in scripts/tests/test_hooks.py derives the rule
+    from the suites and fails on a tripwire written into a check's
+    suite. That reading is only half of it: a contributor who has not
+    hit the failure learns the rule from
+    docs/consistency-audits.md, and a rule enforced by a test nobody
+    can find the words for gets argued with rather than followed.
+
+    So this asserts the sentences the enforcement rests on are still
+    there -- the suite's name, and that the *subject* decides it and
+    not the instrument, which is the half the rule lost and regained:
+    stated as "no fixture tree", it evicted a tripwire that builds one
+    to run a command the document spells.
+    """
+
+    PAGE = ('docs', 'consistency-audits.md')
+
+    def _flat(self):
+        page = repo_file(*self.PAGE).decode('utf-8')
+        return ' '.join(page.split())
+
+    def test_the_rule_names_the_documents_suite(self):
+        self.assertIn('test_plan_documents.py', self._flat())
+
+    def test_the_rule_turns_on_the_subject_and_not_the_instrument(self):
+        flat = self._flat()
+        self.assertIn('A test whose subject is a check stays with its '
+                      'check', flat)
+        self.assertIn('The subject decides it and not the instrument',
+                      flat)
+
+    def test_the_rule_names_the_tripwire_that_builds_a_fixture(self):
+        # The worked example, which is what stops the rule being
+        # restated as a ban on fixtures the next time it is edited.
+        self.assertIn('PushAuditPlanReferenceGrepTest', self._flat())
 
 
 class ReadmeAbsoluteLinksTest(CheckTestCase):

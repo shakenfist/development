@@ -669,6 +669,15 @@ class PlanSharedBlocksDeploymentTest(unittest.TestCase):
     in the spec index -- are prose nothing else reads, so a criterion
     that silently lost one would still run and still file issues
     naming a page that says nothing about it.
+
+    It stays here rather than moving to `test_plan_documents.py` with
+    the tripwires, although it reads two pages by phrase: its subject
+    is this criterion -- whether `plan-shared-blocks` is wired up and
+    what it reports for this repository -- and the pages are two of
+    the six parts of it. A reworded spec failing this test is a
+    criterion half-deployed, not a document drifting from a claim
+    somewhere else. docs/consistency-audits.md draws the line on the
+    subject for that reason.
     """
 
     def test_the_check_is_registered(self):
@@ -718,84 +727,6 @@ class PlanSharedBlocksDeploymentTest(unittest.TestCase):
             'pass', result['status'],
             f"this repository does not pass plan-shared-blocks: "
             f"{result.get('details')}")
-
-
-class PlanRunbookParagraphTest(unittest.TestCase):
-    """The per-repository paragraph beside the block, kept in step.
-
-    `plan-shared-blocks` closes the blind spot where a live plan
-    carries a stale copy of a *block*. The paragraph immediately after
-    the `plan-push-audit-phase` block is not a block -- it is each
-    repository's own account of its runbook -- so no criterion can
-    compare it with anything, and thirteen plans here went on saying
-    `PUSH-AUDIT.md`'s diff commands were written against a bare
-    `main...HEAD` for as long as it took somebody to read one. That is
-    the same failure one layer out, and the thing a planner is misled
-    by is the same: a range that silently audits nothing.
-
-    So the claim is checked against the runbook rather than against a
-    fixed wording. Where `PUSH-AUDIT.md` takes its range from
-    `AUDIT_RANGE`, a plan that describes the range at all has to say
-    so; how it says it is its own business, which is why this asserts
-    the variable's name and not a sentence.
-
-    Every plan in `docs/plans/`, not the live ones. The criterion
-    carves terminal plans out because a *version bump* would otherwise
-    sweep every plan every repository has ever closed, every time, and
-    that sweep is prose. This is not a version: it is one false
-    sentence about this repository's own runbook, wrong in a finished
-    plan exactly as it is in a live one, and fixed once. Binding only
-    the live plans left six terminal files saying it -- with their
-    block bumped to v5 beside the paragraph that contradicted v5 --
-    and nothing to notice.
-    """
-
-    #: The paragraph's opening, which is template text and so is the
-    #: one part every copy shares.
-    OPENING = '**In this repository.** `PUSH-AUDIT.md`'
-
-    def _plans(self):
-        """Every master plan file in docs/plans/, by name.
-
-        The directory rather than the index, because a plan the index
-        does not link still carries the paragraph and still misleads
-        whoever opens it; an unindexed plan is `plan-index`'s finding
-        under its own title, not a reason to stop reading the file.
-        """
-        plans_dir = os.path.join(REPO_ROOT, 'docs', 'plans')
-        found = []
-        for name in sorted(os.listdir(plans_dir)):
-            if not name.startswith('PLAN-') or not name.endswith('.md'):
-                continue
-            found.append((name, os.path.join(plans_dir, name)))
-        self.assertTrue(found, 'no plan files found in docs/plans/')
-        return found
-
-    def test_the_runbook_takes_its_range_from_the_variable(self):
-        # The premise the assertion below rests on. Were the runbook
-        # to go back to a literal range, that test would be demanding
-        # the wrong thing of every plan rather than failing here.
-        runbook = repo_text('PUSH-AUDIT.md')
-        self.assertIn('AUDIT_RANGE', runbook)
-
-    def test_every_plan_describes_the_runbook_s_range_correctly(self):
-        stale = []
-        for name, path in self._plans():
-            with open(path) as f:
-                content = f.read()
-            if self.OPENING not in content:
-                continue
-            start = content.index(self.OPENING)
-            end = content.find('\n\n', start)
-            paragraph = content[start:end if end != -1 else len(content)]
-            if 'AUDIT_RANGE' not in paragraph:
-                stale.append(f'{name}: {" ".join(paragraph.split())[:120]}')
-        self.assertEqual(
-            [], stale,
-            'a plan describes PUSH-AUDIT.md\'s diff range without naming '
-            'AUDIT_RANGE, so a planner reading it would not learn to set '
-            'the variable for an already-landed phase: '
-            + '; '.join(stale))
 
 
 if __name__ == '__main__':

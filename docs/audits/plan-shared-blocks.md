@@ -17,6 +17,13 @@ that mattered was a plan whose next phase was being planned from it:
 repository with no `PUSH-AUDIT.md`, and the planner reading `v3` did
 not know the floor existed.
 
+The issue that asked for this counted one of those three blocks rather
+than all of them, which is why its figure differs: seven of this
+repository's thirteen copies of `plan-push-audit-phase` were behind
+when `PLAN-size-ratchet.md`'s survey ran, and six by the time the
+criterion was written, because that survey's own plan re-synced its
+copy in the commit that recorded the finding.
+
 ## What we check
 
 For every plan `docs/plans/index.md` links whose status is **not**
@@ -107,3 +114,14 @@ for the mechanism and for what each version added.
 Per-project compliance for this criterion is regenerated
 on every run of the consistency audit: see
 [the compliance page](compliance.md#plan-shared-blocks).
+
+This criterion arrived in the same change that bumped
+`plan-file-conventions` to v3, `plan-push-audit-phase` to v5 and
+`plan-phase-landing` to v2, so its first run was never going to be
+quiet: measured over the 25 repositories in the audit matrix, it fails
+7 of the 10 that have a readable live plan index, for 48 stale copies,
+and `plan-template` fails a further 14 for their `PLAN-TEMPLATE.md`.
+That is the mechanism working rather than a backlog to triage -- every
+finding closes by copying the marked region verbatim from the file the
+issue names -- but a repository picking up three bumps at once should
+expect to re-sync several plans in one pull request, not one.

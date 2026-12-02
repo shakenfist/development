@@ -3,11 +3,13 @@
 """Tests for the documents this repository's plan tooling is written against.
 
 Not tests of a check. Each class here reads a *document* -- `PUSH-AUDIT.md`,
-or a canonical file under `templates/shared-blocks/` -- and asserts that a
-claim some other code or convention rests on is still in it. They were 620
-lines of `test_plans.py`, where nothing but history put them: that file is
-the suite for `audit/checks/plans.py`, and a test of a runbook's wording is
-not a test of a criterion.
+a canonical file under `templates/shared-blocks/`, or the plan files that
+copy one -- and asserts that a claim some other code or convention rests on
+is still in it. Nine of them were 620 lines of `test_plans.py`, where
+nothing but history put them: that file is the suite for
+`audit/checks/plans.py`, and a test of a runbook's wording is not a test of
+a criterion. `PlanRunbookParagraphTest` arrived the same way from
+`test_plan_blocks.py`.
 
 The seam matters beyond tidiness. `test_plans.py` sits on its
 `tools/source-size-baseline` entry, so every round of review that adds a
@@ -15,9 +17,16 @@ document tripwire moved the baseline for a file that was already the
 largest in the tree -- which is the reason `plan_blocks.py` exists as its
 own module, applied one layer out.
 
-What belongs here: a test whose subject is prose, and whose failure means a
-document was reworded or retracted. What does not: anything taking a
-`Repo`, a fixture tree or a `CheckTestCase`.
+What belongs here: a test whose *subject* is prose, and whose failure means
+a document was reworded or retracted. What does not: a test whose subject is
+a check -- one asserting what `run()` reports for a repository in some
+shape, which is what a `CheckTestCase` or a `Repo` is almost always for.
+The instrument does not decide it: `PushAuditPlanReferenceGrepTest` builds
+a throwaway git repository to run a command the runbook spells, and the
+fixture is how the document's claim is tested rather than the thing being
+tested. docs/consistency-audits.md states the rule this way round, because
+stating it as "no fixture tree" would evict that class from the suite it
+was written for.
 
 Run with: python3 scripts/tests/test_plan_documents.py
 """
@@ -636,6 +645,84 @@ class PushAuditPhaseBlockTest(unittest.TestCase):
         for status in plans.PLAN_TERMINAL_STATUSES:
             with self.subTest(status=status):
                 self.assertIn(f'`{status}`', carve_out)
+
+
+class PlanRunbookParagraphTest(unittest.TestCase):
+    """The per-repository paragraph beside the block, kept in step.
+
+    `plan-shared-blocks` closes the blind spot where a live plan
+    carries a stale copy of a *block*. The paragraph immediately after
+    the `plan-push-audit-phase` block is not a block -- it is each
+    repository's own account of its runbook -- so no criterion can
+    compare it with anything, and thirteen plans here went on saying
+    `PUSH-AUDIT.md`'s diff commands were written against a bare
+    `main...HEAD` for as long as it took somebody to read one. That is
+    the same failure one layer out, and the thing a planner is misled
+    by is the same: a range that silently audits nothing.
+
+    So the claim is checked against the runbook rather than against a
+    fixed wording. Where `PUSH-AUDIT.md` takes its range from
+    `AUDIT_RANGE`, a plan that describes the range at all has to say
+    so; how it says it is its own business, which is why this asserts
+    the variable's name and not a sentence.
+
+    Every plan in `docs/plans/`, not the live ones. The criterion
+    carves terminal plans out because a *version bump* would otherwise
+    sweep every plan every repository has ever closed, every time, and
+    that sweep is prose. This is not a version: it is one false
+    sentence about this repository's own runbook, wrong in a finished
+    plan exactly as it is in a live one, and fixed once. Binding only
+    the live plans left six terminal files saying it -- with their
+    block bumped to v5 beside the paragraph that contradicted v5 --
+    and nothing to notice.
+    """
+
+    #: The paragraph's opening, which is template text and so is the
+    #: one part every copy shares.
+    OPENING = '**In this repository.** `PUSH-AUDIT.md`'
+
+    def _plans(self):
+        """Every master plan file in docs/plans/, by name.
+
+        The directory rather than the index, because a plan the index
+        does not link still carries the paragraph and still misleads
+        whoever opens it; an unindexed plan is `plan-index`'s finding
+        under its own title, not a reason to stop reading the file.
+        """
+        plans_dir = os.path.join(REPO_ROOT, 'docs', 'plans')
+        found = []
+        for name in sorted(os.listdir(plans_dir)):
+            if not name.startswith('PLAN-') or not name.endswith('.md'):
+                continue
+            found.append((name, os.path.join(plans_dir, name)))
+        self.assertTrue(found, 'no plan files found in docs/plans/')
+        return found
+
+    def test_the_runbook_takes_its_range_from_the_variable(self):
+        # The premise the assertion below rests on. Were the runbook
+        # to go back to a literal range, that test would be demanding
+        # the wrong thing of every plan rather than failing here.
+        runbook = repo_text('PUSH-AUDIT.md')
+        self.assertIn('AUDIT_RANGE', runbook)
+
+    def test_every_plan_describes_the_runbook_s_range_correctly(self):
+        stale = []
+        for name, path in self._plans():
+            with open(path) as f:
+                content = f.read()
+            if self.OPENING not in content:
+                continue
+            start = content.index(self.OPENING)
+            end = content.find('\n\n', start)
+            paragraph = content[start:end if end != -1 else len(content)]
+            if 'AUDIT_RANGE' not in paragraph:
+                stale.append(f'{name}: {" ".join(paragraph.split())[:120]}')
+        self.assertEqual(
+            [], stale,
+            'a plan describes PUSH-AUDIT.md\'s diff range without naming '
+            'AUDIT_RANGE, so a planner reading it would not learn to set '
+            'the variable for an already-landed phase: '
+            + '; '.join(stale))
 
 
 if __name__ == '__main__':

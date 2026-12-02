@@ -1,47 +1,28 @@
 """The criterion that a live plan's shared blocks are current.
 
 `plan-template` reads `PLAN-TEMPLATE.md` and `push-audit` reads
-`PUSH-AUDIT.md`, and between them they are every file in a repository
+`PUSH-AUDIT.md`, and between them they were every file in a repository
 whose shared blocks anything checked -- while most copies of a block
-live in `docs/plans/PLAN-*.md`, which neither reads. Seven of this
-repository's thirteen copies of `plan-push-audit-phase` were a version
-behind when `PLAN-size-ratchet.md`'s survey counted them (#477), and
-six by the time this criterion was written, because that survey's own
-plan re-synced its copy in the commit that recorded the finding.
-Counting every block rather than this one,
-`docs/audits/plan-shared-blocks.md` puts the same discovery at ten
-stale copies of three blocks across six plans. The copy that mattered
-was in a plan whose next phase was being planned from it: v4 added a
-five-item floor for a repository with no `PUSH-AUDIT.md`, and a
-planner reading v3 did not know the floor existed.
+live in `docs/plans/PLAN-*.md`, which neither reads (#477).
+
+For every plan `docs/plans/index.md` links whose status is not
+terminal, every `<!-- shared-block: NAME vN -->` marker outside a
+fenced code block names the version the canonical
+`templates/shared-blocks/NAME.md` carries.
+
+Versions only, never wording, and live plans only. Both carve-outs are
+deliberate, and `docs/audits/plan-shared-blocks.md` argues them, along
+with the four other shapes this declines to report and the survey that
+found the blind spot. The short of each: `plan-closeout-sections`
+ships placeholders a compliant plan is meant to replace, so comparing
+bodies would report a plan for doing what the block asks; and binding
+terminal plans would turn every version bump into a sweep across every
+plan every repository has ever closed.
 
 It is a module of its own, not part of `plans`, because
 `scripts/audit/checks/plans.py` sits on its source-size-ratchet
 baseline and this criterion's tests would have to go somewhere else
 from the criterion itself.
-
-Versions only, never wording. `plan_blocks` compares the version in
-each marker against the canonical file's and stops there, where
-`validate_shared_blocks` also compares the body. That is not a
-shortcut: `plan-closeout-sections` ships `...` placeholders under
-*Future work* and *Bugs fixed during this work* that each plan is
-meant to replace with its own content, and the block's end marker sits
-after them, so a plan that has filled them in *must* differ from the
-canonical wording. Nine of this repository's plans do. Comparing
-bodies here would report every one of them, for the thing the block
-asks them to do, and a criterion that fails for compliance is worse
-than no criterion. `PLAN-TEMPLATE.md` escapes this only because it is
-the one file that still carries the placeholders, which is why
-`plan-template` can afford the stricter comparison and this cannot.
-
-Live plans only. A plan in a terminal status -- `Complete`,
-`Abandoned` or `Superseded` -- is not reported, which is the same
-carve-out `plan-audit-phase` makes and for the same reason: nobody is
-going to plan a phase from a finished plan, so a stale block in one
-misleads no one, while binding them would make every future version
-bump a sweep over every plan every repository has ever closed. The
-cost of that is not the sweep, it is that the sweep is prose, and
-`plan-phase-landing` exists to keep prose out of pull requests.
 """
 
 import os
@@ -84,17 +65,11 @@ def block_markers(content):
     compared for.
 
     A marker inside a fenced code block is sample text, not a copy of
-    the block, which is the same reading every other structure reader
-    in this package takes: `iter_markdown_table_rows` blanks fences
-    and `blank_generated_blocks` ignores a marker inside one, because
-    a document showing what a row or a marker looks like is showing an
-    example. `PLAN-review-unit-size.md` fences a `source-file-size`
-    block on purpose -- its prose says so -- and a plan quoting an
-    older version to reason about what changed must be able to leave
-    the quotation alone. The scan therefore runs over the lines with
-    fenced ones blanked; `iter_lines_outside_fences` preserves offsets
-    rather than dropping lines, so the line numbers in a finding still
-    point at the file.
+    the block -- the reading every other structure reader here takes,
+    and `docs/audits/plan-shared-blocks.md` says why. The scan
+    therefore runs over the lines with fenced ones blanked;
+    `iter_lines_outside_fences` preserves offsets rather than dropping
+    lines, so the line numbers in a finding still point at the file.
     """
     markers = []
     for offset, line in iter_lines_outside_fences(content.splitlines()):
@@ -289,12 +264,9 @@ class PlanSharedBlocks(Check):
                     'Copy each verbatim from '
                     f'{self.template} in the development repository.'
                 )
-            # PLAN_INDEX_MAX_SHOWN rather than a local copy of 5: an
-            # issue title is an idempotency key and its body is read by
-            # a person, which is one reason and so wants one constant.
-            # The separator is '; ' and not plan_index_summarise's ', '
-            # because each problem here is a sentence about one plan
-            # rather than a plan's name.
+            # '; ' and not plan_index_summarise's ', ' because each
+            # problem here is a sentence about one plan rather than a
+            # plan's name.
             shown = '; '.join(problems[:PLAN_INDEX_MAX_SHOWN])
             more = (
                 '' if len(problems) <= PLAN_INDEX_MAX_SHOWN

@@ -112,7 +112,11 @@ question that was asked, and it is the half that decides whether the
 reasoning in those documents is maintained at all; whether
 `plan-index` should learn the same rule is a separate judgement about
 a criterion whose lead requirement exists to keep the plans table
-machine-readable.
+machine-readable, tracked as
+[shakenfist/development#499](https://github.com/shakenfist/development/issues/499).
+Until that is settled, a repository that wants such a table should
+raise it there rather than adding one and collecting a `plan-index`
+finding for it.
 
 ## What retiring involves
 
