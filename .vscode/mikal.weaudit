@@ -829,14 +829,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/bypass-actor-identity.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/moving-ref-source-protection.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/github_config.py",
       "author": "mikal"
     },
@@ -1025,10 +1017,6 @@
       "author": "mikal"
     },
     {
-      "path": "ARCHITECTURE.md",
-      "author": "mikal"
-    },
-    {
       "path": "README.md",
       "author": "mikal"
     },
@@ -1109,10 +1097,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/README.md",
       "author": "mikal"
     },
@@ -1130,10 +1114,6 @@
     },
     {
       "path": "templates",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/plan-template.md",
       "author": "mikal"
     },
     {
@@ -1170,6 +1150,26 @@
     },
     {
       "path": "scripts/tests/test_docs_content.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/bypass-actor-identity.md",
+      "author": "mikal"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/moving-ref-source-protection.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-template.md",
       "author": "mikal"
     }
   ],

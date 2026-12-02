@@ -39,12 +39,12 @@ for how this works, including how to verify the attestations.
 | .gitignore | mikal | 2026-09-04 | 26a19958e616 | - |
 | .pre-commit-config.yaml | mikal | 2026-12-02 | dd7511ecf03d | - |
 | AGENTS.md | mikal | 2026-12-03 | 1d497847eec1 | - |
-| ARCHITECTURE.md | mikal | 2026-12-02 | 38d4d064b8d8 | - |
+| ARCHITECTURE.md | mikal | 2026-12-03 | 94327d5922b6 | - |
 | PLAN-TEMPLATE.md | mikal | 2026-12-03 | bc22ba6b5589 | - |
 | PUSH-AUDIT.md | mikal | 2026-12-03 | 186ac8615967 | - |
 | README.md | mikal | 2026-12-03 | 0ad9a0a8a6ea | - |
 | docs/audits/README.md | mikal | 2026-12-03 | d4a46230fc96 | - |
-| docs/audits/bypass-actor-identity.md | mikal | 2026-11-30 | 437bf6c0482f | - |
+| docs/audits/bypass-actor-identity.md | mikal | 2026-12-03 | 84be1e65538b | - |
 | docs/audits/ci-review-automation.md | mikal | 2026-10-19 | ceb7b6ba2ae5 | - |
 | docs/audits/cloud-runner-size.md | mikal | 2026-12-03 | b9308a6f870e | - |
 | docs/audits/console-logging.md | mikal | 2026-10-05 | 7cb20bd303d8 | - |
@@ -68,7 +68,7 @@ for how this works, including how to verify the attestations.
 | docs/audits/merge-group-cancellation.md | mikal | 2026-12-01 | 74565f8a7c16 | - |
 | docs/audits/merge-queue-config.md | mikal | 2026-11-15 | 347404a22bb1 | - |
 | docs/audits/mermaid-lint-ci.md | mikal | 2026-12-02 | 3018a199ad0a | - |
-| docs/audits/moving-ref-source-protection.md | mikal | 2026-11-30 | 812020fc80ce | - |
+| docs/audits/moving-ref-source-protection.md | mikal | 2026-12-03 | be3c02d7d530 | - |
 | docs/audits/npm-pin-indirect-dependencies.md | mikal | 2026-11-05 | 38d030fe3fc5 | - |
 | docs/audits/npm-undeclared-direct-dependency.md | mikal | 2026-10-05 | 5db1892a6da0 | - |
 | docs/audits/npm-unused-declared-dependency.md | mikal | 2026-10-05 | 9133c99c90ca | - |
@@ -80,7 +80,7 @@ for how this works, including how to verify the attestations.
 | docs/audits/plan-retirement.md | mikal | 2026-11-15 | 62dc2c35d559 | - |
 | docs/audits/plan-shared-blocks.md | mikal | 2026-12-03 | 47e379a23d06 | - |
 | docs/audits/plan-source-references.md | mikal | 2026-10-12 | f4a5692ebc7d | - |
-| docs/audits/plan-template.md | mikal | 2026-12-03 | 4306fa741aa2 | - |
+| docs/audits/plan-template.md | mikal | 2026-12-03 | 05de0594d116 | - |
 | docs/audits/pre-commit-node-version.md | mikal | 2026-10-31 | dd8d40d69bbe | - |
 | docs/audits/push-audit.md | mikal | 2026-11-16 | 71bceaa852bc | - |
 | docs/audits/pyproject-usage.md | mikal | 2026-10-05 | c7c1f0311e26 | - |
@@ -113,7 +113,7 @@ for how this works, including how to verify the attestations.
 | docs/automated-pr-review.md | mikal | 2026-10-20 | de3e153a8c87 | - |
 | docs/ci-review-automation.md | mikal | 2026-10-19 | 2e1d83cb3523 | - |
 | docs/code-review-tracking.md | mikal | 2026-11-01 | 1ee271d86e8c | - |
-| docs/consistency-audits.md | mikal | 2026-12-03 | e7a68d0a25ad | - |
+| docs/consistency-audits.md | mikal | 2026-12-03 | b954266df306 | - |
 | docs/plan-retirement.md | mikal | 2026-12-03 | 1e5df7ac91ec | - |
 | docs/release-automation.md | mikal | 2026-12-01 | 1d89999b1f11 | - |
 | docs/templates.md | mikal | 2026-12-03 | c56aa0a086cd | - |

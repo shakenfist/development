@@ -90,8 +90,8 @@
       "date": "2026-12-03"
     },
     "ARCHITECTURE.md": {
-      "sha": "38d4d064b8d84414dbe9fe737b14dff667db8949",
-      "date": "2026-12-02"
+      "sha": "94327d5922b6f2b444f9629d16de2601050d7126",
+      "date": "2026-12-03"
     },
     "PLAN-TEMPLATE.md": {
       "sha": "bc22ba6b5589b7216a11d2a1788eb5dfc205d18c",
@@ -110,8 +110,8 @@
       "date": "2026-12-03"
     },
     "docs/audits/bypass-actor-identity.md": {
-      "sha": "437bf6c0482f2bfe36ac997f63c4a571620948b4",
-      "date": "2026-11-30"
+      "sha": "84be1e65538be846175e2849a6304c92b39a659d",
+      "date": "2026-12-03"
     },
     "docs/audits/ci-review-automation.md": {
       "sha": "ceb7b6ba2ae57439dc519581f22e8e98530816a8",
@@ -206,8 +206,8 @@
       "date": "2026-12-02"
     },
     "docs/audits/moving-ref-source-protection.md": {
-      "sha": "812020fc80ce1cd3b562bbb7445fa7bdcaed345d",
-      "date": "2026-11-30"
+      "sha": "be3c02d7d530257b56f00f9cb34d182175fa7ce0",
+      "date": "2026-12-03"
     },
     "docs/audits/npm-pin-indirect-dependencies.md": {
       "sha": "38d030fe3fc547238a6109e280051312e4585532",
@@ -254,7 +254,7 @@
       "date": "2026-10-12"
     },
     "docs/audits/plan-template.md": {
-      "sha": "4306fa741aa2ac2d5982a6b84ef717a9131ee893",
+      "sha": "05de0594d116b7f24a05e4b5c1dddf1b435c35a1",
       "date": "2026-12-03"
     },
     "docs/audits/pre-commit-node-version.md": {
@@ -386,7 +386,7 @@
       "date": "2026-11-01"
     },
     "docs/consistency-audits.md": {
-      "sha": "e7a68d0a25ad5959e859047e8838de4fa426d9c7",
+      "sha": "b954266df306f67c0167ebb1052f44813a1e66c9",
       "date": "2026-12-03"
     },
     "docs/plan-retirement.md": {
