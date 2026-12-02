@@ -110,7 +110,7 @@ beside it:
   narrowed to a subset of checks. Scope is otherwise all-or-nothing:
   in the matrix means every criterion applies.
 - `audit/github.py` -- the seam in front of `gh`, with a fake for the
-  tests and a recorder for before-and-after comparisons.
+  tests and a recorder that captures and replays its responses.
 - `audit/registry.py` -- `CHECKS`: what runs, in the sequence the
   results are reported in.
 - `audit/scope.py` -- the one parse of the three places that state
