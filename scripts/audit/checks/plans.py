@@ -455,52 +455,52 @@ def plan_subject_column(header):
 
 # The one directory a document retirement names has to be in, as
 # docs/plan-retirement.md states it and as
-# PLAN_RETIREMENT_PERMALINK_RE requires of a permalink. Written with
-# forward slashes because what is compared is a link target out of a
-# markdown file, not a path from this filesystem.
+# PLAN_RETIREMENT_PERMALINK_RE requires of a permalink, and the
+# prefix that tells a target written from the repository root from
+# one written beside the index: no index links into a `docs/`
+# directory below `docs/plans/`, so only the root-relative spelling
+# begins with it. Both in forward slashes because what is compared is
+# a link target out of a markdown file, not a path from this
+# filesystem, and the second derived rather than spelt again.
 PLAN_SUBJECT_ROOT = 'docs/plans'
+PLAN_SUBJECT_ROOT_PREFIX = PLAN_SUBJECT_ROOT.split('/')[0] + '/'
 
 
 def plan_subject_is_contained(target):
     """Does a link target name a document inside `docs/plans/`?
 
     Written for the positional half of plan_subject_column: a column
-    found because it sits beside `Date` carries no statement that its
-    cells hold documents, so the cell has to prove it itself. The
-    proof docs/plan-retirement.md gives is containment -- "it is in
+    found beside `Date` carries no statement that its cells hold
+    documents, so the cell proves it itself. The proof
+    docs/plan-retirement.md gives is containment -- "it is in
     `docs/plans/`" is the first thing it says about a document that
     retires -- and PLAN_RETIREMENT_PERMALINK_RE asks the same of an
-    already-retired row's permalink, so the rule is one rule rather
-    than two.
-
+    already-retired row's permalink, so the rule is one, not two.
     Textual, because plan_retirement_index reads revisions of the
     index out of git history as well as the one in the checkout and
     has no tree to resolve against, so nothing here reads a file.
-    The target is read as the link is written -- relative to
-    `docs/plans/`, where the index sits -- and that one reading
-    answers for both spellings an index uses: a root-relative
-    `docs/plans/PLAN-a.md` lands deeper inside `docs/plans/` and is
-    contained either way, and no target that climbs out of the
-    directory can also begin with its name.
 
-    A predicate and not the resolved path, for the same reason: for
-    a target spelt `docs/plans/PLAN-a.md` the two readings give two
-    different paths and nothing tells them apart. Containment holds
-    under either, which is the whole question; the caller takes the
-    name from the target it was handed, as it does for a `Plan`
-    column.
+    Each of the two spellings an index uses is read the one way it
+    can mean anything: a target under PLAN_SUBJECT_ROOT_PREFIX from
+    the repository root, anything else from beside the index, where
+    a markdown link resolves from. Reading every target the second
+    way admits a root-relative `docs/releases/`, inside
+    `docs/plans/` only as `docs/plans/docs/releases/`, a path nothing
+    is at -- the wrong finding this bound exists to stop.
 
-    One expression and no guards in front of it, because each one
+    A predicate and not the resolved path, because the caller takes
+    the name from the target it was handed; resolving is for the
+    comparison alone. No guards in front of it, because each one
     tried was dead: an absolute target, an empty one and a `..`
-    climbing out all fail the comparison on their own. A `| Date |
-    Release |` table linking `../releases/2026.1.md` is the case that
-    made this necessary -- its rows were being dated off the index's
-    history and named as plans eligible for deletion -- and
-    PlanSubjectIsContainedTest enumerates the rest.
+    climbing out all fail it on their own. The case that made this
+    necessary is named in the caller, and PlanSubjectIsContainedTest
+    enumerates the shapes, in both spellings.
     """
     root = PLAN_SUBJECT_ROOT
-    return os.path.normpath(
-        os.path.join(root, target)).startswith(root + '/')
+    candidate = os.path.normpath(target)
+    if not candidate.startswith(PLAN_SUBJECT_ROOT_PREFIX):
+        candidate = os.path.normpath(os.path.join(root, target))
+    return candidate.startswith(root + '/')
 
 
 def plan_index_summarise(label, items):

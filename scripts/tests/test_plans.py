@@ -29,7 +29,6 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plans  # noqa: E402
-from audit.text import shared_blocks  # noqa: E402
 from audit.repo import READ_MAX_BYTES, Repo  # noqa: E402
 from tests.base import (  # noqa: E402
     REPO_ROOT, CheckTestCase, FixtureRepo, repo_text,
@@ -39,8 +38,6 @@ from tests.base import (  # noqa: E402
 PLAN_STATUSES = plans.PLAN_STATUSES
 PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
 PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
-SHARED_BLOCKS_DIR = shared_blocks.SHARED_BLOCKS_DIR
-load_canonical_block = shared_blocks.load_canonical_block
 
 
 class PlanPhaseReferencesTest(CheckTestCase):
@@ -3952,6 +3949,35 @@ class PlanRetirementTest(CheckTestCase):
         self.assertNotIn('links nothing', details)
         self.assertNotIn('another repository', details)
 
+    def test_the_same_table_written_from_the_repository_root(self):
+        """The spelling the first bound let through.
+
+        `../releases/2026.1.md` climbs out of `docs/plans/` and fails
+        containment on the index-relative reading alone. The same
+        table written from the repository root does not climb
+        anywhere: read beside the index it would be
+        `docs/plans/docs/releases/2026.1.md`, inside the plans root
+        and so a document eligible for deletion, which is the wrong
+        finding one spelling along. Both spellings resolve the same
+        table, so both have to reach the same verdict.
+        """
+        releases = (
+            '\n## Releases\n\n'
+            '| Date | Release | Status |\n'
+            '|------|---------|--------|\n'
+            '| 2026-01-01 | [2026.1](docs/releases/2026.1.md) '
+            '| Complete |\n'
+        )
+        self.history([
+            (300, self.index(self.row('PLAN-a.md', 'In progress'))
+                + releases),
+        ])
+        result = self.check()
+        details = result.get('details', '')
+        self.assertNotIn('2026.1.md', details)
+        self.assertNotIn('links nothing', details)
+        self.assertNotIn('another repository', details)
+
     def test_a_dated_table_linking_outside_the_repository_reports_no_rows(self):
         # The same table with external links, which took the permalink
         # branch and landed in the cross-repository accounting: one
@@ -4666,10 +4692,20 @@ class PlanSubjectIsContainedTest(unittest.TestCase):
 
     def test_a_sibling_whose_name_shares_the_prefix_is_not_contained(self):
         # docs/plans-archive/ is not docs/plans/, which is what the
-        # separator in the comparison is for. Reached by the
-        # root-relative reading, since the index-relative one climbs
-        # out first.
+        # separator in the comparison is for.
         self.assertFalse(self.contained('../plans-archive/PLAN-a.md'))
+
+    def test_a_document_elsewhere_in_docs_is_not_contained(self):
+        # The spelling the first bound let through: written from the
+        # repository root this is a release note, while read beside
+        # the index it would be `docs/plans/docs/releases/2026.1.md`
+        # -- textually inside the plans root, and a wrong finding.
+        self.assertFalse(self.contained('docs/releases/2026.1.md'))
+
+    def test_the_prefix_sibling_from_the_root_is_not_contained(self):
+        # The same shape as the `..` spelling above, reached by the
+        # root-relative reading instead.
+        self.assertFalse(self.contained('docs/plans-archive/PLAN-a.md'))
 
     def test_climbing_out_of_the_repository_is_not_contained(self):
         self.assertFalse(self.contained('../../../etc/passwd'))

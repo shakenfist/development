@@ -314,13 +314,16 @@ class CheckTestCase(unittest.TestCase):
     def tempdir(self):
         """A second throwaway directory, cleaned up with the fixture.
 
-        PushAuditTest and PlanTemplateTest each build a canonical
-        shared-blocks directory that is deliberately not part of the
-        repository under test, so that their cases do not depend on
-        the real templates/shared-blocks/ content. That is a second
+        Every suite whose check reads a canonical shared block --
+        PushAuditTest, PlanTemplateTest and PlanSharedBlocksTest as
+        this is written -- builds a blocks directory that is
+        deliberately not part of the repository under test, so that
+        its cases do not depend on the real
+        templates/shared-blocks/ content. That is a second
         TemporaryDirectory and a second addCleanup in each of them,
-        which is the duplication this module exists to end rather than
-        an exception to it.
+        which is the duplication this module exists to end rather
+        than an exception to it. Stated as the rule and not only as
+        the roster, because the roster has already grown once.
         """
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

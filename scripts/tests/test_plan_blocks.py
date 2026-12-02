@@ -13,6 +13,7 @@ Run with: python3 scripts/tests/test_plan_blocks.py
 
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -147,6 +148,49 @@ class PlanSharedBlocksTest(CheckTestCase):
         )
         self.assert_skip(result, containing='No readable plan in a live')
         self.assertIn('1 linked plan(s) could not be read',
+                      result['details'])
+
+    def test_an_index_recording_no_status_says_so(self):
+        """The other skip that must not claim the index has no rows.
+
+        A row whose status is None is dropped before the live count,
+        exactly as an unreadable file is, so an index that records no
+        status for anything -- a bullet list, or a table with no
+        `Status` column, both shapes plan_index_entries describes --
+        skipped with "No plan in a live status" alone. The plans are
+        there; what is missing is the statement that would judge them.
+        """
+        result = self._check(
+            '# Plans index\n\n'
+            '- [PLAN-a.md](PLAN-a.md)\n'
+            '- [PLAN-b.md](PLAN-b.md)\n',
+            {
+                'docs/plans/PLAN-a.md':
+                    self._block('plan-file-conventions', '1'),
+                'docs/plans/PLAN-b.md':
+                    self._block('plan-file-conventions', '1'),
+            },
+        )
+        self.assert_skip(result, containing='No plan in a live status')
+        self.assertIn('2 linked plan(s) record no status',
+                      result['details'])
+
+    def test_both_kinds_of_passed_over_row_are_named(self):
+        # One clause each, because an index can hold some of both and
+        # naming only the first would say the rest were judged. The
+        # lead stays "No readable plan" while anything was unreadable.
+        result = self._check(
+            '# Plans index\n\n'
+            '- [PLAN-nostatus.md](PLAN-nostatus.md)\n\n'
+            + INDEX_HEADER
+            + self._row('PLAN-gone.md', 'In progress'),
+            {'docs/plans/PLAN-nostatus.md':
+                self._block('plan-file-conventions', '1')},
+        )
+        self.assert_skip(result, containing='No readable plan in a live')
+        self.assertIn('1 linked plan(s) could not be read',
+                      result['details'])
+        self.assertIn('1 linked plan(s) record no status',
                       result['details'])
 
     def test_an_index_with_no_live_plan_does_not_apply(self):
@@ -425,7 +469,6 @@ class StaleBlocksTest(unittest.TestCase):
     """The comparison itself, without a repository around it."""
 
     def setUp(self):
-        import tempfile
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.blocks_dir = self._tmp.name

@@ -8,12 +8,14 @@ until this criterion existed, nothing looked.
 `plan-template` reads `PLAN-TEMPLATE.md` and `push-audit` reads
 `PUSH-AUDIT.md`. Between them that was every file in a repository whose
 shared blocks were checked, while most copies of a block live in
-`docs/plans/PLAN-*.md`. Ten copies across eight plans in this
-repository were stale when that was first measured, and the one that
-mattered was a plan whose next phase was being planned from it: `v4` of
-`plan-push-audit-phase` added a five-item floor for a repository with
-no `PUSH-AUDIT.md`, and the planner reading `v3` did not know the floor
-existed.
+`docs/plans/PLAN-*.md`. Ten copies of three blocks across six plans in
+this repository were stale when every marker in every plan file was
+first compared -- nine of them where this criterion looks, and the
+tenth inside a fenced example it passes over by design -- and the one
+that mattered was a plan whose next phase was being planned from it:
+`v4` of `plan-push-audit-phase` added a five-item floor for a
+repository with no `PUSH-AUDIT.md`, and the planner reading `v3` did
+not know the floor existed.
 
 ## What we check
 
@@ -27,7 +29,7 @@ rather than an economy: `plan-closeout-sections` ships `...`
 placeholders under *Future work* and *Bugs fixed during this work* that
 each plan is meant to replace with its own content, and the block's end
 marker sits after them. A plan that has done what the block asks
-therefore differs from the canonical wording necessarily, and eight of
+therefore differs from the canonical wording necessarily, and nine of
 this repository's plans do. A criterion that compared bodies would
 report every one of them for complying, and a criterion that fails for
 compliance is worse than no criterion. `PLAN-TEMPLATE.md` escapes this
@@ -53,6 +55,14 @@ and `plan-phase-landing` exists to keep prose out of pull requests.
   Likewise `plan-index`'s. A file that cannot be opened has no marker
   to read, so failing for it would make one broken link fail two
   criteria.
+* **A plan the index links without recording a status.** The carve-out
+  above turns on what the status says, and a row that says nothing
+  places the plan on neither side of it;
+  [plan-audit-phase](plan-audit-phase.md) declines the same rows for
+  the same reason. An index that is a bullet list, or a table with no
+  `Status` column, is every row of this kind at once, so where such
+  rows are all the index has the skip counts them rather than
+  reporting that the index holds no live plan.
 * **A marker naming a block with no canonical copy.** `plan-template`
   and `push-audit` report an unknown block where a repository is
   required to carry one. A plan naming a block this repository has

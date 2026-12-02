@@ -66,6 +66,8 @@ copy lives in shakenfist/development at
   | 2. Public API | PLAN-thing-phase-02-api.md | Not started | |
   | 3. Push audit | - | Not started | |
 
+  Or, where the phases are sections and there is no file to name:
+
   | Phase | Status | Merged |
   |-------|--------|--------|
   | 1. Schema migration | Not started | |

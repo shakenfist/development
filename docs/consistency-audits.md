@@ -792,6 +792,16 @@ directories with no rule telling them apart. A suite written anywhere
 else is a suite no hook runs, and `SuiteLocationTest` in
 `scripts/tests/test_hooks.py` fails on one.
 
+A test whose subject is a *document* rather than a check goes in
+`test_plan_documents.py`: a tripwire asserting that `PUSH-AUDIT.md`
+or a canonical file under `templates/shared-blocks/` still says what
+some other code or a convention rests on, whose failure means the
+prose was reworded rather than that a criterion regressed. It is the
+one suite named after neither a check module nor a script, because
+the alternative is each tripwire landing in whichever criterion's
+suite happened to want it first. Anything taking a `Repo`, a fixture
+tree or a `CheckTestCase` stays with its check.
+
 The issue scripts are tested against `FakeIssueTracker` in
 `scripts/tests/fake_issues.py`, which answers their `gh` invocations
 out of an in-memory tracker and records every write, so a test asserts

@@ -407,6 +407,27 @@ class PlanFileConventionsBlockTest(unittest.TestCase):
         self.assertIn('| Phase | Plan | Status | Merged |', text)
         self.assertIn('| Phase | Status | Merged |', text)
 
+    def test_the_second_table_is_introduced_as_an_alternative(self):
+        """Two tables and no sentence between them read as two tables.
+
+        The block says the `Plan` column is "present with phase files
+        and absent with sections" and then printed both shapes back to
+        back, which a planner reading it cold can take as two tables a
+        plan carries rather than two it chooses between -- the
+        ambiguity v3 exists to remove, one paragraph along. Asserted
+        on the text *between* the two headers, because a lead-in
+        anywhere else does not do the job, and the wording is embedded
+        verbatim in thirteen plans: clarifying it after the fact costs
+        a v4 and another sweep.
+        """
+        canonical = load_canonical_block('plan-file-conventions')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        first = text.index('| Phase | Plan | Status | Merged |')
+        second = text.index('| Phase | Status | Merged |', first)
+        between = ' '.join(text[first:second].split())
+        self.assertIn('Or, where the phases are sections', between)
+
     def test_plan_templates_must_carry_the_block(self):
         self.assertIn('plan-file-conventions', PLAN_TEMPLATE_BLOCKS)
 
@@ -615,6 +636,7 @@ class PushAuditPhaseBlockTest(unittest.TestCase):
         for status in plans.PLAN_TERMINAL_STATUSES:
             with self.subTest(status=status):
                 self.assertIn(f'`{status}`', carve_out)
+
 
 if __name__ == '__main__':
     unittest.main()

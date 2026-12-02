@@ -5,10 +5,15 @@
 whose shared blocks anything checked -- while most copies of a block
 live in `docs/plans/PLAN-*.md`, which neither reads. Seven of this
 repository's thirteen copies of `plan-push-audit-phase` were a version
-behind when that was noticed, and the one that mattered was a plan
-whose next phase was being planned from it: v4 added a five-item floor
-for a repository with no `PUSH-AUDIT.md`, and a planner reading v3 did
-not know the floor existed (#477).
+behind when `PLAN-size-ratchet.md`'s survey counted them (#477), and
+six by the time this criterion was written, because that survey's own
+plan re-synced its copy in the commit that recorded the finding.
+Counting every block rather than this one,
+`docs/audits/plan-shared-blocks.md` puts the same discovery at ten
+stale copies of three blocks across six plans. The copy that mattered
+was in a plan whose next phase was being planned from it: v4 added a
+five-item floor for a repository with no `PUSH-AUDIT.md`, and a
+planner reading v3 did not know the floor existed.
 
 It is a module of its own, not part of `plans`, because
 `scripts/audit/checks/plans.py` sits on its source-size-ratchet
@@ -22,7 +27,7 @@ shortcut: `plan-closeout-sections` ships `...` placeholders under
 *Future work* and *Bugs fixed during this work* that each plan is
 meant to replace with its own content, and the block's end marker sits
 after them, so a plan that has filled them in *must* differ from the
-canonical wording. Eight of this repository's plans do. Comparing
+canonical wording. Nine of this repository's plans do. Comparing
 bodies here would report every one of them, for the thing the block
 asks them to do, and a criterion that fails for compliance is worse
 than no criterion. `PLAN-TEMPLATE.md` escapes this only because it is
@@ -195,12 +200,23 @@ class PlanSharedBlocks(Check):
 
         live = 0
         unread = 0
+        unstatused = 0
         problems = []
         findings = []
         stale_names = set()
         canonical_blocks = {}
         for name, target, status in plan_index_entries(content):
-            if status is None or status.lower() in terminal:
+            if status is None:
+                # Not the terminal carve-out below: a plan the index
+                # never placed on either side of it. Counted rather
+                # than dropped, for the reason `unread` is -- an index
+                # that is a bullet list, or a table with no Status
+                # column, links plans and records no status for any of
+                # them, and that is a fleet shape plan_index_entries
+                # describes rather than a malformed one.
+                unstatused += 1
+                continue
+            if status.lower() in terminal:
                 continue
             path = plan_index_target_path(repo, plans_dir, target, name, paths)
             if path is None:
@@ -226,19 +242,32 @@ class PlanSharedBlocks(Check):
                 )
 
         if not live:
-            # Counted separately from `live` because `live` means "a
-            # plan whose markers were read", and an index linking live
-            # plans whose files are all missing would otherwise skip
-            # with "No plan in a live status" -- a statement about the
-            # index that is not true, closing this criterion's issue
-            # on the strength of it. Which plan is unreadable stays
-            # plan-index's finding; that there were rows is this
-            # criterion's to admit.
+            # `unread` and `unstatused` are counted separately from
+            # `live` because `live` means "a plan whose markers were
+            # read", and an index whose live plans are all missing --
+            # or which records no status for any of them -- would
+            # otherwise skip with "No plan in a live status", a
+            # statement about the index that is not true, closing this
+            # criterion's issue on the strength of it. Which plan is
+            # unreadable or unstatused stays plan-index's and
+            # plan-audit-phase's finding; that there were rows is this
+            # criterion's to admit. Both clauses can appear: an index
+            # can hold some of each, and naming only the first would
+            # say the rest were judged.
+            passed_over = []
             if unread:
-                return self.skip(
-                    f'No readable plan in a live status '
-                    f'({unread} linked plan(s) could not be read)')
-            return self.skip('No plan in a live status')
+                passed_over.append(
+                    f'{unread} linked plan(s) could not be read')
+            if unstatused:
+                passed_over.append(
+                    f'{unstatused} linked plan(s) record no status')
+            if not passed_over:
+                return self.skip('No plan in a live status')
+            # "readable" only where something was unreadable: a plan
+            # the index linked without a status was read fine.
+            lead = ('No readable plan in a live status' if unread
+                    else 'No plan in a live status')
+            return self.skip(f'{lead} ({"; ".join(passed_over)})')
         if problems:
             # One hint per repository, not per stale copy: where the
             # stale blocks span more than one name, copy_hint's single
