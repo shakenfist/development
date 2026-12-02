@@ -145,10 +145,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/plan-phase-landing.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/plan-references-in-code.md",
       "author": "mikal"
     },
@@ -277,10 +273,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/plan-file-conventions.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/plan-source-references.md",
       "author": "mikal"
     },
@@ -298,10 +290,6 @@
     },
     {
       "path": "docs/audits/eol-distro.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/shared-blocks/plan-push-audit-phase.md",
       "author": "mikal"
     },
     {
@@ -485,14 +473,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/plan-index.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/plan-template.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/release-merge-queue.md",
       "author": "mikal"
     },
@@ -526,10 +506,6 @@
     },
     {
       "path": "tools/review-tracking.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "PLAN-TEMPLATE.md",
       "author": "mikal"
     },
     {
@@ -602,10 +578,6 @@
     },
     {
       "path": "docs/audits/plan-audit-phase.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/plan-retirement.md",
       "author": "mikal"
     },
     {
@@ -685,10 +657,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/release-automation-rust/release.yml",
       "author": "mikal"
     },
@@ -710,10 +678,6 @@
     },
     {
       "path": "templates/shared-blocks/source-file-size.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/shared-blocks",
       "author": "mikal"
     },
     {
@@ -833,10 +797,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_hooks.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_issue_fix_measurement.py",
       "author": "mikal"
     },
@@ -898,10 +858,6 @@
     },
     {
       "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/base.py",
       "author": "mikal"
     },
     {
@@ -969,31 +925,11 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_plans.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/files.py",
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_docs_content.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/plans.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_audit_seams.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/workflow-standards.md",
-      "author": "mikal"
-    },
-    {
-      "path": "PUSH-AUDIT.md",
       "author": "mikal"
     },
     {
@@ -1082,10 +1018,6 @@
     },
     {
       "path": "templates/mermaid-lint",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {
