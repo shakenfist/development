@@ -93,10 +93,6 @@
       "sha": "5dd11af24f2dd0915180b3f001739e8676296589",
       "date": "2026-12-01"
     },
-    "docs/audits/README.md": {
-      "sha": "60e0d3258292f6156e3f1c53fd494ec619d918a3",
-      "date": "2026-11-29"
-    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "437bf6c0482f2bfe36ac997f63c4a571620948b4",
       "date": "2026-11-30"
@@ -461,10 +457,6 @@
       "sha": "687697d623f4cf5056337baab65181bb0a4e95b2",
       "date": "2026-10-31"
     },
-    "scripts/audit/checks/runners.py": {
-      "sha": "01f75c098bdfe8e97a886dbc0620674f583de2ec",
-      "date": "2026-12-01"
-    },
     "scripts/audit/checks/source_size.py": {
       "sha": "3bcb1ea82f91ef99d77fc15dcea718e534890c3c",
       "date": "2026-12-01"
@@ -480,10 +472,6 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
-    },
-    "scripts/audit/registry.py": {
-      "sha": "a04fac01ba371630a61eb3302f9949eb540eeb11",
-      "date": "2026-12-01"
     },
     "scripts/audit/repo.py": {
       "sha": "2902789798ae2cb3835b7fe9b4ef3a2487b2eae3",
@@ -520,10 +508,6 @@
     "scripts/audit/text/shared_blocks.py": {
       "sha": "b379c2cdddfe65b8a6018e3897abd5ce3892e34b",
       "date": "2026-10-28"
-    },
-    "scripts/audit/text/workflows.py": {
-      "sha": "c5c41250e678284585cc76784a5eab19573ef0cd",
-      "date": "2026-12-01"
     },
     "scripts/audit_common.py": {
       "sha": "46e35a9bc799f7b392ca9394edcc266a4bdb5b35",
@@ -661,10 +645,6 @@
       "sha": "79437dc501afacdb48296f0fc20e21c9bf32e1a8",
       "date": "2026-12-02"
     },
-    "scripts/tests/test_metadata.py": {
-      "sha": "701a83643f07ddc5fd571e861efc93be3808f24c",
-      "date": "2026-12-01"
-    },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
       "date": "2026-11-26"
@@ -735,10 +715,6 @@
     },
     "scripts/tests/test_review_tracking.py": {
       "sha": "b03864a64ec6cde13c5e91a2d7ecdb9e2f2a2a9c",
-      "date": "2026-12-01"
-    },
-    "scripts/tests/test_runners.py": {
-      "sha": "78868b3f72deeac4d57dfa55029bea96967b494c",
       "date": "2026-12-01"
     },
     "scripts/tests/test_source_size_checks.py": {
