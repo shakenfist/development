@@ -356,6 +356,73 @@ class SuiteLocationTest(unittest.TestCase):
             'move the __main__ block to the end of the file:\n  '
             + '\n  '.join(misplaced))
 
+    #: The suite that holds a tripwire on a document, per
+    #: docs/consistency-audits.md.
+    DOCUMENTS_SUITE = os.path.join('scripts', 'tests',
+                                   'test_plan_documents.py')
+
+    #: Reading a canonical shared block: the helper, the directory
+    #: constant, or the directory's own name as a path component.
+    BLOCK_READS = ('load_canonical_block', 'SHARED_BLOCKS_DIR',
+                   "'shared-blocks'")
+
+    #: A document named, and a read of this repository rather than of a
+    #: fixture tree. Both are needed: `PUSH-AUDIT.md` appears in
+    #: test_plans.py as fixture content dozens of times, and a class
+    #: that only names it is not reading it.
+    DOCUMENTS = ('PUSH-AUDIT.md', 'templates/shared-blocks')
+    ROOT_READS = ('REPO_ROOT', 'repo_text')
+
+    #: What makes a class's subject a check rather than a document.
+    #: `Repo` and a fixture tree are instruments a tripwire may use --
+    #: PushAuditPlanReferenceGrepTest runs the runbook's own command
+    #: against a throwaway repository -- so this exempts rather than
+    #: evicting, and only outside the documents suite.
+    CHECK_SUBJECTS = ('CheckTestCase', 'FixtureRepo', 'Repo(')
+
+    def test_a_document_tripwire_lives_in_the_documents_suite(self):
+        """A tripwire on a document goes in test_plan_documents.py.
+
+        docs/consistency-audits.md states the rule; this is the
+        reading of it. It was written and broken in the same pull
+        request -- a class asserting what PUSH-AUDIT.md says landed in
+        test_plan_blocks.py because that is the criterion whose round
+        wanted it -- which is how a convention nothing measures starts
+        drifting. Derived from the suites rather than listed, so a
+        tripwire written into the wrong suite next time fails here
+        instead of waiting for a reviewer to notice.
+        """
+        stray = []
+        for path in sorted(self._modules(tracked_files())):
+            if path == self.DOCUMENTS_SUITE:
+                continue
+            full = os.path.join(repo_root(), path)
+            with open(full, encoding='utf-8') as f:
+                source = f.read()
+            for node in ast.parse(source, filename=path).body:
+                if not isinstance(node, ast.ClassDef):
+                    continue
+                segment = ast.get_source_segment(source, node) or ''
+                reads = (
+                    any(read in segment for read in self.BLOCK_READS)
+                    or (any(doc in segment for doc in self.DOCUMENTS)
+                        and any(read in segment
+                                for read in self.ROOT_READS)))
+                if not reads:
+                    continue
+                if any(subject in segment
+                       for subject in self.CHECK_SUBJECTS):
+                    continue
+                stray.append(
+                    f'{path}: class {node.name} (line {node.lineno}) '
+                    f'reads a document this repository ships')
+        self.assertEqual(
+            stray, [],
+            'a test whose subject is a document belongs in '
+            + self.DOCUMENTS_SUITE
+            + '; move it, or give it the check whose behaviour it '
+              'actually asserts:\n  ' + '\n  '.join(stray))
+
 
 class RenovateConfigHookTest(unittest.TestCase):
     """Every Renovate configuration here is validated by exactly one hook.

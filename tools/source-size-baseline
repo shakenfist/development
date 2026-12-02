@@ -12,11 +12,11 @@
 
 2613 scripts/audit/checks/ci_workflows.py
 2391 scripts/audit/checks/packaging.py
-2409 scripts/audit/checks/plans.py
+2587 scripts/audit/checks/plans.py
 1859 scripts/review-tracking.py
 3868 scripts/tests/test_ci_workflows.py
 2922 scripts/tests/test_packaging.py
-4559 scripts/tests/test_plans.py
+4773 scripts/tests/test_plans.py
 1569 scripts/tests/test_registry.py
 1570 scripts/tests/test_release.py
 2581 scripts/tests/test_review_tracking.py

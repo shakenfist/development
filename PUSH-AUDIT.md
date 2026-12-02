@@ -151,7 +151,7 @@ git diff -U100000 "${AUDIT_RANGE:-origin/main...HEAD}" -- 'scripts/audit_common.
 # A shared block edited without its version bumped. Editing the
 # wording without the bump means every embedding repository keeps
 # the old text and the audit never notices
-git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- 'templates/shared-blocks/*.md' --name-only
+git diff "${AUDIT_RANGE:-origin/main...HEAD}" --name-only -- 'templates/shared-blocks/*.md'
 git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- 'templates/shared-blocks/*.md' | \
     grep -nE '^\+<!-- shared-block: '
 

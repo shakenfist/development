@@ -314,13 +314,16 @@ class CheckTestCase(unittest.TestCase):
     def tempdir(self):
         """A second throwaway directory, cleaned up with the fixture.
 
-        PushAuditTest and PlanTemplateTest each build a canonical
-        shared-blocks directory that is deliberately not part of the
-        repository under test, so that their cases do not depend on
-        the real templates/shared-blocks/ content. That is a second
+        Every suite whose check reads a canonical shared block --
+        PushAuditTest, PlanTemplateTest and PlanSharedBlocksTest as
+        this is written -- builds a blocks directory that is
+        deliberately not part of the repository under test, so that
+        its cases do not depend on the real
+        templates/shared-blocks/ content. That is a second
         TemporaryDirectory and a second addCleanup in each of them,
-        which is the duplication this module exists to end rather than
-        an exception to it.
+        which is the duplication this module exists to end rather
+        than an exception to it. Stated as the rule and not only as
+        the roster, because the roster has already grown once.
         """
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -373,16 +376,16 @@ class CheckTestCase(unittest.TestCase):
 
         Everything else named here is a property of the repository;
         check_args are constructor arguments for the check itself.
-        Three checks take one: PushAudit and PlanTemplate read their
-        canonical blocks from blocks_dir, and SfuiVendor clones
-        canonical_url. This method is the only thing that instantiates
-        check_class, so without check_args their three test classes
-        could not use it at all.
+        Four checks take one: PushAudit, PlanTemplate and
+        PlanSharedBlocks read their canonical blocks from blocks_dir,
+        and SfuiVendor clones canonical_url. This method is the only
+        thing that instantiates check_class, so without check_args
+        their four test classes could not use it at all.
 
-        Those three are named here, where the caller lists elsewhere
-        in this module are not, because three is the content of the
+        Those four are named here, where the caller lists elsewhere
+        in this module are not, because four is the content of the
         sentence rather than a count of who happens to call it. That
-        only stays true if a fourth cannot appear quietly, so
+        only stays true if a fifth cannot appear quietly, so
         test_metadata.ContractTest pins the set against the registry.
         """
         instance = self.check_class(**(check_args or {}))

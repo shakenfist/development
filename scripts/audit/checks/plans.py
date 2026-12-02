@@ -14,6 +14,7 @@ shared-block consumers, and could move together to their own module.
 """
 
 import os
+import posixpath
 import re
 import time
 
@@ -413,6 +414,104 @@ def plan_table_columns(cells):
     decoration is presentation.
     """
     return [plan_cell_text(cell).lower() for cell in cells]
+
+
+def plan_subject_column(header):
+    """Which column of a plan index table names the document, or None.
+
+    `Plan` where the header says so. Otherwise the column beside
+    `Date`, which is where PLAN_INDEX_LEAD_COLUMNS requires the
+    subject in the plans table and where a second table of
+    point-in-time investigations puts its `Document` column too.
+
+    Reading the heading text alone skipped such a table entirely, and
+    silently: its rows could be terminal and years past the clock and
+    nothing would ever name them (#430). What a column is called is a
+    statement about what a reader should expect of the document, not
+    about whether its reasoning is maintained, so it does not decide
+    eligibility. docs/plan-retirement.md is the convention.
+
+    None where the header names neither, which is a table whose
+    subject nothing can identify rather than a deliberate choice.
+
+    The fallback is positional and so cannot tell a `Document` column
+    from a `Decision` one. Callers therefore have to ask whether the
+    heading said `Plan` before they report anything about a cell --
+    both when they could not read it and when they could: a
+    positionally-found cell that links `../releases/2026.1.md` is a
+    release, not a plan. plan_retirement_index asks both questions,
+    with plan_subject_is_contained for the second. This answers
+    which column to read, never whether reading it was a good idea.
+    """
+    if not header:
+        return None
+    if 'plan' in header:
+        return header.index('plan')
+    if 'date' in header:
+        column = header.index('date') + 1
+        if column < len(header):
+            return column
+    return None
+
+
+# The one directory a document retirement names has to be in, as
+# docs/plan-retirement.md states it and as
+# PLAN_RETIREMENT_PERMALINK_RE requires of a permalink, and the
+# prefix that tells a target written from the repository root from
+# one written beside the index: no index links into a `docs/`
+# directory below `docs/plans/`, so only the root-relative spelling
+# begins with it. Both in forward slashes because what is compared is
+# a link target out of a markdown file, not a path from this
+# filesystem, and the second derived rather than spelt again.
+PLAN_SUBJECT_ROOT = 'docs/plans'
+PLAN_SUBJECT_ROOT_PREFIX = PLAN_SUBJECT_ROOT.split('/')[0] + '/'
+
+
+def plan_subject_is_contained(target):
+    """Does a link target name a document inside `docs/plans/`?
+
+    Written for the positional half of plan_subject_column: a column
+    found beside `Date` carries no statement that its cells hold
+    documents, so the cell proves it itself. The proof
+    docs/plan-retirement.md gives is containment -- "it is in
+    `docs/plans/`" is the first thing it says about a document that
+    retires -- and PLAN_RETIREMENT_PERMALINK_RE asks the same of an
+    already-retired row's permalink, so the rule is one, not two.
+    Textual, because plan_retirement_index reads revisions of the
+    index out of git history as well as the one in the checkout and
+    has no tree to resolve against, so nothing here reads a file.
+
+    Each of the two spellings an index uses is read the one way it
+    can mean anything: a target under PLAN_SUBJECT_ROOT_PREFIX from
+    the repository root, anything else from beside the index, where
+    a markdown link resolves from. Reading every target the second
+    way admits a root-relative `docs/releases/`, inside
+    `docs/plans/` only as `docs/plans/docs/releases/`, a path nothing
+    is at -- the wrong finding this bound exists to stop.
+
+    A predicate and not the resolved path, because the caller takes
+    the name from the target it was handed; resolving is for the
+    comparison alone. No guards in front of it, because each one
+    tried was dead: an absolute target, an empty one and a `..`
+    climbing out all fail it on their own. The case that made this
+    necessary is named in the caller, and PlanSubjectIsContainedTest
+    enumerates the shapes, in both spellings.
+
+    `posixpath` and not `os.path`, so that the code does what the
+    paragraph above says. A markdown link's separator is `/` wherever
+    the audit runs; `os.path.normpath` on a platform whose `os.sep` is
+    `\\` would rewrite the separators and make the prefix test below
+    false for every target, dropping every positionally-found subject
+    with no finding -- the silent skip this module is written to
+    avoid. The audit runs on Linux today, where the two modules are
+    the same object, so this is what the comparison means rather than
+    a bug fixed.
+    """
+    candidate = posixpath.normpath(target)
+    if not candidate.startswith(PLAN_SUBJECT_ROOT_PREFIX):
+        candidate = posixpath.normpath(
+            posixpath.join(PLAN_SUBJECT_ROOT, target))
+    return candidate.startswith(PLAN_SUBJECT_ROOT + '/')
 
 
 def plan_index_summarise(label, items):
@@ -1934,10 +2033,14 @@ def plan_retirement_index(content, repository=None):
       only wants the statuses.
     * `cross_repository`: one 'line N' per row whose Plan link leaves
       this repository by any other route.
-    * `unreadable`: one 'line N (why)' per row with a Plan cell this
-      cannot read.
+    * `unreadable`: one 'line N (why)' per row with a subject cell
+      this cannot read -- but only where the header says `Plan`, so
+      that a dated table of something else does not report every row
+      as a plan nothing links. `cross_repository` is bounded the same
+      way, and for the same reason: a release table's rows all link
+      elsewhere.
     * `unstatused`: {header line number: [plan file names]} for the
-      tables that have a Plan column and no Status column.
+      tables that name a subject and have no Status column.
 
     One function reads the index as it stands and the index as it stood
     at every revision the clock examines, which is why the statuses
@@ -1950,8 +2053,28 @@ def plan_retirement_index(content, repository=None):
     Rows are sorted into the same five buckets the retire-plans helper
     sorts them into, and in the same order, because the criterion that
     names a plan and the skill that retires it have to agree about
-    which rows are in play. A table with no Plan column is not read at
-    all: that is plan-index's finding, under its own title.
+    which rows are in play.
+
+    The subject column is found by plan_subject_column, which takes
+    the column beside `Date` where the heading is not `Plan`, so a
+    second table of point-in-time investigations headed `Document`
+    retires on the same clock as the plans above it
+    (docs/plan-retirement.md says why, and #430 is the case). Where
+    the column was found that way, a row only counts as a subject if
+    its cell links a document under `docs/plans/` -- locally, by
+    plan_subject_is_contained, or as a permalink, which
+    PLAN_RETIREMENT_PERMALINK_RE already requires it of. A heading
+    that says `Plan` asserts its cells are plans; a column found by
+    its position asserts nothing, so the cell has to, and without
+    that a `| Date | Release |` row linking a local file was being
+    dated off the index's history and named as eligible for deletion.
+
+    Keying on the heading text skipped such a table in silence:
+    nothing else read it either, because plan_index_entries only
+    records a link whose basename starts with `PLAN-`, so an
+    investigation named without the prefix was invisible to every
+    criterion rather than being plan-index's finding as this once
+    claimed.
     """
     found = {}
     retired = []
@@ -1967,17 +2090,39 @@ def plan_retirement_index(content, repository=None):
         if is_header:
             header_lineno = lineno
             continue
-        if cells is None or not header or 'plan' not in header:
+        column = plan_subject_column(header)
+        if cells is None or column is None:
             continue
 
-        column = header.index('plan')
+        # A column found because it sits beside `Date` carries no
+        # statement that its cells hold documents at all, so every
+        # outcome below asks whether the heading said `Plan` before it
+        # reports anything. docs/plan-retirement.md is the convention.
+        positional = 'plan' not in header
+
         targets = (PLAN_LINK_RE.findall(cells[column])
                    if column < len(cells) else [])
         if not targets:
+            if positional:
+                # The column was found positionally, so the heading
+                # does not assert it holds documents at all. A table
+                # headed `| Date | Decision | Status |` would otherwise
+                # contribute one finding per row, naming rows that are
+                # not plans as plans nothing links -- noise that
+                # plan-index cannot even report alongside, because a
+                # table carrying no link is not one it holds to the
+                # lead-column rule. docs/plan-retirement.md is the
+                # convention. A row of such a table that *does* link a
+                # local plan file still retires: what is dropped here
+                # is the complaint, not the reading.
+                continue
             # A plan nothing links cannot be retired by a tool that
             # finds its files through the index, so the row is reported
-            # rather than passed over in silence.
-            unreadable.append(f'line {lineno} (its Plan cell links nothing)')
+            # rather than passed over in silence. The heading says
+            # `Plan`, so an empty cell is a plans table with a row
+            # somebody got wrong rather than a table of something else.
+            unreadable.append(
+                f'line {lineno} (its Plan cell links nothing)')
             continue
 
         local = [path for path in
@@ -1988,9 +2133,31 @@ def plan_retirement_index(content, repository=None):
             if (match and repository
                     and match.group(1).lower() == repository[0].lower()
                     and match.group(2).lower() == repository[1].lower()):
+                # A permalink is proof of its own: the pattern
+                # requires /docs/plans/ in the path, which is the
+                # containment plan_subject_is_contained asks of a
+                # local link below. So an already-retired document is
+                # still counted out of a positionally-read table.
                 retired.append(os.path.basename(url))
-            else:
+            elif not positional:
                 cross_repository.append(f'line {lineno}')
+            # else: a link leaving this repository from a table whose
+            # heading never claimed to hold documents. Reported, it
+            # would put one accounting line per row of somebody's
+            # release table under "naming a plan in another
+            # repository", which is the same noise the no-link branch
+            # above drops and for the same reason.
+            continue
+
+        if positional and not plan_subject_is_contained(local[0]):
+            # The case that produces a wrong finding rather than
+            # silence: `| Date | Release |` whose second cell links
+            # `../releases/2026.1.md` would otherwise be dated off the
+            # index's own history and named as a plan eligible for
+            # deletion. A document that retires is in `docs/plans/`
+            # -- docs/plan-retirement.md says so first of all -- and
+            # a cell found positionally has to show it, where a
+            # `Plan` heading asserts it.
             continue
 
         name = os.path.basename(local[0])
@@ -2001,6 +2168,16 @@ def plan_retirement_index(content, repository=None):
         index = header.index('status')
         status = plan_cell_text(cells[index]) if index < len(cells) else ''
         if status.lower() not in known:
+            # Not bounded by `positional`, unlike the three branches
+            # above, and deliberately. Those drop a complaint about a
+            # row that never showed it holds a document; this row has
+            # shown it -- plan_subject_is_contained passed above, so
+            # the cell links a file in `docs/plans/` -- and a document
+            # that retires with a status nothing can read is this
+            # criterion's business whatever its column is called. The
+            # heading decides who may be complained about; containment
+            # decides who is a subject, and a subject's status is
+            # always read.
             unreadable.append(
                 f'line {lineno} (its status "{plan_quote(status, limit=40)}" '
                 f'is not in the shared vocabulary)')
@@ -2279,9 +2456,10 @@ class PlanRetirement(Check):
         about them reads as approval. A row already retired, whose
         link is a permalink into this repository. A row naming a plan
         in another repository, which neither this history can date nor
-        this repository's pull request can retire. A row whose Plan
-        cell this cannot read. And the plans in a table with no Status
-        column, which can never become eligible: that is reported on a
+        this repository's pull request can retire. A row whose
+        subject cell this cannot read. And the plans in a table with
+        no Status column, which can never become eligible: that is
+        reported on a
         passing result and never failed, because a repository may have
         decided deliberately not to record a status it would have to
         invent, and nothing here can tell that apart from an omission.

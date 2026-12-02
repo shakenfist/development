@@ -130,6 +130,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/plan-retirement.md',
         'template': None,
     },
+    'plan-shared-blocks': {
+        'spec': 'docs/audits/plan-shared-blocks.md',
+        'template': 'templates/shared-blocks/',
+    },
     'release-process': {
         'spec': 'docs/audits/release-process.md',
         'template': 'templates/release-automation/',
@@ -406,6 +410,7 @@ FROZEN_ISSUE_TITLES = {
     'push-audit': 'Pre-push audit file',
     'plan-template': 'Plan template',
     'plan-retirement': 'Completed plans awaiting retirement',
+    'plan-shared-blocks': 'Shared blocks in plan files',
     'secret-scanning-ci': 'Secret scanning in CI',
     'fuzz-nightly-reporting': 'Fuzz nightly reporting',
     'scheduled-workflow-health': 'Scheduled workflow health',
@@ -449,6 +454,7 @@ FROZEN_CHECK_ORDER = [
     'push-audit',
     'plan-template',
     'plan-retirement',
+    'plan-shared-blocks',
     'release-process',
     'renovate',
     'pin-indirect-dependencies',
@@ -608,6 +614,60 @@ class DerivationTest(unittest.TestCase):
         ]
         self.assertEqual(missing, [])
 
+    def test_no_spec_page_carries_a_consistency_audit_marker(self):
+        """Specs are hand-written and reviewed; markers mean generated.
+
+        AGENTS.md says never to add a table or a marker to a criterion
+        specification, and PLAN-TEMPLATE.md lists it as a success
+        criterion, because a marked region is where
+        `audit-update-docs.py` writes and a spec page is where a human
+        review mark lives. Two spec pages asserted it of themselves
+        (test_distros.py), so adding a criterion was the one moment
+        the rule was enforced by review alone -- and
+        `plan-shared-blocks.md` shipped with an inert
+        `consistency-audit:compliance` marker on that path. Asserting
+        it over every registered spec makes the next one fail here
+        instead.
+
+        `compliance.md` is the generated page and carries the real
+        markers, and no criterion declares it as its spec, so it is
+        excluded by construction rather than by name.
+        """
+        marked = []
+        for check in CHECKS:
+            path = os.path.join(REPO_ROOT, check.spec)
+            if not os.path.exists(path):
+                # A declared spec that does not exist is
+                # test_every_spec_file_exists' finding, so skipping it
+                # here reports one cause once rather than never.
+                continue
+            with open(path) as f:
+                content = f.read()
+            if 'consistency-audit:' in content:
+                marked.append(check.spec)
+        self.assertEqual(sorted(set(marked)), [])
+
+    def test_every_spec_page_links_its_compliance_section(self):
+        """The spec says where the per-project table went.
+
+        PLAN-audit-compliance-split moved the tables out of the specs
+        and left each one a `## Projects` section pointing at the
+        anchor on `compliance.md`. A spec without it is a page whose
+        reader cannot get from the standard to who meets it, which is
+        the half of the split that is easy to forget when the marker
+        it replaced was what used to be copied.
+        """
+        missing = []
+        for check in CHECKS:
+            path = os.path.join(REPO_ROOT, check.spec)
+            if not os.path.exists(path):
+                continue  # test_every_spec_file_exists', as above.
+            with open(path) as f:
+                content = f.read()
+            if '## Projects' not in content:
+                missing.append(check.spec)
+        self.assertEqual(sorted(set(missing)), [])
+
     def test_criteria_sharing_a_spec_page_all_declare_a_column(self):
         """The step that broke the 2026-08-12 run, made structural.
 
@@ -724,13 +784,13 @@ class ContractTest(unittest.TestCase):
         ids = [check.id for check in CHECKS]
         self.assertEqual(sorted(ids), sorted(set(ids)))
 
-    def test_only_three_checks_take_a_constructor_argument(self):
+    def test_only_four_checks_take_a_constructor_argument(self):
         """Pins the set CheckTestCase.check(check_args=) exists for.
 
-        `base.py` and docs/consistency-audits.md both name these three
-        rather than pointing at a grep, because three is the content
+        `base.py` and docs/consistency-audits.md both name these four
+        rather than pointing at a grep, because four is the content
         of the sentence and not an accident of who calls it. Naming
-        them only stays honest if a fourth cannot appear quietly, so
+        them only stays honest if a fifth cannot appear quietly, so
         it is asserted here rather than left to a reader to re-derive.
         """
         takes_argument = {}
@@ -746,6 +806,7 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(
             {'PushAudit': ['blocks_dir'],
              'PlanTemplate': ['blocks_dir'],
+             'PlanSharedBlocks': ['blocks_dir'],
              'SfuiVendor': ['canonical_url']},
             takes_argument)
 
