@@ -11,11 +11,11 @@
 # Comments here are not preserved when the tool rewrites this file.
 
 2613 scripts/audit/checks/ci_workflows.py
-2391 scripts/audit/checks/packaging.py
+2390 scripts/audit/checks/packaging.py
 2587 scripts/audit/checks/plans.py
 1859 scripts/review-tracking.py
 3868 scripts/tests/test_ci_workflows.py
-2922 scripts/tests/test_packaging.py
+2876 scripts/tests/test_packaging.py
 4773 scripts/tests/test_plans.py
 1569 scripts/tests/test_registry.py
 1570 scripts/tests/test_release.py

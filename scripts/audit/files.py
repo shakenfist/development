@@ -16,11 +16,14 @@ criterion's check module into another's points the dependency the
 wrong way.
 """
 
+import functools
+import glob
 import os
 import re
 import subprocess
 
 from audit.check import ToolFailure
+from audit.repo import DEVELOPMENT_ROOT, read_within
 from audit.text.workflows import calls_with_inherited_secrets
 
 
@@ -385,3 +388,31 @@ def require_tracked_paths(repo_path, *pathspec):
     if tracked is None:
         raise ToolFailure(LS_FILES_FAILED)
     return tracked
+
+
+@functools.cache
+def template_python_blobs():
+    """The exact bytes of every Python file under this repository's templates/.
+
+    A template's Python is copied byte for byte into every repository
+    that adopts the template, whatever that repository is written in:
+    tools/source-size-ratchet.py is carried by TypeScript, Go and
+    documentation repositories alike. Such a copy is the fleet's tooling
+    rather than the repository's own code, so a criterion asking whether
+    a repository is a Python project sets it aside.
+
+    Only an exact copy matches. One that has drifted is counted as the
+    repository's own Python, and the template's own criterion reports
+    the drift. The templates are read from the filesystem rather than
+    the index, because the audit does not need its own checkout to be a
+    git clone to compare a copy with one.
+    """
+    pattern = os.path.join(DEVELOPMENT_ROOT, 'templates', '**', '*.py')
+    blobs = set()
+    for full in sorted(glob.glob(pattern, recursive=True)):
+        blob = read_within(DEVELOPMENT_ROOT, full, binary=True)
+        if blob is None:
+            raise ToolFailure(
+                f'Could not read {os.path.relpath(full, DEVELOPMENT_ROOT)} in the audit\'s own checkout')
+        blobs.add(blob)
+    return frozenset(blobs)
