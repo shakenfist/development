@@ -265,10 +265,6 @@
       "sha": "71bceaa852bc55a55e9789f1a60107daab5030b9",
       "date": "2026-11-16"
     },
-    "docs/audits/pyproject-usage.md": {
-      "sha": "c7c1f0311e26b8fc94ff6f31653f9139ae538e09",
-      "date": "2026-10-05"
-    },
     "docs/audits/python-version.md": {
       "sha": "9a0d830c93451a83df32cfffc968795f2552af22",
       "date": "2026-10-05"
@@ -469,10 +465,6 @@
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
     },
-    "scripts/audit/checks/packaging.py": {
-      "sha": "5916cff398db82598c5eccdf71edfecb6ecb7a2e",
-      "date": "2026-12-01"
-    },
     "scripts/audit/checks/plan_blocks.py": {
       "sha": "0040878eb4f110cfa90374d9df971d144d9df3a4",
       "date": "2026-12-03"
@@ -499,10 +491,6 @@
     },
     "scripts/audit/checks/source_size.py": {
       "sha": "3bcb1ea82f91ef99d77fc15dcea718e534890c3c",
-      "date": "2026-12-01"
-    },
-    "scripts/audit/files.py": {
-      "sha": "23e08e16aca1854ee82a98f708fb040333b49f80",
       "date": "2026-12-01"
     },
     "scripts/audit/github.py": {
@@ -700,10 +688,6 @@
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
       "date": "2026-11-26"
-    },
-    "scripts/tests/test_packaging.py": {
-      "sha": "3717db8520eaca6d1a1b04880214f823dab1f6c7",
-      "date": "2026-11-17"
     },
     "scripts/tests/test_packaging_renovate.py": {
       "sha": "3091054df1831ff2759c0f530879a0e43a6a2d41",

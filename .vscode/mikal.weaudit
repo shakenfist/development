@@ -249,10 +249,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/pyproject-usage.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/scheduled-workflow-health.md",
       "author": "mikal"
     },
@@ -629,10 +625,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_packaging.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_issue_fix_extraction.py",
       "author": "mikal"
     },
@@ -857,10 +849,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/packaging.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_markdown.py",
       "author": "mikal"
     },
@@ -914,10 +902,6 @@
     },
     {
       "path": "scripts/audit/checks/release.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/files.py",
       "author": "mikal"
     },
     {
