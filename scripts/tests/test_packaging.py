@@ -2,7 +2,8 @@
 
 """Tests for audit/checks/packaging.py.
 
-Its Renovate checks are tested in test_packaging_renovate.py.
+Its Renovate checks are tested in test_packaging_renovate.py, and
+pyproject-usage in test_packaging_pyproject.py.
 
 Run with: python3 scripts/tests/test_packaging.py
 """
@@ -1379,53 +1380,6 @@ class RustUnwrapLintTest(CheckTestCase):
         self.fixture.commit()
         self.assert_fail(self.check(has_cargo_toml=True),
                          containing='crates/thing/Cargo.toml')
-
-
-class PyprojectUsageTest(CheckTestCase):
-    check_class = packaging.PyprojectUsage
-
-    def test_a_docs_only_repository_does_not_apply(self):
-        self.assert_skip(self.check(is_docs_only=True), containing='Docs-only')
-
-    def test_a_rust_project_does_not_apply(self):
-        self.assert_skip(self.check(has_cargo_toml=True), containing='Rust')
-
-    def test_an_override_can_exclude_a_project(self):
-        self.assert_skip(self.check(not_python=True), containing='overrides')
-
-    def test_pyproject_alone_passes(self):
-        self.fixture.write('pyproject.toml', '[project]\nname = "x"\n')
-        self.assert_pass(self.check(has_pyproject_toml=True))
-
-    def test_legacy_packaging_alongside_pyproject_fails(self):
-        self.fixture.write('pyproject.toml', '[project]\nname = "x"\n')
-        self.fixture.write('setup.py', 'from setuptools import setup\n')
-        self.assert_fail(self.check(has_pyproject_toml=True),
-                         containing='setup.py')
-
-    def test_setup_cfg_counts_as_legacy_too(self):
-        self.fixture.write('pyproject.toml', '[project]\nname = "x"\n')
-        self.fixture.write('setup.cfg', '[metadata]\n')
-        self.assert_fail(self.check(has_pyproject_toml=True),
-                         containing='setup.cfg')
-
-    def test_a_repository_with_no_python_does_not_apply(self):
-        self.fixture.init_git()
-        self.fixture.write('README.md', '# Thing\n')
-        self.fixture.commit()
-        self.assert_skip(self.check(), containing='No Python code')
-
-    def test_python_without_pyproject_fails(self):
-        self.fixture.init_git()
-        self.fixture.write('thing.py', 'x = 1\n')
-        self.fixture.commit()
-        self.assert_fail(self.check())
-
-    def test_a_directory_that_is_not_a_checkout_is_a_tool_failure(self):
-        # Read as an empty listing, this is "No Python code": an
-        # exemption for a repository git was never able to list.
-        self.fixture.write('thing.py', 'x = 1\n')
-        self.assert_tool_failure(self.check, containing='git ls-files failed')
 
 
 class VersionFileGitignoreTest(CheckTestCase):

@@ -15,7 +15,7 @@ import tomllib
 from audit.check import Check, ToolFailure, run_tool
 from audit.files import (
     check_file_contains, require_tracked_paths, rust_root_manifest,
-    toml_section_has_key,
+    template_python_blobs, toml_section_has_key,
 )
 from audit.repo import DEVELOPMENT_ROOT, read_within
 from audit.text.patterns import bounded_search
@@ -1170,9 +1170,10 @@ class PyprojectUsage(Check):
         # No pyproject.toml: only a problem if there is Python code.
         # A listing git could not give raises: read as empty it would
         # be "No Python code", a confident exemption for a repository
-        # nobody looked at.
-        python_files = require_tracked_paths(repo.path, '*.py')
-
+        # nobody looked at. An exact copy of a template's Python, such as the source size ratchet,
+        # ships to every adopting repository whatever its language, so it is no sign of a Python one.
+        templates = template_python_blobs()
+        python_files = [p for p in require_tracked_paths(repo.path, '*.py') if repo.read_blob(p) not in templates]
         if python_files:
             return self.fail(
                 f'{len(python_files)} Python file(s) but no '
