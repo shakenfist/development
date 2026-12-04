@@ -841,10 +841,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_release.py",
       "author": "mikal"
     },
@@ -961,10 +957,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/mermaid_lint.py",
       "author": "mikal"
     },
@@ -1022,10 +1014,6 @@
     },
     {
       "path": ".github/exported-config",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
       "author": "mikal"
     },
     {
