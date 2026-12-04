@@ -69,6 +69,10 @@
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
     },
+    ".github/workflows/renovate-fleet.yml": {
+      "sha": "5ace5f57f4b5f0876ad5807c92a5392c003a6379",
+      "date": "2026-12-05"
+    },
     ".github/workflows/secret-scan.yml": {
       "sha": "06815927ddee6c25cc2ce8d62656563f70432025",
       "date": "2026-11-16"
@@ -76,6 +80,10 @@
     ".gitignore": {
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
+    },
+    ".pre-commit-config.yaml": {
+      "sha": "5cac7f63c552d7e16ff8b1ae75a35d24a2362360",
+      "date": "2026-12-05"
     },
     "AGENTS.md": {
       "sha": "1d497847eec165eb7aa6af90258985a7111a525d",
@@ -256,6 +264,10 @@
     "docs/audits/push-audit.md": {
       "sha": "71bceaa852bc55a55e9789f1a60107daab5030b9",
       "date": "2026-11-16"
+    },
+    "docs/audits/pyproject-usage.md": {
+      "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
+      "date": "2026-12-05"
     },
     "docs/audits/python-version.md": {
       "sha": "9a0d830c93451a83df32cfffc968795f2552af22",
@@ -457,6 +469,10 @@
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
     },
+    "scripts/audit/checks/packaging.py": {
+      "sha": "696d235e0edc18fd4a1ca45dbf0cabed90ac6597",
+      "date": "2026-12-05"
+    },
     "scripts/audit/checks/plan_blocks.py": {
       "sha": "0040878eb4f110cfa90374d9df971d144d9df3a4",
       "date": "2026-12-03"
@@ -484,6 +500,10 @@
     "scripts/audit/checks/source_size.py": {
       "sha": "3bcb1ea82f91ef99d77fc15dcea718e534890c3c",
       "date": "2026-12-01"
+    },
+    "scripts/audit/files.py": {
+      "sha": "5ec4f78b8d1b6d518e7872d9657e43f32859ca30",
+      "date": "2026-12-05"
     },
     "scripts/audit/github.py": {
       "sha": "772572eac09fa77019ee4e6ac01652aef62f90a8",
@@ -680,6 +700,14 @@
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
       "date": "2026-11-26"
+    },
+    "scripts/tests/test_packaging.py": {
+      "sha": "c3476f84d314e1454588fca633d9e890cfa6b2f6",
+      "date": "2026-12-05"
+    },
+    "scripts/tests/test_packaging_pyproject.py": {
+      "sha": "db8eff1b04818259d912595b1c5e68d67582ed16",
+      "date": "2026-12-05"
     },
     "scripts/tests/test_packaging_renovate.py": {
       "sha": "3091054df1831ff2759c0f530879a0e43a6a2d41",
