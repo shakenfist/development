@@ -5,8 +5,8 @@
 # schedule costs one runner rather than one per repository, and the
 # global configuration -- which repositories are discovered, and what
 # is suppressed fleet-wide -- is in one file. No repository runs its
-# own Renovate workflow any more: the per-repository copies are being
-# deleted, and the consistency audit fails a repository that has one.
+# own Renovate workflow: the per-repository copies have been deleted,
+# and the consistency audit fails a repository that has one.
 # docs/audits/renovate.md is the specification.
 #
 # Dispatched about once an hour by the conductor's periodic tier in

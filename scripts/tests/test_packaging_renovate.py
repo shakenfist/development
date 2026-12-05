@@ -626,10 +626,10 @@ class RenovateRunnerConfigTest(unittest.TestCase):
     organisation-wide push token is pointed at, and nothing else checks
     what is in it: the validator hook reads it against the schema, so a
     widened `autodiscoverFilter`, a lost `requireConfig`, `onboarding`
-    turned back on, or a temporary rule that lost its `matchFileNames`
-    -- and so disabled every dependency in every repository in the
-    fleet -- all pass `pre-commit run --all-files` and would be noticed
-    by the fleet quietly stopping.
+    turned back on, or a package rule added here that lost its
+    `matchFileNames` -- and so disabled every dependency in every
+    repository in the fleet -- all pass `pre-commit run --all-files`
+    and would be noticed by the fleet quietly stopping.
 
     Whole sets rather than membership, in the same shape as the
     preset's Node rule: a key added here is then a key somebody decided
@@ -646,7 +646,7 @@ class RenovateRunnerConfigTest(unittest.TestCase):
         self.assertEqual(
             sorted(self._runner()),
             ['$schema', 'autodiscover', 'autodiscoverFilter', 'onboarding',
-             'packageRules', 'requireConfig'])
+             'requireConfig'])
 
     def test_the_runner_discovers_this_organisation_and_no_other(self):
         config = self._runner()
@@ -664,17 +664,13 @@ class RenovateRunnerConfigTest(unittest.TestCase):
         self.assertEqual(config['requireConfig'], 'required')
         self.assertIs(config['onboarding'], False)
 
-    def test_the_runner_suppresses_the_renovate_workflows_and_nothing_else(self):
-        rules = self._runner()['packageRules']
-        self.assertEqual(len(rules), 1)
-        rule = rules[0]
-        self.assertIs(rule['enabled'], False)
-        # The whole set again, and the reason it matters most here: a
-        # rule that lost its matchFileNames disables every dependency
-        # in the fleet, and the only symptom is Renovate proposing
-        # nothing to anybody.
-        self.assertEqual(rule['matchFileNames'],
-                         ['.github/workflows/renovate.yml'])
+    def test_the_runner_config_holds_no_package_rules(self):
+        # Worth a test of its own: a rule here applies to every
+        # repository in the fleet at once, and a rule that lost its
+        # matchFileNames would disable every dependency in every
+        # repository, with no symptom but Renovate proposing nothing
+        # to anybody. Fleet-wide policy lives in the preset.
+        self.assertNotIn('packageRules', self._runner())
 
 
 class RenovateLockstepGroupsTest(CheckTestCase):
