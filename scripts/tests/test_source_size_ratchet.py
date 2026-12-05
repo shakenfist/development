@@ -524,6 +524,32 @@ class InitTest(RatchetTestCase):
         self.assertIn('pull request description', text)
         self.assertExit(self.run_script(), 0)
 
+    def test_init_ends_the_file_with_exactly_one_newline(self):
+        """Whether or not there are entries to separate from the header.
+
+        An empty baseline is the common case for a new adopter, and a
+        file ending in a blank line is what end-of-file-fixer and every
+        other hygiene hook strips -- after which the next --init or
+        --update writes it back, so the two fight over the one file whose
+        one-line diffs are meant to be worth noticing.
+        """
+        self.commit({'small.py': lines(3)})
+        self.assertExit(self.run_script('--init'), 0)
+        with open(os.path.join(self.repo, BASELINE), newline='') as f:
+            empty = f.read()
+        self.assertEqual(self.read_baseline(), {})
+        self.assertTrue(empty.endswith('.\n'), repr(empty[-30:]))
+
+        self.commit({'big.py': lines(1600)})
+        self.assertExit(self.run_script('--init'), 0)
+        with open(os.path.join(self.repo, BASELINE), newline='') as f:
+            filled = f.read()
+        self.assertEqual(self.read_baseline(), {'big.py': 1600})
+        self.assertTrue(filled.endswith('1600 big.py\n'), repr(filled[-30:]))
+        # The header is unchanged; the blank line is the separator that
+        # only an entry needs, so it appears here and not above.
+        self.assertEqual(filled, empty + '\n1600 big.py\n')
+
     def test_init_replaces_an_existing_baseline(self):
         self.commit({'big.py': lines(1600)})
         self.baseline({'big.py': 9000, 'gone.py': 2000})
