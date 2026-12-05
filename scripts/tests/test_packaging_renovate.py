@@ -645,8 +645,19 @@ class RenovateRunnerConfigTest(unittest.TestCase):
     def test_the_runner_config_holds_exactly_these_keys(self):
         self.assertEqual(
             sorted(self._runner()),
-            ['$schema', 'autodiscover', 'autodiscoverFilter', 'onboarding',
-             'requireConfig'])
+            ['$schema', 'allowedCommands', 'autodiscover',
+             'autodiscoverFilter', 'onboarding', 'requireConfig'])
+
+    def test_the_runner_allows_exactly_one_post_upgrade_command(self):
+        # The whole list, not membership. allowedCommands is global: an
+        # entry applies to every repository the runner serves, and the
+        # command runs repository code on the runner. Widening this is a
+        # fleet-level decision; see "Permitted post-upgrade commands" in
+        # docs/audits/renovate.md. Renovate applies each pattern with an
+        # unanchored regular expression test, so the anchors matter.
+        self.assertEqual(
+            self._runner()['allowedCommands'],
+            ['^bash tools/regen-grpc-stubs\\.sh$'])
 
     def test_the_runner_discovers_this_organisation_and_no_other(self):
         config = self._runner()
