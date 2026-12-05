@@ -769,10 +769,6 @@
       "sha": "629a8691159b3c8315ca51f1deb454b1bed628ca",
       "date": "2026-12-01"
     },
-    "scripts/tests/test_source_size_ratchet.py": {
-      "sha": "74bd9ddd90f6bac03343542dc24f5e84eb30fbd7",
-      "date": "2026-12-02"
-    },
     "scripts/tests/test_templates.py": {
       "sha": "c330c764b067f2ea8bf6316a40303317bd0bcdc1",
       "date": "2026-12-03"
@@ -1013,10 +1009,6 @@
       "sha": "e2906f513a064a68ae80667ea74523baf0652d0f",
       "date": "2026-11-29"
     },
-    "templates/source-size-ratchet/source-size-ratchet.py": {
-      "sha": "f07378a356f391be5a6c6d8d949bc1607786c618",
-      "date": "2026-11-17"
-    },
     "templates/test-drift-fix/README.md": {
       "sha": "e3d6692995bb8cfbb8505d470ee09f71576ce214",
       "date": "2026-08-30"
@@ -1052,10 +1044,6 @@
     "tools/review-tracking.sh": {
       "sha": "0864c56af83a71932257dcb9dbc6cf1801f698db",
       "date": "2026-10-28"
-    },
-    "tools/source-size-ratchet.py": {
-      "sha": "f07378a356f391be5a6c6d8d949bc1607786c618",
-      "date": "2026-11-17"
     }
   }
 }
