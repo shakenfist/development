@@ -735,9 +735,9 @@ so neither ratchet would gate anything in the one repository this
 plan sweeps -- and 4d's "tighten the baselines" and the skill's
 ratchet-failure trigger would never fire. 4b therefore runs the whole
 of *Adopting it* from `templates/source-size-ratchet/README.md`, and
-its pull request closes #276. Expect the length baseline to carry
-entries for whatever `actions` already has over 1,500 lines; that is a
-starting point, not an endorsement.
+its pull request closes shakenfist/actions#276. Expect the length
+baseline to carry entries for whatever `actions` already has over
+1,500 lines; that is a starting point, not an endorsement.
 
 **The skill needs a hard stop for byte-identical files.** 4a's guards
 -- the classification rules, the grep for identifiers a test or
