@@ -3295,25 +3295,32 @@ is not a safe way to establish this: it missed `renovate-fleet.yml`
 itself, so the check was a per-repository read of every workflow
 file.
 
-**The first pass after the deletion has not run, and the reason is
-not the deletion.** The conductor dispatched run 47437882592 at
-2026-12-04 22:24 UTC, the first after the secret went, and ninety
-minutes later it was still queued with no runner assigned. Every
-job in this repository that asks for the ephemeral VM labels --
-`self-hosted, vm, debian-13, s` -- stopped being picked up at the
-same moment: three runs were queued by 22:26 UTC, where the batch
-at 22:15 UTC had succeeded, and the organisation's only registered
-runner is the static ARC pool, which is online and idle. Nothing
-carrying the VM labels is registered at all, which is a runner
-provisioning failure and not something a deleted secret can cause.
-The evidence that the environment copy is what the runner reads is
-therefore still the nine passes inside the Saturday window below,
-all of which succeeded on the job's probe step, rather than a pass
-after the deletion. So this done criterion is recorded as
-outstanding with its run id, and #402 stays open until that pass is
-green: the reason to close it is that the organisation secret has no
-selected list left to check, and that reason is only worth stating
-once a pass has proved the fleet still runs without it.
+**The first pass after the deletion succeeded**: run 47437882592,
+dispatched 2026-12-04 22:24:42 UTC, job 23:45:47 to 00:01:14 UTC,
+every step green. The step that settles the question is the second
+one, `Check the push token reaches every managed repository`: it
+reads `secrets.RENOVATE_TOKEN` and asserts `permissions.push` on
+each repository Renovate will manage, so with the organisation
+secret gone it can only have passed by resolving the
+`renovate-write` environment copy. That is the documented
+precedence demonstrated rather than cited, and it is why #402 could
+be closed. Renovate itself then ran and opened two more pull
+requests, counted in the Saturday window below.
+
+That pass also sat in the queue for 81 minutes before a runner took
+it, which is worth recording because it is a failure mode phase 2's
+gate cannot see. Every job in this repository asking for the
+ephemeral VM labels -- `self-hosted, vm, debian-13, s` -- stopped
+being picked up between 22:15 and 22:24 UTC, three runs deep by
+22:26, while the organisation's only registered runner was the
+static ARC pool, online and idle; nothing carrying the VM labels was
+registered at all. The pool recovered unattended. The conductor's
+dispatch was punctual throughout, so the cadence figures above,
+which are gaps between dispatches, record nothing unusual for this
+hour: a pass can be dispatched on time and still not start for an
+hour and a half. Phase 4 should decide whether its measurement
+counts dispatches, starts, or both, because only the second notices
+this.
 
 **The central runner's cadence, against the gate phase 2 set**
 (measured 2026-12-04 over the 284 runs the API holds, the oldest
@@ -3329,18 +3336,18 @@ rather than phase 2's.
 
 **The first Saturday after the sweep** (2026-12-05 Sydney, which is
 the window from 2026-12-04 13:00 UTC to 2026-12-05 13:00 UTC; the
-last sweep pull request merged on Monday 2026-11-30). Nine passes
-ran inside it, 13:23 to 21:24 UTC, every one successful including
-its push probe, and between them they opened 20 Renovate pull
-requests across eight repositories:
+last sweep pull request merged on Monday 2026-11-30). Ten passes
+ran inside it, dispatched 13:23 to 22:24 UTC, every one successful
+including its push probe, and between them they opened 22 Renovate
+pull requests across eight repositories:
 
 | Repository | Pull requests |
 |---|---|
-| `shakenfist` | 5 |
+| `shakenfist` | 6 |
 | `ryll` | 5 |
 | `kerbside` | 4 |
 | `andris` | 2 |
-| `development` | 1 |
+| `development` | 2 |
 | `hunkydory` | 1 |
 | `teneral` | 1 |
 | `uncalibrated-sextant` | 1 |
@@ -3357,15 +3364,20 @@ npm `renovate` pin, arrived on a Saturday, which confirms from
 production what decision 7's reasoning asserted: the pin is matched
 by `customManagers:githubActionsVersions`, a `custom.regex` manager,
 so it sits outside the `github-actions` group and takes the weekly
-schedule rather than the monthly one. That is mission derivation row
-**A** behaving as derived.
+schedule rather than the monthly one. Row **A** is on the weekly
+tier as derived, but its *rate* is not: #506 merged at 21:40 UTC
+with v45.10.0 and #509 opened at 23:54 with v45.11.1, two bumps of
+the same pin inside one Saturday. With survey item 6's six bumps
+over 2026-11-27 and 11-28, the "about 4 a month" estimate looks
+low enough that phase 4 should re-derive it from the window rather
+than carry it.
 
-The count is as at 2026-12-04 23:30 UTC, with about 13 hours of the
-window still to run and the runner pool down, so it can only grow.
-Twenty in one Saturday is the number phase 4 should sit up at: four
-or five Saturdays a month puts the runtime stream alone near the
-Mission's ceiling of 100 pull requests a month, before the monthly
-batch is added. This Saturday is not a fair sample of the steady
+The count is as at 2026-12-05 00:16 UTC, with about 13 hours of the
+window still to run, so it can only grow. Twenty-two in the first
+ten passes is the number phase 4 should sit up at: four or five
+Saturdays a month puts the runtime stream alone past the Mission's
+ceiling of 100 pull requests a month, before the monthly batch is
+added. This Saturday is not a fair sample of the steady
 state -- it is the first after a fortnight in which the fleet moved
 onto the shared preset, so it is draining a backlog -- but it is the
 only Saturday measured so far, and phase 4 should treat the ceiling
@@ -3631,10 +3643,11 @@ rather than the intent:
    The group now also carries `helpers:pinGitHubActionDigests`
    digests, across 24 repositories.
 8. **The ceiling looks likely to bind.** The first Saturday after
-   the sweep opened 20 Renovate pull requests across eight
-   repositories in nine passes, recorded in phase 3's Record. At
-   four or five Saturdays a month that is 80 to 100 from the runtime
-   stream alone, against the Mission's ceiling of 100 a month for
+   the sweep opened 22 Renovate pull requests across eight
+   repositories in its first ten passes, with a third of the window
+   still to run, recorded in phase 3's Record. At four or five
+   Saturdays a month that is 88 to 110 from the runtime stream
+   alone, against the Mission's ceiling of 100 a month for
    everything. That Saturday was draining a backlog and so is not a
    fair sample, which is the point: this phase should be prepared
    for a measurement that exceeds the target, and should say in
