@@ -5,5 +5,8 @@
     "shakenfist/*"
   ],
   "requireConfig": "required",
-  "onboarding": false
+  "onboarding": false,
+  "allowedCommands": [
+    "^bash tools/regen-grpc-stubs\\.sh$"
+  ]
 }
