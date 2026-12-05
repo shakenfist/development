@@ -129,7 +129,6 @@ HEADER = f"""\
 # make it in the pull request that grows the file, and say in the
 # pull request description why the file should grow rather than split.
 # Comments here are not preserved when the tool rewrites this file.
-
 """
 
 ENTRY_RE = re.compile(r'^([0-9]+) (.+)$')
@@ -326,7 +325,16 @@ def write_baseline(entries):
     beside the baseline, renamed over it, so that even a destination
     swapped for a symlink in between is replaced rather than followed.
     """
+    # The blank line is a separator between the header and the entries, so
+    # an empty baseline must not carry one: a file ending in a blank line is
+    # what end-of-file-fixer and every other hygiene hook strips, and the
+    # next --init or --update would write it straight back. A repository
+    # with nothing over the threshold is the common case for a new adopter,
+    # and the churn would land on exactly the one-line diffs this file
+    # exists to make noticeable.
     body = ''.join(f'{lines} {path}\n' for path, lines in sorted(entries.items()))
+    if body:
+        body = '\n' + body
     # Called for its ToolError alone: absent or regular are both fine to
     # write, but a symlink or special file must stop the write here.
     is_regular(BASELINE)
