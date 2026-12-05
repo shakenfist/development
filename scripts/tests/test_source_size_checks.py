@@ -19,7 +19,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.check import ToolFailure  # noqa: E402
 from audit.checks import source_size  # noqa: E402
-from tests.base import CheckTestCase, repo_file  # noqa: E402
+from audit.repo import READ_MAX_BYTES  # noqa: E402
+from audit.text import workflows  # noqa: E402
+from tests.base import REPO_ROOT, CheckTestCase, repo_file  # noqa: E402
 
 
 #: The template's exact bytes, which an adopter's copy is compared
@@ -28,6 +30,13 @@ from tests.base import CheckTestCase, repo_file  # noqa: E402
 #: criterion compares against.
 SCRIPT = repo_file('templates', 'source-size-ratchet',
                    'source-size-ratchet.py')
+
+#: The optional CI job stanza as the template ships it, read from the
+#: tree for the same reason SCRIPT is: a quoted copy would go on
+#: passing while the file the fleet is told to paste drifted away from
+#: the pattern that judges it.
+CI_JOB = repo_file('templates', 'source-size-ratchet',
+                   'ci-job.yaml').decode('utf-8')
 
 #: The hook stanza as the template ships it, reduced to the keys the
 #: criterion reads.
@@ -444,12 +453,16 @@ class SourceSizeRatchetTest(CheckTestCase):
     check_class = source_size.SourceSizeRatchet
 
     def build(self, script=SCRIPT, config=CONFIG, workflows=None,
-              source=True, dangling=False):
+              source=True, shape=None):
         """Write a fixture and make it a checkout the index can be read from.
 
         `script` is bytes so that a case can differ from the template
-        by one of them; None leaves the copy out entirely, and
-        `dangling` writes the name as a link to nothing instead.
+        by one of them, and None leaves the copy out entirely. `shape`
+        puts something at the name that is not a regular file the
+        audit will read, and names which of the four the criterion's
+        message lists: 'dangling', 'outside', 'directory' or
+        'oversize'. They are spelled here, in one place, so that the
+        message and the cases cannot enumerate different sets.
         """
         fixture = self.fixture
         fixture.write('README.md', '# fixture\n')
@@ -460,9 +473,27 @@ class SourceSizeRatchetTest(CheckTestCase):
         for name, content in (workflows or {}).items():
             fixture.workflow(name, content)
         copy = os.path.join(fixture.path, 'tools', 'source-size-ratchet.py')
-        if dangling:
+        if shape is not None:
             os.makedirs(os.path.dirname(copy), exist_ok=True)
-            os.symlink(os.path.join(fixture.path, 'tools', 'gone.py'), copy)
+            if shape == 'dangling':
+                os.symlink(os.path.join(fixture.path, 'tools', 'gone.py'), copy)
+            elif shape == 'outside':
+                # The template itself, so that the bytes would satisfy
+                # the byte-identity comparison if the link were
+                # followed. What must refuse it is the checkout
+                # boundary, not the content.
+                os.symlink(os.path.join(REPO_ROOT, 'templates',
+                                        'source-size-ratchet',
+                                        'source-size-ratchet.py'), copy)
+            elif shape == 'directory':
+                os.makedirs(copy)
+                with open(os.path.join(copy, 'keep.py'), 'w') as f:
+                    f.write('# git tracks files, not directories\n')
+            elif shape == 'oversize':
+                with open(copy, 'wb') as f:
+                    f.write(b'#\n' * (READ_MAX_BYTES // 2 + 1))
+            else:
+                raise AssertionError(f'unknown shape {shape!r}')
         elif script is not None:
             os.makedirs(os.path.dirname(copy), exist_ok=True)
             with open(copy, 'wb') as f:
@@ -505,19 +536,53 @@ class SourceSizeRatchetTest(CheckTestCase):
             'tools/source-size-ratchet.py differs from '
             'templates/source-size-ratchet/source-size-ratchet.py')
 
-    def test_a_dangling_link_in_place_of_the_copy_fails(self):
-        # Distinguished from a missing copy: the name is there, so
-        # "copy it" is not the fix.
-        self.build(dangling=True, workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
+    def assert_unreadable(self, shape):
+        """One of the four shapes the criterion's message lists.
+
+        Each must reach the same verdict, and none may report the copy
+        as missing: the name is there, so "copy it" is not the fix.
+        """
+        self.build(shape=shape, workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
         result = self.assert_fail(
             self.check(),
             'tools/source-size-ratchet.py is not a regular file the audit '
             'will read')
         self.assertNotIn('is missing', result['details'])
+        self.assertNotIn('differs from', result['details'])
+        return result
+
+    def test_a_dangling_link_in_place_of_the_copy_fails(self):
+        self.assert_unreadable('dangling')
+
+    def test_a_link_out_of_the_checkout_fails(self):
+        """Even though its bytes are the template's.
+
+        A committed symlink is a path the audited repository chose, so
+        following one out of the clone would let a repository decide
+        what the audit reads. Byte-identity reached that way is not
+        adoption: nothing the hook runs is in the checkout.
+        """
+        self.assert_unreadable('outside')
+
+    def test_a_directory_at_the_name_fails(self):
+        self.assert_unreadable('directory')
+
+    def test_a_copy_over_the_read_cap_fails(self):
+        """The cap is in bytes and counted as they are read."""
+        self.assert_unreadable('oversize')
+
+    #: The sentence the criterion appends after its findings. findings()
+    #: cuts the details there, so a reword would leave the advice in the
+    #: last finding and make every count below measure prose.
+    FIX_ADVICE = '. Adopt the ratchet'
 
     def findings(self, result):
         """The semicolon-separated findings, without the fix advice."""
-        return result['details'].split('. Adopt the ratchet')[0].split('; ')
+        details = result['details']
+        self.assertIn(self.FIX_ADVICE, details,
+                      'the fix advice was reworded, so findings() no longer '
+                      'cuts the details where it means to')
+        return details.split(self.FIX_ADVICE)[0].split('; ')
 
     def test_a_config_without_the_hook_but_with_a_lane_is_one_finding(self):
         """A lane that runs every hook is a lane, hook declared or not.
@@ -1113,6 +1178,57 @@ class RustFunctionLengthLintTest(CheckTestCase):
                 ')]\n'
                 'fn run() {}\n'})
         self.assert_pass(result)
+
+
+class CiJobStanzaTest(unittest.TestCase):
+    """The optional CI job stanza, against the pattern that judges lanes.
+
+    templates/source-size-ratchet/ci-job.yaml is excluded from the
+    template workflow linter by a `files:` lookahead, deliberately,
+    because actionlint cannot parse a bare job stanza. Nothing else
+    reads it, so the file this repository tells the fleet to paste was
+    unchecked against the criterion that judges what it becomes.
+
+    What a test here can assert is narrower than "it parses as YAML":
+    AGENTS.md holds these scripts to the standard library plus the git
+    and gh CLIs, and nothing under scripts/ imports a YAML parser. It
+    is also narrower than running the criterion, which reads a
+    repository's .github/workflows/ rather than a fragment. What it
+    can pin is the coupling that matters -- that the stanza's `run:`
+    line is still a lane RATCHET_INVOCATION_RE accepts -- which is
+    what pins the sibling hook stanza.
+
+    Read through this repository's own workflow scanners rather than
+    by grepping the file, because the stanza's comments name the
+    script too: a grep would keep passing with the `run:` line
+    deleted, which is the failure this suite exists to notice.
+    """
+
+    def job(self):
+        """The stanza read as the `jobs:` entry it is indented to be.
+
+        The comments go first because they sit in column one, and
+        _workflow_job_records() reads any unindented line as leaving
+        the `jobs:` mapping.
+        """
+        body = workflows.strip_yaml_comments(CI_JOB, trailing=True)
+        jobs = workflows.workflow_job_blocks('jobs:\n' + body)
+        self.assertEqual([name for name, _ in jobs], ['source-size-ratchet'])
+        return jobs[0][1]
+
+    def test_the_stanza_is_one_job_ready_for_a_jobs_map(self):
+        """Pasted under `jobs:` as it stands, it is one job with steps."""
+        body = self.job()
+        self.assertIn('steps', workflows.job_level_keys(body))
+        self.assertEqual(len(workflows.workflow_step_blocks(body)), 2)
+
+    def test_the_run_line_is_a_lane_the_criterion_accepts(self):
+        """The stanza's one `run:` must satisfy the lane pattern."""
+        runs = [line
+                for step in workflows.workflow_step_blocks(self.job())
+                for line in workflows.mapping_value_lines(step, 'run')]
+        self.assertEqual(len(runs), 1, runs)
+        self.assertRegex(runs[0], source_size.RATCHET_INVOCATION_RE)
 
 
 if __name__ == '__main__':
