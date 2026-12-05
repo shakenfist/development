@@ -281,8 +281,8 @@ criteria needing reading get no check.
 3. **Doc comments.** Default: out of scope. Python docstrings need
    the tokenizer and Rust `///` is public API documentation with its
    own norms; both are *Future work*. Plain `//` comments in Rust,
-   Go, TypeScript and JavaScript are in scope, since the Rust repositories
-   are a large part of the fleet.
+   Go, TypeScript, JavaScript, C and C++ are in scope, since the Rust
+   repositories are a large part of the fleet.
 4. **Pilot scope against review marks.** Default: three files in
    `actions` -- `.github/workflows/smoke-cluster.yml`,
    `tools/ci_headroom_collect.sh`, `tools/mermaid-lint.sh`, the three
@@ -610,7 +610,7 @@ Effort: medium. Three repositories, three landings.
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 2a | medium | sonnet | none | In `~/src/private/llm-setup/dot-claude/skills/respond-to-review/SKILL.md`, *Triage*, replace the `document` bullet: address it if it is a comment or docstring by rewriting the comment block it concerns to the `comment-proportion` minimum -- merge the new point into what is there, cut what it supersedes, never append a paragraph, and never record the review round itself in the comment; where the point is design reasoning or a measurement, put it in `docs/` and leave a one-line pointer; otherwise let the auto-filed issue carry it. Keep the edit to that bullet plus at most two sentences. |
-| 2b | medium | sonnet | worktree | In `shakenfist/actions`, `review-pr-with-claude/review-pr-with-claude.sh`, prompt heredoc (*Action Types*, line 543 on `actions` main as of 2026-12-05): redefine `document` as "documentation in docs/, or a comment that is missing or wrong -- not a request to lengthen a comment that is already correct". Add one review instruction: a comment block that this PR lengthened by appending history or a narrative of a change, rather than rewriting it, is a `consider` item in category `style`. Update `review-schema.json`'s `document` description to match. Check `tests/test_review_pr_with_claude.py` for assertions on prompt text and keep it passing. `actions`' own `docs/actions.md` does not describe the action types (checked 2026-12-05) -- check again and leave it alone if that still holds; the page that does describe them is in this repository, and is step 2c. Read `actions`' `AGENTS.md` first: a merge to its main deploys to every repository at once, and this file is covered before merge only by that unit test. |
+| 2b | medium | sonnet | worktree | In `shakenfist/actions`, `review-pr-with-claude/review-pr-with-claude.sh`, prompt heredoc (*Action Types*, line 543 on `actions` main as of 2026-12-05): redefine `document` as "documentation in docs/, or a comment that is missing or wrong -- not a request to lengthen a comment that is already correct". Add one review instruction: a comment block that this PR lengthened by appending history or a narrative of a change, rather than rewriting it, is a `consider` item in category `style`. Write both so they stand on their own rather than citing `comment-proportion`: the reviewer reaches every repository on merge, and 11 of them carry v1 until their resync issues are worked. Update `review-schema.json`'s `document` description to match. Check `tests/test_review_pr_with_claude.py` for assertions on prompt text and keep it passing. `actions`' own `docs/actions.md` does not describe the action types (checked 2026-12-05) -- check again and leave it alone if that still holds; the page that does describe them is in this repository, and is step 2c. Read `actions`' `AGENTS.md` first: a merge to its main deploys to every repository at once, and this file is covered before merge only by that unit test. |
 | 2c | low | sonnet | none | In **this** repository, update `docs/automated-pr-review.md` to the new `document` definition: the *Action Types* table row (`document` \| Documentation should be added, around line 90) and the paragraph after the table. The schema block above it lists the action values without describing them, and the values do not change, so it needs no edit. That page is the fleet's written account of the reviewer and is in this repository's review scope, so left alone it contradicts the prompt 2b ships. A landing of its own, since 2a and 2b are each in another repository. |
 
 `review-pr-with-claude.sh` carries a review mark on `actions`' main,
@@ -653,8 +653,9 @@ adopter carries. What follows, by construction:
   In a workflow's `run: |` scalar those lines are shell comments and
   counting them is right; a heredoc that writes a configuration file
   is the case that is wrong.
-* Not counted though a comment: `/* */` blocks, docstrings, and doc
-  comments (*Open questions* 3).
+* Not counted though a comment: `/* */` blocks, docstrings, doc
+  comments (*Open questions* 3), and `;` comments in `.cfg`, where
+  only `#` is recognised.
 
 A false positive is stable rather than a surprise: the baseline is
 written by the same detector, so the block is already in its entry
@@ -674,8 +675,11 @@ skips "a repository with no tracked source to measure" using it
 `SOURCE_EXTENSIONS` to reach `.yml`, `.toml` and the rest would make
 `images` and `private-ci` -- currently N/A -- applicable and
 immediately non-compliant, filing consistency issues in two
-repositories deliberately outside this criterion's reach. So the
-comment pass gets its own module-level marker map (`COMMENT_MARKERS`),
+repositories deliberately outside this criterion's reach. The
+consequence is accepted: `images` and `private-ci`, mostly workflows
+and configuration -- the worst class in *Situation* -- get no comment
+ratchet at all (*Future work*). So the comment pass gets its own
+module-level marker map (`COMMENT_MARKERS`),
 `SOURCE_EXTENSIONS` is untouched, and `applies()` does not move. The
 same short-circuit is why the comment pass gets its own exclude file,
 `tools/comment-block-exclude`: `measure()` tests the extension before
@@ -748,15 +752,15 @@ rationale to make a number.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 3a | high | opus | worktree | Extend `templates/source-size-ratchet/source-size-ratchet.py` (490 lines; read all of it and its README first) with a comment-block ratchet beside the length ratchet, using the definitions in *Open questions* 2 and the six decisions above. Detection is the line rule of the first decision and nothing more: no heredoc, scalar or string tracking. Markers in a new `COMMENT_MARKERS` map keyed by extension, leaving `SOURCE_EXTENSIONS` exactly as it is: `#` for `.sh .bash .py .yml .yaml .toml .cfg`; `//` for `.rs .go .ts .js`, excluding lines beginning `///` or `//!`. Files with no extension are out of scope, `Dockerfile` included (*Future work*). A block's length counts comment lines only; oversize is 16 or more. Baseline `tools/comment-block-baseline`, one `<total> <longest> <path>` per file sorted by path under a header of its own, written by the existing temporary-file-and-rename writer and `is_regular()` guard generalised over the destination rather than copied. Exclude `tools/comment-block-exclude`, the format of `tools/source-size-exclude`. A missing exclude file is an empty one, a missing length baseline stays an empty one, and a missing comment baseline is the not-adopted state of the decision on an absent comment baseline: a note and exit 0 for that half. In an existing comment baseline, a file with an oversize block and no entry fails, either number above its entry fails, and shrinkage passes and is noted. Mirror the length pass's line-break guard in `measure()`: a file with an oversize block whose path holds `\n` or `\r` is a `ToolError` naming `tools/comment-block-exclude`. `--init` takes an optional `comments`/`length` argument; `--update` tightens each number of each baseline independently and never raises one. Add a `--report` mode, needing no baseline, listing every oversize block as `path:line length`, longest first, for step 3b and the skill in phase 4 -- every path through `shown()`, the invariant the rest of the script keeps for paths that reach a CI log. Describe the comment pass, its detector's limits and the absent-baseline rule in the module docstring. Reword the length-failure message and its README passages per the decision on the length-failure message. Keep it stdlib-only, single-quoted, wrapped at 120. Tests go in `scripts/tests/test_source_size_ratchet.py`. |
+| 3a | high | opus | worktree | Extend `templates/source-size-ratchet/source-size-ratchet.py` (490 lines; read all of it and its README first) with a comment-block ratchet beside the length ratchet, using the definitions in *Open questions* 2 and the six decisions above. Detection is the line rule of the first decision and nothing more: no heredoc, scalar or string tracking. Markers in a new `COMMENT_MARKERS` map keyed by extension, leaving `SOURCE_EXTENSIONS` exactly as it is: `#` for `.sh .bash .py .yml .yaml .toml .cfg`; `//` for `.rs .go .ts .tsx .mts .cts .js .jsx .mjs .cjs .c .h .cc .cpp .cxx .hh .hpp`, excluding lines beginning `///` or `//!` -- every `SOURCE_EXTENSIONS` entry but `.css`, which has no line comment. Files with no extension are out of scope, `Dockerfile` included (*Future work*). A block's length counts comment lines only; oversize is 16 or more. Baseline `tools/comment-block-baseline`, one `<total> <longest> <path>` per file sorted by path under a header of its own, written by the existing temporary-file-and-rename writer and `is_regular()` guard generalised over the destination rather than copied. Exclude `tools/comment-block-exclude`, the format of `tools/source-size-exclude`. A missing exclude file is an empty one, a missing length baseline stays an empty one, and a missing comment baseline is the not-adopted state of the decision on an absent comment baseline: a note and exit 0 for that half. In an existing comment baseline, a file with an oversize block and no entry fails, either number above its entry fails, and shrinkage passes and is noted. Mirror the length pass's line-break guard in `measure()`: a file with an oversize block whose path holds `\n` or `\r` is a `ToolError` naming `tools/comment-block-exclude`. `--init` takes an optional `comments`/`length` argument, which a `store_const` member of the mode group cannot: make it `nargs='?'` with `const='both'` and `choices=('comments', 'length')`, its value carried separately from the group's mode, with `--report` in the same group; argparse's usage error is already exit 2; `--update` tightens each number of each baseline independently and never raises one. Add a `--report` mode, needing no baseline, listing every oversize block as `path:line length`, longest first, for step 3b and the skill in phase 4; it exits 0 whenever it produced a listing, oversize blocks or not, and 2 only on tool failure, since 3b loops it and the skill reads it for discovery -- say so in the module docstring's modes and the argparse epilog; every path through `shown()`, the invariant the rest of the script keeps for paths that reach a CI log. Describe the comment pass, its detector's limits and the absent-baseline rule in the module docstring. Reword the length-failure message and its README passages per the decision on the length-failure message. Keep it stdlib-only, single-quoted, wrapped at 120. Tests go in `scripts/tests/test_source_size_ratchet.py`. Copy the script to this repository's `tools/source-size-ratchet.py` in the same commit: `test_script_matches_the_template` in that file compares the two byte for byte under `pre-commit run --all-files`, so a template-only commit is red. With no comment baseline yet, the copy's hook passes on the absent-baseline rule, so nothing is enforced before 3b. |
 | 3b | high | opus | none | Measure before anything enforces, with the 3a script run by absolute path and nothing committed in any repository. (1) Run `--report` over `actions` main and record the three areas of *Situation*'s table under the final block definition, beside the table, so the table and the ratchet count the same thing. (2) Friction: for `actions`, this repository and `ryll`, take the last 20 merged pull requests and run `--report` at each one's first parent and merge commit, in a scratch `git worktree` per commit removed afterwards; count those that would have needed a comment-baseline edit -- a new oversize file, or a file whose total or longest rose. Record the counts here, with the wall-clock time of a full run of the old and new scripts in the largest repository the criterion covers. The threshold of 15 is confirmed or revisited on these numbers. If the friction is high, stop before 3c and revisit the design rather than the documentation: the grace shape to consider is failing only on growth of a file already in the baseline, and reporting rather than failing a file's first oversize block. |
-| 3c | medium | sonnet | none | Copy the script to this repository's `tools/source-size-ratchet.py`, generate `tools/comment-block-baseline` with `--init comments`, and run `pre-commit run --all-files`. Add `tools/comment-block-baseline` to `.vscode/review-scope.toml`'s `exclude` list, with the same reasoning the `tools/source-size-baseline` entry carries (the tool rewrites the whole file, a mark on a column of numbers attests to nothing, and because it has no extension no `include` pattern matches it, so left alone `review-scope-completeness` reports it as an orphan). Update `templates/source-size-ratchet/README.md`: files table; a *Comment blocks* section stating the metric (total and longest), the detector and its stated limits, and the absent-baseline rule, and pointing at `comment-proportion` as the policy half, as it already does for `source-file-size`; *What it counts*, whose *Source only* bullet must say the comment pass is extension-driven too and names its own marker map; the two passages about deleting comments -- the *Lines as `wc -l` counts them* bullet and the last line of *Growing a baselined file* -- per the decision on the length-failure message above; *Repository-local exclusions*, for the second exclude file; and *Adopting it* step 4 (the `--init` argument) and step 5 (both baselines get a review-scope `exclude` entry and an exclude file gets an `include` one, so every later adopter gets it). Rewrite, per v2 rather than by appending, the hook prose that names one baseline and one exclude file as the inputs that change the verdict: the comments in `templates/source-size-ratchet/pre-commit-hook.yaml`, which every adopter copies, and this repository's copy of that prose above the `source-size-ratchet` hook in `.pre-commit-config.yaml`. Add one clause to the root `README.md` bullet for `templates/source-size-ratchet/` naming the comment-block ratchet; one to `AGENTS.md`'s description of the hook -- it now also fails a commit that grows a file's oversize comment blocks past its entry in `tools/comment-block-baseline`; and one to `ARCHITECTURE.md`'s `tools/` bullet naming the second baseline. `llm-doc-structure` measures `AGENTS.md` and `ARCHITECTURE.md`, and `readme-discipline` the README. Record the generated baseline's entry count in this section. |
+| 3c | medium | sonnet | none | With the copy 3a committed in `tools/`, generate `tools/comment-block-baseline` with `--init comments`, and run `pre-commit run --all-files`. Add `tools/comment-block-baseline` to `.vscode/review-scope.toml`'s `exclude` list, with the same reasoning the `tools/source-size-baseline` entry carries (the tool rewrites the whole file, a mark on a column of numbers attests to nothing, and because it has no extension no `include` pattern matches it, so left alone `review-scope-completeness` reports it as an orphan). Update `templates/source-size-ratchet/README.md`: files table; a *Comment blocks* section stating the metric (total and longest), the detector and its stated limits, and the absent-baseline rule, and pointing at `comment-proportion` as the policy half, as it already does for `source-file-size`; *What it counts*, whose *Source only* bullet must say the comment pass is extension-driven too and names its own marker map; the two passages about deleting comments -- the *Lines as `wc -l` counts them* bullet and the last line of *Growing a baselined file* -- per the decision on the length-failure message above; *Repository-local exclusions*, for the second exclude file; and *Adopting it* step 4 (the `--init` argument) and step 5 (both baselines get a review-scope `exclude` entry and an exclude file gets an `include` one, so every later adopter gets it). Rewrite, per v2 rather than by appending, the hook prose that names one baseline and one exclude file as the inputs that change the verdict: the comments in `templates/source-size-ratchet/pre-commit-hook.yaml`, which every adopter copies, and this repository's copy of that prose above the `source-size-ratchet` hook in `.pre-commit-config.yaml`. Add one clause to the root `README.md` bullet for `templates/source-size-ratchet/` naming the comment-block ratchet; one to `AGENTS.md`'s description of the hook -- it now also fails a commit that grows a file's oversize comment blocks past its entry in `tools/comment-block-baseline`; and one to `ARCHITECTURE.md`'s `tools/` bullet naming the second baseline. `llm-doc-structure` measures `AGENTS.md` and `ARCHITECTURE.md`, and `readme-discipline` the README. Record the generated baseline's entry count in this section. |
 
 Phase 3 is the change that makes every adopter's copy drift from the
 template, so it carries the blast-radius measurement, with the
 `tools/audit-snapshot.sh` before/after/`--diff` recipe phase 1 uses:
 `before` ahead of 3a, `after` once 3c is done. Expected: instar and
-ryll newly fail on the byte comparison (development is updated in 3c,
+ryll newly fail on the byte comparison (development is updated in 3a,
 and the other 20 already have an open `source-size-ratchet` issue);
 the length half of the diff should be empty. Record the count here.
 Those two issues are worked after phase 4, per the ordering above.
@@ -799,8 +803,17 @@ later change to the detector shows up as a changed test.
   naming `tools/comment-block-exclude`, beside the length pass's test.
 * An unused `tools/comment-block-exclude` pattern is noted separately
   from an unused `tools/source-size-exclude` one.
+* A malformed `tools/comment-block-baseline` line is a tool failure
+  naming the file, the line number and the expected `<total>
+  <longest> <path>`, and so is a path listed twice, as for the length
+  baseline; a comment baseline holding only its header is enforced,
+  not treated as absent.
 * `--report` output format, with nothing oversize, with no comment
-  baseline, and path escaping through `shown()`.
+  baseline, and path escaping through `shown()`; it exits 0 with
+  oversize blocks present.
+* Every `SOURCE_EXTENSIONS` entry but `.css` has a `COMMENT_MARKERS`
+  entry, so widening the length pass cannot leave a language outside
+  the comment pass unnoticed.
 * End to end: the hook in a repository where the comment baseline is
   absent, which is the state a template resync leaves behind, passes
   and prints the note.
@@ -1231,6 +1244,10 @@ canonical copy lives in shakenfist/development at
 
 ### Future work
 
+We should list obvious extensions, known issues, unrelated bugs we
+encountered, and anything else we should one day do but have
+chosen to defer to here, so that we do not forget them.
+
 * Python docstrings and Rust `///` / `//!` doc comments in the
   ratchet (*Open questions* 3).
 * `Dockerfile` and its variants (`Dockerfile.alpine`,
@@ -1242,8 +1259,17 @@ canonical copy lives in shakenfist/development at
   reading 23 baselines.
 * Sweeping another repository the way `actions` is swept, where
   its own review finds the same accretion.
+* Whether a repository with tracked workflows but no
+  `SOURCE_EXTENSIONS` source -- `images`, `private-ci` -- should be
+  brought under the comment ratchet by a criterion of its own.
 
 ### Bugs fixed during this work
+
+This section should list any bugs we encounter during development
+that we fixed. You should also scan the project's issue tracker,
+where one exists, for directly related issues that we should
+either resolve as part of this master plan or at least be aware of
+while planning it.
 
 None yet.
 
