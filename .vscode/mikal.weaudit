@@ -385,10 +385,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/automated-pr-review.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/github.py",
       "author": "mikal"
     },

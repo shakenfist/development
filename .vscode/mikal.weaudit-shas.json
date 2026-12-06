@@ -353,10 +353,6 @@
       "sha": "de5111b2455b538d03f1ec7fccbb86c1669e492a",
       "date": "2026-12-01"
     },
-    "docs/automated-pr-review.md": {
-      "sha": "de3e153a8c87e04156f45b9f2e70860a644cf2cb",
-      "date": "2026-10-20"
-    },
     "docs/ci-review-automation.md": {
       "sha": "2e1d83cb3523df735fb92e24200923afab65ad4f",
       "date": "2026-10-19"
