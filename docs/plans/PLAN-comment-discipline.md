@@ -557,12 +557,14 @@ Phases are sections of this plan, as `docs/plans/index.md` says
 plans here are written. Phases 2 and 4 land partly outside this
 repository, in `shakenfist/actions` and in the operator's private
 `llm-setup` repository (GitLab, `private/claude`), and partly here
-(steps 2c and the template work); each records its outside landings in
-its `Merged` cell as `<repo> <sha> (#pr)`.
+(steps 2c and the template work). A `Merged` cell records a landing
+here as `<sha> (#pr)`, one in another repository as `<repo> <sha>
+(#pr)`, and a direct commit with no pull request as `<repo> <sha>`,
+separated by semicolons.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. `comment-proportion` v2 | Complete | #517 d9dc7fc; llm-setup 4ea1cf2 |
+| 1. `comment-proportion` v2 | Complete | d9dc7fc (#517); llm-setup 4ea1cf2 |
 | 2. Close the review inflow | In progress | |
 | 3. The comment ratchet | Not started | |
 | 4. `trim-comments` and the `actions` pilot | Not started | |
@@ -693,7 +695,7 @@ copy longer. The operator chose the whole-file reading on
 
 Landing: 1a and 1b, and the measurements recorded in this section,
 are one pull request here. 1c is one commit in `llm-setup`. The
-`Merged` cell records both, as `#<pr> <merge sha>; llm-setup <sha>`.
+`Merged` cell records both, as `<merge sha> (#<pr>); llm-setup <sha>`.
 
 **Execution notes** (2026-12-06, AEDT).
 
@@ -864,7 +866,7 @@ step need not redo that.
    prompt, and merged first it would describe a reviewer that is not
    yet deployed. The `llm-setup` commit is pushed when this pull
    request merges, as phase 1's was. `Merged` records all three as
-   `#<pr> <sha>; actions <sha> (#<pr>); llm-setup <sha>`.
+   `<sha> (#<pr>); actions <sha> (#<pr>); llm-setup <sha>`.
 5. **2a and 2b run in parallel, 2c after 2b.** They write to three
    different trees. 2c copies 2b's wording, so it waits for it.
 
@@ -1615,9 +1617,15 @@ chosen to defer to here, so that we do not forget them.
 * Whether a repository with tracked workflows but no
   `SOURCE_EXTENSIONS` source -- `images`, `private-ci` -- should be
   brought under the comment ratchet by a criterion of its own.
-* A tripwire that fails when a shared block embedded in
-  `PUSH-AUDIT.md` differs from its canonical copy, raised in review
-  of phase 1 (#518).
+* A test that fails a pull request here when a shared block
+  embedded in `PUSH-AUDIT.md` differs from its canonical copy
+  (shakenfist/development#518, from the review of phase 1). The
+  `push-audit` criterion already compares them, but CI asserts only
+  that the audit ran, so a missed re-embed is caught a week later by
+  the fleet audit rather than at review.
+* A check that `docs/automated-pr-review.md`'s action table still
+  matches the *Action Types* the reviewer's prompt in `actions`
+  defines; the test 2b added pins the prompt, not this page.
 
 ### Bugs fixed during this work
 
