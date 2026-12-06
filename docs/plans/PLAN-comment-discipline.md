@@ -562,8 +562,8 @@ its `Merged` cell as `<repo> <sha> (#pr)`.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. `comment-proportion` v2 | In progress | |
-| 2. Close the review inflow | Not started | |
+| 1. `comment-proportion` v2 | Complete | #517 d9dc7fc; llm-setup 4ea1cf2 |
+| 2. Close the review inflow | In progress | |
 | 3. The comment ratchet | Not started | |
 | 4. `trim-comments` and the `actions` pilot | Not started | |
 | 5. Fleet rollout through the audit | Not started | |
@@ -776,22 +776,168 @@ are one pull request here. 1c is one commit in `llm-setup`. The
 
 ### Phase 2: close the review inflow
 
-Effort: medium. Three repositories, three landings.
+Effort: medium to plan and to execute. Three repositories, three
+landings. Planned 2026-12-06 on branch
+`comment-discipline-phase-02-review-inflow`.
+
+**What the survey found** (2026-12-06; `actions` main at fc6fa35,
+this repository's main at d9dc7fc, `llm-setup` at 4ea1cf2). The
+false claims below are corrected in place in this section; a later
+step need not redo that.
+
+- **Nothing files an issue for a review item.** The old 2a brief
+  ended "otherwise let the auto-filed issue carry it", copying
+  `respond-to-review`'s *Triage* bullet (`SKILL.md:172-173`) and its
+  example table row (`SKILL.md:138`, "one to the auto-filed issue").
+  The shared action files no issues (`actions` `docs/consuming.md:440`),
+  and this repository's `docs/automated-pr-review.md:332-334`
+  records that filing one per `fix` and `document` item was built
+  and removed because it never filed one. A `document` item the
+  pull request does not take therefore goes nowhere unless someone
+  files it. Decision 1 replaces the clause.
+- The prompt is as described. *Action Types* is at
+  `review-pr-with-claude.sh:543`, `document` at 546 ("Documentation
+  should be added or updated"); the only other wording about
+  documentation is the checklist entry "Documentation (are changes
+  documented?)" at 509. Nothing in the prompt mentions comment
+  length or history. The script is 846 lines, far from the
+  1,500-line ratchet.
+- `review-schema.json:46` describes the actions in one string
+  ("fix=must fix, document=add docs, ..."). The script validates the
+  model's output against the schema (`review-pr-with-claude.sh:18`,
+  786-810); the model is never shown it.
+- **The unit test asserts nothing about the prompt's wording.**
+  `tests/test_review_pr_with_claude.py:104-115` stubs the CLI, which
+  records only the prompt's size, and `:199-200` asserts it is
+  non-zero. That stub is the one seam before merge.
+- **There is no prompt artifact**, so the old definition of done
+  ("shows the new `document` wording in its prompt artifact") could
+  not be checked. The prompt is written to a `mktemp -d` directory
+  (`review-pr-with-claude.sh:61,487`) that the exit trap removes, and
+  the action uploads nothing. Decision 3 replaces it.
+- **`review-pr-with-claude.sh` carries no review mark.**
+  `shakenfist/actions#288` touched only the mark files, and the
+  script is not in `REVIEWS.md`. `review-schema.json` is
+  (`REVIEWS.md:99`, 2026-10-21), so 2b stales that mark instead. The
+  paragraph claiming otherwise is removed.
+- No `actions` document describes the action types (`docs/actions.md`,
+  `AGENTS.md`, `ARCHITECTURE.md`; `docs/ci.md:188` mentions `fix` and
+  `document` only as history). Here, `docs/automated-pr-review.md`
+  defines them in the table at 87-92 (`document` at 90), and the
+  paragraph after it (94-96) says nothing consumes the field. Its
+  *Example Prompt Structure* (149-173) is illustrative and lists
+  "Missing documentation" as a focus, not an action definition.
+  `shakenfist`'s `docs/components/development/automated-pr-review.md`
+  is a synced copy and follows by the docs sync.
+- The action values do not change, so nothing that counts them
+  does: `session-relay`'s `COUNT_KEYS` (`llm-setup`
+  `bin/session-relay:144`) and `render-review.py:99,384` read the
+  same four keys.
+- Nothing in this phase has shipped, and no open pull request in
+  `actions` or here touches these files.
+
+**Decisions.**
+
+1. **A `document` item is the pull request's to take or to file.**
+   With no issue filed for it, "let the issue carry it" means
+   dropping it. 2a's bullet says: rewrite the comment or docstring
+   it concerns to the `comment-proportion` minimum; put design
+   reasoning or a measurement in `docs/` with a one-line pointer;
+   and file an issue, saying so in the reply, only where the item is
+   about something the pull request did not touch. The example
+   table row at `SKILL.md:138` changes with it, so the skill does not
+   contradict itself.
+2. **The append rule sits under *Action Types*, not in the
+   checklist or *Important Rules*.** It says which action an item
+   gets, as the four definitions do; *Important Rules* are about
+   the JSON's shape. It is one short paragraph after the four
+   bullets.
+3. **2b adds a test that pins the two prompt changes.** The stub
+   records the prompt as well as its size, and a test asserts the
+   new `document` definition and the append rule are in it. It is
+   the only check before a merge that reaches every repository at
+   once, and the measurement that replaces the prompt artifact.
+   Each assertion is mutation-checked: deleting the wording it
+   pins must fail it.
+4. **The two pull requests merge in order: `actions` first, then
+   this one.** This one carries 2c, the fleet's account of the
+   prompt, and merged first it would describe a reviewer that is not
+   yet deployed. The `llm-setup` commit is pushed when this pull
+   request merges, as phase 1's was. `Merged` records all three as
+   `#<pr> <sha>; actions <sha> (#<pr>); llm-setup <sha>`.
+5. **2a and 2b run in parallel, 2c after 2b.** They write to three
+   different trees. 2c copies 2b's wording, so it waits for it.
+
+The decision most open to argument is 3. A test that pins prompt
+prose fails on every rewording, and a later edit has to touch it.
+That cost is wanted here: nothing else stops a later prompt edit
+from silently dropping either rule. The assertions pin short
+phrases, not whole sentences, to keep that cost small.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 2a | medium | sonnet | none | In `~/src/private/llm-setup/dot-claude/skills/respond-to-review/SKILL.md`, *Triage*, replace the `document` bullet: address it if it is a comment or docstring by rewriting the comment block it concerns to the `comment-proportion` minimum -- merge the new point into what is there, cut what it supersedes, never append a paragraph, and never record the review round itself in the comment; where the point is design reasoning or a measurement, put it in `docs/` and leave a one-line pointer; otherwise let the auto-filed issue carry it. Keep the edit to that bullet plus at most two sentences. |
-| 2b | medium | sonnet | worktree | In `shakenfist/actions`, `review-pr-with-claude/review-pr-with-claude.sh`, prompt heredoc (*Action Types*, line 543 on `actions` main as of 2026-12-05): redefine `document` as "documentation in docs/, or a comment that is missing or wrong -- not a request to lengthen a comment that is already correct". Add one review instruction: a comment block that this PR lengthened by appending history or a narrative of a change, rather than rewriting it, is a `consider` item in category `style`. Write both so they stand on their own rather than citing `comment-proportion`: the reviewer reaches every repository on merge, and 14 of them carry v1 until their resync issues are worked. Update `review-schema.json`'s `document` description to match. Check `tests/test_review_pr_with_claude.py` for assertions on prompt text and keep it passing. `actions`' own `docs/actions.md` does not describe the action types (checked 2026-12-05) -- check again and leave it alone if that still holds; the page that does describe them is in this repository, and is step 2c. Read `actions`' `AGENTS.md` first: a merge to its main deploys to every repository at once, and this file is covered before merge only by that unit test. |
-| 2c | low | sonnet | none | In **this** repository, update `docs/automated-pr-review.md` to the new `document` definition: the *Action Types* table row (`document` \| Documentation should be added, around line 90) and the paragraph after the table. The schema block above it lists the action values without describing them, and the values do not change, so it needs no edit. That page is the fleet's written account of the reviewer and is in this repository's review scope, so left alone it contradicts the prompt 2b ships. A landing of its own, since 2a and 2b are each in another repository. |
+| 2a | medium | sonnet | none | In `~/src/private/llm-setup/dot-claude/skills/respond-to-review/SKILL.md`, *Triage*, replace the `document` bullet (lines 172-173: "address if it is a comment or a docstring; otherwise let the auto-filed issue carry it"). No issue is filed for review items any more -- that clause points at nothing (decision 1). New content: address it in the pull request. A comment or docstring is addressed by rewriting the block it concerns to the `comment-proportion` minimum: merge the new point into what is there, cut what it supersedes, never append a paragraph, and never record the review round itself in the comment. Design reasoning or a measurement goes in `docs/` with a one-line pointer from the code. Where the item is about something this pull request did not touch, file an issue and say so in the reply. Keep it to that bullet plus at most two sentences. Also change the example table's `document` row at line 138 ("one docstring, one to the auto-filed issue") to an example consistent with the new bullet, and `grep -n 'auto-filed' SKILL.md` must then find nothing. Commit on `llm-setup` `main`; the operator approved this edit by approving this plan. Do not push. Leave the untracked `dot-claude/skills/.trash/` alone. |
+| 2b | medium | sonnet | worktree | In `shakenfist/actions`, in the worktree the management session names: read `AGENTS.md` first -- a merge to main deploys to every repository at once. In `review-pr-with-claude/review-pr-with-claude.sh`'s prompt heredoc, *Action Types* (line 543 on fc6fa35): redefine `document` as documentation in `docs/` that should be added or corrected, or a code comment that is missing or wrong -- and say it is not a request to lengthen a comment that is already correct. After the four bullets, add one short paragraph: a comment block this pull request lengthened by appending history, or a narrative of the change, rather than rewriting it, is a `consider` item in category `style` (decision 2). Write both so they stand on their own; do not cite `comment-proportion`, which 14 repositories still carry at v1. Update `review-schema.json:46`'s `document` wording to match. In `tests/test_review_pr_with_claude.py`, extend the `FAKE_CLAUDE` stub (lines 104-115) to record the prompt text alongside `prompt_bytes`, and add a test asserting both changes are present, pinning short phrases rather than whole sentences (decision 3). Mutation-check each assertion on a copy of the script, under `timeout`: removing the wording it pins must fail the test. Run `python3 -m unittest discover -s tests -t .` and `pre-commit run --all-files`. Do not hand-edit `REVIEWS.md` or `.vscode/`; the stale mark on `review-schema.json` is expected. Never write a bot trigger phrase anywhere (`AGENTS.md`, *Traps*). Commit subject: "Narrow the reviewer's document action." |
+| 2c | low | sonnet | none | In **this** repository, update `docs/automated-pr-review.md` to 2b's wording, copied from 2b's diff: the *Action Types* table's `document` row (line 90, "Documentation should be added"), and the paragraph after the table (94-96), which gains the append rule in a sentence. Leave the schema block (57-81; the values do not change) and *Example Prompt Structure* (149-173; illustrative) alone. Do not edit `shakenfist`'s synced copy. Run `pre-commit run --all-files`. Commit subject: "Describe the narrowed document action." |
 
-`review-pr-with-claude.sh` carries a review mark on `actions`' main,
-imported when `shakenfist/actions#288` merged; 2b stales it, which is
-expected and goes on the re-review list with the pilot's files.
+`review-schema.json`'s review mark on `actions` main goes stale with
+2b, which is expected: marks are regenerated by
+`tools/review-tracking.sh`, never edited, and the file goes on the
+re-review list with the pilot's files.
 
-Definition of done: all three landed; the next automated review on
-any `actions` pull request shows the new `document` wording in its
-prompt artifact; `docs/automated-pr-review.md` here says the same
-thing as that prompt.
+**Execution notes** (2026-12-06, AEDT).
+
+- Steps ran 2a and 2b in parallel, then 2c, which copied 2b's
+  committed wording.
+- 2a found the same false claim a third time, in the re-review
+  paragraph ("a fresh set of auto-filed issues"), and fixed it too.
+  The management session put back the pointer to `comment-proportion`
+  the agent's bullet had dropped. `llm-setup` b906421, not pushed.
+- 2b pins four phrases, matched with whitespace collapsed: "or a code
+  comment is missing or wrong", "not a request to lengthen a comment
+  that is already correct", "lengthened by appending history" and
+  "is a **consider** item in category `style`". Four mutants on a copy
+  of the tree, each deleting one phrase, all failed the test; the
+  management session reproduced one. `actions` suite: 1081 tests OK.
+  Landed for review as `shakenfist/actions#291`.
+- The operator chose to have this session push both branches and
+  open both pull requests once the definition of done passed. The
+  `llm-setup` commit is pushed when this repository's pull request
+  merges.
+
+**Risks.**
+
+- *A wording mistake reaches every repository's next review.*
+  Nothing in `actions` CI runs the pull request's version of the
+  reviewer. Mitigation: decision 3's test; the operator reads the
+  prompt diff in the `actions` pull request before merging; and the
+  management session reads the first automated review posted after
+  the merge.
+- *The reviewer stops asking for comments that are genuinely
+  missing.* Mitigation: the definition keeps "missing or wrong";
+  only lengthening a correct comment is excluded.
+- *The append rule adds noise.* It is a `consider`, which
+  `respond-to-review` already treats as optional, and it fires only
+  on a comment the pull request lengthened by appending.
+- *The two pull requests merge out of order.* Mitigation: decision
+  4, stated in both pull request descriptions.
+
+**Definition of done.**
+
+- `actions` main carries both prompt changes: `git show
+  origin/main:review-pr-with-claude/review-pr-with-claude.sh | grep -n
+  'lengthen'` finds the `document` definition and the append rule.
+- `python3 -m unittest tests.test_review_pr_with_claude` passes on
+  `actions` main, and the mutation results for decision 3's
+  assertions are recorded in this section.
+- `review-schema.json:46` no longer says "document=add docs".
+- `grep -c 'auto-filed' ~/src/private/llm-setup/dot-claude/skills/respond-to-review/SKILL.md`
+  is 0 on `llm-setup` `main` on GitLab.
+- `docs/automated-pr-review.md`'s `document` row says the same thing
+  as the prompt's definition, with the same exclusion.
+- The first automated review posted on any pull request after the
+  `actions` merge is a review, not a schema-validation failure.
+- The `Merged` cell records all three landings.
 
 ### Phase 3: the comment ratchet
 
@@ -1469,6 +1615,9 @@ chosen to defer to here, so that we do not forget them.
 * Whether a repository with tracked workflows but no
   `SOURCE_EXTENSIONS` source -- `images`, `private-ci` -- should be
   brought under the comment ratchet by a criterion of its own.
+* A tripwire that fails when a shared block embedded in
+  `PUSH-AUDIT.md` differs from its canonical copy, raised in review
+  of phase 1 (#518).
 
 ### Bugs fixed during this work
 
