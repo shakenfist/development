@@ -1537,6 +1537,29 @@ phases 1 and 3 staled (phase 3's section names them). A
 `review-coverage` issue in `actions` is an expected output, not a
 regression, and its file list should be a subset of that one.
 
+**Execution notes** (2026-12-07, AEDT).
+
+- Back brief: the operator allowed this session to push and open the
+  pull requests of 4c, 4d and 4f, and this branch's, as each step
+  finishes; merging stays with the operator.
+- 4a and 4c ran together, since they touch different repositories;
+  4b ran after 4a, because it imports 4a's parser.
+- **4a refined decision 1.** A destination is a copy target when it
+  is one code span, optionally followed by a parenthetical gloss:
+  `renovate`'s `` `renovate.json` (repo root) `` and
+  `release-automation`'s like it are real targets, which the strict
+  rule made errors. Across all 14 template READMEs only
+  `source-size-ratchet`'s two prose rows moved (`llm-setup` d2f049b).
+- 4c is shakenfist/actions#294. `--init comments` wrote 79 entries
+  for 138 blocks, and `--report` listed nothing generated or
+  vendored, so there is no `tools/comment-block-exclude`. The audit
+  had still not run since 2026-11-29, so there was no issue for it to
+  close. `audit-check.py` reports `push-audit` and
+  `source-size-ratchet` compliant in it; `mermaid-lint-ci`,
+  `cloud-runner-size`, `review-coverage` (#275) and
+  `review-scope-completeness` (`tools/mermaid-lint-exclude`) fail on
+  files it does not touch.
+
 **Risks.**
 
 - *A trim removes a load-bearing sentence.* Mitigation: `check`'s
