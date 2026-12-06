@@ -84,13 +84,14 @@ in `shakenfist/actions/review-pr-with-claude/review-schema.json`:
 
 Each review item has an `action` field indicating what should be done. The
 definitions the reviewer works from are the *Action Types* section of the
-prompt in `review-pr-with-claude/review-pr-with-claude.sh` in shakenfist/actions;
-this table mirrors them, and where the two differ the prompt is what runs.
+prompt in `shakenfist/actions/review-pr-with-claude/review-pr-with-claude.sh`,
+which the schema's `action` description abbreviates. This table mirrors them,
+and where they differ the prompt is what runs.
 
 | Action | Meaning |
 |--------|---------|
 | `fix` | Must be fixed before merging |
-| `document` | Documentation in `docs/` to add or correct, or a code comment is missing or wrong; not a request to lengthen a comment that is already correct |
+| `document` | Documentation in `docs/` should be added or corrected, or a code comment is missing or wrong; not a request to lengthen a comment that is already correct |
 | `consider` | Optional improvement (reviewer suggestion) |
 | `none` | Informational observation only |
 
