@@ -562,7 +562,7 @@ its `Merged` cell as `<repo> <sha> (#pr)`.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. `comment-proportion` v2 | In progress | |
+| 1. `comment-proportion` v2 | Complete | #517 d9dc7fc; llm-setup 4ea1cf2 |
 | 2. Close the review inflow | Not started | |
 | 3. The comment ratchet | Not started | |
 | 4. `trim-comments` and the `actions` pilot | Not started | |
@@ -1469,6 +1469,9 @@ chosen to defer to here, so that we do not forget them.
 * Whether a repository with tracked workflows but no
   `SOURCE_EXTENSIONS` source -- `images`, `private-ci` -- should be
   brought under the comment ratchet by a criterion of its own.
+* A tripwire that fails when a shared block embedded in
+  `PUSH-AUDIT.md` differs from its canonical copy, raised in review
+  of phase 1 (#518).
 
 ### Bugs fixed during this work
 
