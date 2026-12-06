@@ -87,13 +87,17 @@ Each review item has an `action` field indicating what should be done:
 | Action | Meaning |
 |--------|---------|
 | `fix` | Must be fixed before merging |
-| `document` | Documentation should be added |
+| `document` | Documentation in `docs/` to add or correct, or a code comment that is missing or wrong (not a request to lengthen a correct one) |
 | `consider` | Optional improvement (reviewer suggestion) |
 | `none` | Informational observation only |
 
 `fix` and `document` used to be the two the comment addresser acted on
 automatically. Nothing consumes the field automatically now, so it is a triage
 aid for whoever reads the review.
+
+A comment block that the pull request lengthened by appending history, or a
+narrative of the change, instead of rewriting it, is reported as a `consider`
+item in category `style`.
 
 ### Category Types
 
