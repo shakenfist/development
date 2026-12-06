@@ -82,22 +82,26 @@ in `shakenfist/actions/review-pr-with-claude/review-schema.json`:
 
 ### Action Types
 
-Each review item has an `action` field indicating what should be done:
+Each review item has an `action` field indicating what should be done. The
+definitions the reviewer works from are the *Action Types* section of the
+prompt in `shakenfist/actions/review-pr-with-claude/review-pr-with-claude.sh`,
+which the schema's `action` description abbreviates. This table mirrors them,
+and where they differ the prompt is what runs.
 
 | Action | Meaning |
 |--------|---------|
 | `fix` | Must be fixed before merging |
-| `document` | Documentation in `docs/` to add or correct, or a code comment that is missing or wrong (not a request to lengthen a correct one) |
+| `document` | Documentation in `docs/` should be added or corrected, or a code comment is missing or wrong; not a request to lengthen a comment that is already correct |
 | `consider` | Optional improvement (reviewer suggestion) |
 | `none` | Informational observation only |
-
-`fix` and `document` used to be the two the comment addresser acted on
-automatically. Nothing consumes the field automatically now, so it is a triage
-aid for whoever reads the review.
 
 A comment block that the pull request lengthened by appending history, or a
 narrative of the change, instead of rewriting it, is reported as a `consider`
 item in category `style`.
+
+`fix` and `document` used to be the two the comment addresser acted on
+automatically. Nothing consumes the field automatically now, so it is a triage
+aid for whoever reads the review.
 
 ### Category Types
 
