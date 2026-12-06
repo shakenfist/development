@@ -708,9 +708,13 @@ are one pull request here. 1c is one commit in `llm-setup`. The
   stale primary clone), hunkydory, kerbside, ryll, sfui and
   shakenfist, and gained that reason beside a stale
   `source-file-size` for andris, client-python-k3s, divergulent,
-  instar, occystrap and uncalibrated-sextant. The last four are
-  compliant on GitHub; their local checkouts predate their
-  `source-file-size` resync. Nothing else changed in any repository
+  instar, occystrap and uncalibrated-sextant. Of those, andris,
+  instar, occystrap and uncalibrated-sextant are compliant on
+  GitHub, their local checkouts predating their `source-file-size`
+  resync; client-python-k3s and divergulent are the two already
+  non-compliant. The 13 rows are the 15 fleet repositories carrying
+  v1 less teneral, which has no checkout, and images, whose checkout
+  predates images#61 and has no `PUSH-AUDIT.md`. Nothing else changed in any repository
   or criterion, apart from one `gh` timeout on instar's networked
   `scheduled-workflow-health`, which is not a finding. That is
   decision 1's expected diff.
@@ -725,6 +729,18 @@ are one pull request here. 1c is one commit in `llm-setup`. The
   passes. The `llm-setup` commit is pushed only after that pull
   request merges, so the wording it points at can still change in
   review.
+- Review round 1 on #517 rewrote one bullet and added one
+  paragraph. The ratchet bullet now applies "where a repository's
+  `source-size-ratchet` baselines comment blocks": today's hook
+  baselines whole files only, and brief (vi) described the hook
+  phase 3 ships. v2 stays 37 lines. `docs/audits/push-audit.md`
+  *Recently enforced* gains a v2 paragraph, as the two block bumps
+  before it did. Two choices stand as deliberate: (iii) drops v1's
+  "usually", as brief (iii) worded it, so material that belongs in
+  `docs/` is a finding rather than usually one; and the append rule
+  is not labelled advisory, because the runbook has the auditor
+  triage each finding as blocking or advisory, and the block labels
+  only length, which alone is not a defect.
 
 **Risks.**
 

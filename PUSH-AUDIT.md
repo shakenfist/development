@@ -299,10 +299,10 @@ copy lives in shakenfist/development at
 - Where the length is not justified the finding is advisory, and
   the fix is to cut the restatement rather than delete the comment:
   keep the why, drop the line-by-line narration of the what.
-- A repository running the `source-size-ratchet` hook ratchets
-  block length alone, whatever the body, so a block the length rule
-  accepts can still fail the hook. That asks for a baseline entry
-  with a reason in the pull request, not for a shorter comment.
+- Where a repository's `source-size-ratchet` baselines comment
+  blocks, it ratchets their length alone, so a block the length
+  rule accepts can still fail the hook. That asks for a baseline
+  entry with a reason in the pull request, not a shorter comment.
 <!-- shared-block-end -->
 
 <!-- shared-block: source-file-size v2 -->
