@@ -599,20 +599,22 @@ later step need not redo that.
   file*) runs it over `PUSH_AUDIT_BLOCKS` (`plans.py:266-275`).
   *Updating a block* (`templates/shared-blocks/README.md:87-96`) asks
   for exactly three things -- edit, bump, commit -- and no changelog.
-- **The block is embedded in 14 runbooks, not "20+".** All 14
+- **The block is embedded in 15 runbooks, not "20+".** All 15
   repositories with a `PUSH-AUDIT.md` carry it at v1 on their default
-  branch (read with `gh api`). Twelve are compliant on `push-audit`
-  (`docs/audits/compliance.md`, generated 2026-11-29); the other two,
-  client-python-k3s (#175) and divergulent (#157), are already
-  non-compliant over a stale `source-file-size` and have an open
-  issue, which the bump adds a second reason to rather than filing a
-  new one. Twelve less development, which 1b updates: **11 newly
-  failing, as the plan expected.**
+  branch (read with `gh api` in step 1b; the survey's own read found
+  14, missing `images`, whose `PUSH-AUDIT.md` landed in images#61
+  after the 2026-11-29 compliance page was generated). Thirteen are
+  compliant on `push-audit`; the other two, client-python-k3s (#175)
+  and divergulent (#157), are already non-compliant over a stale
+  `source-file-size` and have an open issue, which the bump adds a
+  second reason to rather than filing a new one. Thirteen less
+  development, which 1b updates: **12 newly failing, not the 11 the
+  plan expected.**
 - **The snapshot recipe cannot measure that number on its own.**
   `tools/audit-snapshot.sh` audits the working trees under
   `~/src/shakenfist` and skips any directory with `-wt-` in its name
   (line 60). On 2026-12-06 those checkouts were 5 to 275 commits
-  behind their remotes, most on `develop`; teneral, one of the 11,
+  behind their remotes, most on `develop`; teneral, one of the 12,
   has no checkout; and the `development` row is the stale primary
   clone, never this worktree, so it cannot show 1b's update. Decision
   1 says what replaces it.
@@ -653,7 +655,7 @@ later step need not redo that.
    in any repository or criterion. Snapshots go under the session
    scratchpad, not `/tmp`.
 2. **The 40-line budget is the whole file, markers and header
-   included.** Every copy costs its full length in 14 runbooks and in
+   included.** Every copy costs its full length in 15 runbooks and in
    every sub-agent brief built from them, so the budget is that
    length. That leaves about 33 lines for the rules after the header
    paragraph, the markers and blank lines, against v1's 15. If they
@@ -665,13 +667,13 @@ later step need not redo that.
    language-independent, and under that heading it would read as a
    Python rule. Direct commit to `llm-setup` `main`, pushed to GitLab
    when the phase lands.
-5. **The 11 issues the bump files are not this phase's work.** That
+5. **The 12 issues the bump files are not this phase's work.** That
    is the design in *Updating a block*: the next audit run files
    them, and `template-resync` works them. Phase 4b works `actions`'
    one. The rest are recorded as filed, not chased.
 6. **The wording gets the operator's read before merge, and review
    rounds rewrite within the budget.** After merge, any change to the
-   wording is v3 and another 11-repository sweep. A v2 found wanting
+   wording is v3 and another 12-repository sweep. A v2 found wanting
    in review is cheap to fix before merge and expensive after it. A
    bot review item on the block is applied by rewriting the bullet it
    concerns, never by adding one, and the file stays under 40 lines
@@ -685,13 +687,44 @@ copy longer. The operator chose the whole-file reading on
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 1a | high | opus | none | **First**, before editing anything, take the `before` snapshot from this worktree: `tools/audit-snapshot.sh ~/src/shakenfist <scratchpad>/snap/before` (the management session names the scratchpad path). It must run before the canonical block changes, because the checker reads the canonical copy from the worktree it runs in. Then rewrite `templates/shared-blocks/comment-proportion.md` as v2 (bump the begin marker to `v2`; keep the header paragraph as it is). Keep **all four** of v1's bullets in substance; v1's fourth ("prose that documents user-visible behaviour rather than the implementation usually belongs in `docs/`, with the comment reduced to a pointer") merges into addition (iii) as one rule covering both classes of material -- do not drop it. Add, in this order: (i) a comment describes the code as it is now; the history of a block -- what it replaced, what was removed, which fix came when -- belongs in the commit message; (ii) the one exception is history recording a previous mistake that must not be made again, a hard-won lesson the implementation does not make obvious, and it is written as the lesson ("do not X: Y happens") rather than as the story of learning it; (iii) measurements, figures, comparisons of alternatives and prose about user-visible behaviour go stale in a comment and belong in `docs/`, the comment keeping the conclusion and a pointer; (iv) when code a comment describes changes, rewrite the comment to fit, never append a paragraph to it; (v) in configuration (a workflow, an action, an Ansible task) the commented code is often a single line, so the length test is whether each sentence is still a constraint on that line; (vi) the judgment rule is a block over roughly fifteen lines on a body under ten; where a repository runs the `source-size-ratchet` hook, it separately ratchets block length alone, so a block the judgment rule endorses can still fail the hook -- which asks for a baseline entry with a reason in the pull request, not for the comment to be shortened. **The whole file, markers and header included, stays under 40 lines** (decision 2): it is embedded in 14 runbooks and is itself subject to the rule. If 40 will not hold the additions, (vi) gives way first: one sentence, with a pointer to `templates/source-size-ratchet/README.md` for the mechanism. Wrap at the width v1 uses. Read `templates/shared-blocks/README.md` *Updating a block* first. Commit subject: "Bump comment-proportion to v2." |
+| 1a | high | opus | none | **First**, before editing anything, take the `before` snapshot from this worktree: `tools/audit-snapshot.sh ~/src/shakenfist <scratchpad>/snap/before` (the management session names the scratchpad path). It must run before the canonical block changes, because the checker reads the canonical copy from the worktree it runs in. Then rewrite `templates/shared-blocks/comment-proportion.md` as v2 (bump the begin marker to `v2`; keep the header paragraph as it is). Keep **all four** of v1's bullets in substance; v1's fourth ("prose that documents user-visible behaviour rather than the implementation usually belongs in `docs/`, with the comment reduced to a pointer") merges into addition (iii) as one rule covering both classes of material -- do not drop it. Add, in this order: (i) a comment describes the code as it is now; the history of a block -- what it replaced, what was removed, which fix came when -- belongs in the commit message; (ii) the one exception is history recording a previous mistake that must not be made again, a hard-won lesson the implementation does not make obvious, and it is written as the lesson ("do not X: Y happens") rather than as the story of learning it; (iii) measurements, figures, comparisons of alternatives and prose about user-visible behaviour go stale in a comment and belong in `docs/`, the comment keeping the conclusion and a pointer; (iv) when code a comment describes changes, rewrite the comment to fit, never append a paragraph to it; (v) in configuration (a workflow, an action, an Ansible task) the commented code is often a single line, so the length test is whether each sentence is still a constraint on that line; (vi) the judgment rule is a block over roughly fifteen lines on a body under ten; where a repository runs the `source-size-ratchet` hook, it separately ratchets block length alone, so a block the judgment rule endorses can still fail the hook -- which asks for a baseline entry with a reason in the pull request, not for the comment to be shortened. **The whole file, markers and header included, stays under 40 lines** (decision 2): it is embedded in 15 runbooks and is itself subject to the rule. If 40 will not hold the additions, (vi) gives way first: one sentence, with a pointer to `templates/source-size-ratchet/README.md` for the mechanism. Wrap at the width v1 uses. Read `templates/shared-blocks/README.md` *Updating a block* first. Commit subject: "Bump comment-proportion to v2." |
 | 1b | medium | sonnet | none | Re-embed the v2 block byte for byte in this repository's `PUSH-AUDIT.md`, replacing the v1 copy between its markers (lines 270-289 on 35db845). `grep -rn 'shared-block: comment-proportion'` outside `docs/plans/` should then find only the canonical file, that copy and the `v3` fixture in `scripts/tests/test_plans.py`. Re-confirm the prose-reference verdicts in *What the survey found* with `grep -rn comment-proportion` outside `docs/plans/`, and report any reference not listed there; do not edit them. Then take the `after` snapshot and the diff (`tools/audit-snapshot.sh ~/src/shakenfist <scratchpad>/snap/after`, then `--diff`), and report it against decision 1's expected diff. Then, read-only, list every `shakenfist` repository whose default-branch `PUSH-AUDIT.md` carries `shared-block: comment-proportion`, with its version (`gh api repos/shakenfist/<repo>/contents/PUSH-AUDIT.md`; take the repository list from the audit matrix in `.github/workflows/consistency-audit.yml`, not from local checkouts). Hand both results back; the management session records them in this section. Run `pre-commit run --all-files`. Commit subject: "Embed comment-proportion v2 here." |
 | 1c | medium | sonnet | none | In `~/src/private/llm-setup/dot-claude/CLAUDE.md`, under *Code preferences* (line 92), add one bullet **above** "When generating python:", as a line of its own rather than among the Python bullets (decision 4): comments state what the code cannot; history only as a lesson not to repeat; rewrite rather than append; the canonical rule is `comment-proportion` in shakenfist/development. Two lines at most. Separate commit on `llm-setup` `main`; the operator approved this edit by approving this plan. Do not push; the management session pushes when the phase lands. Leave the untracked `dot-claude/skills/.trash/` alone. |
 
 Landing: 1a and 1b, and the measurements recorded in this section,
 are one pull request here. 1c is one commit in `llm-setup`. The
 `Merged` cell records both, as `#<pr> <merge sha>; llm-setup <sha>`.
+
+**Execution notes** (2026-12-06, AEDT).
+
+- Steps ran 1a, then 1b and 1c in parallel: 1c writes only to
+  `llm-setup`, so the two never shared a tree. 1a took the `before`
+  snapshot before it edited the block.
+- v2 is 37 lines with its markers and header. v1's text is kept word
+  for word apart from its fourth bullet, which (iii) absorbs, and
+  (vi) did not have to shrink.
+- Snapshot diff, 20 local checkouts: `push-audit` went from pass to
+  fail on a stale `comment-proportion` for actions, development (the
+  stale primary clone), hunkydory, kerbside, ryll, sfui and
+  shakenfist, and gained that reason beside a stale
+  `source-file-size` for andris, client-python-k3s, divergulent,
+  instar, occystrap and uncalibrated-sextant. The last four are
+  compliant on GitHub; their local checkouts predate their
+  `source-file-size` resync. Nothing else changed in any repository
+  or criterion, apart from one `gh` timeout on instar's networked
+  `scheduled-workflow-health`, which is not a finding. That is
+  decision 1's expected diff.
+- Fleet read, default branches: `comment-proportion v1` in actions,
+  andris, client-python-k3s, development, divergulent, hunkydory,
+  images, instar, kerbside, occystrap, ryll, sfui, shakenfist,
+  teneral and uncalibrated-sextant; no `PUSH-AUDIT.md` in the other
+  ten. **12 newly failing.** The counts above in this section and in
+  step 2b's brief are corrected to match.
+- The operator chose when each push happens. The development pull
+  request is opened by this session once the definition of done
+  passes. The `llm-setup` commit is pushed only after that pull
+  request merges, so the wording it points at can still change in
+  review.
 
 **Risks.**
 
@@ -707,7 +740,7 @@ are one pull request here. 1c is one commit in `llm-setup`. The
 - *The count moves between planning and merge.* A repository may
   gain or lose a `PUSH-AUDIT.md`. Mitigation: 1b's `gh api` read is
   taken at implementation time, and its number is the one recorded,
-  not this plan's 11.
+  not this plan's first estimate.
 
 **Definition of done.**
 
@@ -732,7 +765,7 @@ Effort: medium. Three repositories, three landings.
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 2a | medium | sonnet | none | In `~/src/private/llm-setup/dot-claude/skills/respond-to-review/SKILL.md`, *Triage*, replace the `document` bullet: address it if it is a comment or docstring by rewriting the comment block it concerns to the `comment-proportion` minimum -- merge the new point into what is there, cut what it supersedes, never append a paragraph, and never record the review round itself in the comment; where the point is design reasoning or a measurement, put it in `docs/` and leave a one-line pointer; otherwise let the auto-filed issue carry it. Keep the edit to that bullet plus at most two sentences. |
-| 2b | medium | sonnet | worktree | In `shakenfist/actions`, `review-pr-with-claude/review-pr-with-claude.sh`, prompt heredoc (*Action Types*, line 543 on `actions` main as of 2026-12-05): redefine `document` as "documentation in docs/, or a comment that is missing or wrong -- not a request to lengthen a comment that is already correct". Add one review instruction: a comment block that this PR lengthened by appending history or a narrative of a change, rather than rewriting it, is a `consider` item in category `style`. Write both so they stand on their own rather than citing `comment-proportion`: the reviewer reaches every repository on merge, and 11 of them carry v1 until their resync issues are worked. Update `review-schema.json`'s `document` description to match. Check `tests/test_review_pr_with_claude.py` for assertions on prompt text and keep it passing. `actions`' own `docs/actions.md` does not describe the action types (checked 2026-12-05) -- check again and leave it alone if that still holds; the page that does describe them is in this repository, and is step 2c. Read `actions`' `AGENTS.md` first: a merge to its main deploys to every repository at once, and this file is covered before merge only by that unit test. |
+| 2b | medium | sonnet | worktree | In `shakenfist/actions`, `review-pr-with-claude/review-pr-with-claude.sh`, prompt heredoc (*Action Types*, line 543 on `actions` main as of 2026-12-05): redefine `document` as "documentation in docs/, or a comment that is missing or wrong -- not a request to lengthen a comment that is already correct". Add one review instruction: a comment block that this PR lengthened by appending history or a narrative of a change, rather than rewriting it, is a `consider` item in category `style`. Write both so they stand on their own rather than citing `comment-proportion`: the reviewer reaches every repository on merge, and 14 of them carry v1 until their resync issues are worked. Update `review-schema.json`'s `document` description to match. Check `tests/test_review_pr_with_claude.py` for assertions on prompt text and keep it passing. `actions`' own `docs/actions.md` does not describe the action types (checked 2026-12-05) -- check again and leave it alone if that still holds; the page that does describe them is in this repository, and is step 2c. Read `actions`' `AGENTS.md` first: a merge to its main deploys to every repository at once, and this file is covered before merge only by that unit test. |
 | 2c | low | sonnet | none | In **this** repository, update `docs/automated-pr-review.md` to the new `document` definition: the *Action Types* table row (`document` \| Documentation should be added, around line 90) and the paragraph after the table. The schema block above it lists the action values without describing them, and the values do not change, so it needs no edit. That page is the fleet's written account of the reviewer and is in this repository's review scope, so left alone it contradicts the prompt 2b ships. A landing of its own, since 2a and 2b are each in another repository. |
 
 `review-pr-with-claude.sh` carries a review mark on `actions`' main,
