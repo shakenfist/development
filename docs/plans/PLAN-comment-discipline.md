@@ -158,8 +158,8 @@ Two properties of the fleet shape what can be done:
   skill is corrected before it runs widely, not to save marks. In
   other repositories the steady state is trimming *during* a review
   session, before stamping.
-* **The source size ratchet already has fleet machinery, but the
-  script itself has three adopters.** The `source-size-ratchet`
+* **The source size ratchet already has fleet machinery, and its
+  script is deployed in 20 repositories.** The `source-size-ratchet`
   criterion requires a byte-identical copy of
   `tools/source-size-ratchet.py`, a pre-commit hook that runs it, and
   a CI lane that reaches the hook (`docs/audits/source-size-ratchet.md`).
@@ -167,14 +167,13 @@ Two properties of the fleet shape what can be done:
   through the existing criterion, hook and lane, with no new criterion
   for the audit to carry. The distinction that matters for every
   number in this plan: the *criterion* applies to 23 repositories
-  (`images` and `private-ci` are N/A), while the *script* is deployed
-  in three -- development, instar and ryll. The other 20 are
-  non-compliant with an open issue each, and that backlog belongs to
-  `PLAN-size-ratchet`, not here (`docs/audits/compliance.md`,
-  *source-size-ratchet*). So the comment ratchet reaches the fleet
-  only as fast as the size ratchet's own rollout does, and
-  `shakenfist/actions` -- the repository this plan sweeps -- is one of
-  the 20.
+  (`images` and `private-ci` are N/A), and the *script* is deployed
+  in 20 of them, `shakenfist/actions` -- the repository this plan
+  sweeps -- among them (read from each default branch on 2026-12-06).
+  The three without it, client-python-k3s, divergulent and
+  kerbside-patches, are `PLAN-size-ratchet`'s backlog, not this
+  plan's. So the comment ratchet reaches nearly the whole fleet
+  through resyncs of a script already deployed.
 
 ## Mission and problem statement
 
@@ -568,7 +567,7 @@ semicolons.
 |-------|--------|--------|
 | 1. `comment-proportion` v2 | Complete | d9dc7fc (#517); llm-setup 4ea1cf2 |
 | 2. Close the review inflow | Complete | fc305a8 (#519); f6f108d (#520); actions 914ce70 (#291); actions fb012e9 (#293); llm-setup b906421 |
-| 3. The comment ratchet | Not started | |
+| 3. The comment ratchet | In progress | |
 | 4. `trim-comments` and the `actions` pilot | Not started | |
 | 5. Fleet rollout through the audit | Not started | |
 | 6. Push audit | Not started | |
@@ -947,11 +946,113 @@ re-review list with the pilot's files.
 
 Effort: high to plan and execute -- this script is the subject of a
 criterion specified for 23 repositories, compared byte for byte, and
-deployed in three of them (development, instar, ryll).
+deployed in 20 of them. Planned 2026-12-06 on branch
+`comment-discipline-phase-03-comment-ratchet`.
 
-Six design decisions are settled here rather than left to a
-sub-agent, because each of them is a way the step could quietly
-change what the fleet is held to.
+**What the survey found** (2026-12-06, against main at ce15c3f; fleet
+copies read from each default branch with `gh api`). The false claims
+below are corrected in place in this section and in *Situation*, and
+flagged in phases 4 and 5 for their own planning; a later step need
+not redo that.
+
+- **The script is deployed in 20 repositories, not three.** Of the
+  23 the criterion covers, only client-python-k3s, divergulent and
+  kerbside-patches lack `tools/source-size-ratchet.py`. `actions`
+  adopted it on 2026-11-30 (shakenfist/actions#277, closing #276),
+  with a length baseline and a hook (`.pre-commit-config.yaml:142`
+  there). The plan's "three" came from `docs/audits/compliance.md`,
+  generated 2026-11-29, ahead of the size ratchet's rollout.
+- **Most copies already differ from the template.** 2884c7b ("End an
+  empty size baseline with one newline", 2026-12-06) changed the
+  template and this repository's copy. Four copies match it --
+  development, client-python-ova, sfui and visual-digest-rust -- and
+  the other 16 hold 756c82e's bytes. The old expectation, "instar and
+  ryll newly fail", was wrong both ways: they fail already, and three
+  other repositories would newly fail. Decision 1 replaces it.
+- Everything else here holds at ce15c3f. In
+  `templates/source-size-ratchet/source-size-ratchet.py`:
+  `SOURCE_EXTENSIONS` (line 98) is exactly the list 3a maps, with
+  `.css` the one entry lacking a line comment; `ToolError` (140),
+  `shown()` (144), the 1 MiB chunked `count_lines()` (171-185),
+  `is_regular()` (187), the extension test ahead of the excludes in
+  `measure()` (269) and its line-break guard (293-294),
+  `write_baseline()`'s temporary file and `os.replace` (320-352), the
+  length-failure message (399), and `--init` and `--update` as
+  `store_const` members of one group (473-480). `--report` does not
+  exist yet. The argparse claim holds on Python 3.13.5. The README
+  sections the steps name exist as named (`README.md:35-193` there),
+  as do the hook prose (`pre-commit-hook.yaml`;
+  `.pre-commit-config.yaml:247-259`), `AGENTS.md:78-82`,
+  `ARCHITECTURE.md:26-28`, `README.md:96-98` and the review-scope
+  entry with its reasoning (`.vscode/review-scope.toml:78-89, 111`).
+  `test_script_matches_the_template`
+  (`scripts/tests/test_source_size_ratchet.py:672`) runs under the
+  `audit-package-tests` hook. `tools/comment-block-baseline`,
+  `tools/comment-block-exclude` and `tools/source-size-exclude` do
+  not exist, and nothing of this phase has shipped.
+
+**Decisions taken in planning.** These settle what the phase's own
+design, below, left to the implementer or got wrong.
+
+1. **The newly-failing count comes from GitHub, as phase 1's did.**
+   The snapshot recipe still runs for the mechanism, with the limits
+   phase 1 recorded: it reads local checkouts that lag their remotes,
+   skips `-wt-` trees, and its development row is never this branch.
+   Its expected diff: a repository whose local copy matches the
+   template at `before` flips to non-compliant on
+   `source-size-ratchet` with a bytes reason, and nothing else
+   changes in any repository or criterion. The number recorded is the
+   adopters, less development, whose default-branch copy matches
+   main's template on the day of merge -- three at planning:
+
+   ```
+   T=$(git show origin/main:templates/source-size-ratchet/source-size-ratchet.py | sha256sum | cut -d' ' -f1)
+   for r in $(yq -r '.jobs.audit.strategy.matrix.repo[]' .github/workflows/consistency-audit.yml); do
+     gh api "repos/shakenfist/$r/contents/tools/source-size-ratchet.py" --jq .content 2>/dev/null |
+       base64 -d 2>/dev/null | sha256sum | grep -q "$T" && echo "$r"
+   done
+   ```
+2. **This phase neither holds nor chases the 2884c7b drift.** Those
+   16 copies are the size ratchet's own resync, filed by the audit
+   and worked with `template-resync` whenever it is. A resync after
+   3a merges carries both changes at once, so phase 3 first is the
+   cheaper order; but holding a fleet resync for a phase that can
+   stop at 3b's gate would leave 16 repositories non-compliant for an
+   unknown time, so it is not held.
+3. **Each file is read once.** The hook runs on every commit in 20
+   repositories, and the comment pass covers more extensions than the
+   length pass. A file in both scopes is measured in one chunked
+   read that yields its line count and its comment blocks together,
+   not by a second walk. Decision 5's time bar holds 3a to it.
+4. **The comment pass's tests go in a new
+   `scripts/tests/test_comment_block_ratchet.py`.** The list below is
+   about thirty cases on top of a 680-line module; if they fit under
+   1,500 today, the next change to either pass crosses it. The new
+   module imports the existing one's repository-building helpers
+   rather than copying them; the byte comparison stays where it is.
+5. **3b's gate has numbers.** Friction is too high, and 3c waits for
+   the operator, if in any one of the three repositories more than 2
+   of the last 20 merged pull requests would have needed a
+   comment-baseline edit. Time is too high if a full run of the new
+   script in shakenfist/shakenfist, the largest repository the
+   criterion covers, takes more than twice the old script's time and
+   more than a second longer (median of three warm runs each). Within
+   both bars 3c proceeds, and the numbers go in the pull request for
+   the operator to accept at merge.
+6. **3a runs in the phase worktree, not one of its own.** The steps
+   run in sequence, 3b reads 3a's script where it was written, and
+   3c commits on the same branch, so an agent worktree adds a merge
+   and nothing else.
+
+The decision most open to argument is 5. One in ten pull requests
+needing a reasoned baseline edit is a guess at what a contributor
+will tolerate before the ratchet reads as noise, made before the
+numbers exist; 3b may show that the honest bar is a different one.
+
+
+The six design decisions that follow were settled when the plan was
+written rather than left to a sub-agent, because each of them is a
+way the step could quietly change what the fleet is held to.
 
 **Comment detection is line-based, and its limits are stated rather
 than engineered away.** A line is a comment line when, after leading
@@ -1077,8 +1178,8 @@ rationale to make a number.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 3a | high | opus | worktree | Extend `templates/source-size-ratchet/source-size-ratchet.py` (read all of it and its README first) with a comment-block ratchet beside the length ratchet, using the definitions in *Open questions* 2 and the six decisions above. Detection is the line rule of the first decision and nothing more: no heredoc, scalar or string tracking. Markers in a new `COMMENT_MARKERS` map keyed by extension, leaving `SOURCE_EXTENSIONS` exactly as it is: `#` for `.sh .bash .py .yml .yaml .toml .cfg`; `//` for `.rs .go .ts .tsx .mts .cts .js .jsx .mjs .cjs .c .h .cc .cpp .cxx .hh .hpp`, excluding lines beginning `///` or `//!` -- every `SOURCE_EXTENSIONS` entry but `.css`, which has no line comment, so the lookup is defaulted and a file whose extension has no marker is skipped by the comment pass rather than raising. Read in chunks as the first decision says, never a line at a time. Files with no extension are out of scope, `Dockerfile` included (*Future work*). A block's length counts comment lines only; oversize is 16 or more. Baseline `tools/comment-block-baseline`, one `<total> <longest> <path>` per file sorted by path under a header of its own, written by the existing temporary-file-and-rename writer and `is_regular()` guard generalised over the destination rather than copied. Exclude `tools/comment-block-exclude`, the format of `tools/source-size-exclude`. A missing exclude file is an empty one, a missing length baseline stays an empty one, and a missing comment baseline is the not-adopted state of the decision on an absent comment baseline: a note and exit 0 for that half. In an existing comment baseline, a file with an oversize block and no entry fails, either number above its entry fails, and shrinkage passes and is noted. Mirror the length pass's line-break guard in `measure()`: a file with an oversize block whose path holds `\n` or `\r` is a `ToolError` naming `tools/comment-block-exclude`. `--init` takes an optional `comments`/`length` argument, which a `store_const` member of the mode group cannot: make it `nargs='?'` with `const='both'` and `choices=('both', 'comments', 'length')` -- `const` must be one of the `choices`, because argparse checks a bare `--init`'s const against them and with `choices=('comments', 'length')` rejects it as an invalid choice (checked on Python 3.13) -- on `dest='init'` with `default=None`, while `--update` and `--report` stay `store_const` on `dest='mode'` in the same mutually exclusive group, and the mode is `'init'` when `args.init` is not `None`, else `args.mode` or `'check'`; argparse's usage error is already exit 2; `--update` tightens each number of each baseline independently and never raises one. Add a `--report` mode, needing no baseline, listing every oversize block as `path:line length`, longest first, for step 3b and the skill in phase 4; it exits 0 whenever it produced a listing, oversize blocks or not, and 2 only on tool failure, since 3b loops it and the skill reads it for discovery -- say so in the module docstring's modes and the argparse epilog; every path through `shown()`, the invariant the rest of the script keeps for paths that reach a CI log. Describe the comment pass, its detector's limits and the absent-baseline rule in the module docstring. Reword the length-failure message and its README passages per the decision on the length-failure message. The comment-pass failure message names its remedy -- rewrite the block to the `comment-proportion` rule, measurements to `docs/` -- and says that two blocks may have merged because the code between them moved, since that fails a commit adding no comment line. Keep it stdlib-only, single-quoted, wrapped at 120. Tests go in `scripts/tests/test_source_size_ratchet.py`; measure it on the branch, and if the list below would take it past 1,500, put the comment pass's tests in a new `scripts/tests/test_comment_block_ratchet.py` instead of adding a baseline entry for the test module. Copy the script to this repository's `tools/source-size-ratchet.py` in the same commit: `test_script_matches_the_template` in that file compares the two byte for byte under `pre-commit run --all-files`, so a template-only commit is red. With no comment baseline yet, the copy's hook passes on the absent-baseline rule, so nothing is enforced before 3b. |
-| 3b | high | opus | none | Measure before anything enforces or merges, with the 3a script run from its worktree as `python3 -I /abs/path/source-size-ratchet.py --report` -- `-I` as the hook runs it, since historical checkouts are the content that flag guards against -- and nothing committed in any repository. (1) Run `--report` over `actions` main and record the three areas of *Situation*'s table under the final block definition, beside the table, so the table and the ratchet count the same thing. (2) Friction: for `actions`, this repository and `ryll`, take the last 20 merged pull requests and run `--report` at each one's first parent and merge commit, in a scratch `git worktree` per commit removed afterwards; count those that would have needed a comment-baseline edit -- a new oversize file, or a file whose total or longest rose. Record the counts here, with the wall-clock time of a full run of the old and new scripts in the largest repository the criterion covers. The threshold of 15 is confirmed or revisited on these numbers. If the friction is high, stop before 3c, with 3a unmerged, and revisit the design rather than the documentation: the grace shape to consider is failing only on growth of a file already in the baseline, and reporting rather than failing a file's first oversize block. |
+| 3a | high | opus | none | Extend `templates/source-size-ratchet/source-size-ratchet.py` (read all of it and its README first) with a comment-block ratchet beside the length ratchet, using the definitions in *Open questions* 2 and the six decisions above. Detection is the line rule of the first decision and nothing more: no heredoc, scalar or string tracking. Markers in a new `COMMENT_MARKERS` map keyed by extension, leaving `SOURCE_EXTENSIONS` exactly as it is: `#` for `.sh .bash .py .yml .yaml .toml .cfg`; `//` for `.rs .go .ts .tsx .mts .cts .js .jsx .mjs .cjs .c .h .cc .cpp .cxx .hh .hpp`, excluding lines beginning `///` or `//!` -- every `SOURCE_EXTENSIONS` entry but `.css`, which has no line comment, so the lookup is defaulted and a file whose extension has no marker is skipped by the comment pass rather than raising. Read in chunks as the first decision says, never a line at a time, and measure a file in both scopes in one read (planning decision 3). Files with no extension are out of scope, `Dockerfile` included (*Future work*). A block's length counts comment lines only; oversize is 16 or more. Baseline `tools/comment-block-baseline`, one `<total> <longest> <path>` per file sorted by path under a header of its own, written by the existing temporary-file-and-rename writer and `is_regular()` guard generalised over the destination rather than copied. Exclude `tools/comment-block-exclude`, the format of `tools/source-size-exclude`. A missing exclude file is an empty one, a missing length baseline stays an empty one, and a missing comment baseline is the not-adopted state of the decision on an absent comment baseline: a note and exit 0 for that half. In an existing comment baseline, a file with an oversize block and no entry fails, either number above its entry fails, and shrinkage passes and is noted. Mirror the length pass's line-break guard in `measure()`: a file with an oversize block whose path holds `\n` or `\r` is a `ToolError` naming `tools/comment-block-exclude`. `--init` takes an optional `comments`/`length` argument, which a `store_const` member of the mode group cannot: make it `nargs='?'` with `const='both'` and `choices=('both', 'comments', 'length')` -- `const` must be one of the `choices`, because argparse checks a bare `--init`'s const against them and with `choices=('comments', 'length')` rejects it as an invalid choice (checked on Python 3.13) -- on `dest='init'` with `default=None`, while `--update` and `--report` stay `store_const` on `dest='mode'` in the same mutually exclusive group, and the mode is `'init'` when `args.init` is not `None`, else `args.mode` or `'check'`; argparse's usage error is already exit 2; `--update` tightens each number of each baseline independently and never raises one. Add a `--report` mode, needing no baseline, listing every oversize block as `path:line length`, longest first, for step 3b and the skill in phase 4; it exits 0 whenever it produced a listing, oversize blocks or not, and 2 only on tool failure, since 3b loops it and the skill reads it for discovery -- say so in the module docstring's modes and the argparse epilog; every path through `shown()`, the invariant the rest of the script keeps for paths that reach a CI log. Describe the comment pass, its detector's limits and the absent-baseline rule in the module docstring. Reword the length-failure message and its README passages per the decision on the length-failure message. The comment-pass failure message names its remedy -- rewrite the block to the `comment-proportion` rule, measurements to `docs/` -- and says that two blocks may have merged because the code between them moved, since that fails a commit adding no comment line. Keep it stdlib-only, single-quoted, wrapped at 120. The comment pass's tests go in a new `scripts/tests/test_comment_block_ratchet.py`, importing the existing module's helpers rather than copying them (planning decision 4). Copy the script to this repository's `tools/source-size-ratchet.py` in the same commit: `test_script_matches_the_template` in that file compares the two byte for byte under `pre-commit run --all-files`, so a template-only commit is red. With no comment baseline yet, the copy's hook passes on the absent-baseline rule, so nothing is enforced before 3b. |
+| 3b | high | opus | none | Measure before anything enforces or merges, with the 3a script run from its worktree as `python3 -I /abs/path/source-size-ratchet.py --report` -- `-I` as the hook runs it, since historical checkouts are the content that flag guards against -- and nothing committed in any repository. (1) Run `--report` over `actions` main and record the three areas of *Situation*'s table under the final block definition, beside the table, so the table and the ratchet count the same thing. (2) Friction: for `actions`, this repository and `ryll`, take the last 20 merged pull requests and run `--report` at each one's first parent and merge commit, in a scratch `git worktree` per commit removed afterwards; count those that would have needed a comment-baseline edit -- a new oversize file, or a file whose total or longest rose. Record the counts here, with the wall-clock time of a full run of the old and new scripts in the largest repository the criterion covers. The threshold of 15 is confirmed or revisited on these numbers. If either number is over planning decision 5's bars, stop before 3c, with 3a unmerged, and put the numbers to the operator; a revision changes the design rather than the documentation: the grace shape to consider is failing only on growth of a file already in the baseline, and reporting rather than failing a file's first oversize block. |
 | 3c | medium | sonnet | none | With the copy 3a committed in `tools/`, generate `tools/comment-block-baseline` with `--init comments`, and run `pre-commit run --all-files`. Add `tools/comment-block-baseline` to `.vscode/review-scope.toml`'s `exclude` list, with the same reasoning the `tools/source-size-baseline` entry carries (the tool rewrites the whole file, a mark on a column of numbers attests to nothing, and because it has no extension no `include` pattern matches it, so left alone `review-scope-completeness` reports it as an orphan). Update `templates/source-size-ratchet/README.md`: files table; a *Comment blocks* section stating the metric (total and longest), the detector and its stated limits, and the absent-baseline rule, and pointing at `comment-proportion` as the policy half, as it already does for `source-file-size`; *What it counts*, whose *Source only* bullet must say the comment pass is extension-driven too and names its own marker map; the two passages about deleting comments -- the *Lines as `wc -l` counts them* bullet and the last line of *Growing a baselined file* -- per the decision on the length-failure message above; *Repository-local exclusions*, for the second exclude file -- a generated tree needs its pattern in both files, and `--report` is how to find one in the comment pass's wider extensions before `--init comments`; and *Adopting it* step 4 (the `--init` argument) and step 5 (both baselines get a review-scope `exclude` entry and an exclude file gets an `include` one, so every later adopter gets it). Rewrite, per v2 rather than by appending, the hook prose that names one baseline and one exclude file as the inputs that change the verdict: the comments in `templates/source-size-ratchet/pre-commit-hook.yaml`, which every adopter copies, and this repository's copy of that prose above the `source-size-ratchet` hook in `.pre-commit-config.yaml`. Add one clause to the root `README.md` bullet for `templates/source-size-ratchet/` naming the comment-block ratchet; one to `AGENTS.md`'s description of the hook -- it now also fails a commit that grows a file's oversize comment blocks past its entry in `tools/comment-block-baseline`; and one to `ARCHITECTURE.md`'s `tools/` bullet naming the second baseline. `llm-doc-structure` measures `AGENTS.md` and `ARCHITECTURE.md`, and `readme-discipline` the README. Record the generated baseline's entry count in this section. |
 
 **3a does not merge until 3b's numbers are accepted.** Merging the
@@ -1089,14 +1190,15 @@ it, 3c is committed on the same branch, and phase 3 lands as one
 pull request.
 
 Phase 3 is the change that makes every adopter's copy drift from the
-template, so it carries the blast-radius measurement, with the
-`tools/audit-snapshot.sh` before/after/`--diff` recipe phase 1 uses:
-`before` ahead of 3a, `after` once 3c is done and before the merge.
-Expected: instar and ryll newly fail on the byte comparison
-(development is updated in 3a, and the other 20 already have an open
-`source-size-ratchet` issue); the length half of the diff should be
-empty. Record the count here. Those two issues are worked after
-phase 4, per the ordering above.
+template, so it carries the blast-radius measurement in planning
+decision 1's form: the `tools/audit-snapshot.sh` recipe for the
+mechanism, `before` ahead of 3a and `after` once 3c is done and before
+the merge, and the newly-failing count from GitHub on the day of
+merge -- three at planning (client-python-ova, sfui and
+visual-digest-rust), with the other 16 adopters already failing on
+2884c7b. The length half of the diff should be empty. Record the
+count here. Those issues are worked after phase 4, per the ordering
+above.
 
 Phases 1, 3 and 5 stale review marks here as the pilot does in
 `actions`: the shared block and its embedded copies, both copies of
@@ -1106,12 +1208,12 @@ the script, the template README and hook prose,
 `docs/audits/` pages. They add to this repository's `review-coverage`
 finding (shakenfist/development#449, open at the time of writing) and
 go on the re-review list phase 4 hands over. The template script
-comes first on it: instar's, ryll's and `actions`' marks for their
-copies are imported from its review here, so until it has one every
+comes first on it: every adopter's mark for its copy is imported
+from its review here, so until it has one every
 resync carries an unreviewed copy.
 
 **The test list for 3a**, in
-`scripts/tests/test_source_size_ratchet.py`. The detection cases come
+`scripts/tests/test_comment_block_ratchet.py`. The detection cases come
 first because they are the ones most likely to be wrong, and leaving
 them to phase 6 would mean the script reaches its adopters -- and
 through the byte-identical criterion the fleet -- untested. They pin
@@ -1174,13 +1276,47 @@ later change to the detector shows up as a changed test.
   absent, which is the state a template resync leaves behind, passes
   and prints the note.
 
-Definition of done: the template and this repository's copy are
-byte-identical; tests cover the cases above; 3b's numbers and the
-newly failing count recorded;
-this repository passes its own hook with a comment baseline; the
-template README, the root `README.md` bullet, both copies of the hook
-prose, `AGENTS.md` and `ARCHITECTURE.md` describe two baselines
-rather than one.
+**Risks.**
+
+- *The blast radius is fleet-wide.* The merge makes every adopter's
+  copy drift, and each resync puts a new detector on every commit in
+  that repository. Mitigation: decision 1's count is taken on the day
+  of merge and stated in the pull request; the absent-baseline rule
+  means a resync that copies the script and stops passes with a note;
+  phase 4 runs the script in `actions` before phase 5 resyncs anyone
+  else.
+- *Another change reaches the template while this branch is open.*
+  2884c7b landed the day this was planned, and the size ratchet's
+  rollout is live. Mitigation: before each push the management
+  session runs `git log --oneline ce15c3f..origin/main --
+  templates/source-size-ratchet tools/source-size-ratchet.py` and
+  rebases 3a over anything it lists, re-running the byte test.
+- *A detector bug reaches the fleet.* Mitigation: the test list pins
+  detection first, false positives included, and 3b runs the script
+  over 60 pull requests of real history in three repositories before
+  anything merges.
+- *3b stops the phase.* Then 3a stays unmerged, as the gate above
+  says, and the stop costs this branch rather than a fleet drift.
+
+**Definition of done.**
+
+- `cmp templates/source-size-ratchet/source-size-ratchet.py
+  tools/source-size-ratchet.py` is silent.
+- `source_extensions()` in `scripts/audit/checks/source_size.py`
+  returns the same set for the branch's template as for ce15c3f's.
+- `python3 -m unittest discover -s scripts/tests -t scripts` passes,
+  and the pull request description lists each bullet of the test
+  list against the tests that cover it.
+- `tools/comment-block-baseline` exists, its entry count is recorded
+  here, and `pre-commit run --all-files` passes with it present.
+- `python3 -I tools/source-size-ratchet.py --report` exits 0 here.
+- 3b's numbers are recorded here against decision 5's bars, and
+  decision 1's newly-failing count and the snapshot diff's outcome
+  are recorded here.
+- `grep -l comment-block templates/source-size-ratchet/README.md
+  templates/source-size-ratchet/pre-commit-hook.yaml
+  .pre-commit-config.yaml README.md AGENTS.md ARCHITECTURE.md
+  .vscode/review-scope.toml` lists all seven files.
 
 ### Phase 4: `trim-comments` and the `actions` pilot
 
@@ -1193,18 +1329,12 @@ Precondition, now satisfied: `actions`' `reviews` branch has merged
 marks the pilot stales are recorded and their loss will show up as an
 ordinary prune.
 
-**`actions` is not a ratchet adopter, so 4b is an adoption.**
-`docs/audits/compliance.md` records it non-compliant with
-`shakenfist/actions#276` open: no `tools/source-size-ratchet.py`, and
-nothing in `.pre-commit-config.yaml` that invokes it. Copying the
-script and stopping would land a script no hook and no CI lane runs,
-so neither ratchet would gate anything in the one repository this
-plan sweeps -- and 4d's "tighten the baselines" and the skill's
-ratchet-failure trigger would never fire. 4b therefore runs the whole
-of *Adopting it* from `templates/source-size-ratchet/README.md`, and
-its pull request closes shakenfist/actions#276. Expect the length
-baseline to carry entries for whatever `actions` already has over
-1,500 lines; that is a starting point, not an endorsement.
+**`actions` already runs the length ratchet, so 4b is a resync,
+not an adoption.** It adopted the script, a length baseline and the
+hook on 2026-11-30 (shakenfist/actions#277, closing #276), as phase
+3's survey found. 4b copies the phase 3 script and runs `--init
+comments`; the brief below and this phase's definition of done still
+describe an adoption, and phase 4's planning rewrites both.
 
 **The skill needs a hard stop for byte-identical files.** 4a's guards
 -- the classification rules, the grep for identifiers a test or
@@ -1278,7 +1408,7 @@ Effort: medium to plan; high where it touches what the
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 5a | high | opus | none | Update `docs/audits/source-size-ratchet.md` (*What we check*: the script also ratchets comment blocks and carries a second baseline and a second exclude file; the copy is still compared as bytes, so the template change makes every adopter's copy drift; and the comment baseline must exist) and `docs/consistency-audits.md` if it describes the criterion's scope. Reconcile `docs/audits/push-audit.md` *Why comment proportion is a judgment check*, deferred here from 1b: it says "comment volume has no honest mechanical threshold" and that what can be mechanised is "a report-only grep"; keep the judgment framing for proportion, say that where a repository runs the `source-size-ratchet` hook a block's growth past its per-file baseline is ratcheted mechanically, and replace the report-only-grep sentence with a pointer to `--report`. The check class gains one finding in `run()` of `scripts/audit/checks/source_size.py`, beside its three: where the copy matches the template, a missing `tools/comment-block-baseline` is non-compliant, with a reason naming `--init comments`, because the hook passes without one (phase 3's decision on an absent comment baseline) and nothing else would report it. Rewrite the `run()` docstring's sentence that no baseline is required to exist, keep it true for the length baseline, and add pass and fail cases to `scripts/tests/test_source_size_checks.py`. The issue title does not change, so the frozen tables do not. `applies()` should need no change, because phase 3 deliberately leaves `SOURCE_EXTENSIONS` alone -- **verify** rather than assume it: read `scripts/audit/checks/source_size.py`, confirm `source_extensions()` still parses, confirm `applies()` returns the same verdict for every repository, and confirm `images` and `private-ci` are still N/A. Say so in the pull request. If the extension list did move after all, the two newly applicable repositories are a decision for the operator, not a side effect to absorb. |
-| 5b | medium | sonnet | none | Measure 5a's new finding alone, with the same snapshot recipe -- phase 3 already recorded the template drift, so this `before` includes it. Expected: no newly failing repository until instar and ryll are resynced, since the finding applies only where the copy matches the template. Then put the resync obligations in the template README so `template-resync` picks them up, and work instar and ryll with it: the resync commit runs `--report`, copies every still-applicable `tools/source-size-exclude` pattern and any generated tree `--report` finds into `tools/comment-block-exclude`, then runs `--init comments` to write `tools/comment-block-baseline` (without it the hook passes with a note and the 5a finding reports it); and any later resync whose template change lengthens a comment block -- in the script itself, in another byte-compared file, or in the `pre-commit-hook.yaml` prose -- raises that file's entry in the same commit, with the reason in the pull request, because `--update` never raises one. |
+| 5b | medium | sonnet | none | Measure 5a's new finding alone, with the same snapshot recipe -- phase 3 already recorded the template drift, so this `before` includes it. Expected: no newly failing repository until the adopters are resynced, since the finding applies only where the copy matches the template. Then put the resync obligations in the template README so `template-resync` picks them up, and work every adopter but development and `actions` with it -- 18 at phase 3's planning: the resync commit runs `--report`, copies every still-applicable `tools/source-size-exclude` pattern and any generated tree `--report` finds into `tools/comment-block-exclude`, then runs `--init comments` to write `tools/comment-block-baseline` (without it the hook passes with a note and the 5a finding reports it); and any later resync whose template change lengthens a comment block -- in the script itself, in another byte-compared file, or in the `pre-commit-hook.yaml` prose -- raises that file's entry in the same commit, with the reason in the pull request, because `--update` never raises one. |
 
 Definition of done: documentation merged; the comment-baseline
 finding landed with its tests and `applies()` verified unchanged; the newly failing count recorded;
