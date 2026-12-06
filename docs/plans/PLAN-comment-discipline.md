@@ -885,6 +885,26 @@ phrases, not whole sentences, to keep that cost small.
 `tools/review-tracking.sh`, never edited, and the file goes on the
 re-review list with the pilot's files.
 
+**Execution notes** (2026-12-06, AEDT).
+
+- Steps ran 2a and 2b in parallel, then 2c, which copied 2b's
+  committed wording.
+- 2a found the same false claim a third time, in the re-review
+  paragraph ("a fresh set of auto-filed issues"), and fixed it too.
+  The management session put back the pointer to `comment-proportion`
+  the agent's bullet had dropped. `llm-setup` b906421, not pushed.
+- 2b pins four phrases, matched with whitespace collapsed: "or a code
+  comment is missing or wrong", "not a request to lengthen a comment
+  that is already correct", "lengthened by appending history" and
+  "is a **consider** item in category `style`". Four mutants on a copy
+  of the tree, each deleting one phrase, all failed the test; the
+  management session reproduced one. `actions` suite: 1081 tests OK.
+  Landed for review as `shakenfist/actions#291`.
+- The operator chose to have this session push both branches and
+  open both pull requests once the definition of done passed. The
+  `llm-setup` commit is pushed when this repository's pull request
+  merges.
+
 **Risks.**
 
 - *A wording mistake reaches every repository's next review.*
