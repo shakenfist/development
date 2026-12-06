@@ -108,6 +108,11 @@ on `actions` main at 13be4f7, counting full-line `#` comments:
 | `tools/*.sh`, `tools/*.py` (53 files) | 3,014 of 10,640 (28%) | 107 | 112 lines, the header of `ci_headroom_collect.sh` |
 | `*/action.yml` (11 files) | 167 of 1,551 (11%) | 6 | 24 lines |
 
+The comment ratchet's own detector gives the same three rows at
+fb012e9, and counts its oversize blocks (over 15 lines) as 30 in all
+12 workflows, 50 in 36 of the `tools/` files and 1 in the
+`action.yml` files; `--report` lists 138 repository-wide.
+
 Reading the two longest blocks shows what the length is made of.
 Three kinds of text are interleaved:
 
@@ -1275,6 +1280,33 @@ later change to the detector shows up as a changed test.
 * End to end: the hook in a repository where the comment baseline is
   absent, which is the state a template resync leaves behind, passes
   and prints the note.
+
+**Execution notes** (2026-12-07, AEDT).
+
+- The `before` snapshot was taken ahead of 3a, over the 20 local
+  clones `tools/audit-snapshot.sh` found.
+- 3a's review moved the comment-failure remedy's history to the
+  commit message rather than `docs/`, and made the bounded-memory test
+  skip where the interpreter cannot start under its address-space cap.
+- **3b was over decision 5's friction bar and within its time bar.**
+  Over each repository's last 20 merged pull requests, a
+  comment-baseline edit would have been needed in 7 in `actions`
+  (#266-#293), 1 here (#493-#520) and 9 in `ryll` (#831-#877). In
+  `actions` those are existing blocks growing -- `canary.yml` from
+  83 to 110 lines in total, `smoke-cluster.yml` from 194 to 239,
+  `export-repo-config.yml` from 19 to 68 -- the growth this plan
+  exists to stop. In `ryll` five of the nine are a new file's first
+  block of 16 to 22 lines. Neither revision moves `actions` under the
+  bar: failing only files already in the baseline leaves `actions`
+  at 7 and `ryll` at 4, and a threshold of 40 still leaves `actions`
+  at 5. Time, at
+  shakenfist develop 94ca603 (853 in-scope files, the largest the
+  criterion covers): median 0.099 s against 0.048 s, over twice the
+  old but 0.05 s longer, inside the bar.
+- **The operator accepted the friction and kept the design.** The
+  pull requests measured were written with no rule in force, and the
+  bar was the guess decision 5 named as most open to argument. The
+  threshold stays at 15 and 3c runs unchanged.
 
 **Risks.**
 
