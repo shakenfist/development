@@ -40,6 +40,8 @@ THRESHOLD = 1500
 
 BASELINE = 'tools/source-size-baseline'
 EXCLUDE = 'tools/source-size-exclude'
+COMMENT_BASELINE = 'tools/comment-block-baseline'
+COMMENT_EXCLUDE = 'tools/comment-block-exclude'
 
 NO_BASELINE_HINT = 'There is no tools/source-size-baseline'
 
@@ -83,7 +85,7 @@ class RatchetTestCase(unittest.TestCase):
                        stdout=subprocess.DEVNULL)
 
     def write(self, files):
-        """Write {path: str} into the work tree, without adding it; a bytes path is written as given."""
+        """Write {path: str or bytes} into the work tree, without adding it; a bytes path is written as given."""
         for name, content in files.items():
             if isinstance(name, bytes):
                 target = os.path.join(os.fsencode(self.repo), name)
@@ -92,6 +94,10 @@ class RatchetTestCase(unittest.TestCase):
                 continue
             target = os.path.join(self.repo, name)
             os.makedirs(os.path.dirname(target), exist_ok=True)
+            if isinstance(content, bytes):
+                with open(target, 'wb') as f:
+                    f.write(content)
+                continue
             with open(target, 'w', newline='') as f:
                 f.write(content)
 
@@ -101,27 +107,29 @@ class RatchetTestCase(unittest.TestCase):
         self.git('add', '-A')
         self.git('commit', '-q', '--allow-empty', '-m', 'fixture')
 
-    def baseline(self, entries):
-        """Commit a hand-written baseline of {path: lines}."""
-        body = ''.join(f'{n} {p}\n' for p, n in sorted(entries.items()))
-        self.commit({BASELINE: '# hand written\n\n' + body})
+    def baseline(self, entries, path=BASELINE):
+        """Commit a hand-written baseline of {path: lines}, or of {path: (total, longest)} for comments."""
+        body = ''.join(f'{" ".join(map(str, n)) if isinstance(n, tuple) else n} {p}\n'
+                       for p, n in sorted(entries.items()))
+        self.commit({path: '# hand written\n\n' + body})
 
-    def read_baseline(self):
-        """The baseline's entries as {path: lines}, header ignored."""
-        with open(os.path.join(self.repo, BASELINE)) as f:
+    def read_baseline(self, path=BASELINE):
+        """A baseline's entries, header ignored, in the shape baseline() takes."""
+        fields = 2 if path == COMMENT_BASELINE else 1
+        with open(os.path.join(self.repo, path)) as f:
             text = f.read()
         entries = {}
         for line in text.splitlines():
             if line and not line.startswith('#'):
-                count, path = line.split(' ', 1)
-                entries[path] = int(count)
+                *numbers, name = line.split(' ', fields)
+                entries[name] = tuple(map(int, numbers)) if fields > 1 else int(numbers[0])
         return entries
 
-    def run_script(self, *args, cwd=None, argv=None):
+    def run_script(self, *args, cwd=None, argv=None, preexec_fn=None):
         # The timeout turns a hang -- reading a FIFO, say -- into a
         # failure rather than a stuck suite.
         return subprocess.run(
-            argv or [sys.executable, SCRIPT, *args], cwd=cwd or self.repo, env=self.env,
+            argv or [sys.executable, SCRIPT, *args], cwd=cwd or self.repo, env=self.env, preexec_fn=preexec_fn,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
 
     def assertExit(self, result, code):
@@ -146,7 +154,7 @@ class CheckModeTest(RatchetTestCase):
         self.assertIn('--init', result.stdout)
 
     def test_a_baselined_file_at_its_entry_passes(self):
-        self.commit({'big.rs': lines(2000)})
+        self.commit({'big.rs': lines(2000), COMMENT_BASELINE: '# header only\n'})
         self.baseline({'big.rs': 2000})
         result = self.run_script()
         self.assertExit(result, 0)
