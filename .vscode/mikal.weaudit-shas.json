@@ -89,10 +89,6 @@
       "sha": "bc22ba6b5589b7216a11d2a1788eb5dfc205d18c",
       "date": "2026-12-03"
     },
-    "PUSH-AUDIT.md": {
-      "sha": "186ac861596762fe0f54eccdaf3d213050f5bac7",
-      "date": "2026-12-03"
-    },
     "README.md": {
       "sha": "0ad9a0a8a6ea781ed73928a2424faaa7c4b08991",
       "date": "2026-12-03"
@@ -252,10 +248,6 @@
     "docs/audits/pre-commit-node-version.md": {
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
-    },
-    "docs/audits/push-audit.md": {
-      "sha": "71bceaa852bc55a55e9789f1a60107daab5030b9",
-      "date": "2026-11-16"
     },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
@@ -916,10 +908,6 @@
     "templates/shared-blocks/README.md": {
       "sha": "9a47b58ce7e5a9c531de5cac2bb357ae5d0c5927",
       "date": "2026-12-03"
-    },
-    "templates/shared-blocks/comment-proportion.md": {
-      "sha": "38c366bd44e111f047e5eb2379451ba9c13d04c6",
-      "date": "2026-09-04"
     },
     "templates/shared-blocks/diagram-discipline.md": {
       "sha": "7f99cb461af28d139e6bc4bd4bc01ba5dc79bfad",

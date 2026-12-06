@@ -65,10 +65,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/comment-proportion.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/diagram-discipline.md",
       "author": "mikal"
     },
@@ -605,10 +601,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/push-audit.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit-raised.py",
       "author": "mikal"
     },
@@ -1013,10 +1005,6 @@
       "author": "mikal"
     },
     {
-      "path": "PUSH-AUDIT.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/plan-push-audit-phase.md",
       "author": "mikal"
     },
@@ -1030,10 +1018,6 @@
     },
     {
       "path": "templates/shared-blocks/plan-phase-landing.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/shared-blocks",
       "author": "mikal"
     },
     {
