@@ -1307,6 +1307,16 @@ later change to the detector shows up as a changed test.
   pull requests measured were written with no rule in force, and the
   bar was the guess decision 5 named as most open to argument. The
   threshold stays at 15 and 3c runs unchanged.
+- 3c's `--init comments` wrote 52 entries to
+  `tools/comment-block-baseline`; `--report` listed nothing generated
+  or vendored, so there is no `tools/comment-block-exclude`.
+- **Newly failing on merge: three**, client-python-ova, sfui and
+  visual-digest-rust, by decision 1's loop on 2026-12-07; the other 16
+  adopters already differ on 2884c7b, and nothing reached the
+  template on main after ce15c3f. The snapshot diff (`before` ahead
+  of 3a, `after` after 3c) is empty: no local checkout held
+  ce15c3f's copy, so none could flip, and nothing else changed in any
+  repository or criterion.
 
 **Risks.**
 
