@@ -567,7 +567,7 @@ semicolons.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. `comment-proportion` v2 | Complete | d9dc7fc (#517); llm-setup 4ea1cf2 |
-| 2. Close the review inflow | In progress | |
+| 2. Close the review inflow | Complete | fc305a8 (#519); f6f108d (#520); actions 914ce70 (#291); actions fb012e9 (#293); llm-setup b906421 |
 | 3. The comment ratchet | Not started | |
 | 4. `trim-comments` and the `actions` pilot | Not started | |
 | 5. Fleet rollout through the audit | Not started | |
