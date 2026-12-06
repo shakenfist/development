@@ -77,20 +77,8 @@
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
     },
-    "AGENTS.md": {
-      "sha": "1d497847eec165eb7aa6af90258985a7111a525d",
-      "date": "2026-12-03"
-    },
-    "ARCHITECTURE.md": {
-      "sha": "94327d5922b6f2b444f9629d16de2601050d7126",
-      "date": "2026-12-03"
-    },
     "PLAN-TEMPLATE.md": {
       "sha": "bc22ba6b5589b7216a11d2a1788eb5dfc205d18c",
-      "date": "2026-12-03"
-    },
-    "README.md": {
-      "sha": "0ad9a0a8a6ea781ed73928a2424faaa7c4b08991",
       "date": "2026-12-03"
     },
     "docs/audits/README.md": {
@@ -981,16 +969,8 @@
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
     },
-    "templates/source-size-ratchet/README.md": {
-      "sha": "982923af0540a794b5db2e77bbca21ea6bb5923c",
-      "date": "2026-11-29"
-    },
     "templates/source-size-ratchet/ci-job.yaml": {
       "sha": "aee9cf28dc7df4646fac9d857c2893d1e9d4636a",
-      "date": "2026-11-29"
-    },
-    "templates/source-size-ratchet/pre-commit-hook.yaml": {
-      "sha": "e2906f513a064a68ae80667ea74523baf0652d0f",
       "date": "2026-11-29"
     },
     "templates/test-drift-fix/README.md": {

@@ -761,14 +761,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/release-automation/RELEASE-SETUP.md",
       "author": "mikal"
     },
@@ -933,10 +925,6 @@
       "author": "mikal"
     },
     {
-      "path": "README.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_audit_seams.py",
       "author": "mikal"
     },
@@ -1009,10 +997,6 @@
       "author": "mikal"
     },
     {
-      "path": "AGENTS.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/plan-phase-landing.md",
       "author": "mikal"
     },
@@ -1054,10 +1038,6 @@
     },
     {
       "path": "docs/audits/bypass-actor-identity.md",
-      "author": "mikal"
-    },
-    {
-      "path": "ARCHITECTURE.md",
       "author": "mikal"
     },
     {
