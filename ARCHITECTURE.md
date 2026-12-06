@@ -25,7 +25,8 @@ projects consistent. It contains no application code.
   a by-hand run and the `mermaid-lint.yml` lane are the same code;
   plus `source-size-ratchet.py`, the deployed copy of
   `templates/source-size-ratchet/`, with its `source-size-baseline` of
-  the files over the size threshold, run by the `source-size-ratchet`
+  the files over the size threshold and `comment-block-baseline` of
+  those with oversize comment blocks, run by the `source-size-ratchet`
   pre-commit hook. The pull request automation's helpers used to live
   here too; they went with the retired comment addresser, and what the
   reviewer still needs ships inside

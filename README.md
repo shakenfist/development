@@ -95,8 +95,9 @@ says which, why, and how the convention is held:
   `PLAN-TEMPLATE.md`
 - [`templates/source-size-ratchet/`](https://github.com/shakenfist/development/tree/main/templates/source-size-ratchet) --
   A pre-commit hook that fails when a source file over 1,500 lines
-  grows, or a new one crosses the line, without a stated reason
-  recorded in a checked-in baseline
+  grows, or a new one crosses the line, or a file's comment-block
+  length grows, without a stated reason recorded in a checked-in
+  baseline
 
 ## Claude Code Skills
 
