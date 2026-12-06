@@ -75,18 +75,18 @@ include = [
 # LICENSE is verbatim upstream text; reviewing it would attest to the
 # Apache Software Foundation.
 #
-# tools/source-size-baseline is the source-size ratchet's list of line
-# counts, and the tool owns it: `--update` rewrites the whole file,
-# header included, every time an oversize file shrinks, so a mark on it
-# would be invalidated by edits nobody made by hand. The hand edits it
-# takes -- raising an entry, or adding a line for a file that has just
-# crossed the threshold -- are one-line diffs reviewed in the pull
-# request that grows the file, with the reason in that pull request's
-# description, which is where the judgement lives; a
-# whole-file mark on a column of numbers attests to nothing more. A
-# tools/source-size-exclude, if one is ever written, is the opposite
-# case -- hand-written, one reason per line -- and wants an include
-# entry rather than this.
+# tools/source-size-baseline and tools/comment-block-baseline are the
+# source-size ratchet's lists of numbers, and the tool owns both:
+# `--update` rewrites the whole file, header included, whenever an
+# entry shrinks, so a mark on one would be invalidated by edits nobody
+# made by hand. The hand edits they take -- raising an entry, or adding
+# a line for a file that has just crossed a threshold -- are one-line
+# diffs reviewed in the pull request that grows the file, with the
+# reason in its description; a whole-file mark on a column of numbers
+# attests to nothing more. With no extension, no `include` pattern
+# matches either, so left in scope each is reported as an orphan. The
+# matching *-exclude files, if ever written, are the opposite case --
+# hand-written, one reason per line -- and want an include entry.
 #
 # .github/exported-config/ was excluded until 2026-09-01, on the
 # grounds that the export-repo-config workflow writes it from the
@@ -109,4 +109,5 @@ exclude = [
     'docs/audits/compliance.md',
     'LICENSE',
     'tools/source-size-baseline',
+    'tools/comment-block-baseline',
 ]

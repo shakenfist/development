@@ -1,0 +1,65 @@
+# Source files with a comment block over 15 lines, one
+# "<total> <longest> <path>" per line, sorted by path: the total length of
+# the file's oversize blocks and the length of its longest. Written by
+# tools/source-size-ratchet.py, which fails when such a file is missing from
+# this list or either of its numbers is above its entry here.
+#
+# Shrinking needs no edit by hand: `tools/source-size-ratchet.py --update`
+# lowers numbers and drops files with no oversize block left, and never
+# raises one. Raising a number or adding a file is a deliberate hand edit:
+# make it in the pull request that grows the block, and say in the pull
+# request description why it should stay that long.
+# Comments here are not preserved when the tool rewrites this file.
+
+25 25 .github/actionlint.yaml
+74 33 .github/workflows/ci.yml
+38 20 .github/workflows/codeql-analysis.yml
+101 26 .github/workflows/consistency-audit.yml
+72 38 .github/workflows/mermaid-lint.yml
+47 31 .github/workflows/pr-re-review.yml
+18 18 .github/workflows/pr-retest.yml
+37 21 .github/workflows/prune-reviews.yml
+87 26 .github/workflows/renovate-fleet.yml
+180 67 .pre-commit-config.yaml
+99 75 .vscode/review-scope.toml
+65 39 scripts/audit/checks/ci_workflows.py
+41 25 scripts/audit/checks/distros.py
+49 33 scripts/audit/checks/github_config.py
+48 24 scripts/audit/checks/llm_docs.py
+22 22 scripts/audit/checks/mermaid_lint.py
+37 21 scripts/audit/checks/plans.py
+35 19 scripts/audit/checks/runners.py
+70 29 scripts/audit/files.py
+45 45 scripts/audit/repo.py
+18 18 scripts/audit_snapshot.py
+37 21 scripts/commit-audit-docs.sh
+18 18 scripts/tests/test_audit_seams.py
+18 18 scripts/tests/test_review_tracking.py
+47 31 templates/ci-review-automation/pr-re-review.yml
+18 18 templates/ci-review-automation/pr-retest.yml
+38 20 templates/codeql/codeql-analysis.yml
+44 44 templates/issue-fix/claude-model-fallback.sh
+43 43 templates/issue-fix/extract-model-block.sh
+130 87 templates/issue-fix/issue-fix.yml
+49 49 templates/issue-fix/measure-change-size.sh
+31 31 templates/issue-fix/neutralise-pr-body.sh
+29 29 templates/mermaid-lint/mermaid-lint.sh
+72 38 templates/mermaid-lint/mermaid-lint.yml
+16 16 templates/pin-indirect-dependencies/pin-indirect-dependencies-apt.sh
+77 77 templates/pin-indirect-dependencies/pin-indirect-dependencies.sh
+69 34 templates/pin-indirect-dependencies/pin-indirect-dependencies.yml
+26 26 templates/release-automation-rust/propose-release.sh
+25 25 templates/release-automation-rust/release-version.sh
+59 31 templates/release-automation-rust/release.yml
+24 24 templates/release-automation-rust/sign-release-tag.sh
+27 27 templates/release-automation-rust/tag-release.sh
+46 25 templates/release-automation/release.yml
+70 39 templates/review-tracking/ci-prune-reviews.sh
+37 21 templates/review-tracking/prune-reviews.yml
+35 35 templates/review-tracking/review-tracking.sh
+16 16 templates/source-size-ratchet/ci-job.yaml
+43 43 templates/test-drift-fix/test-drift-fix.yml
+23 23 tools/audit-snapshot.sh
+70 39 tools/ci-prune-reviews.sh
+29 29 tools/mermaid-lint.sh
+27 27 tools/review-tracking.sh

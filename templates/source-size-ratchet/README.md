@@ -30,7 +30,11 @@ It is the enforcement half of the `source-file-size` shared block
 (shakenfist/development's `templates/shared-blocks/source-file-size.md`),
 which is the policy half: what a reviewer should ask of a long file,
 and why splitting at a line number rather than a seam is worse than
-not splitting at all.
+not splitting at all. The same walk ratchets comment blocks against a
+baseline of their own, as the enforcement half of the
+`comment-proportion` shared block
+(`templates/shared-blocks/comment-proportion.md`), which is the policy
+half; see *Comment blocks* below.
 
 ## Files
 
@@ -41,6 +45,8 @@ not splitting at all.
 | `ci-job.yaml` | pasted into a workflow's `jobs:` map | Optional: a fork-guarded CI job, for repositories whose CI runs hooks individually |
 | -- | `tools/source-size-baseline` | Written by the adopting repository on adoption: one `<lines> <path>` per oversize file, sorted by path |
 | -- | `tools/source-size-exclude` | Optional, written by the adopting repository: generated or vendored trees, one glob per line, each with a `#` comment saying why |
+| -- | `tools/comment-block-baseline` | Written by the adopting repository to adopt the comment pass: one `<total> <longest> <path>` per file with an oversize comment block, sorted by path |
+| -- | `tools/comment-block-exclude` | Optional, the comment pass's own exclude file, in the same format as `tools/source-size-exclude` |
 | `README.md` | -- | This file |
 
 The script copies with no per-project substitution, and should stay
@@ -60,19 +66,68 @@ of every copy. Change it here and re-sync, rather than editing a copy.
   Markdown, data, configuration and lock files are not counted, and
   neither is a file with no extension, such as a script known only by
   its shebang. A repository adopting another language widens the list
-  in the template, for the whole fleet.
+  in the template, for the whole fleet. The comment pass is
+  extension-driven too, but from its own map: `#` for `.bash .cfg .py
+  .sh .toml .yaml .yml`, and `//` for the C-family, JavaScript,
+  TypeScript, Go and Rust extensions. `.css` has no line comment and
+  is not in it. So the comment pass reads configuration the length
+  pass does not, and a repository with no length-pass source can still
+  have a comment baseline.
 - **Not generated output.** A short built-in list that is never
   anybody's review unit: protoc's `*_pb2.py`, `*_pb2_grpc.py` and
   `*.pb.go`, and minified `*.min.js` and `*.min.css`. Then the
   repository's own exclusions, below.
 - **Lines as `wc -l` counts them**, plus one for a non-empty file
-  whose last line has no newline. Comments count. A comment-blind
-  count would need a lexer per language, and the baseline already
-  removes the pressure to delete rationale to get under the line.
+  whose last line has no newline. Comments count: a count that
+  ignored them would need a lexer per language, and it would reward
+  deleting rationale to get under the line. Comment blocks are
+  measured separately, below.
 
 A file is oversize when it is longer than 1,500 lines -- the length
 at which the shared block says a file wants a stated reason to stay
 whole, so the baseline is exactly the list of files that owe one.
+
+## Comment blocks
+
+A comment block is a run of full-line comments with no code line
+between them; blank lines neither end it nor count towards it. A line
+is a comment line when, after its indent, it begins with its file's
+marker -- `#`, or `//` but not `///` or `//!` -- and a first line
+beginning `#!` is a shebang. A block over 15 lines is oversize, the
+figure `comment-proportion` gives for a block that wants a reason.
+
+A file's baseline entry is two numbers: the total length of its
+oversize blocks and the length of its longest. Either rising past its
+entry fails, so one block cannot grow by another paying for it.
+Lengthening a block or adding one is the same hand edit as for a long
+file, with the reason in the pull request description. A block the
+policy would accept can still fail the hook if it outgrows its entry;
+that asks for a reasoned entry, not a shorter comment.
+
+The detector reads each file once, in the same chunked pass that
+counts its lines, and matches bytes at the start of a line. It parses
+nothing else, so its limits are fixed rather than fixable:
+
+- A marker after code, in a string or in a URL never makes a comment
+  line, and a line with a trailing comment is code.
+- A line beginning with the marker inside a heredoc, a YAML block
+  scalar or a multi-line string is counted though it is not a
+  comment. In a workflow's `run: |` scalar those lines are shell
+  comments, so that is right; a heredoc that writes a configuration
+  file is the case that is wrong.
+- `/* */` blocks, docstrings, doc comments and `;` comments in `.cfg`
+  are not counted.
+
+A false positive is stable: the baseline is written by the same
+detector, so its entry already holds the block, and it surfaces only
+when someone lengthens it.
+
+An absent `tools/comment-block-baseline` means the repository has not
+adopted the comment pass: the check notes how many oversize blocks it
+found and passes. Once the file exists, even holding only its header,
+it is enforced. `--report` lists every oversize block as
+`<path>:<line> <length>`, longest first, reading neither baseline and
+exiting 0, so it shows what adoption would record.
 
 ## Adopting it
 
@@ -117,24 +172,28 @@ whole, so the baseline is exactly the list of files that owe one.
    regain coverage is therefore not one of the options. An adopter
    who wants fork branches measured runs the ratchet from a
    trusted workflow against a pinned copy of the script instead.
-3. If the repository tracks generated or vendored source, write
-   `tools/source-size-exclude` first (see below), so those files never
-   enter the baseline.
-4. Run `python3 -I tools/source-size-ratchet.py --init`. It writes
-   `tools/source-size-baseline` from the current tree, with a header
-   explaining what the file is.
+3. If the repository tracks generated or vendored files, run
+   `python3 -I tools/source-size-ratchet.py --report` and write
+   `tools/source-size-exclude` and `tools/comment-block-exclude` first
+   (see below), so those files never enter a baseline.
+4. Run `python3 -I tools/source-size-ratchet.py --init`. With no
+   argument it writes both `tools/source-size-baseline` and
+   `tools/comment-block-baseline` from the current tree, each with a
+   header explaining what the file is. `--init length` or `--init
+   comments` writes one and leaves the other as it is, to adopt the
+   comment pass into a repository that already has the length one.
 5. If the repository has review tracking deployed (a
-   `.vscode/review-scope.toml`), add `tools/source-size-baseline` to
-   its `exclude` list with a comment saying why: the tool rewrites the
-   whole file on every `--update`, so no mark on it survives, and the
-   hand edits it takes -- raising an entry, or adding a line for a file
-   that has just crossed the threshold -- are one-line diffs reviewed
-   in the pull request that makes them. Left in scope, the baseline
-   sits in the review queue permanently stale. Where `include` lists
-   file extensions, the baseline has none, so no pattern matches it
-   and the review-scope-completeness audit reports it as an orphan
-   instead. A `tools/source-size-exclude` is the opposite case:
-   hand-written reasoning, which wants an `include` entry.
+   `.vscode/review-scope.toml`), add both baselines to its `exclude`
+   list with a comment saying why: the tool rewrites the whole file on
+   every `--update`, so no mark on it survives, and the hand edits it
+   takes -- raising an entry, or adding a line for a file that has just
+   crossed a threshold -- are one-line diffs reviewed in the pull
+   request that makes them. Left in scope, a baseline sits in the
+   review queue permanently stale. Where `include` lists file
+   extensions, a baseline has none, so no pattern matches it and the
+   review-scope-completeness audit reports it as an orphan instead. An
+   exclude file is the opposite case: hand-written reasoning, which
+   wants an `include` entry.
 6. Commit all of it in one pull request. The baseline in that pull
    request is the list of files that already owe a reason; it is a
    starting point, not an endorsement, and nothing about adopting the
@@ -172,6 +231,13 @@ A pattern that matches no tracked source file is reported as a note,
 because a line that excludes nothing reads exactly like one that
 excluded a tree. It is not a failure.
 
+The comment pass has its own file, `tools/comment-block-exclude`, in
+this format and applied to that pass alone: its extensions are wider,
+and sharing one file would change which patterns of the first count as
+used. A generated tree therefore needs its pattern in both files, and
+its extra extensions are where one hides, so run `--report` before
+`--init comments` and look for generated paths in the listing.
+
 Exclude what nobody reviews here -- generated and vendored code -- and
 nothing else. A hand-written file that is merely long belongs in the
 baseline, where its length is visible, not in the exclude file, where
@@ -190,7 +256,11 @@ because the tool rewrites the file's comments away.
 
 The failure message names each file, its length and its entry, and
 gives the two honest fixes: shrink it, or raise the entry and explain.
-Shrinking a file by deleting its comments is not one of them.
+Deleting the reasons in a file's comments to shrink it is not one of
+them; rewriting a block to the `comment-proportion` rule, with its
+measurements moved to `docs/` behind a pointer, is not deleting one.
+An entry in `tools/comment-block-baseline` takes the same two fixes,
+raised by hand to the new total or longest.
 
 An adopter taking a function-length lint (clippy's
 `too_many_lines`) at the same time should expect to raise entries in
@@ -218,7 +288,9 @@ excluded, or at or under the threshold. It never raises an entry and
 never adds a file, because that hand edit is the reviewable decision.
 If something has grown it still writes the tightened baseline, then
 reports the growth and exits 1. When there is nothing to tighten it
-leaves the file alone, comments included.
+leaves the file alone, comments included. It tightens
+`tools/comment-block-baseline` the same way when that exists, and
+never creates it.
 
 Nothing here forces a split. A ratchet that pushed files under a
 deadline would push them into splits at line numbers rather than
@@ -230,8 +302,8 @@ stops the numbers getting worse while it waits.
 
 | Status | Meaning |
 |--------|---------|
-| 0 | Every oversize file is at or under its baseline entry |
-| 1 | A file grew past its entry, or crossed the threshold with none |
+| 0 | Every oversize file and comment block is at or under its baseline entry |
+| 1 | A file or its comment blocks grew past its entry, or crossed a threshold with none |
 | 2 | The tool could not do its job: not a git repository, git failed, a malformed baseline line, which it names, or a baseline, exclude file or `tools/` that is a symlink or special file rather than a regular file or directory |
 
 A tool failure is never reported as a size violation.
