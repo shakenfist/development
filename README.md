@@ -86,6 +86,9 @@ says which, why, and how the convention is held:
   Renders every mermaid diagram in a repository's markdown on pull
   requests that touch markdown, so a diagram that does not parse fails
   CI rather than a documentation page
+- [`templates/security-policy/`](https://github.com/shakenfist/development/tree/main/templates/security-policy) --
+  The `SECURITY.md` every public repository carries: private reporting
+  through GitHub, response times and coordinated disclosure
 - [`templates/review-tracking/`](https://github.com/shakenfist/development/tree/main/templates/review-tracking) --
   The `prune-reviews` workflow, its script and the by-hand wrapper
   for repositories adopted into code review tracking

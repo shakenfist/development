@@ -23,7 +23,7 @@ import re
 import stat
 
 from audit.check import ToolFailure
-from audit.files import require_tracked_paths
+from audit.files import outside_marked_section, require_tracked_paths
 from audit.repo import DEVELOPMENT_ROOT, read_within
 from audit.text.release_jobs import (
     CHECK_DIST_ACTION, CI_GATE_ACTION, DOWNLOAD_ARTIFACT_ACTION, GH_RELEASE_ACTION, GUARD_KINDS, RUNNER_TEMP_RE,
@@ -833,22 +833,6 @@ def template_script(name):
     return data
 
 
-def outside_settings(data):
-    """A script's lines outside its per-repository settings, or None.
-
-    The marker lines themselves are kept: they are outside the lines
-    between them, and a copy that rewords one has lost the marker the
-    next comparison looks for. None where the markers are not there once
-    each, in order.
-    """
-    lines = data.splitlines(keepends=True)
-    starts = [index for index, line in enumerate(lines) if SETTINGS_START in line]
-    ends = [index for index, line in enumerate(lines) if SETTINGS_END in line]
-    if len(starts) != 1 or len(ends) != 1 or ends[0] < starts[0]:
-        return None
-    return lines[:starts[0] + 1] + lines[ends[0]:]
-
-
 def rust_script_issues(repo):
     """Findings for release scripts that are not the template's (invariant 14).
 
@@ -879,11 +863,11 @@ def rust_script_issues(repo):
                 issues.append(f'{destination} differs from {TEMPLATE_DIR}/{name}, which every Rust release '
                               'copies byte for byte (invariant 14)')
             continue
-        expected = outside_settings(template)
+        expected = outside_marked_section(template, SETTINGS_START, SETTINGS_END)
         if expected is None:
             raise ToolFailure(f'{TEMPLATE_DIR}/{name} in the audit\'s own checkout has no per-repository '
                               'settings markers')
-        actual = outside_settings(copy)
+        actual = outside_marked_section(copy, SETTINGS_START, SETTINGS_END)
         if actual is None:
             issues.append(f'{destination} does not have its per-repository settings markers once each, so '
                           'it cannot be compared with the template (invariant 14)')

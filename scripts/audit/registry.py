@@ -96,6 +96,7 @@ CHECKS = [
     github_config.ExportRepoConfig(),
     github_config.DefaultBranchNaming(),
     github_config.GithubSecurity(),
+    github_config.SecurityPolicy(),
     github_config.DeleteBranchOnMerge(),
     github_config.MergeQueueConfig(),
     github_config.ReleaseMergeQueue(),
