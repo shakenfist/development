@@ -1697,7 +1697,8 @@ regression, and its file list should be a subset of that one.
   `ci-node-checks.yml` listed `ignore_unreachable` among settings it
   avoids, which its `all` play sets, and its invocation example was
   stale; `tasks/proxmox/install.yml` named only the Debian 13 install.
-- **Wrong text found outside the trimmed comments, left as it was:**
+- **Wrong text found outside the trimmed comments**, fixed in
+  shakenfist/actions#308:
   - `docs/ansible.md` *Linting* says nothing in the repository calls
     the playbook syntax checks, and `tests/test_ansible_syntax_check.py`
     calls itself the only gate;
@@ -1705,11 +1706,14 @@ regression, and its file list should be a subset of that one.
     through `run_remote`;
   - the galaxy paragraph in `docs/ansible.md` sits under *Waiting for
     capacity*;
-  - `docs/actions.md`'s `pr-bot-trigger` usage example carries a
-    literal trigger phrase;
   - `tests/test_workflow_references.py` and `docs/ci.md` say the scope
     file's header argues `.flake8` and `.gitignore` out of scope, where
     the reasons are comments on the exclude list.
+
+  The sweep also flagged `docs/actions.md`'s `pr-bot-trigger` usage
+  example as carrying a trigger phrase. It does not: the example's
+  `trigger-phrase` has no `@shakenfist-bot` prefix, and only the
+  prefixed phrase fires.
 - **Definition of done**, checked on 2026-12-08 against `actions` main
   at bc5340d, development main at a735032 and `llm-setup` main at
   2afa5b6:
