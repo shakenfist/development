@@ -309,7 +309,7 @@ Deliberately out of scope:
 
 ## Execution
 
-**Superseded by [PLAN-size-audit.md](PLAN-size-audit.md)** (proposed
+**Superseded by [PLAN-size-audit.md](PLAN-size-audit.md)** (written
 2026-12-08). The baselines this plan added became a merge hot spot:
 every pull request that grows a listed file edits that file's line,
 and neighbouring lines conflict too. That plan removes the hook, the
