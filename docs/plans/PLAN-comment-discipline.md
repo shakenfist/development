@@ -1679,6 +1679,16 @@ is the cheap one.
 
 ### Phase 5: fleet rollout through the audit
 
+**To be superseded by [PLAN-size-audit.md](PLAN-size-audit.md)**
+(proposed 2026-12-08). That plan removes the per-pull-request
+ratchet, comment pass included, from every repository and measures
+comment blocks in the weekly audit instead, filing one issue per file
+with a block over 15 lines that is not on an accepted list. The resync
+and `--init comments` this phase would drive are the work it
+removes. Its phase 1 sets this phase to `Superseded`; phases 1 to 4
+and phase 6 here are unaffected, except that the comment pass phase 3
+added moves to `scripts/source-size.py` and stops gating commits.
+
 Effort: medium to plan; high where it touches what the
 `source-size-ratchet` criterion reports.
 
