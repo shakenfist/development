@@ -30,6 +30,12 @@ from audit.text.workflows import (
 MERMAID_LINT_ACTION = 'shakenfist/actions/mermaid-lint'
 MERMAID_LINT_ACTION_REF = f'{MERMAID_LINT_ACTION}@main'
 
+# The repository the action lives in, and the relative `uses:` that
+# reaches it from inside that repository. Split out of the path above
+# rather than written again, so the three cannot drift apart.
+ACTION_ORG, ACTION_REPO, ACTION_DIR = MERMAID_LINT_ACTION.split('/')
+MERMAID_LINT_ACTION_LOCAL = f'./{ACTION_DIR}'
+
 
 # What an unconverted repository still has. Not required any more, and
 # named only so that a repository running its own copy is told what to
@@ -97,6 +103,34 @@ def repo_has_mermaid(repo):
     return False
 
 
+def hosts_the_action(repo):
+    """Is this the repository the shared action lives in?
+
+    That repository cannot meet the requirement the way an adopter
+    does, and must not. A `uses: shakenfist/actions/mermaid-lint@main`
+    step there would run `main`'s checker against the pull request
+    that changes the checker, so the one lane in the fleet that tests
+    the container half of it before it reaches everybody else would be
+    testing the version it already shipped. It calls
+    `./mermaid-lint` instead, which resolves the action and the script
+    it wraps at the pull request's own version.
+
+    So the two spellings mean opposite things either side of this line.
+    In an adopter a relative call is a vendored copy of the action --
+    one checker per repository, which is the state this criterion
+    exists to end. In the action's home it is the only call that tests
+    anything. Hence a check on identity rather than on the shape of
+    the `uses:`: nothing about the step itself can tell the two apart.
+
+    Identity is the org and name the audit was given, not a path or a
+    remote. A fork or a local clone under another name is therefore
+    judged as an adopter, which is the safe direction: it is told to
+    call the action at @main, and doing so is correct for anybody who
+    is not shipping the checker.
+    """
+    return (repo.org, repo.name) == (ACTION_ORG, ACTION_REPO)
+
+
 def mermaid_lint_callers(repo):
     """The workflows here that call the shared action, and how.
 
@@ -114,13 +148,20 @@ def mermaid_lint_callers(repo):
     """
     at_main = []
     pinned_elsewhere = []
+    local = []
+    host = hosts_the_action(repo)
     for name in sorted(repo.workflows()):
         content = repo.workflow(name)
         if content is None:
             continue
         for _, body in workflow_job_blocks(content):
             for step in workflow_step_blocks(body):
-                if step_action(step) != MERMAID_LINT_ACTION:
+                action = step_action(step)
+                if host and action == MERMAID_LINT_ACTION_LOCAL:
+                    if name not in local:
+                        local.append(name)
+                    continue
+                if action != MERMAID_LINT_ACTION:
                     continue
                 # Named once however many steps call it: the message
                 # below lists workflows for somebody to go and edit,
@@ -129,7 +170,7 @@ def mermaid_lint_callers(repo):
                          else pinned_elsewhere)
                 if name not in found:
                     found.append(name)
-    return at_main, pinned_elsewhere
+    return at_main, pinned_elsewhere, local
 
 
 def runs_its_own_copy(repo):
@@ -153,6 +194,18 @@ def runs_its_own_copy(repo):
     path in a comment about having stopped running it is not a run of
     it.
     """
+    if hosts_the_action(repo):
+        # Not a stale copy here: this is the only copy, and the
+        # repository's own lane runs it twice on purpose -- once
+        # through the action, and once by name on a fixture that is
+        # broken deliberately, because a green render proves the
+        # renderer rendered and not that it would have said so had it
+        # not. Both sentences behind the finding below ("its copy is a
+        # version of the checker that takes no fixes", "two checkers on
+        # one pull request can disagree") are false where there is one
+        # checker and it is this one.
+        return []
+
     names = []
     for name in sorted(repo.workflows()):
         content = repo.workflow(name)
@@ -193,6 +246,12 @@ class MermaidLintCi(Check):
         is told to replace that step, because its copy is a version of
         the checker that takes no fixes.
 
+        With one exception, which is the repository the action lives
+        in: there the required call is the relative one, and the @main
+        call would be wrong. See hosts_the_action() for why, and why
+        the exception is on the repository's identity rather than on
+        anything readable in the step.
+
         The file at `tools/mermaid-lint.sh` is deliberately *not*
         required. Every adopter keeps one -- a wrapper that finds a
         shakenfist/actions clone and execs the real checker, which is
@@ -210,7 +269,7 @@ class MermaidLintCi(Check):
         if not repo_has_mermaid(repo):
             return self.skip('No mermaid diagrams to lint')
 
-        at_main, pinned_elsewhere = mermaid_lint_callers(repo)
+        at_main, pinned_elsewhere, local = mermaid_lint_callers(repo)
         stale = runs_its_own_copy(repo)
 
         if at_main and stale:
@@ -242,6 +301,19 @@ class MermaidLintCi(Check):
                 f'"uses: {MERMAID_LINT_ACTION_REF}" (copy '
                 f'templates/mermaid-lint/ from the development '
                 f'repository)')
+
+        # Last of the accepting branches rather than first, so that
+        # the exemption in runs_its_own_copy() is what makes this
+        # reachable for the action's own repository. Ahead of them it
+        # short-circuited that exemption into dead code, which a
+        # mutant deleting the exemption survived.
+        if local:
+            return self.ok(
+                f'mermaid diagrams are rendered by CI, by '
+                f'{MERMAID_LINT_ACTION_LOCAL} in '
+                f'{", ".join(local)} -- this is the repository the '
+                f'action lives in, so a relative call is what tests '
+                f'the pull request\'s own checker')
 
         return self.fail(
             f'mermaid diagrams are not linted: no CI workflow calls '
