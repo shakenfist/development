@@ -101,14 +101,6 @@
       "sha": "3a0ed18fb5ebc8c8f555319b691df6dac42f97b2",
       "date": "2026-12-08"
     },
-    "README.md": {
-      "sha": "9d56ed99ce9487ee88f33d227e3d4de89561bf40",
-      "date": "2026-12-08"
-    },
-    "docs/audits/README.md": {
-      "sha": "d4a46230fc96eeb48540aa9a98504c13fa9a88e6",
-      "date": "2026-12-03"
-    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "84be1e65538be846175e2849a6304c92b39a659d",
       "date": "2026-12-03"
@@ -385,10 +377,6 @@
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
     },
-    "docs/consistency-audits.md": {
-      "sha": "b954266df306f67c0167ebb1052f44813a1e66c9",
-      "date": "2026-12-03"
-    },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
       "date": "2026-12-03"
@@ -453,10 +441,6 @@
       "sha": "02082e60aae1ca03db283cac3429b198c1212902",
       "date": "2026-12-01"
     },
-    "scripts/audit/checks/github_config.py": {
-      "sha": "ebeb6258029fd950d7eb1edcf0fcdbb96d09b7de",
-      "date": "2026-11-30"
-    },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
@@ -485,10 +469,6 @@
       "sha": "818e995333c495abb9c082535ac17f326b7dfa3e",
       "date": "2026-12-01"
     },
-    "scripts/audit/checks/release_rust.py": {
-      "sha": "f5522b26129090ae2a234d102303df625ee9cb19",
-      "date": "2026-10-30"
-    },
     "scripts/audit/checks/review.py": {
       "sha": "687697d623f4cf5056337baab65181bb0a4e95b2",
       "date": "2026-10-31"
@@ -501,10 +481,6 @@
       "sha": "3bcb1ea82f91ef99d77fc15dcea718e534890c3c",
       "date": "2026-12-01"
     },
-    "scripts/audit/files.py": {
-      "sha": "5ec4f78b8d1b6d518e7872d9657e43f32859ca30",
-      "date": "2026-12-05"
-    },
     "scripts/audit/github.py": {
       "sha": "772572eac09fa77019ee4e6ac01652aef62f90a8",
       "date": "2026-10-20"
@@ -512,10 +488,6 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
-    },
-    "scripts/audit/registry.py": {
-      "sha": "cf4d095eb705acfc75fe4c81bcb337832812bc2f",
-      "date": "2026-12-03"
     },
     "scripts/audit/repo.py": {
       "sha": "2902789798ae2cb3835b7fe9b4ef3a2487b2eae3",
@@ -560,10 +532,6 @@
     "scripts/audit_common.py": {
       "sha": "46e35a9bc799f7b392ca9394edcc266a4bdb5b35",
       "date": "2026-10-18"
-    },
-    "scripts/audit_snapshot.py": {
-      "sha": "ef75a58cb66f4a9d5309d7033370e9b3a7dc7832",
-      "date": "2026-11-15"
     },
     "scripts/check-audit-smoke.py": {
       "sha": "016f302a2d95f8b6a35e50b677ca86429711886a",
@@ -696,10 +664,6 @@
     "scripts/tests/test_mermaid_lint.py": {
       "sha": "79437dc501afacdb48296f0fc20e21c9bf32e1a8",
       "date": "2026-12-02"
-    },
-    "scripts/tests/test_metadata.py": {
-      "sha": "f7cf492c92e2be3d1cbfe6c4fd0dd8adce75070e",
-      "date": "2026-12-03"
     },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",

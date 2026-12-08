@@ -509,10 +509,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/release_rust.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/review.py",
       "author": "mikal"
     },
@@ -570,10 +566,6 @@
     },
     {
       "path": "scripts/renovate-check-push.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit_snapshot.py",
       "author": "mikal"
     },
     {
@@ -762,10 +754,6 @@
     },
     {
       "path": "templates/release-automation/RELEASE-SETUP.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/github_config.py",
       "author": "mikal"
     },
     {
@@ -961,15 +949,7 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/templates.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_metadata.py",
       "author": "mikal"
     },
     {
@@ -1025,10 +1005,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/registry.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/plan-retirement.md",
       "author": "mikal"
     },
@@ -1045,10 +1021,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/plan-template.md",
       "author": "mikal"
     },
@@ -1058,10 +1030,6 @@
     },
     {
       "path": "scripts/tests/test_packaging_pyproject.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/files.py",
       "author": "mikal"
     },
     {
@@ -1129,10 +1097,6 @@
       "author": "mikal"
     },
     {
-      "path": "README.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/push-audit.md",
       "author": "mikal"
     },
@@ -1174,10 +1138,6 @@
     },
     {
       "path": "templates/release-automation-rust",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     }
   ],
