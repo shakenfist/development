@@ -193,10 +193,6 @@
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
       "date": "2026-11-15"
     },
-    "docs/audits/mermaid-lint-ci.md": {
-      "sha": "3018a199ad0ac450205c29a289b66ff58118291d",
-      "date": "2026-12-02"
-    },
     "docs/audits/moving-ref-source-protection.md": {
       "sha": "be3c02d7d530257b56f00f9cb34d182175fa7ce0",
       "date": "2026-12-03"
@@ -457,10 +453,6 @@
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
     },
-    "scripts/audit/checks/mermaid_lint.py": {
-      "sha": "0172c9ddfaad0a7d73340c721851bc2398a1b72d",
-      "date": "2026-12-02"
-    },
     "scripts/audit/checks/npm_dependencies.py": {
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
@@ -692,10 +684,6 @@
     "scripts/tests/test_markdown.py": {
       "sha": "4ffcf07f64253eee48e60b22e8ed1ba34b1e7198",
       "date": "2026-12-01"
-    },
-    "scripts/tests/test_mermaid_lint.py": {
-      "sha": "79437dc501afacdb48296f0fc20e21c9bf32e1a8",
-      "date": "2026-12-02"
     },
     "scripts/tests/test_metadata.py": {
       "sha": "890d6b6dd13d0331cef5638c7df65bf14a5f91c5",

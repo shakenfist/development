@@ -849,18 +849,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/mermaid_lint.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_mermaid_lint.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/mermaid-lint-ci.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_ci_prune_reviews.py",
       "author": "mikal"
     },
