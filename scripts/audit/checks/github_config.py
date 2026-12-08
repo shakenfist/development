@@ -9,6 +9,8 @@ All but one ask the GitHub API rather than the checkout, which is
 why they were the last family to move and why none of them had a test
 before the client seam existed. export-repo-config is here for what it
 is about rather than how it works: it reads the filesystem.
+security-policy reads both, because the file it checks is only useful
+while a setting is on.
 
 scope-coverage is here because it asks the API too, but it is the odd
 one in the package: every other check measures the repository it was
@@ -17,13 +19,15 @@ to.
 """
 
 import json
+import os
 import re
 import subprocess
 import urllib.parse
 
 from audit import scope
 from audit.check import Check, ToolFailure
-from audit.files import workflows_inheriting_secrets_into
+from audit.files import outside_marked_section, workflows_inheriting_secrets_into
+from audit.repo import DEVELOPMENT_ROOT, read_within
 from audit.text.workflows import job_environment, workflow_job_blocks
 
 
@@ -258,6 +262,96 @@ class GithubSecurity(Check):
         if issues:
             return self.fail('; '.join(issues))
         return self.ok('Security settings and CodeQL are compliant')
+
+
+SECURITY_POLICY_TEMPLATE = 'templates/security-policy/SECURITY.md'
+SECURITY_POLICY_START = b'<!-- per-repository section: begin -->'
+SECURITY_POLICY_END = b'<!-- per-repository section: end -->'
+#: Where else GitHub looks for a security policy. A copy in one of these
+#: is published, but is not the file the audit or a reader of the
+#: checkout expects.
+SECURITY_POLICY_ELSEWHERE = ('.github/SECURITY.md', 'docs/SECURITY.md')
+
+
+class SecurityPolicy(Check):
+    id = 'security-policy'
+    spec = 'docs/audits/security-policy.md'
+    template = 'templates/security-policy/'
+    issue_title = 'Security policy'
+
+    def run(self, repo):
+        """Check SECURITY.md matches the template and private reporting is on.
+
+        Both halves are one criterion because each is useless without the
+        other: the file sends reporters to the private reporting form, and
+        that form answers 404 to anyone outside the repository when the
+        setting is off.
+
+        Visibility is asked first and live, as github-security asks it.
+        GitHub offers private vulnerability reporting on public
+        repositories only, and a private repository has no outside
+        reporter to direct. That is why this decides in run() rather
+        than applies(): the answer that exempts a repository is an API
+        call.
+        """
+        result = repo.github.api_answer(
+            f'repos/{repo.org}/{repo.name}', 'the repository visibility', jq='.private')
+        visibility = result.stdout.strip()
+        if visibility == 'true':
+            return self.skip('Private repository: GitHub offers private vulnerability reporting on '
+                             'public repositories only')
+        if visibility != 'false':
+            raise ToolFailure(f'GitHub did not say whether the repository is private (answered '
+                              f'"{visibility or "nothing"}")')
+
+        issues = self.file_issues(repo)
+
+        result = repo.github.api_answer(
+            f'repos/{repo.org}/{repo.name}/private-vulnerability-reporting',
+            'the private vulnerability reporting setting', jq='.enabled')
+        enabled = result.stdout.strip()
+        if enabled == 'false':
+            issues.append('Private vulnerability reporting is not enabled, so the reporting link in '
+                          'SECURITY.md answers 404 to anyone outside the repository')
+        elif enabled != 'true':
+            raise ToolFailure(f'Could not determine the private vulnerability reporting setting (API '
+                              f'returned "{enabled or "null"}")')
+
+        if issues:
+            return self.fail('; '.join(issues))
+        return self.ok('SECURITY.md matches the template and private vulnerability reporting is enabled')
+
+    def file_issues(self, repo):
+        """Findings for SECURITY.md at the root of the checkout."""
+        template = read_within(DEVELOPMENT_ROOT, os.path.join(DEVELOPMENT_ROOT, SECURITY_POLICY_TEMPLATE),
+                               binary=True)
+        if template is None:
+            raise ToolFailure(f'Could not read {SECURITY_POLICY_TEMPLATE} in the audit\'s own checkout')
+        template = template.replace(b'{{REPO}}', repo.name.encode())
+        expected = outside_marked_section(template, SECURITY_POLICY_START, SECURITY_POLICY_END)
+        if expected is None:
+            raise ToolFailure(f'{SECURITY_POLICY_TEMPLATE} in the audit\'s own checkout has no '
+                              'per-repository section markers')
+
+        copy = repo.read_blob('SECURITY.md')
+        if copy is None:
+            elsewhere = [path for path in SECURITY_POLICY_ELSEWHERE if repo.isfile(path)]
+            if elsewhere:
+                return [f'The security policy is at {elsewhere[0]}; copy {SECURITY_POLICY_TEMPLATE} '
+                        'to SECURITY.md at the top of the repository instead']
+            return [f'No SECURITY.md: copy {SECURITY_POLICY_TEMPLATE}, with {{{{REPO}}}} replaced by '
+                    'the repository name']
+
+        if b'{{' in copy:
+            return ['SECURITY.md still holds a {{ placeholder from the template']
+        actual = outside_marked_section(copy, SECURITY_POLICY_START, SECURITY_POLICY_END)
+        if actual is None:
+            return ['SECURITY.md does not have its per-repository section markers once each, so it '
+                    'cannot be compared with the template']
+        if actual != expected:
+            return [f'SECURITY.md differs from {SECURITY_POLICY_TEMPLATE} outside its per-repository '
+                    'section']
+        return []
 
 
 # One line, so the argument list a test scripts is the one this sends.

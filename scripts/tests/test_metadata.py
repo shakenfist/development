@@ -307,6 +307,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/github-security.md',
         'template': 'templates/codeql/',
     },
+    'security-policy': {
+        'spec': 'docs/audits/security-policy.md',
+        'template': 'templates/security-policy/',
+    },
     'delete-branch-on-merge': {
         'spec': 'docs/audits/delete-branch-on-merge.md',
         'template': None,
@@ -373,6 +377,7 @@ FROZEN_ISSUE_TITLES = {
     'export-repo-config': 'Export repo config',
     'default-branch-naming': 'Default branch naming',
     'github-security': 'GitHub security settings',
+    'security-policy': 'Security policy',
     'delete-branch-on-merge': 'Delete branch on merge',
     'merge-queue-config': 'Merge queue reasonability',
     'release-merge-queue': 'Release merge queue',
@@ -500,6 +505,7 @@ FROZEN_CHECK_ORDER = [
     'export-repo-config',
     'default-branch-naming',
     'github-security',
+    'security-policy',
     'delete-branch-on-merge',
     'merge-queue-config',
     'release-merge-queue',
@@ -843,7 +849,7 @@ class ContractTest(unittest.TestCase):
             'github-security', 'header-sanitization', 'llm-doc-naming',
             'merge-queue-config', 'mermaid-lint-ci',
             'plan-history-in-source', 'plan-source-references',
-            'pyproject-usage', 'source-size-ratchet',
+            'pyproject-usage', 'security-policy', 'source-size-ratchet',
         ], failed)
 
     def test_a_docs_only_repository_produces_a_valid_result(self):

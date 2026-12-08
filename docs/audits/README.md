@@ -206,6 +206,7 @@ attached rather than quietly disappearing from the table.
 | [export-repo-config.md](export-repo-config.md) | Repo configuration export |
 | [default-branch-naming.md](default-branch-naming.md) | Default branch conventions |
 | [github-security.md](github-security.md) | Dependabot, secret scanning, CodeQL |
+| [security-policy.md](security-policy.md) | SECURITY.md is the template's, and private vulnerability reporting is enabled |
 | [delete-branch-on-merge.md](delete-branch-on-merge.md) | Branches are deleted automatically when a PR merges |
 | [merge-queue-config.md](merge-queue-config.md) | Merge queues process entries serially, without speculative stacking or merge batching |
 | [release-merge-queue.md](release-merge-queue.md) | A repository that releases from its default branch merges to it through a merge queue |

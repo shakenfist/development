@@ -42,6 +42,8 @@ import sys
 NETWORK_CHECKS = frozenset({
     'default-branch-naming',
     'github-security',
+    # Reads visibility and the private vulnerability reporting setting.
+    'security-policy',
     'delete-branch-on-merge',
     'merge-queue-config',
     'release-environment-protection',

@@ -416,3 +416,19 @@ def template_python_blobs():
                 f'Could not read {os.path.relpath(full, DEVELOPMENT_ROOT)} in the audit\'s own checkout')
         blobs.add(blob)
     return frozenset(blobs)
+
+
+def outside_marked_section(data, start, end):
+    """The lines of a template copy outside its one per-repository section, or None.
+
+    For comparing a copy with its template everywhere but the section
+    each repository fills in. The marker lines themselves are kept: a
+    copy that rewords one has lost the marker the next comparison looks
+    for. None where the markers are not there once each, in order.
+    """
+    lines = data.splitlines(keepends=True)
+    starts = [index for index, line in enumerate(lines) if start in line]
+    ends = [index for index, line in enumerate(lines) if end in line]
+    if len(starts) != 1 or len(ends) != 1 or ends[0] < starts[0]:
+        return None
+    return lines[:starts[0] + 1] + lines[ends[0]:]
