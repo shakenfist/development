@@ -101,6 +101,14 @@
       "sha": "3a0ed18fb5ebc8c8f555319b691df6dac42f97b2",
       "date": "2026-12-08"
     },
+    "README.md": {
+      "sha": "4815460f0bffdb772de5186fc13fff4e8867acf8",
+      "date": "2026-12-09"
+    },
+    "docs/audits/README.md": {
+      "sha": "ad226bdccfd65f1edf8f049276adfa74303e448a",
+      "date": "2026-12-09"
+    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "84be1e65538be846175e2849a6304c92b39a659d",
       "date": "2026-12-03"
@@ -293,6 +301,10 @@
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
     },
+    "docs/audits/renovate.md": {
+      "sha": "f732980f8ea677e2eb094013f056a45c594c883d",
+      "date": "2026-12-09"
+    },
     "docs/audits/reusable-workflow-secrets.md": {
       "sha": "2ebc5177a729dd8b6025ea36afdd1b305f7b536f",
       "date": "2026-10-05"
@@ -328,6 +340,10 @@
     "docs/audits/secret-handling.md": {
       "sha": "fbf1acbd4348f7534e8d2e4a3aaeadaae1f3da5f",
       "date": "2026-10-05"
+    },
+    "docs/audits/security-policy.md": {
+      "sha": "8846a74121347259b019e45a9fc0c6566557f27e",
+      "date": "2026-12-09"
     },
     "docs/audits/security-sanitization.md": {
       "sha": "c7887a6a693c802ed166dfe1db5fb62c96db7557",
@@ -373,6 +389,10 @@
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
     },
+    "docs/consistency-audits.md": {
+      "sha": "83307d09ed95fda9efdf40cbf7933647061f2ab3",
+      "date": "2026-12-09"
+    },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
       "date": "2026-12-03"
@@ -384,6 +404,10 @@
     "docs/templates.md": {
       "sha": "c56aa0a086cd51b22abf70cca5fd8c7970b2c52b",
       "date": "2026-12-03"
+    },
+    "renovate-fleet.json": {
+      "sha": "0f1b2c854868db0ed13968e0528b50c2fa62083a",
+      "date": "2026-12-09"
     },
     "renovate-runner.json": {
       "sha": "2d3ebe608e3b01f57e2b9a65cfe6741d324b56db",
@@ -433,6 +457,10 @@
       "sha": "02082e60aae1ca03db283cac3429b198c1212902",
       "date": "2026-12-01"
     },
+    "scripts/audit/checks/github_config.py": {
+      "sha": "e19af1ed1e16899052530e93abdfa2ac413ac033",
+      "date": "2026-12-09"
+    },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
@@ -461,6 +489,10 @@
       "sha": "818e995333c495abb9c082535ac17f326b7dfa3e",
       "date": "2026-12-01"
     },
+    "scripts/audit/checks/release_rust.py": {
+      "sha": "cbeb0cad959afa99ba8462c15a5ccff2b4ec4cf3",
+      "date": "2026-12-09"
+    },
     "scripts/audit/checks/review.py": {
       "sha": "687697d623f4cf5056337baab65181bb0a4e95b2",
       "date": "2026-10-31"
@@ -473,6 +505,10 @@
       "sha": "3bcb1ea82f91ef99d77fc15dcea718e534890c3c",
       "date": "2026-12-01"
     },
+    "scripts/audit/files.py": {
+      "sha": "ba5846fdda2b52e4535ccc2b9b67cd7337cbf90d",
+      "date": "2026-12-09"
+    },
     "scripts/audit/github.py": {
       "sha": "772572eac09fa77019ee4e6ac01652aef62f90a8",
       "date": "2026-10-20"
@@ -480,6 +516,10 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
+    },
+    "scripts/audit/registry.py": {
+      "sha": "92b0c8d6346df49d898797321b83665abe370e5d",
+      "date": "2026-12-09"
     },
     "scripts/audit/repo.py": {
       "sha": "2902789798ae2cb3835b7fe9b4ef3a2487b2eae3",
@@ -524,6 +564,10 @@
     "scripts/audit_common.py": {
       "sha": "46e35a9bc799f7b392ca9394edcc266a4bdb5b35",
       "date": "2026-10-18"
+    },
+    "scripts/audit_snapshot.py": {
+      "sha": "ca443e066c73fda5abe897d2c732ddfc10e9b615",
+      "date": "2026-12-09"
     },
     "scripts/check-audit-smoke.py": {
       "sha": "016f302a2d95f8b6a35e50b677ca86429711886a",
@@ -629,6 +673,10 @@
       "sha": "29651eb06bc9ab2ba97b2a87d1ed6448f55375db",
       "date": "2026-11-30"
     },
+    "scripts/tests/test_github_config_security_policy.py": {
+      "sha": "b2d9520324ea462ba797cf5cdd9d304f5ebd19fc",
+      "date": "2026-12-09"
+    },
     "scripts/tests/test_hooks.py": {
       "sha": "45c136642e414c324bc023f2170f2578f765db5e",
       "date": "2026-12-03"
@@ -640,6 +688,10 @@
     "scripts/tests/test_issue_fix_measurement.py": {
       "sha": "866a724802896d24edc8f32bda00046508b3bb6a",
       "date": "2026-11-29"
+    },
+    "scripts/tests/test_issue_fix_model_fallback.py": {
+      "sha": "bb6b932032b805ac4611ce5cda20799c34f3c7b1",
+      "date": "2026-12-09"
     },
     "scripts/tests/test_llm_docs.py": {
       "sha": "25371b66c0cefc2ab495e451022839bca1746d8d",
@@ -657,6 +709,10 @@
       "sha": "79437dc501afacdb48296f0fc20e21c9bf32e1a8",
       "date": "2026-12-02"
     },
+    "scripts/tests/test_metadata.py": {
+      "sha": "890d6b6dd13d0331cef5638c7df65bf14a5f91c5",
+      "date": "2026-12-09"
+    },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
       "date": "2026-11-26"
@@ -668,6 +724,10 @@
     "scripts/tests/test_packaging_pyproject.py": {
       "sha": "db8eff1b04818259d912595b1c5e68d67582ed16",
       "date": "2026-12-05"
+    },
+    "scripts/tests/test_packaging_renovate.py": {
+      "sha": "3d7e765f10b485ac5d63395ed63349504a6e515d",
+      "date": "2026-12-09"
     },
     "scripts/tests/test_packaging_unreadable.py": {
       "sha": "24b30e13e13bd3bdfe8350d227b2cc934b8ea264",
@@ -781,9 +841,21 @@
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-09-27"
     },
+    "templates/issue-fix/README.md": {
+      "sha": "489db7c3e39bf15afd37dfbc989e69aec54278c9",
+      "date": "2026-12-09"
+    },
+    "templates/issue-fix/claude-model-fallback.sh": {
+      "sha": "c8b2ada3d92bb69bcc2998bf901e176aaedbbba2",
+      "date": "2026-12-09"
+    },
     "templates/issue-fix/extract-model-block.sh": {
       "sha": "ce4f2ab10198501e02ccc70c7824195cb26ab0f2",
       "date": "2026-08-30"
+    },
+    "templates/issue-fix/issue-fix.yml": {
+      "sha": "e47eb1a7b07280f98be9e63bb3d1ab7beaaae3ec",
+      "date": "2026-12-09"
     },
     "templates/issue-fix/measure-change-size.sh": {
       "sha": "2b2d269143fc5bbaed1e1536b0148c665bbb7898",
@@ -865,6 +937,10 @@
       "sha": "2e7c4190cb3697a256d43362407d3717eab8a24d",
       "date": "2026-12-08"
     },
+    "templates/renovate/README.md": {
+      "sha": "1f13e4cf99406d1a885f45257f4e570dc3af6a05",
+      "date": "2026-12-09"
+    },
     "templates/renovate/renovate.json": {
       "sha": "34bc3ba88cc9475eb7bc7f9ca99d05d0be6a828b",
       "date": "2026-11-17"
@@ -884,6 +960,14 @@
     "templates/review-tracking/review-tracking.sh": {
       "sha": "fcadd30b9cea7aec8c747c7f43ef1864bc01bbef",
       "date": "2026-10-28"
+    },
+    "templates/security-policy/README.md": {
+      "sha": "4a0729057cc6576a01721052199af6e0587d3b8d",
+      "date": "2026-12-09"
+    },
+    "templates/security-policy/SECURITY.md": {
+      "sha": "e3c8a9248dd797a020555aa71c9d528ff2b60243",
+      "date": "2026-12-09"
     },
     "templates/shared-blocks/README.md": {
       "sha": "9a47b58ce7e5a9c531de5cac2bb357ae5d0c5927",
