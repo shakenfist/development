@@ -1103,6 +1103,106 @@
     {
       "path": "templates/release-automation-rust",
       "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/release_rust.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/security-policy/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_config_security_policy.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/issue-fix/claude-model-fallback.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/github_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit_snapshot.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_metadata.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/security-policy/SECURITY.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/security-policy",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/issue-fix/issue-fix.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_issue_fix_model_fallback.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/renovate/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/renovate",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_packaging_renovate.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/security-policy.md",
+      "author": "mikal"
+    },
+    {
+      "path": "README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "renovate-fleet.json",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/renovate.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/files.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/issue-fix/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/issue-fix",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/README.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
