@@ -793,21 +793,9 @@
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-09-27"
     },
-    "templates/issue-fix/README.md": {
-      "sha": "2e5ad95118dc0ec74fc271917041a6bb80217450",
-      "date": "2026-11-26"
-    },
-    "templates/issue-fix/claude-model-fallback.sh": {
-      "sha": "2bf1baa7b5782dd5b1490e8ce548ad3029084050",
-      "date": "2026-08-30"
-    },
     "templates/issue-fix/extract-model-block.sh": {
       "sha": "ce4f2ab10198501e02ccc70c7824195cb26ab0f2",
       "date": "2026-08-30"
-    },
-    "templates/issue-fix/issue-fix.yml": {
-      "sha": "23623fed99b947dde3f47e0c99c6886062986b2c",
-      "date": "2026-11-26"
     },
     "templates/issue-fix/measure-change-size.sh": {
       "sha": "2b2d269143fc5bbaed1e1536b0148c665bbb7898",
