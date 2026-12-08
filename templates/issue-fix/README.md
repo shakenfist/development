@@ -116,6 +116,15 @@ optionally naming a specific issue.
   job rather than paying for a pre-flight probe on every run where
   the preferred model is in fact available. Triage stays pinned to
   Haiku, which is cheap enough not to need this.
+- **The prompt reaches the model on stdin, not as an argument.**
+  Linux caps a single argument at 128KiB, and an argument over it
+  does not truncate: the exec fails and no model runs, which the
+  workflow would read as a model with nothing to say. An issue with
+  a long body and comment thread can reach that. The workflow passes
+  `--prompt-file`, and the wrapper reopens the file for each model it
+  tries, because a single stream would be drained by the first and
+  the fallback would answer an empty prompt.
+  `scripts/tests/test_issue_fix_model_fallback.py` pins both.
 - **The model writes the PR description, not the workflow.** A
   body assembled by the workflow can only ever be a diffstat and a
   boilerplate paragraph, which throws away everything the model
@@ -318,6 +327,12 @@ which names neither is unaffected; the workflow creates the
 `automated-fix-large` label on its first run; and the large label
 is applied in addition to `automated-fix`, so a conductor which
 gates on that label sees no difference.
+
+The prompt-file change needs a fresh copy of
+`tools/claude-model-fallback.sh` deployed with, or before, the new
+workflow. An old wrapper does not know `--prompt-file` and passes it
+on to the claude CLI, which rejects it, so the fix attempt runs no
+model at all.
 
 ## Projects using these templates
 

@@ -26,6 +26,9 @@
 # Options:
 #   --models LIST  Comma-separated models to try in order
 #                  (default: claude-fable-5,claude-opus-5)
+#   --prompt-file FILE
+#                  Feed the prompt to claude on stdin. The kernel caps one
+#                  argument at 128KiB and refuses the exec, so no model runs.
 #   --quiet        Suppress the "falling back" notice on stderr
 #   --check MODEL  Probe MODEL only and exit; 0 = available, 1 = out of
 #                  credit. Note that a successful probe costs a small
@@ -50,6 +53,7 @@ set -uo pipefail
 models='claude-fable-5,claude-opus-5'
 quiet=0
 check_model=''
+prompt_file=''
 output_format='text'
 claude_args=()
 
@@ -62,6 +66,10 @@ Usage:
 Options:
   --models LIST  Comma-separated models to try in order
                  (default: claude-fable-5,claude-opus-5)
+  --prompt-file FILE
+                 Read the prompt from FILE, on stdin, rather than passing it
+                 as a claude argument. Required for a prompt of any size: a
+                 single argument is capped at 128KiB by the kernel.
   --quiet        Suppress the "falling back" notice on stderr
   --check MODEL  Probe MODEL only and exit; 0 = available, 1 = out of credit
   --help         Show this help message
@@ -88,6 +96,15 @@ while [ $# -gt 0 ]; do
             models="${1#*=}"
             shift
             ;;
+        --prompt-file)
+            [ $# -ge 2 ] || { echo 'claude-model-fallback: --prompt-file needs a value' >&2; exit 2; }
+            prompt_file="$2"
+            shift 2
+            ;;
+        --prompt-file=*)
+            prompt_file="${1#*=}"
+            shift
+            ;;
         --quiet)
             quiet=1
             shift
@@ -112,6 +129,11 @@ while [ $# -gt 0 ]; do
 done
 
 command -v jq > /dev/null || { echo 'claude-model-fallback: jq is required' >&2; exit 2; }
+
+if [ -n "${prompt_file}" ] && [ ! -r "${prompt_file}" ]; then
+    echo "claude-model-fallback: prompt file '${prompt_file}' cannot be read" >&2
+    exit 2
+fi
 
 # --check: probe a single model with a throwaway prompt.
 if [ -n "${check_model}" ]; then
@@ -161,15 +183,23 @@ case "${output_format}" in
         ;;
 esac
 
-[ "${#claude_args[@]}" -gt 0 ] || {
+if [ "${#claude_args[@]}" -eq 0 ] && [ -z "${prompt_file}" ]; then
     echo 'claude-model-fallback: no claude arguments given' >&2
     exit 2
-}
+fi
 
 rc=0
 IFS=',' read -ra model_list <<< "${models}"
 for model in "${model_list[@]}"; do
-    out=$(claude -p --output-format json --model "${model}" "${claude_args[@]}")
+    if [ -n "${prompt_file}" ]; then
+        # Reopened for each attempt rather than being one stream shared by
+        # all of them: a stream is drained by the first model and the fallback
+        # would answer an empty prompt, confidently and about nothing.
+        out=$(claude -p --output-format json --model "${model}" \
+            "${claude_args[@]}" < "${prompt_file}")
+    else
+        out=$(claude -p --output-format json --model "${model}" "${claude_args[@]}")
+    fi
     rc=$?
 
     status=$(jq -r '.api_error_status // empty' <<< "${out}" 2>/dev/null)

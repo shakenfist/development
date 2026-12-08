@@ -38,7 +38,7 @@
 47 31 templates/ci-review-automation/pr-re-review.yml
 18 18 templates/ci-review-automation/pr-retest.yml
 38 20 templates/codeql/codeql-analysis.yml
-44 44 templates/issue-fix/claude-model-fallback.sh
+47 47 templates/issue-fix/claude-model-fallback.sh
 43 43 templates/issue-fix/extract-model-block.sh
 130 87 templates/issue-fix/issue-fix.yml
 49 49 templates/issue-fix/measure-change-size.sh
