@@ -689,23 +689,11 @@
       "author": "mikal"
     },
     {
-      "path": "templates/renovate/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/renovate",
-      "author": "mikal"
-    },
-    {
       "path": "templates/issue-fix/measure-change-size.sh",
       "author": "mikal"
     },
     {
       "path": "scripts/tests/test_registry.py",
-      "author": "mikal"
-    },
-    {
-      "path": "renovate-fleet.json",
       "author": "mikal"
     },
     {
@@ -1089,15 +1077,7 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/renovate.md",
-      "author": "mikal"
-    },
-    {
       "path": "AGENTS.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_packaging_renovate.py",
       "author": "mikal"
     },
     {

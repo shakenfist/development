@@ -293,10 +293,6 @@
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
     },
-    "docs/audits/renovate.md": {
-      "sha": "8dc206415f865d978cb67ca34ee5601e63eecc78",
-      "date": "2026-12-08"
-    },
     "docs/audits/reusable-workflow-secrets.md": {
       "sha": "2ebc5177a729dd8b6025ea36afdd1b305f7b536f",
       "date": "2026-10-05"
@@ -388,10 +384,6 @@
     "docs/templates.md": {
       "sha": "c56aa0a086cd51b22abf70cca5fd8c7970b2c52b",
       "date": "2026-12-03"
-    },
-    "renovate-fleet.json": {
-      "sha": "d32f32ac11aaa2f7c32478a7e4b52c30f4483daf",
-      "date": "2026-11-26"
     },
     "renovate-runner.json": {
       "sha": "2d3ebe608e3b01f57e2b9a65cfe6741d324b56db",
@@ -677,10 +669,6 @@
       "sha": "db8eff1b04818259d912595b1c5e68d67582ed16",
       "date": "2026-12-05"
     },
-    "scripts/tests/test_packaging_renovate.py": {
-      "sha": "9a4aa5292a6cb66090aa42be1ca84700fab974f3",
-      "date": "2026-12-08"
-    },
     "scripts/tests/test_packaging_unreadable.py": {
       "sha": "24b30e13e13bd3bdfe8350d227b2cc934b8ea264",
       "date": "2026-12-01"
@@ -876,10 +864,6 @@
     "templates/release-automation/release.yml": {
       "sha": "2e7c4190cb3697a256d43362407d3717eab8a24d",
       "date": "2026-12-08"
-    },
-    "templates/renovate/README.md": {
-      "sha": "1ae89d91bbb3ca957d5028da9a6a4cfcddd7a679",
-      "date": "2026-11-26"
     },
     "templates/renovate/renovate.json": {
       "sha": "34bc3ba88cc9475eb7bc7f9ca99d05d0be6a828b",
