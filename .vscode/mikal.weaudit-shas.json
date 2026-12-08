@@ -41,10 +41,6 @@
       "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
       "date": "2026-12-01"
     },
-    ".github/workflows/consistency-audit.yml": {
-      "sha": "14173b37a68e9afe44b8f892c8c29728b3d0bfe4",
-      "date": "2026-11-29"
-    },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-09-27"
@@ -103,10 +99,6 @@
     },
     "README.md": {
       "sha": "4815460f0bffdb772de5186fc13fff4e8867acf8",
-      "date": "2026-12-09"
-    },
-    "docs/audits/README.md": {
-      "sha": "ad226bdccfd65f1edf8f049276adfa74303e448a",
       "date": "2026-12-09"
     },
     "docs/audits/bypass-actor-identity.md": {
@@ -520,10 +512,6 @@
     "scripts/audit/registry.py": {
       "sha": "92b0c8d6346df49d898797321b83665abe370e5d",
       "date": "2026-12-09"
-    },
-    "scripts/audit/repo.py": {
-      "sha": "2902789798ae2cb3835b7fe9b4ef3a2487b2eae3",
-      "date": "2026-11-17"
     },
     "scripts/audit/scope.py": {
       "sha": "8963b56866f597ff5c8c10ef91b274b766643e42",
