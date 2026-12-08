@@ -574,7 +574,7 @@ semicolons.
 | 1. `comment-proportion` v2 | Complete | d9dc7fc (#517); llm-setup 4ea1cf2 |
 | 2. Close the review inflow | Complete | fc305a8 (#519); f6f108d (#520); actions 914ce70 (#291); actions fb012e9 (#293); llm-setup b906421 |
 | 3. The comment ratchet | Complete | 64b6a7c (#521) |
-| 4. `trim-comments` and the `actions` pilot | In progress | 3646924 (#522); a735032 (#524); llm-setup 61f6bb7; llm-setup 2afa5b6; actions 3c7079b (#294); actions b4032e0 (#295); actions e1935f3 (#299); actions 87e6f0d (#300); actions a17d2e1 (#301); actions c84dce3 (#302); actions 4350243 (#303); actions 7927fa7 (#304); actions ca0462d (#305) |
+| 4. `trim-comments` and the `actions` pilot | Complete | 3646924 (#522); a735032 (#524); 50d0aed (#526); llm-setup 61f6bb7; llm-setup 2afa5b6; actions 3c7079b (#294); actions b4032e0 (#295); actions e1935f3 (#299); actions 87e6f0d (#300); actions a17d2e1 (#301); actions c84dce3 (#302); actions 4350243 (#303); actions 7927fa7 (#304); actions ca0462d (#305); actions 70ea866 (#308) |
 | 5. Fleet rollout through the audit | Not started | |
 | 6. Push audit | Not started | |
 
