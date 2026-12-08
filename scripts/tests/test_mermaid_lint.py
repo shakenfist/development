@@ -33,10 +33,18 @@ class MermaidLintCiTest(CheckTestCase):
         super().setUp()
         self.fixture.init_git()
 
-    def _check(self, files):
+    def _check(self, files, **kwargs):
+        """Write the files, commit them, and run the check.
+
+        Keyword arguments go through to CheckTestCase.check(), which
+        is how a case says which repository is being audited: this
+        criterion answers differently for the repository the action
+        lives in, so `name=` and `org=` are part of the input here
+        and not only part of the fixture's furniture.
+        """
         self.fixture.write_all(files)
         self.fixture.commit()
-        return self.check()
+        return self.check(**kwargs)
 
     DIAGRAM = (
         '# Shape\n\n```mermaid\nflowchart TB\n  a --> b\n```\n'
@@ -71,6 +79,19 @@ class MermaidLintCiTest(CheckTestCase):
     # presence says nothing about whether CI lints anything, which is
     # what several cases below exist to pin.
     WRAPPER = '#!/bin/bash\nexec "${SHAKENFIST_ACTIONS}/tools/mermaid-lint.sh"\n'
+
+    # What the action's own repository has, and must have: a relative
+    # call, so the lane runs the pull request's version of the action
+    # and of the script it wraps rather than main's.
+    HOST_WORKFLOW = (
+        'name: Mermaid lint\non:\n  pull_request:\n'
+        'permissions:\n  contents: read\njobs:\n'
+        '  mermaid-lint:\n'
+        '    runs-on: [self-hosted, vm, debian-13-docker, s]\n'
+        '    steps:\n'
+        '      - uses: actions/checkout@v7\n'
+        '      - uses: ./mermaid-lint\n'
+    )
 
     def test_not_applicable_without_mermaid(self):
         result = self._check({'README.md': '# Project\n\nNo pictures.\n'})
@@ -226,6 +247,77 @@ class MermaidLintCiTest(CheckTestCase):
         })
         self.assert_fail(result, containing='other than @main')
         self.assert_fail(result, containing='mermaid-lint.yml')
+
+    def test_the_actions_repository_passes_on_a_relative_call(self):
+        """The action's home is the one place @main would be wrong.
+
+        shakenfist/actions calls `./mermaid-lint`, and has to. A
+        @main step there would run the shipped checker against the
+        pull request that changes the checker, so the one lane in the
+        fleet that exercises the container half of it before the fleet
+        gets it would be testing the version it had already shipped.
+        Before this case the criterion could not be satisfied by that
+        repository at all: the fix it named would have broken the
+        lane.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            '.github/workflows/mermaid-lint.yml': self.HOST_WORKFLOW,
+        }, name='actions')
+        self.assert_pass(result)
+
+    def test_an_adopters_relative_call_is_not_a_caller(self):
+        """The same step, the opposite meaning, one repository over.
+
+        A relative `uses:` in an adopter is a vendored copy of the
+        action -- one checker per repository, which is the state this
+        criterion exists to end, and which is exactly what it looked
+        like when nine of them carried four versions of the script. So
+        the exemption is not a new shape of the `uses:` that anybody
+        may use; it is a fact about which repository is being audited,
+        and this case is what holds the two apart.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            '.github/workflows/mermaid-lint.yml': self.HOST_WORKFLOW,
+        })
+        self.assert_fail(result, containing='no CI workflow calls')
+
+    def test_the_actions_repository_may_also_run_the_checker_by_name(self):
+        """Two steps there are not two checkers.
+
+        The lane in shakenfist/actions runs the checker twice on
+        purpose: once through the action, and once by name on a
+        fixture that is broken deliberately, because a green render
+        proves the renderer rendered and not that it would have
+        reported a failure had there been one. Both halves of the
+        "linted twice" finding -- a copy that takes no fixes, and two
+        checkers that can disagree -- are false where there is one
+        checker and this is the repository holding it.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': '#!/bin/bash\n# the real checker\n',
+            '.github/workflows/mermaid-lint.yml': (
+                self.HOST_WORKFLOW
+                + '      - run: tools/mermaid-lint.sh\n'),
+        }, name='actions')
+        self.assert_pass(result)
+
+    def test_a_repository_named_actions_in_another_org_is_an_adopter(self):
+        """Identity is the org and the name, not the name alone.
+
+        A fork, or somebody else's repository that happens to be
+        called actions, ships nobody's checker, so the relative call
+        there is a vendored copy like any other. Failing it is also
+        the safe direction: it is told to call the action at @main,
+        which is correct for everyone who is not shipping the checker.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            '.github/workflows/mermaid-lint.yml': self.HOST_WORKFLOW,
+        }, name='actions', org='somebodyelse')
+        self.assert_fail(result, containing='no CI workflow calls')
 
     def test_a_workflow_that_only_mentions_it_in_a_comment_fails(self):
         """Describing what something else does is not doing it.
