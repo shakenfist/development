@@ -97,5 +97,6 @@
     }
   ],
   "minimumReleaseAge": "3 days",
+  "osvVulnerabilityAlerts": true,
   "rollbackPrs": true
 }

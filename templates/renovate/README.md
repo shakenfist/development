@@ -53,7 +53,7 @@ and the copy that drifts unnoticed is the one in a template.
 One part of it is worth stating twice, because it is the one place
 the cadence could cost a repository a security fix. The preset sets
 no `vulnerabilityAlerts`, so Renovate's defaults apply: a fix for a
-vulnerability Dependabot reports ignores the schedule,
+vulnerability Dependabot or OSV reports ignores the schedule,
 `minimumReleaseAge` and grouping, and arrives at once rather than
 waiting for Saturday. The one rule that suppresses even a security
 fix applies only to the fleet runner's own workflow, which no other
@@ -174,7 +174,8 @@ runner's token has to be able to push to it, and the runner checks
 that before every pass, as the
 [audit spec](https://github.com/shakenfist/development/blob/main/docs/audits/renovate.md#the-central-runner)
 describes. Security pull requests also need Dependabot alerts enabled
-in the repository's settings, since those are what Renovate reads.
+in the repository's settings, since those are one of the two sources
+Renovate reads; the other, OSV, needs nothing from the repository.
 
 ## Projects using these templates
 
