@@ -63,9 +63,15 @@ jobs:
           # exemption written by the people the standard is for.
           - development
           - divergulent
+          # Scoped to security-policy alone by REPO_OVERRIDES; see the
+          # partial-scope paragraph in docs/audits/README.md.
+          - divergulent-reviews
+          # Scoped to security-policy alone by REPO_OVERRIDES; see the
+          # partial-scope paragraph in docs/audits/README.md.
+          - homebrew-tap
           - hunkydory
-          # Scoped to eol-distro alone by REPO_OVERRIDES; see the
-          # partial-scope paragraph in docs/audits/README.md for why.
+          # Scoped to eol-distro and security-policy by REPO_OVERRIDES;
+          # see the partial-scope paragraph in docs/audits/README.md.
           - images
           - instar
           - kerbside
@@ -77,10 +83,19 @@ jobs:
           # partial-scope paragraph in docs/audits/README.md for which
           # checks currently apply and why.
           - private-ci
+          # Scoped to security-policy alone by REPO_OVERRIDES; see the
+          # partial-scope paragraph in docs/audits/README.md.
+          - reproducables
           - ryll
           - shakenfist
           - sfui
+          # Scoped to security-policy alone by REPO_OVERRIDES; see the
+          # partial-scope paragraph in docs/audits/README.md.
+          - sonobouy
           - teneral
+          # Scoped to security-policy alone by REPO_OVERRIDES; see the
+          # partial-scope paragraph in docs/audits/README.md.
+          - uefi-latency-guest
           - uncalibrated-sextant
           - visual-digest-rust
     steps:

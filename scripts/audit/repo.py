@@ -140,9 +140,21 @@ REPO_OVERRIDES = {
     # So it joins scoped to eol-distro alone: the pass this was
     # confirmed to have by hand becomes a verdict the audit reports
     # on a schedule, without manufacturing the other eleven findings.
+    # security-policy applies too: it is public, and every public
+    # repository carries the fleet's SECURITY.md.
     'images': {
-        'only_checks': ['eol-distro'],
+        'only_checks': ['eol-distro', 'security-policy'],
     },
+    # Public repositories excluded from the conventions -- they have no
+    # workflows, no container build and no templates -- which still
+    # carry the fleet's SECURITY.md, because private vulnerability
+    # reporting is enabled on every public repository and the policy is
+    # what tells a reporter how a report is handled.
+    'divergulent-reviews': {'only_checks': ['security-policy']},
+    'homebrew-tap': {'only_checks': ['security-policy']},
+    'reproducables': {'only_checks': ['security-policy']},
+    'sonobouy': {'only_checks': ['security-policy']},
+    'uefi-latency-guest': {'only_checks': ['security-policy']},
     # sfui is a CSS/JavaScript design system with no build step. Its
     # only Python is incidental test tooling (pytest and the
     # consistency checker), so there is nothing to package and the
