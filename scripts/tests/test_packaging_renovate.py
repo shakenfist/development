@@ -520,7 +520,11 @@ class RenovateFleetPresetTest(CheckTestCase):
         # override added here would make that claim false fleet-wide.
         preset = self._preset()
         self.assertNotIn('vulnerabilityAlerts', preset)
-        self.assertNotIn('osvVulnerabilityAlerts', preset)
+
+    def test_the_real_preset_reads_osv_as_well_as_dependabot(self):
+        # GitHub imports RustSec advisories days after OSV has them, and
+        # until then a Dependabot-only fleet waits out minimumReleaseAge.
+        self.assertIs(self._preset().get('osvVulnerabilityAlerts'), True)
 
     def test_the_real_preset_sets_the_fleet_identity(self):
         preset = self._preset()
