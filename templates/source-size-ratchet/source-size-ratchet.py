@@ -2,14 +2,14 @@
 
 """Stop long source files, and long comment blocks, from growing silently.
 
-A ratchet on source size, copied verbatim from shakenfist/development's
+A ratchet on the length of source files and of their comment blocks,
+copied verbatim from shakenfist/development's
 templates/source-size-ratchet/ into tools/source-size-ratchet.py. It
-never forces a file to be split. A file over the threshold may stay
-exactly as long as it is for ever; what it may not do is grow, or a new
-file cross the threshold, without a pull request saying so in a place a
-reviewer cannot scroll past -- a one-line edit to the baseline. The
-same walk ratchets comment blocks the same way, against a baseline of
-their own; see Comment blocks below.
+never forces a file to be split or a comment cut. A file or block over
+its threshold may stay exactly as long as it is for ever; what it may
+not do is grow, or a new one cross the threshold, without a pull request
+saying so in a place a reviewer cannot scroll past -- a one-line edit to
+a baseline. Comment blocks, below, says how blocks are found.
 
 What is counted. Every file `git ls-files` reports whose name ends in
 one of SOURCE_EXTENSIONS, so untracked trees (target/, .cargo-cache/,
