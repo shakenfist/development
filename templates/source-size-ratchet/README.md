@@ -92,9 +92,10 @@ whole, so the baseline is exactly the list of files that owe one.
 A comment block is a run of full-line comments with no code line
 between them; blank lines neither end it nor count towards it. A line
 is a comment line when, after its indent, it begins with its file's
-marker -- `#`, or `//` but not `///` or `//!` -- and a first line
-beginning `#!` is a shebang. A block over 15 lines is oversize, the
-figure `comment-proportion` gives for a block that wants a reason.
+marker -- `#`, or `//` but not a `///` or `//!` doc comment, though a
+`////` ruler is a comment line -- and a first line beginning `#!` is a
+shebang. A block over 15 lines is oversize, the figure
+`comment-proportion` gives for a block that wants a reason.
 
 A file's baseline entry is two numbers: the total length of its
 oversize blocks and the length of its longest. Either rising past its

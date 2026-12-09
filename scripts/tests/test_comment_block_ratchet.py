@@ -120,6 +120,12 @@ class DetectionTest(CommentTestCase):
                      'plain.rs': comments(16, marker='//')})
         self.assertEqual(self.report(), [('plain.rs', 1, 16)])
 
+    def test_a_slash_ruler_is_a_comment_line_not_a_doc_comment(self):
+        ruler = '/' * 40 + '\n'
+        self.commit({'a.js': comments(8, marker='//') + ruler + comments(8, marker='//'),
+                     'b.rs': comments(8, marker='//') + '//// ' + 'x' * 10 + '\n' + comments(8, marker='//')})
+        self.assertEqual(sorted(self.report()), [('a.js', 1, 17), ('b.rs', 1, 17)])
+
     def test_indented_comments_count(self):
         self.commit({'a.py': 'def f():\n' + comments(16, marker='    #'),
                      'b.go': 'func f() {\n' + comments(16, marker='\t//') + '}\n'})
