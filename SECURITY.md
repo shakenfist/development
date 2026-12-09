@@ -65,22 +65,31 @@ Published advisories are listed at
 
 This repository publishes no releases. Its audit scripts, templates
 and documentation are consumed directly from the default branch, so a
-security fix is live for consumers as soon as it lands there and there
-is no older version to support.
+security fix is live for consumers as soon as it lands there, and that
+commit stands in for the release named in *What happens next*. There is
+no older version to support.
 
 ## Scope
 
 A vulnerability here is a flaw in the tooling this repository ships
-rather than in a deployment of Shaken Fist. The two things worth
-reporting privately:
+rather than in a deployment of Shaken Fist. What is worth reporting
+privately:
 
 * the consistency audit and its helpers, which run against every
   repository in the organisation with a token that can read and write
   them, so a flaw that lets repository content steer them is a
-  vulnerability in this repository; and
+  vulnerability in this repository;
+* the review tracking tooling, `scripts/review-tracking.py`, which
+  adopting repositories clone from the default branch and run in their
+  own CI before pushing its result with a token that can write to
+  them; and
 * the templates and reusable workflow stubs under `templates/`, which
   other repositories copy or call, so a flaw in one propagates to
   every adopter.
+
+How the audit and the review tracking tooling run, and with which
+credentials, is in [consistency audits](docs/consistency-audits.md)
+and [code review tracking](docs/code-review-tracking.md).
 
 A problem in a Shaken Fist deployment, or in the code a template
 builds, belongs with the repository that carries that code.

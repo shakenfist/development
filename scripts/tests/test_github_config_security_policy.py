@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import github_config  # noqa: E402
 from audit.github import CompletedCommand, FakeGitHub  # noqa: E402
+from audit.repo import Repo  # noqa: E402
 from tests.base import run_check  # noqa: E402
 
 # GithubConfigTestCase stays in test_github_config.py, where other classes use it too.
@@ -108,6 +109,19 @@ class SecurityPolicyTest(GithubConfigTestCase):
         responses[f'api {self.REPO_PATH}/private-vulnerability-reporting --jq .enabled'] = CompletedCommand(
             returncode=1, stderr='HTTP 403: Resource not accessible by personal access token')
         self.assert_tool_failure(lambda: self.run_with(responses), containing='403')
+
+
+class SecurityPolicyDeploymentTest(unittest.TestCase):
+    """This repository's SECURITY.md must match the template outside its per-repository section.
+
+    The audit cannot hold it there on a pull request: run() asks the API for the repository's
+    visibility before it reaches the file, and the CI smoke run has no token to answer with. So
+    this runs file_issues(), the comparison the fleet run makes, on the real pair of files.
+    """
+
+    def test_this_repositorys_copy_matches_the_template(self):
+        repo = Repo(github_config.DEVELOPMENT_ROOT, 'development', github=FakeGitHub(), props={})
+        self.assertEqual([], github_config.SecurityPolicy().file_issues(repo))
 
 
 if __name__ == '__main__':
