@@ -1021,19 +1021,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/source-size-ratchet.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_source_size_ratchet.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_comment_block_ratchet.py",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet/README.md",
       "author": "mikal"
     },
     {
@@ -1054,14 +1042,6 @@
     },
     {
       "path": "templates/shared-blocks",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet/source-size-ratchet.py",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet",
       "author": "mikal"
     },
     {
@@ -1150,10 +1130,6 @@
     },
     {
       "path": "templates/issue-fix",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {

@@ -641,10 +641,6 @@
       "sha": "6c35fb117804027e791dbfe713be400ab7b63c9d",
       "date": "2026-12-01"
     },
-    "scripts/tests/test_comment_block_ratchet.py": {
-      "sha": "8ce35ea86c6d5475873716dddfdc39c01214edaa",
-      "date": "2026-12-08"
-    },
     "scripts/tests/test_commit_audit_docs.py": {
       "sha": "d3cf931caef51117d81e6e2771ced6606cd01d75",
       "date": "2026-11-19"
@@ -1045,20 +1041,12 @@
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
     },
-    "templates/source-size-ratchet/README.md": {
-      "sha": "619b0e7857b4266468df4e8bc2ff4dd21d6ebaee",
-      "date": "2026-12-08"
-    },
     "templates/source-size-ratchet/ci-job.yaml": {
       "sha": "aee9cf28dc7df4646fac9d857c2893d1e9d4636a",
       "date": "2026-11-29"
     },
     "templates/source-size-ratchet/pre-commit-hook.yaml": {
       "sha": "a3a1bc4126f1f646d51aff7b7f865ca87a1c34e0",
-      "date": "2026-12-08"
-    },
-    "templates/source-size-ratchet/source-size-ratchet.py": {
-      "sha": "fa4cad633ebc6d52162fbb058b49244fd7f2658e",
       "date": "2026-12-08"
     },
     "templates/test-drift-fix/README.md": {
@@ -1096,10 +1084,6 @@
     "tools/review-tracking.sh": {
       "sha": "0864c56af83a71932257dcb9dbc6cf1801f698db",
       "date": "2026-10-28"
-    },
-    "tools/source-size-ratchet.py": {
-      "sha": "fa4cad633ebc6d52162fbb058b49244fd7f2658e",
-      "date": "2026-12-08"
     }
   }
 }
