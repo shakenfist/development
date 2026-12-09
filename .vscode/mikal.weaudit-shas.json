@@ -89,10 +89,6 @@
       "sha": "eb45583bd219dba801064cc117f79a7a3c3352f3",
       "date": "2026-12-08"
     },
-    "PLAN-TEMPLATE.md": {
-      "sha": "bc22ba6b5589b7216a11d2a1788eb5dfc205d18c",
-      "date": "2026-12-03"
-    },
     "PUSH-AUDIT.md": {
       "sha": "3a0ed18fb5ebc8c8f555319b691df6dac42f97b2",
       "date": "2026-12-08"
@@ -376,10 +372,6 @@
     "docs/code-review-tracking.md": {
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
-    },
-    "docs/consistency-audits.md": {
-      "sha": "83307d09ed95fda9efdf40cbf7933647061f2ab3",
-      "date": "2026-12-09"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",

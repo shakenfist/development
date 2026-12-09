@@ -933,10 +933,6 @@
       "author": "mikal"
     },
     {
-      "path": "PLAN-TEMPLATE.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/text/workflows.py",
       "author": "mikal"
     },
@@ -1134,10 +1130,6 @@
     },
     {
       "path": "scripts/tests/test_packaging_renovate.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/consistency-audits.md",
       "author": "mikal"
     },
     {
