@@ -31,6 +31,10 @@ instants in this process. Every measurement filters against the same
 pair of instants, so no two sections can disagree about what the
 window was.
 
+Either edge of the window may be given as an instant instead of a
+date, for a window that has to begin when something changed rather
+than at the midnight before it.
+
 Usage:
     RENOVATE_TOKEN=... python3 scripts/renovate-measure.py \
         --from 2027-01-01 --to 2027-01-31
@@ -88,6 +92,9 @@ SCHEDULE_TIMEZONE = 'Australia/Sydney'
 # worth counting rather than averaging away.
 GAP_ALERT_MINUTES = 90
 
+# How the queue wait is picked when a run holds several jobs.
+QUEUE_DELAY_RULE = 'the longest-waiting job of each run, from the job being created to it starting'
+
 # The hourly cap the fleet preset sets. A repository that reaches
 # exactly this many in one pass and has more arriving later was
 # throttled rather than finished.
@@ -143,8 +150,33 @@ def parse_timestamp(text):
     return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
 
 
-def window_bounds(from_date, to_date, tzinfo):
-    """The window as half-open instants, with both dates included.
+def window_edge(text, tzinfo, is_end):
+    """One edge of the window, from an ISO date or an ISO instant.
+
+    A bare date is a whole day in the window's timezone, so `--to`
+    takes the end of the day it names. An instant is taken as written,
+    which is what it takes to begin a window at the moment something
+    changed rather than at the midnight before it. An instant with no
+    offset is read in the window's timezone, because that is the
+    timezone the rest of the window is in.
+
+    Returns the instant and which of the two readings produced it, so
+    the output can say which one was used.
+    """
+    try:
+        day = datetime.date.fromisoformat(text)
+    except ValueError:
+        moment = datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+        if moment.tzinfo is None:
+            return moment.replace(tzinfo=tzinfo).astimezone(UTC), 'instant read in the window timezone'
+        return moment.astimezone(UTC), 'instant as written'
+    if is_end:
+        day += datetime.timedelta(days=1)
+    return datetime.datetime.combine(day, datetime.time.min, tzinfo=tzinfo).astimezone(UTC), 'whole day'
+
+
+def window_bounds(from_text, to_text, tzinfo):
+    """The window as half-open instants, with both edges' readings.
 
     Read in the given timezone rather than in UTC, because the update
     schedule is written in one: a monthly group fires at a local
@@ -152,9 +184,9 @@ def window_bounds(from_date, to_date, tzinfo):
     therefore starts eleven hours after the batch it was chosen to
     contain.
     """
-    start = datetime.datetime.combine(from_date, datetime.time.min, tzinfo=tzinfo)
-    end = datetime.datetime.combine(to_date + datetime.timedelta(days=1), datetime.time.min, tzinfo=tzinfo)
-    return start.astimezone(UTC), end.astimezone(UTC)
+    start, from_kind = window_edge(from_text, tzinfo, is_end=False)
+    end, to_kind = window_edge(to_text, tzinfo, is_end=True)
+    return start, end, from_kind, to_kind
 
 
 def created_filter_dates(start, end):
@@ -438,6 +470,15 @@ def run_minutes(run):
     return max(elapsed, 0.0) if elapsed is not None else 0.0
 
 
+def run_jobs(full_name, run_id, token, delay):
+    """Every job of one run."""
+    url = f'{github_api.API_ROOT}/repos/{full_name}/actions/runs/{run_id}/jobs?per_page={github_api.PAGE_SIZE}'
+    jobs = []
+    for payload in pages(url, token, delay):
+        jobs.extend(payload.get('jobs') or [])
+    return jobs
+
+
 def job_minutes(full_name, run_id, token, delay):
     """Minutes the jobs of one run spent executing.
 
@@ -445,14 +486,32 @@ def job_minutes(full_name, run_id, token, delay):
     whenever a run waited for a runner, and the difference is the queue
     rather than the work.
     """
-    url = f'{github_api.API_ROOT}/repos/{full_name}/actions/runs/{run_id}/jobs?per_page={github_api.PAGE_SIZE}'
     total = 0.0
-    for payload in pages(url, token, delay):
-        for job in payload.get('jobs') or []:
-            elapsed = minutes_between(parse_timestamp(job.get('started_at')), parse_timestamp(job.get('completed_at')))
-            if elapsed and elapsed > 0:
-                total += elapsed
+    for job in run_jobs(full_name, run_id, token, delay):
+        elapsed = minutes_between(parse_timestamp(job.get('started_at')), parse_timestamp(job.get('completed_at')))
+        if elapsed and elapsed > 0:
+            total += elapsed
     return total
+
+
+def job_queue_delay(jobs):
+    """How long a run's jobs waited for a runner, and which waited longest.
+
+    Measured on the job and not on the run. A run's `run_started_at`
+    tracks the moment it was created even when the job inside it then
+    waited over an hour for a runner, so a run-level figure is blind to
+    exactly the delay worth knowing about. The longest-waiting job is
+    taken, because one job left queued is the pass left queued.
+    """
+    longest = (None, None)
+    for job in jobs:
+        waited = minutes_between(parse_timestamp(job.get('created_at')), parse_timestamp(job.get('started_at')))
+        if waited is None:
+            continue
+        waited = max(waited, 0.0)
+        if longest[0] is None or waited > longest[0]:
+            longest = (waited, job.get('id'))
+    return longest
 
 
 def ci_time(repositories, token, start, end, delay, warnings, branch_cache):
@@ -535,11 +594,14 @@ def gap_series(moments):
 def fleet_cadence(org, token, start, end, delay, warnings):
     """How often the fleet pass fired, as dispatches and as starts.
 
-    Two series, because they answer different questions. The gap
-    between creations says whether the dispatcher kept time; the gap
-    between starts says whether a pass actually ran, and the two part
-    company exactly when a run waits for a runner. The wait is
-    reported in its own right for the same reason.
+    The gap between creations says whether the dispatcher kept time.
+    The gap between run starts is reported beside it, but a run's start
+    tracks its creation on this workflow, so the series is usually the
+    same one twice and the output says when it is. What the dispatch
+    series cannot see is a pass that was dispatched on time and then
+    waited for a runner, and that wait is a property of the job rather
+    than of the run, so it is read from the jobs and reported as its
+    own distribution.
     """
     runs_url = (f'{github_api.API_ROOT}/repos/{org}/{FLEET_REPOSITORY}/actions/workflows/'
                 f'{FLEET_WORKFLOW}/runs')
@@ -551,21 +613,24 @@ def fleet_cadence(org, token, start, end, delay, warnings):
                         f'{oldest.date().isoformat()}: the window starts before that, so the cadence '
                         'figures cover the retained part of it only')
     delays = []
-    longest_delay = {'minutes': None, 'run': None}
+    longest_delay = {'minutes': None, 'run': None, 'job': None}
     for run in runs:
-        waited = minutes_between(parse_timestamp(run.get('created_at')), parse_timestamp(run.get('run_started_at')))
+        waited, job_id = job_queue_delay(run_jobs(f'{org}/{FLEET_REPOSITORY}', run['id'], token, delay))
         if waited is None:
             continue
-        waited = max(waited, 0.0)
         delays.append(waited)
         if longest_delay['minutes'] is None or waited > longest_delay['minutes']:
-            longest_delay = {'minutes': round(waited, 1), 'run': run.get('id')}
+            longest_delay = {'minutes': round(waited, 1), 'run': run.get('id'), 'job': job_id}
+    dispatch = gap_series(parse_timestamp(run.get('created_at')) for run in runs)
+    started = gap_series(parse_timestamp(run.get('run_started_at')) for run in runs)
     return {
         'retained_runs': retained,
         'oldest_retained': oldest,
-        'dispatch': gap_series(parse_timestamp(run.get('created_at')) for run in runs),
-        'start': gap_series(parse_timestamp(run.get('run_started_at')) for run in runs),
+        'dispatch': dispatch,
+        'start': started,
+        'start_matches_dispatch': started == dispatch,
         'queue_delay': distribution(delays, threshold=GAP_ALERT_MINUTES),
+        'queue_delay_rule': QUEUE_DELAY_RULE,
         'longest_queue_delay': longest_delay,
         'successes': sum(1 for run in runs if run.get('conclusion') == 'success'),
         'conclusions': {conclusion: sum(1 for run in runs if run.get('conclusion') == conclusion)
@@ -645,14 +710,75 @@ def osv_publication(identifier):
     return parse_timestamp(payload.get('published'))
 
 
-def security_latency(pull_requests, token, delay, warnings):
+def advisory_candidates(item, token, delay, cache, warnings):
+    """Every publication date that could be this update's advisory.
+
+    A matching Dependabot alert answers on its own: it names the
+    package and the version the update moves to, so nothing in the
+    body can be a better match, and asking further would be a request
+    for an answer already held. Otherwise every identifier the body
+    carries is dated, because a body can name several and they are not
+    interchangeable.
+    """
+    published = alert_publication(item['repository'], item['title'], token, delay, cache, warnings)
+    if published is not None:
+        return [{'source': 'dependabot', 'advisory': None, 'published': published}]
+    candidates = []
+    for identifier in item['advisories']:
+        if identifier.startswith('GHSA-'):
+            published = advisory_publication(identifier, token)
+            source = 'advisory'
+        elif identifier.startswith('RUSTSEC-'):
+            published = osv_publication(identifier)
+            source = 'osv'
+        else:
+            continue
+        if published is not None:
+            candidates.append({'source': source, 'advisory': identifier, 'published': published})
+    return candidates
+
+
+def choose_advisory(candidates, start, end):
+    """Which of an update's advisories dates it, and why that one.
+
+    The newest advisory published inside the window, when there is
+    one: that is the advisory the update is a reaction to. A crate
+    pulled forward years after its advisory was published carries the
+    old identifier too, and dating the update from that measures how
+    long the advisory had existed rather than how fast the fleet
+    reacted.
+    """
+    if not candidates:
+        return None, None
+    inside = [entry for entry in candidates if start <= entry['published'] < end]
+    if inside:
+        chosen = max(inside, key=lambda entry: entry['published'])
+        reason = 'newest advisory published inside the window'
+    else:
+        chosen = max(candidates, key=lambda entry: entry['published'])
+        reason = 'newest advisory found, none published inside the window'
+    if chosen['source'] == 'dependabot':
+        reason = 'the Dependabot alert for this package and fixed version'
+    elif len(candidates) == 1:
+        reason = 'the only advisory that could be dated'
+    return chosen, reason
+
+
+def security_latency(pull_requests, token, delay, warnings, start, end):
     """How long each security update took to arrive, by the source that raised it.
 
-    Reported per source and never pooled. The two sources publish on
-    different pipelines, so a single mean over both describes neither
-    of them. An update whose advisory cannot be dated is listed as
-    unresolved rather than dropped, because dropping it would quietly
-    improve the mean.
+    Reported per source and never pooled: the sources publish on
+    different pipelines, so one figure across them describes neither.
+    Medians rather than means, because the sample holds both a fix
+    that landed in hours and a years-old advisory fixed in passing,
+    and no average of those two says anything.
+
+    An advisory published before the window opened is reported in its
+    own list and kept out of the reaction-time figure. It is a real
+    fix, but what it measures is how long the advisory had been
+    waiting, not how quickly the fleet answered it. An update whose
+    advisory cannot be dated at all is listed as unresolved rather
+    than dropped.
     """
     alert_cache = {}
     resolved = []
@@ -660,19 +786,8 @@ def security_latency(pull_requests, token, delay, warnings):
     for item in sorted(pull_requests, key=lambda item: item['created']):
         if not item['security']:
             continue
-        source = None
-        published = alert_publication(item['repository'], item['title'], token, delay, alert_cache, warnings)
-        if published is not None:
-            source = 'dependabot'
-        for identifier in item['advisories']:
-            if published is not None:
-                break
-            if identifier.startswith('GHSA-'):
-                published = advisory_publication(identifier, token)
-                source = 'advisory' if published is not None else source
-            elif identifier.startswith('RUSTSEC-'):
-                published = osv_publication(identifier)
-                source = 'osv' if published is not None else source
+        candidates = advisory_candidates(item, token, delay, alert_cache, warnings)
+        chosen, reason = choose_advisory(candidates, start, end)
         entry = {
             'repository': item['repository'],
             'number': item['number'],
@@ -682,26 +797,31 @@ def security_latency(pull_requests, token, delay, warnings):
             'row': item['row'],
             'advisories': item['advisories'],
         }
-        if published is None:
+        if chosen is None:
             unresolved.append(entry)
             continue
-        entry['source'] = source
-        entry['published'] = published
-        entry['latency_hours'] = round(minutes_between(published, item['created']) / 60.0, 1)
+        entry['source'] = chosen['source']
+        entry['published'] = chosen['published']
+        entry['advisory'] = chosen['advisory']
+        entry['advisory_chosen_because'] = reason
+        entry['published_in_window'] = start <= chosen['published'] < end
+        entry['latency_hours'] = round(minutes_between(chosen['published'], item['created']) / 60.0, 1)
         resolved.append(entry)
+    reaction = [entry for entry in resolved if entry['published_in_window']]
+    pre_existing = [entry for entry in resolved if not entry['published_in_window']]
     by_source = {}
-    for source in sorted({entry['source'] for entry in resolved}):
-        latencies = [entry['latency_hours'] for entry in resolved if entry['source'] == source]
+    for source in sorted({entry['source'] for entry in reaction}):
+        latencies = [entry['latency_hours'] for entry in reaction if entry['source'] == source]
         by_source[source] = {
             'sample': len(latencies),
-            'mean_hours': round(statistics.fmean(latencies), 1),
             'median_hours': round(statistics.median(latencies), 1),
+            'shortest_hours': round(min(latencies), 1),
             'longest_hours': round(max(latencies), 1),
         }
     entries = resolved + unresolved
     per_stream = {stream: sum(1 for entry in entries if entry['stream'] == stream) for stream in STREAM_ORDER}
-    return {'per_source': by_source, 'resolved': resolved, 'unresolved': unresolved,
-            'per_stream': per_stream, 'security_pull_requests': len(entries)}
+    return {'per_source': by_source, 'resolved': resolved, 'reaction': reaction, 'pre_existing': pre_existing,
+            'unresolved': unresolved, 'per_stream': per_stream, 'security_pull_requests': len(entries)}
 
 
 def throttle_shape(pull_requests):
@@ -864,10 +984,16 @@ def render_cadence(result, lines):
                         for name, series in (('dispatch (created_at)', cadence['dispatch']),
                                              ('start (run_started_at)', cadence['start']))]))
     delay = cadence['queue_delay']
+    longest = cadence['longest_queue_delay']
     lines.append('')
-    lines.append(f'Queue delay over {delay["count"]} runs: median {delay["median"]}m, mean '
-                 f'{delay["mean"]}m, longest {delay["longest"]}m on run '
-                 f'{cadence["longest_queue_delay"]["run"]}. Successes: {cadence["successes"]}.')
+    if cadence['start_matches_dispatch']:
+        lines.append('The start series is identical to the dispatch series here: a run of this workflow '
+                     'starts when it is created, so the run-level figure adds nothing. The wait below is '
+                     'what the dispatch series cannot see.')
+        lines.append('')
+    lines.append(f'Queue delay over {delay["count"]} runs, taken from {cadence["queue_delay_rule"]}: '
+                 f'median {delay["median"]}m, mean {delay["mean"]}m, longest {delay["longest"]}m on run '
+                 f'{longest["run"]} job {longest["job"]}. Successes: {cadence["successes"]}.')
 
 
 def render_security(result, lines):
@@ -876,16 +1002,31 @@ def render_security(result, lines):
     lines.append('')
     lines.append('## Security latency')
     lines.append('')
-    lines.append(f'Pull requests marked `{SECURITY_SUFFIX}`: {security["security_pull_requests"]}. '
-                 'Reported per source, because the sources publish on different pipelines and a '
-                 'pooled mean describes neither.')
-    lines.extend(table(['Source', 'Sample', 'Mean hours', 'Median hours', 'Longest hours'],
-                       [(source, figures['sample'], figures['mean_hours'], figures['median_hours'],
+    lines.append(f'Pull requests marked `{SECURITY_SUFFIX}`: {security["security_pull_requests"]}, of '
+                 f'which {len(security["reaction"])} answer an advisory published inside the window. '
+                 'Medians per source, because the sources publish on different pipelines and because a '
+                 'sample holding both a same-day fix and a years-old advisory has no useful mean.')
+    lines.extend(table(['Source', 'Sample', 'Median hours', 'Shortest hours', 'Longest hours'],
+                       [(source, figures['sample'], figures['median_hours'], figures['shortest_hours'],
                          figures['longest_hours'])
                         for source, figures in sorted(security['per_source'].items())]))
-    lines.extend(table(['Repository', 'PR', 'Source', 'Published', 'Opened', 'Latency hours'],
-                       [(entry['repository'], entry['number'], entry['source'], entry['published'],
-                         entry['created'], entry['latency_hours']) for entry in security['resolved']]))
+    lines.extend(table(['Repository', 'PR', 'Source', 'Advisory', 'Published', 'Opened', 'Latency hours'],
+                       [(entry['repository'], entry['number'], entry['source'], entry['advisory'] or '-',
+                         entry['published'], entry['created'], entry['latency_hours'])
+                        for entry in security['reaction']]))
+    lines.append('')
+    lines.append(f'Advisories published before the window opened: {len(security["pre_existing"])}. These '
+                 'are real fixes, but their latency measures how long the advisory had been waiting '
+                 'rather than how quickly it was answered, so they are listed and left out of the '
+                 'figures above.')
+    lines.extend(table(['Repository', 'PR', 'Source', 'Advisory', 'Published', 'Opened', 'Hours since published'],
+                       [(entry['repository'], entry['number'], entry['source'], entry['advisory'] or '-',
+                         entry['published'], entry['created'], entry['latency_hours'])
+                        for entry in security['pre_existing']]))
+    lines.extend(table(['PR', 'Advisory taken', 'Why that one'],
+                       [(f'{entry["repository"]}#{entry["number"]}', entry['advisory'] or 'none',
+                         entry['advisory_chosen_because'])
+                        for entry in security['resolved'] if len(entry['advisories']) > 1]))
     lines.append('')
     lines.append(f'Unresolved: {len(security["unresolved"])}.')
     lines.extend(table(['Repository', 'PR', 'Title', 'Advisories'],
@@ -923,8 +1064,9 @@ def render_markdown(result):
              f'{window["from"]} to {window["to"]}']
     lines.append('')
     lines.append(f'The window dates are read in `{window["timezone"]}`, which resolves to '
-                 f'{window["start"]} up to but not including {window["end"]}. Day buckets below are '
-                 f'{SCHEDULE_TIMEZONE} days. Listings were asked for the UTC days '
+                 f'{window["start"]} up to but not including {window["end"]} -- the start taken as a '
+                 f'{window["from_read_as"]} and the end as a {window["to_read_as"]}. Day buckets below '
+                 f'are {SCHEDULE_TIMEZONE} days. Listings were asked for the UTC days '
                  f'{window["created_filter"]} and filtered to those instants.')
     lines.append('')
     repositories = result['repositories']
@@ -1052,10 +1194,12 @@ def _jsonable(value):
 def build_parser():
     parser = argparse.ArgumentParser(description='Measure the load Renovate puts on the organisation')
     parser.add_argument('--org', default='shakenfist', help='GitHub organisation to measure')
-    parser.add_argument('--from', dest='from_date', metavar='YYYY-MM-DD',
-                        help='first day of the window, inclusive, read in --window-timezone')
-    parser.add_argument('--to', dest='to_date', metavar='YYYY-MM-DD',
-                        help='last day of the window, inclusive, read in --window-timezone')
+    parser.add_argument('--from', dest='from_date', metavar='WHEN',
+                        help='where the window starts: an ISO date, meaning midnight in '
+                             '--window-timezone, or an ISO instant, taken as written')
+    parser.add_argument('--to', dest='to_date', metavar='WHEN',
+                        help='where the window ends: an ISO date, whose whole day is included, or an '
+                             'ISO instant, which is the first moment left out')
     parser.add_argument('--window-timezone', dest='window_timezone', default='sydney',
                         choices=sorted(WINDOW_TIMEZONES),
                         help='the timezone the window dates are read in. The default is the one the '
@@ -1087,15 +1231,17 @@ def main(argv=None):
         note('--from and --to are both required unless --snapshot-dashboards is given')
         return 1
 
-    try:
-        from_date = datetime.date.fromisoformat(args.from_date) if args.from_date else None
-        to_date = datetime.date.fromisoformat(args.to_date) if args.to_date else None
-    except ValueError as error:
-        note(f'the window is not a pair of ISO dates: {error}')
-        return 1
-    if from_date and to_date and to_date < from_date:
-        note(f'the window ends ({to_date}) before it starts ({from_date})')
-        return 1
+    tzinfo = WINDOW_TIMEZONES[args.window_timezone]
+    bounds = None
+    if args.from_date and args.to_date:
+        try:
+            bounds = window_bounds(args.from_date, args.to_date, tzinfo)
+        except ValueError as error:
+            note(f'the window is not a pair of ISO dates or instants: {error}')
+            return 1
+        if bounds[1] <= bounds[0]:
+            note(f'the window ends ({bounds[1].isoformat()}) before it starts ({bounds[0].isoformat()})')
+            return 1
 
     try:
         repositories = repository_set(args, token)
@@ -1105,10 +1251,10 @@ def main(argv=None):
             emit(result, args.as_json, render_snapshot_markdown)
             return 0
 
-        tzinfo = WINDOW_TIMEZONES[args.window_timezone]
-        start, end = window_bounds(from_date, to_date, tzinfo)
-        note(f'window {from_date}..{to_date} read in {args.window_timezone} is '
-             f'{start.isoformat()} to {end.isoformat()}')
+        start, end, from_kind, to_kind = bounds
+        note(f'window {args.from_date}..{args.to_date} read in {args.window_timezone} is '
+             f'{start.isoformat()} to {end.isoformat()}, from the start as a {from_kind} and the end '
+             f'as a {to_kind}')
         warnings = []
         branch_cache = {}
         pull_requests = renovate_pull_requests(repositories['managed'], token, start, end, args.delay, warnings)
@@ -1117,8 +1263,8 @@ def main(argv=None):
         authors = author_counts(repositories['managed'], token, search_window(start, end, tzinfo), args.delay)
         result = {
             'organisation': args.org,
-            'window': {'from': from_date.isoformat(), 'to': to_date.isoformat(),
-                       'timezone': args.window_timezone, 'start': start, 'end': end,
+            'window': {'from': args.from_date, 'to': args.to_date, 'timezone': args.window_timezone,
+                       'start': start, 'end': end, 'from_read_as': from_kind, 'to_read_as': to_kind,
                        'created_filter': '..'.join(str(day) for day in created_filter_dates(start, end)),
                        'day_boundary_timezone': SCHEDULE_TIMEZONE},
             'repositories': repositories,
@@ -1126,7 +1272,7 @@ def main(argv=None):
             'ci_time': ci_time(repositories['managed'], token, start, end, args.delay, warnings,
                                branch_cache),
             'cadence': fleet_cadence(args.org, token, start, end, args.delay, warnings),
-            'security': security_latency(pull_requests, token, args.delay, warnings),
+            'security': security_latency(pull_requests, token, args.delay, warnings, start, end),
             'throttle': throttle_shape(pull_requests),
             'warnings': warnings,
         }

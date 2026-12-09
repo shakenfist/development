@@ -80,6 +80,18 @@ UTC_ONE_DAY = Window(['--from', '2026-11-30', '--to', '2026-11-30', '--window-ti
 SYDNEY_NOV_30 = Window(['--from', '2026-11-30', '--to', '2026-11-30'], '2026-11-29..2026-11-30',
                        '2026-11-30T00:00:00+11:00..2026-11-30T23:59:59+11:00')
 
+# An instant start, a date end: the window begins when something
+# changed rather than at the midnight before it.
+INSTANT_START = Window(['--from', '2026-11-30T13:44:00Z', '--to', '2026-12-01'], '2026-11-30..2026-12-01',
+                       '2026-12-01T00:44:00+11:00..2026-12-01T23:59:59+11:00')
+
+# An instant with no offset, read in the window's own timezone.
+NAIVE_INSTANT = Window(['--from', '2026-12-01T09:28:00', '--to', '2026-12-01'], '2026-11-30..2026-12-01',
+                       '2026-12-01T09:28:00+11:00..2026-12-01T23:59:59+11:00')
+
+INSTANT_END = Window(['--from', '2026-12-01', '--to', '2026-12-01T12:00:00Z'], '2026-11-30..2026-12-01',
+                     '2026-12-01T00:00:00+11:00..2026-12-01T22:59:59+11:00')
+
 UTC_TWO_DAYS = Window(['--from', '2026-12-01', '--to', '2026-12-02', '--window-timezone', 'utc'],
                       '2026-12-01..2026-12-02', '2026-12-01T00:00:00+00:00..2026-12-02T23:59:59+00:00')
 
@@ -145,8 +157,10 @@ class World:
     def pull(self, full_name, number, branch):
         self.responses[f'{API}/repos/{full_name}/pulls/{number}'] = ({'head': {'ref': branch}}, '')
 
-    def fleet(self, runs, oldest=None):
+    def fleet(self, runs, oldest=None, jobs=None):
         self.listing(FLEET_RUNS, runs)
+        for item in runs:
+            self.jobs(f'{ORG}/development', item['id'], (jobs or {}).get(item['id'], []))
         total = len(runs)
         if oldest is None:
             oldest = min((item['created_at'] for item in runs), default=None)
@@ -218,6 +232,18 @@ class MeasureTestCase(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.api = api
         return json.loads(out)
+
+    def measure_markdown(self, world):
+        """Run main() without --json, returning (code, out, err, api)."""
+        api = FakeApi(world.responses)
+        out, err = io.StringIO(), io.StringIO()
+        repos = [arg for full_name in world.repos for arg in ('--repo', full_name)]
+        with mock.patch.object(github_api, 'api_get', api), \
+                mock.patch.object(measure, 'osv_publication', return_value=None), \
+                mock.patch.dict(os.environ, {'RENOVATE_TOKEN': 't'}, clear=True), \
+                redirect_stdout(out), redirect_stderr(err):
+            code = measure.main([*world.window.argv, *repos])
+        return code, out.getvalue(), err.getvalue(), api
 
 
 class SelectionTest(MeasureTestCase):
@@ -442,15 +468,53 @@ class WindowTest(MeasureTestCase):
         self.assertIn('2026-11-30 13:00:00+00:00 up to but not including 2026-12-01 13:00:00+00:00', out)
         self.assertIn('2026-11-30..2026-12-01', out)
 
-    def measure_markdown(self, world):
-        api = FakeApi(world.responses)
+    def test_an_explicit_instant_starts_the_window_where_it_says(self):
+        # A date-bounded window cannot begin at the moment a change
+        # took effect, and a cadence measured from the midnight before
+        # it is a measure of what the change replaced.
+        data = self.selected(INSTANT_START, ['2026-11-30T13:43:00Z', '2026-11-30T13:45:00Z'])
+        self.assertEqual(data['window']['start'], '2026-11-30T13:44:00+00:00')
+        self.assertEqual(data['window']['end'], '2026-12-01T13:00:00+00:00')
+        self.assertEqual([item['number'] for item in data['volume']['pull_requests']], [2])
+
+    def test_an_instant_with_no_offset_is_read_in_the_window_timezone(self):
+        data = self.selected(NAIVE_INSTANT, ['2026-11-30T22:27:00Z', '2026-11-30T22:29:00Z'])
+        self.assertEqual(data['window']['start'], '2026-11-30T22:28:00+00:00')
+        self.assertEqual(data['window']['from_read_as'], 'instant read in the window timezone')
+        self.assertEqual([item['number'] for item in data['volume']['pull_requests']], [2])
+
+    def test_a_bare_date_end_still_takes_the_whole_day(self):
+        data = self.selected(INSTANT_START, ['2026-12-01T12:59:00Z'])
+        self.assertEqual(data['volume']['total'], 1)
+        self.assertEqual(data['window']['to_read_as'], 'whole day')
+        self.assertEqual(data['window']['from_read_as'], 'instant as written')
+
+    def test_an_instant_end_is_the_first_moment_left_out(self):
+        data = self.selected(INSTANT_END, ['2026-12-01T11:59:00Z', '2026-12-01T12:00:00Z'])
+        self.assertEqual(data['window']['end'], '2026-12-01T12:00:00+00:00')
+        self.assertEqual(data['window']['to_read_as'], 'instant as written')
+        self.assertEqual([item['number'] for item in data['volume']['pull_requests']], [1])
+
+    def test_the_created_superset_still_covers_an_instant_window(self):
+        data = self.selected(INSTANT_START, [])
+        self.assertEqual(data['window']['created_filter'], '2026-11-30..2026-12-01')
+
+    def test_how_each_edge_was_read_is_stated_in_the_markdown(self):
+        code, out, err, _ = self.measure_markdown(World(NAIVE_INSTANT))
+        self.assertEqual(code, 0, err)
+        self.assertIn('the start taken as a instant read in the window timezone', out)
+        self.assertIn('the end as a whole day', out)
+
+    def test_an_instant_window_that_ends_before_it_starts_is_refused(self):
         out, err = io.StringIO(), io.StringIO()
-        repos = [arg for full_name in world.repos for arg in ('--repo', full_name)]
-        with mock.patch.object(github_api, 'api_get', api), \
+        with mock.patch.object(github_api, 'api_get', FakeApi({})), \
                 mock.patch.dict(os.environ, {'RENOVATE_TOKEN': 't'}, clear=True), \
                 redirect_stdout(out), redirect_stderr(err):
-            code = measure.main([*world.window.argv, *repos])
-        return code, out.getvalue(), err.getvalue(), api
+            code = measure.main(['--from', '2026-12-01T10:00:00Z', '--to', '2026-12-01T09:00:00Z',
+                                 '--repo', ALPHA])
+        self.assertEqual(code, 1)
+        self.assertEqual(out.getvalue(), '')
+        self.assertIn('before it starts', err.getvalue())
 
     def test_the_window_dates_are_validated(self):
         for argv in (['--from', 'yesterday', '--to', '2026-12-01'],
@@ -654,7 +718,7 @@ class CiTimeTest(MeasureTestCase):
             f'{base}?created=2026-11-30..2026-11-30&per_page={PAGE}': ({'workflow_runs': [outside]}, ''),
             f'{base}?created=2026-12-01..2026-12-01&per_page={PAGE}': ({'workflow_runs': [in_window]}, ''),
         }
-        start, end = measure.window_bounds(datetime.date(2026, 12, 1), datetime.date(2026, 12, 1), measure.SYDNEY)
+        start, end, _, _ = measure.window_bounds('2026-12-01', '2026-12-01', measure.SYDNEY)
         with mock.patch.object(github_api, 'api_get', FakeApi(responses)), redirect_stderr(io.StringIO()):
             runs, total = measure.runs_in_window(base, 't', start, end, 0, warnings)
         self.assertEqual(total, 1500)
@@ -663,8 +727,12 @@ class CiTimeTest(MeasureTestCase):
         self.assertIn('2026-12-01', warnings[0])
 
 
+def job(job_id, created, started, completed=None):
+    return {'id': job_id, 'created_at': created, 'started_at': started, 'completed_at': completed or started}
+
+
 class CadenceTest(MeasureTestCase):
-    def fleet_world(self, oldest=None):
+    def fleet_world(self, oldest=None, jobs=None):
         world = World(SYDNEY_DAY)
         # Dispatched on the hour; started late twice, so the two series
         # differ in every figure that matters.
@@ -673,7 +741,24 @@ class CadenceTest(MeasureTestCase):
             run(102, '2026-12-01T01:00:00Z', started='2026-12-01T01:00:00Z'),
             run(103, '2026-12-01T02:00:00Z', started='2026-12-01T02:40:00Z', conclusion='failure'),
             run(104, '2026-12-01T03:00:00Z', started='2026-12-01T03:00:00Z'),
-        ], oldest=oldest)
+        ], oldest=oldest, jobs=jobs)
+        return world
+
+    def queued_world(self):
+        """Runs that start the moment they are dispatched, holding jobs that wait.
+
+        This is the shape production has: a run's run_started_at
+        equals its created_at while the job inside it waited over an
+        hour for a runner, so every run-level figure reads zero.
+        """
+        world = World(SYDNEY_DAY)
+        world.fleet([run(100 + index, f'2026-12-01T0{index}:00:00Z') for index in range(4)], jobs={
+            100: [job(1, '2026-12-01T00:00:00Z', '2026-12-01T01:21:06Z')],
+            101: [job(2, '2026-12-01T01:00:00Z', '2026-12-01T01:01:00Z')],
+            102: [job(3, '2026-12-01T02:00:00Z', '2026-12-01T02:05:00Z'),
+                  job(4, '2026-12-01T02:00:00Z', '2026-12-01T02:20:00Z')],
+            103: [job(5, '2026-12-01T03:00:00Z', '2026-12-01T03:00:06Z')],
+        })
         return world
 
     def test_the_dispatch_and_start_series_differ_on_one_fixture(self):
@@ -691,11 +776,65 @@ class CadenceTest(MeasureTestCase):
         self.assertEqual(cadence['dispatch']['runs_per_day'], 32.0)
 
     def test_the_queue_delay_is_its_own_distribution_with_its_longest_run(self):
-        cadence = self.json(self.fleet_world())['cadence']
+        cadence = self.json(self.queued_world())['cadence']
         self.assertEqual(cadence['queue_delay']['count'], 4)
-        self.assertEqual(cadence['queue_delay']['longest'], 40.0)
-        self.assertEqual(cadence['queue_delay']['median'], 2.5)
-        self.assertEqual(cadence['longest_queue_delay'], {'minutes': 40.0, 'run': 103})
+        self.assertEqual(cadence['queue_delay']['longest'], 81.1)
+        self.assertEqual(cadence['queue_delay']['median'], 10.5)
+        self.assertEqual(cadence['longest_queue_delay'], {'minutes': 81.1, 'run': 100, 'job': 1})
+
+    def test_the_queue_delay_is_read_from_the_job_and_not_the_run(self):
+        # Every run here starts when it is created, so a run-level
+        # measure reports nothing at all while a job waited 81
+        # minutes. That wait is the whole reason the figure exists.
+        world = World(SYDNEY_DAY)
+        world.fleet([run(101, '2026-12-01T05:24:42Z', started='2026-12-01T05:24:42Z')], jobs={
+            101: [job(1, '2026-12-01T05:24:43Z', '2026-12-01T06:45:47Z')],
+        })
+        cadence = self.json(world)['cadence']
+        self.assertEqual(cadence['queue_delay']['count'], 1)
+        self.assertEqual(cadence['queue_delay']['longest'], 81.1)
+        self.assertEqual(cadence['dispatch']['runs'], 1)
+        self.assertTrue(cadence['start_matches_dispatch'])
+
+    def test_the_longest_waiting_job_of_a_run_is_the_one_taken(self):
+        # One run of the fixture holds a five-minute job and a
+        # twenty-minute one, and twenty is the pass's wait.
+        self.assertEqual(measure.job_queue_delay([
+            job(3, '2026-12-01T02:00:00Z', '2026-12-01T02:05:00Z'),
+            job(4, '2026-12-01T02:00:00Z', '2026-12-01T02:20:00Z'),
+        ]), (20.0, 4))
+        delays = self.json(self.queued_world())['cadence']['queue_delay']
+        self.assertEqual(delays['longest'], 81.1)
+
+    def test_the_rule_the_delay_was_taken_by_is_stated_in_the_output(self):
+        code, out, err, _ = self.measure_markdown(self.queued_world())
+        self.assertEqual(code, 0, err)
+        self.assertIn('longest-waiting job of each run', out)
+        self.assertIn('job 1', out)
+
+    def test_an_identical_start_series_is_said_to_add_nothing(self):
+        code, out, err, _ = self.measure_markdown(self.queued_world())
+        self.assertEqual(code, 0, err)
+        self.assertIn('identical to the dispatch series', out)
+
+    def test_a_start_series_that_differs_is_not_called_identical(self):
+        self.assertFalse(self.json(self.fleet_world())['cadence']['start_matches_dispatch'])
+
+    def test_a_run_whose_jobs_never_started_contributes_no_delay(self):
+        world = World(SYDNEY_DAY)
+        world.fleet([run(101, '2026-12-01T00:00:00Z')], jobs={101: [job(1, '2026-12-01T00:00:01Z', None)]})
+        self.assertEqual(self.json(world)['cadence']['queue_delay']['count'], 0)
+        self.assertEqual(measure.job_queue_delay([]), (None, None))
+
+    def test_no_runs_means_no_job_reads_at_all(self):
+        data = self.json(World(SYDNEY_DAY))
+        self.assertEqual(data['cadence']['queue_delay']['count'], 0)
+        self.assertFalse([url for url in self.api.urls if '/jobs' in url])
+
+    def test_every_fleet_run_has_its_jobs_read_once(self):
+        self.json(self.queued_world())
+        reads = [url for url in self.api.urls if f'{ORG}/development/actions/runs/' in url and '/jobs' in url]
+        self.assertEqual(len(reads), 4)
 
     def test_successes_and_conclusions_are_counted(self):
         cadence = self.json(self.fleet_world())['cadence']
@@ -777,16 +916,114 @@ class SecurityTest(MeasureTestCase):
         latency = {entry['number']: entry['latency_hours'] for entry in security['resolved']}
         self.assertEqual(latency, {1: 6.0, 2: 18.0, 3: 10.0, 4: 24.0})
 
-    def test_the_means_are_per_source_and_never_pooled(self):
+    def test_the_figures_are_per_source_and_never_pooled(self):
+        # The osv fixture's advisory was published before this window
+        # opened, so it is not part of the reaction-time sample; the
+        # two that were published inside it are.
         per_source = self.run_security()['per_source']
-        self.assertEqual(set(per_source), {'dependabot', 'advisory', 'osv'})
+        self.assertEqual(set(per_source), {'dependabot', 'advisory'})
         self.assertEqual(per_source['dependabot']['sample'], 2)
-        self.assertEqual(per_source['dependabot']['mean_hours'], 12.0)
+        self.assertEqual(per_source['dependabot']['median_hours'], 12.0)
+        self.assertEqual(per_source['dependabot']['shortest_hours'], 6.0)
         self.assertEqual(per_source['dependabot']['longest_hours'], 18.0)
-        self.assertEqual(per_source['advisory'], {'sample': 1, 'mean_hours': 10.0, 'median_hours': 10.0,
+        self.assertEqual(per_source['advisory'], {'sample': 1, 'median_hours': 10.0, 'shortest_hours': 10.0,
                                                   'longest_hours': 10.0})
-        self.assertEqual(per_source['osv']['mean_hours'], 24.0)
-        self.assertEqual(sum(figures['sample'] for figures in per_source.values()), 4)
+        self.assertEqual(sum(figures['sample'] for figures in per_source.values()), 3)
+
+    def test_no_figure_is_reported_as_a_mean(self):
+        for figures in self.run_security()['per_source'].values():
+            self.assertNotIn('mean_hours', figures)
+
+    def test_a_median_is_not_dragged_by_one_outlier(self):
+        # Two fixes within hours and one that took a fortnight. The
+        # mean of those is a fortnight; the median is hours, which is
+        # what the sample actually says.
+        world = World(SYDNEY_DAY)
+        world.pulls(ALPHA, [
+            day_pr(1, title='Update dependency pysocks to v1.1 [SECURITY]', created='2026-12-01T06:00:00Z'),
+            day_pr(2, title='Update dependency jinja to v2.2 [SECURITY]', created='2026-12-01T07:00:00Z'),
+            day_pr(3, title='Update dependency werkzeug to v3.3 [SECURITY]', created='2026-12-01T08:00:00Z'),
+        ])
+        world.alerts(ALPHA, [alert('pysocks', '1.1', '2026-12-01T05:00:00Z'),
+                             alert('jinja', '2.2', '2026-12-01T04:00:00Z'),
+                             alert('werkzeug', '3.3', '2026-11-30T14:00:00Z')])
+        per_source = self.json(world)['security']['per_source']
+        self.assertEqual(per_source['dependabot']['sample'], 3)
+        self.assertEqual(per_source['dependabot']['median_hours'], 3.0)
+        self.assertEqual(per_source['dependabot']['longest_hours'], 18.0)
+
+    def test_an_advisory_published_before_the_window_is_not_reaction_time(self):
+        # A crate pulled forward years after its advisory was
+        # published. The fix is real; the latency is not a reaction.
+        world = World(SYDNEY_DAY)
+        world.pulls(ALPHA, [day_pr(1, 'renovate/rsa-0.x', 'Update Rust crate rsa to v0.10 [SECURITY]',
+                                   '2026-12-01T06:00:00Z', body='RUSTSEC-2023-0071')])
+        security = self.json(world, osv={'RUSTSEC-2023-0071': moment('2023-11-28T00:00:00Z')})['security']
+        self.assertEqual([entry['number'] for entry in security['pre_existing']], [1])
+        self.assertEqual(security['reaction'], [])
+        self.assertEqual(security['per_source'], {})
+        self.assertFalse(security['pre_existing'][0]['published_in_window'])
+        self.assertGreater(security['pre_existing'][0]['latency_hours'], 20000)
+        self.assertEqual(len(security['resolved']), 1)
+
+    def test_the_newest_advisory_inside_the_window_is_the_one_taken(self):
+        world = World(SYDNEY_DAY)
+        world.pulls(ALPHA, [day_pr(1, 'renovate/serde-1.x', 'Update Rust crate serde to v1.0.2 [SECURITY]',
+                                   '2026-12-01T06:00:00Z', body='RUSTSEC-2023-0071 and RUSTSEC-2026-0650')])
+        osv = {'RUSTSEC-2023-0071': moment('2023-11-28T00:00:00Z'),
+               'RUSTSEC-2026-0650': moment('2026-12-01T02:00:00Z')}
+        security = self.json(world, osv=osv)['security']
+        entry = security['reaction'][0]
+        self.assertEqual(entry['advisory'], 'RUSTSEC-2026-0650')
+        self.assertEqual(entry['latency_hours'], 4.0)
+        self.assertEqual(entry['advisory_chosen_because'], 'newest advisory published inside the window')
+        self.assertEqual(sorted(self.osv_calls), ['RUSTSEC-2023-0071', 'RUSTSEC-2026-0650'])
+
+    def test_the_newest_of_two_advisories_inside_the_window_is_the_one_taken(self):
+        # Two advisories against the same crate, both inside the
+        # window. The newest is the one the update is answering; the
+        # older one would overstate the reaction time.
+        world = World(SYDNEY_DAY)
+        world.pulls(ALPHA, [day_pr(1, 'renovate/serde-1.x', 'Update Rust crate serde to v1.0.2 [SECURITY]',
+                                   '2026-12-01T06:00:00Z', body='RUSTSEC-2026-0649 and RUSTSEC-2026-0650')])
+        osv = {'RUSTSEC-2026-0649': moment('2026-11-30T18:00:00Z'),
+               'RUSTSEC-2026-0650': moment('2026-12-01T02:00:00Z')}
+        entry = self.json(world, osv=osv)['security']['reaction'][0]
+        self.assertEqual(entry['advisory'], 'RUSTSEC-2026-0650')
+        self.assertEqual(entry['latency_hours'], 4.0)
+
+    def test_the_newest_advisory_is_taken_when_none_is_inside_the_window(self):
+        world = World(SYDNEY_DAY)
+        world.pulls(ALPHA, [day_pr(1, 'renovate/rsa-0.x', 'Update Rust crate rsa to v0.10 [SECURITY]',
+                                   '2026-12-01T06:00:00Z', body='RUSTSEC-2023-0071 RUSTSEC-2024-0001')])
+        osv = {'RUSTSEC-2023-0071': moment('2023-11-28T00:00:00Z'),
+               'RUSTSEC-2024-0001': moment('2024-01-01T00:00:00Z')}
+        entry = self.json(world, osv=osv)['security']['pre_existing'][0]
+        self.assertEqual(entry['advisory'], 'RUSTSEC-2024-0001')
+        self.assertEqual(entry['advisory_chosen_because'], 'newest advisory found, none published inside the window')
+
+    def test_a_single_advisory_says_so_rather_than_claiming_a_choice(self):
+        entry = self.run_security()['resolved'][0]
+        self.assertEqual(entry['advisory_chosen_because'],
+                         'the Dependabot alert for this package and fixed version')
+        ghsa = [item for item in self.run_security()['resolved'] if item['source'] == 'advisory'][0]
+        self.assertEqual(ghsa['advisory_chosen_because'], 'the only advisory that could be dated')
+
+    def test_the_pre_existing_list_is_in_the_markdown_and_kept_out_of_the_figures(self):
+        world = World(SYDNEY_DAY)
+        world.pulls(ALPHA, [day_pr(1, 'renovate/rsa-0.x', 'Update Rust crate rsa to v0.10 [SECURITY]',
+                                   '2026-12-01T06:00:00Z', body='RUSTSEC-2023-0071')])
+        api = FakeApi(world.responses)
+        out = io.StringIO()
+        with mock.patch.object(github_api, 'api_get', api), \
+                mock.patch.object(measure, 'osv_publication', return_value=moment('2023-11-28T00:00:00Z')), \
+                mock.patch.dict(os.environ, {'RENOVATE_TOKEN': 't'}, clear=True), \
+                redirect_stdout(out), redirect_stderr(io.StringIO()):
+            self.assertEqual(measure.main([*SYDNEY_DAY.argv, '--repo', ALPHA]), 0)
+        text = out.getvalue()
+        self.assertIn('Advisories published before the window opened: 1.', text)
+        self.assertIn('RUSTSEC-2023-0071', text)
+        self.assertIn('left out of the', text)
 
     def test_an_advisory_that_cannot_be_dated_is_listed_as_unresolved(self):
         security = self.run_security()
