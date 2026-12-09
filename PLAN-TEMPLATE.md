@@ -470,9 +470,9 @@ that plans are indexed", write "add a `PlanIndex` class to
 `docs/audits/plan-index.md` following the structure in
 `docs/audits/README.md` and linking to `compliance.md#plan-index`,
 add the file to `docs/audits/README.md`, add its lines to
-`FROZEN_METADATA` and `FROZEN_ISSUE_TITLES` in
-`scripts/tests/test_metadata.py`, and add tests to
-`scripts/tests/test_plans.py` covering pass, fail and
+`FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
+`FROZEN_CHECK_ORDER` in `scripts/tests/test_metadata.py`, and
+add tests to `scripts/tests/test_plans.py` covering pass, fail and
 not-applicable." A brief that names five of the criterion's six
 files is the characteristic defect here, and the frozen tables are
 the one most often left out.
@@ -585,11 +585,12 @@ because the following statements will be true:
   `scripts/tests/test_<family>.py`, the specification
   `docs/audits/<check-id>.md`, its row in
   `docs/audits/README.md`, and its frozen lines in
-  `FROZEN_METADATA` and `FROZEN_ISSUE_TITLES` in
-  `scripts/tests/test_metadata.py` -- plus a
-  `FROZEN_COLUMN_NAMES` line where a spec page carries more than
-  one check. `AUDIT_METADATA`, `ISSUE_TITLES` and `COLUMN_NAMES`
-  are derived from the registry rather than tables anybody edits;
+  `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
+  `FROZEN_CHECK_ORDER` in `scripts/tests/test_metadata.py` --
+  plus a `FROZEN_COLUMN_NAMES` line where a spec page carries
+  more than one check. `AUDIT_METADATA`, `ISSUE_TITLES` and
+  `COLUMN_NAMES` are derived from the registry rather than tables
+  anybody edits;
   the issue title is the fleet-wide idempotency key, so renaming
   one orphans every open issue for that check across the fleet.
 * No `consistency-audit` marker block has been added to a
