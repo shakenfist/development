@@ -92,9 +92,10 @@ whole, so the baseline is exactly the list of files that owe one.
 A comment block is a run of full-line comments with no code line
 between them; blank lines neither end it nor count towards it. A line
 is a comment line when, after its indent, it begins with its file's
-marker -- `#`, or `//` but not `///` or `//!` -- and a first line
-beginning `#!` is a shebang. A block over 15 lines is oversize, the
-figure `comment-proportion` gives for a block that wants a reason.
+marker -- `#`, or `//` but not a `///` or `//!` doc comment, though a
+`////` ruler is a comment line -- and a first line beginning `#!` is a
+shebang. A block over 15 lines is oversize, the figure
+`comment-proportion` gives for a block that wants a reason.
 
 A file's baseline entry is two numbers: the total length of its
 oversize blocks and the length of its longest. Either rising past its
@@ -120,7 +121,10 @@ nothing else, so its limits are fixed rather than fixable:
 
 A false positive is stable: the baseline is written by the same
 detector, so its entry already holds the block, and it surfaces only
-when someone lengthens it.
+when someone lengthens it. A change to the detector is not: one that
+widens what counts as a comment line can join two blocks across a
+line it used to read as code, so resyncing the script can fail a file
+nobody touched. Raise its entry by hand in the resync's pull request.
 
 An absent `tools/comment-block-baseline` means the repository has not
 adopted the comment pass: the check notes how many oversize blocks it

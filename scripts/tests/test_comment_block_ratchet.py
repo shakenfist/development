@@ -120,6 +120,12 @@ class DetectionTest(CommentTestCase):
                      'plain.rs': comments(16, marker='//')})
         self.assertEqual(self.report(), [('plain.rs', 1, 16)])
 
+    def test_a_slash_ruler_is_a_comment_line_not_a_doc_comment(self):
+        ruler = '/' * 40 + '\n'
+        self.commit({'a.js': comments(8, marker='//') + ruler + comments(8, marker='//'),
+                     'b.rs': comments(8, marker='//') + '//// ' + 'x' * 10 + '\n' + comments(8, marker='//')})
+        self.assertEqual(sorted(self.report()), [('a.js', 1, 17), ('b.rs', 1, 17)])
+
     def test_indented_comments_count(self):
         self.commit({'a.py': 'def f():\n' + comments(16, marker='    #'),
                      'b.go': 'func f() {\n' + comments(16, marker='\t//') + '}\n'})
@@ -151,6 +157,12 @@ class DetectionTest(CommentTestCase):
         pad = 'x' * (READ_SIZE - 3) + '\n'
         self.commit({'a.rs': pad + '//! inner doc\n' + comments(BLOCK_THRESHOLD, marker='//')})
         self.assertEqual(self.report(), [])
+
+    def test_a_ruler_split_by_a_read_boundary_is_still_a_comment_line(self):
+        # '///' ends the first read and the fourth '/' starts the next.
+        pad = 'x' * (READ_SIZE - 4) + '\n'
+        self.commit({'a.rs': pad + '////////\n' + comments(BLOCK_THRESHOLD, marker='//')})
+        self.assertEqual(self.report(), [('a.rs', 2, 16)])
 
 
 class ThresholdTest(CommentTestCase):
@@ -368,6 +380,18 @@ class ScopeTest(CommentTestCase):
         body = comments(16, marker='#') + 'x\n' + comments(16, marker='//')
         self.commit({f'f{ext}': body for ext in markers})
         self.assertEqual(len(self.report()), len(markers))
+
+    def test_each_extension_reads_its_own_marker(self):
+        """A marker swapped for one extension shows up as a block found, or missed, in that file."""
+        hashes = {'.bash', '.cfg', '.py', '.sh', '.toml', '.yaml', '.yml'}
+        markers = {key.value for key in script_constant('COMMENT_MARKERS').keys}
+        files = {}
+        for ext in markers:
+            own, other = ('#', '//') if ext in hashes else ('//', '#')
+            files[f'own{ext}'] = comments(16, marker=own)
+            files[f'other{ext}'] = comments(16, marker=other)
+        self.commit(files)
+        self.assertEqual(sorted(path for path, _, _ in self.report()), sorted(f'own{ext}' for ext in markers))
 
     def test_css_is_measured_for_length_but_never_for_comments(self):
         self.adopt()
