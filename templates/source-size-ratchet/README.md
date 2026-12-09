@@ -121,7 +121,10 @@ nothing else, so its limits are fixed rather than fixable:
 
 A false positive is stable: the baseline is written by the same
 detector, so its entry already holds the block, and it surfaces only
-when someone lengthens it.
+when someone lengthens it. A change to the detector is not: one that
+widens what counts as a comment line can join two blocks across a
+line it used to read as code, so resyncing the script can fail a file
+nobody touched. Raise its entry by hand in the resync's pull request.
 
 An absent `tools/comment-block-baseline` means the repository has not
 adopted the comment pass: the check notes how many oversize blocks it

@@ -158,6 +158,12 @@ class DetectionTest(CommentTestCase):
         self.commit({'a.rs': pad + '//! inner doc\n' + comments(BLOCK_THRESHOLD, marker='//')})
         self.assertEqual(self.report(), [])
 
+    def test_a_ruler_split_by_a_read_boundary_is_still_a_comment_line(self):
+        # '///' ends the first read and the fourth '/' starts the next.
+        pad = 'x' * (READ_SIZE - 4) + '\n'
+        self.commit({'a.rs': pad + '////////\n' + comments(BLOCK_THRESHOLD, marker='//')})
+        self.assertEqual(self.report(), [('a.rs', 2, 16)])
+
 
 class ThresholdTest(CommentTestCase):
 
