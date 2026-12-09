@@ -352,7 +352,7 @@ Out of scope:
 |-------|--------|--------|
 | 1. Shared preset and its validation | Complete | `47086db` |
 | 2. Central runner and cutover | Complete | `fc75514` (#396), `013c9c4` (#400), `e259e24` (#432), private-ci `250a8ba` (#321), `d23c5ad` (#440) |
-| 3. Fleet sweep and audit change | In progress | |
+| 3. Fleet sweep and audit change | Complete | `dc530b5` (#508) |
 | 4. Re-measure | Not started | |
 | 5. Push audit | Not started | |
 
