@@ -3931,13 +3931,41 @@ above:
    OSV's API where the identifier is RUSTSEC, and records which
    source answered for each pull request. Where neither answers, the
    pull request is listed as unresolved rather than dropped.
-6. **Cadence counts dispatches and starts.** Phase 3's Record asked
-   this phase to choose, and the 81-minute queue wait on run
-   47437882592 is the argument: the conductor dispatched punctually,
-   so a dispatch-gap measure recorded nothing unusual for an hour in
-   which no pass actually ran. Both series are reported, with their
-   medians and longest gaps, and phase 2's gate is judged against
-   the dispatch series, which is what it was set against.
+   *Corrected on 2026-12-10 by step 4d*: "a single mean" was right
+   about two sources and wrong about one. An advisory published long
+   before the window drags any mean to meaninglessness --
+   `ryll`#890 fixes the `rsa` crate, whose `RUSTSEC-2023-0071` was
+   published in November 2023, so its latency is a correct 26531
+   hours and its average with a 4.3-hour fix is 13267. Latency is
+   therefore reported as **medians with their sample sizes, never
+   means**, and a pull request whose advisory predates the window is
+   reported separately as a pre-existing advisory newly fixed rather
+   than counted as reaction time. Where a pull request carries
+   several advisories the output names the one the date came from,
+   preferring the newest published inside the window.
+6. **Cadence counts dispatches, and the wait before a job starts.**
+   Phase 3's Record asked this phase to choose, and the 81-minute
+   queue wait on run 47437882592 is the argument: the conductor
+   dispatched punctually, so a dispatch-gap measure recorded nothing
+   unusual for an hour in which no pass actually ran. The dispatch
+   series is the gap between runs' `created_at`, and phase 2's gate
+   is judged against it, which is what it was set against.
+   *Corrected on 2026-12-10 by step 4d*: this decision said the
+   second series came from `run_started_at`, "when a runner took
+   it". That field does not mean that. On the very run the decision
+   was written around, `created_at` and `run_started_at` are the
+   same instant, and the wait is inside the run: its job was created
+   at 22:24:43 and started at 23:45:47. A measurement built on
+   `run_started_at` produces two identical series and a queue delay
+   of zero, so it is blind to the one thing the decision exists to
+   see. The wait is the longest-waiting job's `started_at` minus
+   that job's `created_at`, read from the jobs endpoint at one extra
+   request per run. Where the run-level start series adds nothing
+   over the dispatch series, which is every live window measured so
+   far, the output says so instead of printing the same table twice.
+   The window arguments also take an instant as well as a date,
+   because phase 3's figure begins at one and a cron-era run earlier
+   the same day cannot otherwise be excluded.
 7. **Held updates are inferred from timestamps; no snapshot
    machinery is built.** A retrospective read cannot see a
    dashboard (survey item 15). `prHourlyLimit: 2` leaves a
@@ -4013,9 +4041,122 @@ shorter blocks or put it in `docs/`.
 
 #### Record
 
-Filled as the steps land. Step 4d's reconciliation, step 4f's
-re-counted baseline and step 4g's January measurement all go here,
-each with the invocation that produced it.
+Step 4f's re-counted baseline and step 4g's January measurement are
+still to come. Dates are Australian Eastern Daylight Time (UTC+11)
+unless an instant says otherwise.
+
+**The validation gate** (step 4d, 2026-12-10). Volume reconciles
+exactly; the other three figures did not, and all three were
+specified wrongly rather than coded wrongly. Each invocation below
+sets `RENOVATE_TOKEN` from `gh auth token` and reads only.
+
+*Volume.* `python3 scripts/renovate-measure.py --from 2026-11-30
+--to 2026-12-10 --window-timezone utc --json` reports **63**
+Renovate pull requests, matching the hand count in survey item 14,
+with every Sydney day in agreement:
+
+| Sydney day | Measured | Hand count |
+|---|---|---|
+| 2026-12-01 | 27 | 27 |
+| 2026-12-02 | 1 | 1 |
+| 2026-12-05 | 27 | 27 |
+| 2026-12-07 | 2 | 2 |
+| 2026-12-08 | 6 | 6 |
+
+The streams sum to the total: row A 5, row B 26, row C 30, and 2
+lock-file pull requests belonging to no row. **Row B's first firing
+is 26 against its estimate of 14**, now measured by the tooling
+rather than counted by hand. The same window by author alone gives
+102 against 63, 62% high -- a wider margin than the 29% survey item
+2 measured since 2026-10-15, so the overstatement is a property of
+the window and not a constant, which is why the script reports both
+numbers every time rather than applying a correction factor.
+
+*Cadence.* `--repo development --from 2026-11-23T09:28:00Z --to
+2026-12-04T23:59:59Z` gives 274 runs, median gap 60.1 minutes, mean
+60.9, longest 208.9, exactly one gap over 90. Phase 3's Record is
+right on all four. Its count of 273 is this series without its
+final run, 47437882592, which was being dispatched as the Record was
+written -- the Record says as much, describing 283 of 283 completed
+runs succeeding "with the 284th in flight". Nothing was adjusted to
+reach the number; the window was made expressible and the difference
+explained.
+
+*The queue delay, which the plan had been measuring from the wrong
+field.* Decision 6 is corrected above. Run 47437882592 waited
+**81.1 minutes** on job 145407625679. Across the same window the
+median wait is 2.3 minutes and the mean 5.1, so the fleet normally
+starts within a few minutes and the long wait is an outlier rather
+than the shape -- which is the finding, because a dispatch-gap
+measure reports a punctual hour either way.
+
+*Security latency, which one outlier had made meaningless.* Decision
+5a is corrected above. Seven `[SECURITY]` pull requests fall in the
+10-day window, all of them row C. Of those, five are the OSV-sourced
+`serde_json` fixes at a median of 46.4 hours from
+`RUSTSEC-2026-0649`'s publication; one is `shakenfist`#5170,
+`semver`, at 4.3 hours from `GHSA-3QGW-G8J9-RCG4`; and one is
+`ryll`#890, the `rsa` crate, whose advisory list reaches back to
+`RUSTSEC-2023-0071` published 2023-11-28 and which is therefore
+recorded as a pre-existing advisory newly fixed rather than as
+reaction time. Pooling it with the rest had produced a mean of 13267
+hours. Nothing was unresolved.
+
+**What the gate established about itself.** Step 4d's brief allowed
+for two outcomes, a bug in the script or an error in phase 3's
+Record, and insisted a difference be attributed to one of them. The
+answer was a third: the Record was right, the script implemented the
+plan faithfully, and the plan named the wrong field three times. Had
+this phase not split at its window, the January measurement would
+have reported a queue delay of zero and a security latency of 13267
+hours -- both arithmetically correct, both useless, and neither
+checkable against anything.
+
+#### Execution notes
+
+Dates are Australian Eastern Daylight Time (UTC+11).
+
+**The back brief's answers** (2026-12-10). The operator authorised
+GET-only GitHub API reads from both the management session and
+sub-agents, with `RENOVATE_TOKEN` taken from `gh auth token`, and
+read-only access to `api.osv.dev` for advisory publication dates.
+Nothing writes to GitHub anywhere in this phase. Decision 3 was
+confirmed as planned rather than softened or abandoned, and this
+session was given permission to push the branch and open the pull
+request once the definition of done had been run.
+
+**One premise of step 4a's row was false before it ran**, and the
+step's own report is why it is recorded here rather than silently
+fixed: `renovate-check-push.py`'s probe does not push. `can_push`
+reads `permissions.push` from a repository GET, so every call in the
+script, and therefore in the shared module factored out of it, is a
+read. The phase's authorisation question was put to the operator
+with that corrected.
+
+**Step 4a's review changed three things the row did not ask about.**
+`managed_repositories` was returning its list and printing two lines
+to stdout, and the step's report treated that as a feature the
+measurement script would inherit. It would have been the first
+casualty of `--json`: a library writing into a stream that has to
+parse as one document. It now returns `(managed, seen)` and prints
+nothing, the probe prints what it always printed, and a test asserts
+the silence so it is a contract rather than an accident. The
+compatibility alias `ProbeError` was dropped, because one name for
+one thing is the whole purpose of sharing the module, and the
+`User-Agent` was hoisted to a constant with its value untouched.
+
+**Step 4c's brief was widened past the plan's seven mutants** to
+cover the two defects review had found in step 4b -- the window read
+in UTC, and security classified as a stream of its own -- plus the
+`created=` narrowing that fixing the first one introduced. A suite
+that kills the planned mutants but not those is guarding the shape of
+the code rather than what was wrong with it. Thirty-three mutants
+were killed in that step and eight more after the gate's fixes.
+
+**Steps ran in the order the table gives them.** The gate before step
+4e, in the back brief, was taken to the operator with the
+reconciliation in hand, and its three answers are in the Record and
+in the corrections to decisions 5a and 6.
 
 #### Risks and mitigations
 
@@ -4049,8 +4190,16 @@ Steps 4a to 4f:
 - [ ] Every figure in step 4d's list reconciles, or the Record names
       which side was wrong and why.
 - [ ] `python3 scripts/renovate-measure.py --from 2026-11-30 --to
-      2026-12-10` reports 63 Renovate pull requests and 27 on the
-      Sydney day of 2026-12-05.
+      2026-12-10 --window-timezone utc` reports 63 Renovate pull
+      requests and 27 on the Sydney day of 2026-12-05. The flag is
+      required because the hand count this checks against was taken
+      with UTC bounds; the Sydney default is the right reading for
+      January and a different number here.
+- [ ] `python3 scripts/renovate-measure.py --repo development --from
+      2026-11-23T09:28:00Z --to 2026-12-04T23:59:59Z` reproduces
+      phase 3's cadence -- median 60.1, mean 60.9, longest 208.9,
+      one gap over 90 minutes -- and reports a queue delay of 81.1
+      minutes on run 47437882592.
 - [ ] Every mutant listed in step 4c was killed, with the test that
       killed it named.
 - [ ] `docs/renovate-measurement.md` gives a runnable invocation for
