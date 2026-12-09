@@ -41,6 +41,10 @@
       "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
       "date": "2026-12-01"
     },
+    ".github/workflows/consistency-audit.yml": {
+      "sha": "81135edd5f01f06bdf37a0722c1acbceb81a60c7",
+      "date": "2026-12-10"
+    },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-09-27"
@@ -89,6 +93,10 @@
       "sha": "eb45583bd219dba801064cc117f79a7a3c3352f3",
       "date": "2026-12-08"
     },
+    "PLAN-TEMPLATE.md": {
+      "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
+      "date": "2026-12-10"
+    },
     "PUSH-AUDIT.md": {
       "sha": "3a0ed18fb5ebc8c8f555319b691df6dac42f97b2",
       "date": "2026-12-08"
@@ -96,6 +104,10 @@
     "README.md": {
       "sha": "4815460f0bffdb772de5186fc13fff4e8867acf8",
       "date": "2026-12-09"
+    },
+    "docs/audits/README.md": {
+      "sha": "758bb5d39d631f0fe0bc3d9127e63363a4da9d07",
+      "date": "2026-12-10"
     },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "84be1e65538be846175e2849a6304c92b39a659d",
@@ -188,6 +200,10 @@
     "docs/audits/merge-queue-config.md": {
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
       "date": "2026-11-15"
+    },
+    "docs/audits/mermaid-lint-ci.md": {
+      "sha": "1ef48eebcd7e7dcdc3edb4f06704ccce6f70b88b",
+      "date": "2026-12-10"
     },
     "docs/audits/moving-ref-source-protection.md": {
       "sha": "be3c02d7d530257b56f00f9cb34d182175fa7ce0",
@@ -373,6 +389,10 @@
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
     },
+    "docs/consistency-audits.md": {
+      "sha": "c7a58e6593cfa56cc27e86bf36b806b5112ad5ce",
+      "date": "2026-12-10"
+    },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
       "date": "2026-12-03"
@@ -445,6 +465,10 @@
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
     },
+    "scripts/audit/checks/mermaid_lint.py": {
+      "sha": "4c6bf07eeb4bcd5c1042550aa9cd335228f01233",
+      "date": "2026-12-10"
+    },
     "scripts/audit/checks/npm_dependencies.py": {
       "sha": "f38312108bb0aa28e9f19f691c13c76552ef0f33",
       "date": "2026-11-05"
@@ -496,6 +520,10 @@
     "scripts/audit/registry.py": {
       "sha": "92b0c8d6346df49d898797321b83665abe370e5d",
       "date": "2026-12-09"
+    },
+    "scripts/audit/repo.py": {
+      "sha": "2e05a29e397b02b9694ef87e6d93139d636f0ae0",
+      "date": "2026-12-10"
     },
     "scripts/audit/scope.py": {
       "sha": "8963b56866f597ff5c8c10ef91b274b766643e42",
@@ -676,6 +704,10 @@
     "scripts/tests/test_markdown.py": {
       "sha": "4ffcf07f64253eee48e60b22e8ed1ba34b1e7198",
       "date": "2026-12-01"
+    },
+    "scripts/tests/test_mermaid_lint.py": {
+      "sha": "3daea1489d6ecd83f7110743a09f75a4655ca1c2",
+      "date": "2026-12-10"
     },
     "scripts/tests/test_metadata.py": {
       "sha": "890d6b6dd13d0331cef5638c7df65bf14a5f91c5",
