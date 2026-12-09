@@ -4067,9 +4067,13 @@ The streams sum to the total: row A 5, row B 26, row C 30, and 2
 lock-file pull requests belonging to no row. **Row B's first firing
 is 26 against its estimate of 14**, now measured by the tooling
 rather than counted by hand. The same window by author alone gives
-102 against 63, 62% high -- a wider margin than the 29% survey item
-2 measured since 2026-10-15, so the overstatement is a property of
-the window and not a constant, which is why the script reports both
+102 against 63, which is 62% above the branch count -- a wider margin
+than the 968 against 687 that survey item 2 measured since
+2026-10-15, which is 41% above. (Survey item 2 states the same fact
+the other way round, as 281 of 968 not being Renovate's, so its "29%"
+and this "41%" are one measurement in two framings rather than two
+measurements.) The overstatement is therefore a property of the
+window and not a constant, which is why the script reports both
 numbers every time rather than applying a correction factor.
 
 *Cadence.* `--repo development --from 2026-11-23T09:28:00Z --to
