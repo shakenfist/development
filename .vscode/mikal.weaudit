@@ -1085,10 +1085,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_github_config_security_policy.py",
-      "author": "mikal"
-    },
-    {
       "path": "templates/issue-fix/claude-model-fallback.sh",
       "author": "mikal"
     },
@@ -1130,10 +1126,6 @@
     },
     {
       "path": "scripts/tests/test_packaging_renovate.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/security-policy.md",
       "author": "mikal"
     },
     {

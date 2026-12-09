@@ -341,10 +341,6 @@
       "sha": "fbf1acbd4348f7534e8d2e4a3aaeadaae1f3da5f",
       "date": "2026-10-05"
     },
-    "docs/audits/security-policy.md": {
-      "sha": "8846a74121347259b019e45a9fc0c6566557f27e",
-      "date": "2026-12-09"
-    },
     "docs/audits/security-sanitization.md": {
       "sha": "c7887a6a693c802ed166dfe1db5fb62c96db7557",
       "date": "2026-10-05"
@@ -672,10 +668,6 @@
     "scripts/tests/test_github_config_moving_ref.py": {
       "sha": "29651eb06bc9ab2ba97b2a87d1ed6448f55375db",
       "date": "2026-11-30"
-    },
-    "scripts/tests/test_github_config_security_policy.py": {
-      "sha": "b2d9520324ea462ba797cf5cdd9d304f5ebd19fc",
-      "date": "2026-12-09"
     },
     "scripts/tests/test_hooks.py": {
       "sha": "45c136642e414c324bc023f2170f2578f765db5e",
