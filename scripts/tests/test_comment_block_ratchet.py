@@ -375,6 +375,18 @@ class ScopeTest(CommentTestCase):
         self.commit({f'f{ext}': body for ext in markers})
         self.assertEqual(len(self.report()), len(markers))
 
+    def test_each_extension_reads_its_own_marker(self):
+        """A marker swapped for one extension shows up as a block found, or missed, in that file."""
+        hashes = {'.bash', '.cfg', '.py', '.sh', '.toml', '.yaml', '.yml'}
+        markers = {key.value for key in script_constant('COMMENT_MARKERS').keys}
+        files = {}
+        for ext in markers:
+            own, other = ('#', '//') if ext in hashes else ('//', '#')
+            files[f'own{ext}'] = comments(16, marker=own)
+            files[f'other{ext}'] = comments(16, marker=other)
+        self.commit(files)
+        self.assertEqual(sorted(path for path, _, _ in self.report()), sorted(f'own{ext}' for ext in markers))
+
     def test_css_is_measured_for_length_but_never_for_comments(self):
         self.adopt()
         css = (comments(1, marker='//') + comments(1)) * ((THRESHOLD + 1) // 2) + '/* c */\n'
