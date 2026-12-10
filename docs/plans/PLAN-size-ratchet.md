@@ -315,11 +315,18 @@ every pull request that grows a listed file edits that file's line,
 and neighbouring lines conflict too. That plan removes the hook, the
 CI lane, the copies and the baselines from the fleet and moves the
 1,500-line standard to the weekly audit, which files an issue per
-oversize file that is not on an accepted list. Its phase 1 disposes
-of this plan's eight push-audit findings in writing -- finding 6
-carried into its measuring script, the other seven declined because
-what they are about is deleted -- and sets this plan to
-`Superseded`. Until then the status below is unchanged.
+oversize file that is not on an accepted list.
+
+That plan was written on 2026-12-08, before this plan's findings
+pull request landed, so it expected to dispose of all eight of the
+push-audit findings itself. Six of them were settled here instead --
+*How the findings were resolved* and *Findings deferred, with
+reasons* below say where each went -- which leaves it the two
+deferred to #436, and its step 1d and *Decisions* 9 were corrected
+to say so in the same pull request as this paragraph. Every phase
+below is `Complete`, including the push audit; what that plan
+replaces is the ratchet those phases built, so the `Superseded` it
+sets is this plan's own status and not a phase's.
 
 Phases are the sections below rather than separate files,
 following this repository's convention. Phases 1 and 2 shipped
