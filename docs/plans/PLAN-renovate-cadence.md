@@ -4092,6 +4092,77 @@ The two derivation lines are printed by the script and not by the
 module, which is the contract step 4a's review introduced and a test
 asserts.
 
+**Every mutant and the test that killed it** (steps 4c and the gate's
+fixes, re-derived by the management session on 2026-12-10 from the
+retained runs, because the naming was in the step reports and nowhere
+durable). Each mutant was applied to a copy of `scripts/` and the
+suite run there under `timeout`; the worktree was never mutated. One
+killing test is named for each, with the number of tests that failed
+beside it, since a mutation deep in the window logic fails most of the
+file and a mutation in one classifier fails one test.
+
+Step 4c's thirty-one:
+
+| Mutant | Tests failing | A test that killed it |
+|---|---|---|
+| `author-not-branch` | 3 | `test_the_author_count_is_reported_beside_the_branch_count` |
+| `author-range-utc-days` | 58 | `test_days_are_bucketed_in_sydney_across_the_utc_boundary` |
+| `cadence-created-only` | 1 | `test_the_dispatch_and_start_series_differ_on_one_fixture` |
+| `dependabot-no-exact-pref` | 1 | `test_an_alert_for_the_fixed_version_in_the_title_is_preferred_to_an_earlier_one` |
+| `drop-merge-queue` | 2 | `test_merge_queue_runs_are_attributed_through_the_queued_pull_request` |
+| `job-minutes-wall-clock` | 1 | `test_job_minutes_are_summed_apart_from_wall_clock` |
+| `lock-file-title-ignored` | 1 | `test_classification_of_each_stream` |
+| `merge-group-by-branch-only` | 3 | `test_merge_queue_runs_are_attributed_through_the_queued_pull_request` |
+| `narrow-created` | 59 | `test_the_created_superset_still_covers_an_instant_window` |
+| `no-retention-warning` | 2 | `test_the_warning_reaches_stderr_as_well_as_the_record` |
+| `omit-unresolved` | 6 | `test_unresolved_pull_requests_appear_in_the_markdown` |
+| `osv-for-ghsa` | 5 | `test_an_osv_identifier_is_only_sent_to_osv_and_a_ghsa_only_to_github` |
+| `pin-as-runtime` | 2 | `test_classification_of_each_stream` |
+| `pool-sources` | 3 | `test_each_source_is_resolved_and_attributed` |
+| `pr-end-inclusive` | 2 | `test_the_utc_window_boundaries_are_the_same_shape` |
+| `pr-start-exclusive` | 4 | `test_the_sydney_window_includes_both_given_days_and_not_the_instants_around_them` |
+| `queue-delay-from-start` | 1 | `test_the_queue_delay_is_its_own_distribution_with_its_longest_run` |
+| `repo-bare-not-expanded` | 3 | `test_a_bare_name_is_read_as_being_in_the_organisation` |
+| `repo-claims-derived` | 2 | `test_the_json_says_the_set_was_given_and_not_derived` |
+| `repo-ignored` | 58 | `test_repo_narrows_the_set_and_skips_the_derivation` |
+| `security-as-stream` | 14 | `test_classification_never_returns_security_as_a_stream` |
+| `security-moves-out-of-stream` | 2 | `test_the_stream_each_security_update_belongs_to_is_reported` |
+| `security-prefix` | 12 | `test_the_security_marker_is_a_suffix_and_not_a_prefix` |
+| `share-zero-div` | 59 | `test_the_share_with_no_renovate_runs_is_zero_and_does_not_divide_by_zero` |
+| `throttle-ge` | 1 | `test_exactly_the_cap_with_a_tail_is_flagged_and_other_shapes_are_not` |
+| `throttle-no-tail` | 2 | `test_a_tail_in_an_earlier_hour_is_not_a_tail` |
+| `title-filter-also` | 1 | `test_a_title_that_reads_like_an_update_on_another_branch_is_excluded` |
+| `utc-midnight-days` | 2 | `test_days_are_bucketed_in_sydney_across_the_utc_boundary` |
+| `window-end-inclusive` | 1 | `test_runs_outside_the_window_in_the_superset_are_filtered_out` |
+| `window-start-exclusive` | 1 | `test_runs_outside_the_window_in_the_superset_are_filtered_out` |
+| `window-utc-when-sydney` | 54 | `test_the_window_is_read_in_sydney_by_default` |
+
+Step 4c's commit message says thirty-three. The retained mutation
+script defines thirty-one, all thirty-one are killed, and the other
+two cannot be located; the count in that message is therefore two
+higher than anything that can now be checked, and the table is what
+the definition of done is judged against.
+
+The gate's fixes added eight more, on the logic those fixes
+introduced:
+
+| Mutant | Tests failing | A test that killed it |
+|---|---|---|
+| `instant-end-loses-its-time` | 80 | `test_how_each_edge_was_read_is_stated_in_the_markdown` |
+| `instant-read-as-a-date` | 6 | `test_an_instant_end_is_the_first_moment_left_out` |
+| `longest-job-becomes-first-job` | 2 | `test_the_longest_waiting_job_of_a_run_is_the_one_taken` |
+| `mean-instead-of-median` | 1 | `test_a_median_is_not_dragged_by_one_outlier` |
+| `naive-instant-read-as-utc` | 2 | `test_an_instant_with_no_offset_is_read_in_the_window_timezone` |
+| `oldest-advisory-chosen` | 1 | `test_the_newest_of_two_advisories_inside_the_window_is_the_one_taken` |
+| `pre-existing-counted-as-reaction` | 2 | `test_an_advisory_published_before_the_window_is_not_reaction_time` |
+| `queue-delay-from-the-run` | 6 | `test_the_queue_delay_is_read_from_the_job_and_not_the_run` |
+
+`oldest-advisory-chosen` is the one that survived its first run: the
+suite had no test for choosing the newest advisory inside the window
+until one was added for it, which is the single case in this phase
+where mutation testing found a missing test rather than confirming a
+present one.
+
 **The validation gate** (step 4d, 2026-12-10). Volume reconciles
 exactly; the other three figures did not, and all three were
 specified wrongly rather than coded wrongly. Each invocation below
