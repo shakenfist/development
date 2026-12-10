@@ -321,4 +321,13 @@ batch, and gives a different number for the same dates.
 * **`total_count`.** It stays accurate above the cap, so a slice read
   with `per_page=1` yields its count in one request. The script uses
   it wherever a count is all that is wanted.
+* **The request budget.** One pass over the 24 repositories for a
+  30-day window costs close to the 5,000 requests an hour a personal
+  token is allowed, so two such passes do not fit in one hour. A
+  Sydney-window pass of the 30 days to 2026-11-11, run on 2026-12-10,
+  reached the last of the 24 repositories and was then refused with
+  HTTP 403 at 4,997 requests used. Most of that is CI time: one job
+  listing is read per Renovate run, and that window held 2,522 of
+  them. Plan a long window as one pass per rate-limit hour, and give
+  `--delay` a small value rather than relying on the retry.
 * **Dashboards.** Not recoverable after the fact, as above.

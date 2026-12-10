@@ -4042,7 +4042,7 @@ shorter blocks or put it in `docs/`.
 | 4d | high | opus | none | Management session, not a sub-agent. **The validation gate.** Run `scripts/renovate-measure.py` over windows whose figures have already been counted by hand and reconcile every one of them; the phase does not proceed until each difference is either zero or explained. (i) `--from 2026-11-30 --to 2026-12-10` must report **63** Renovate pull requests, with 27 on Sydney 12-01 (26 of them `renovate/ci-tooling`), 1 on 12-02, 27 on 12-05 across nine repositories (`shakenfist` 7, `development` 5, `ryll` 5, `kerbside` 4, `andris` 2, and one each for `cloudgood`, `hunkydory`, `teneral`, `uncalibrated-sextant`), 2 on 12-07 and 6 on 12-08 -- the table in survey item 14. (ii) The cadence from 2026-11-23 must reproduce phase 3's Record on the dispatch series: 273 runs to 2026-12-04 at a median gap of 60.1 minutes, mean 60.9, longest 208.9, one gap over 90 minutes; and extended to the run date it should land near 389 runs, median 60.1, longest 208.9, two gaps over 90 minutes. The start series must differ from the dispatch series and must show a queue delay of about 81 minutes at its maximum, which is run 47437882592. (iii) Nine `[SECURITY]` pull requests since 2026-10-15, five of them OSV-sourced on 12-08, each attributed. (iv) The author-only count must exceed the branch-prefix count by roughly 29% over a window since 2026-10-15. A figure that does not reconcile is a bug in the script **or** an error in phase 3's Record, and which one it is must be established and written into the Record either way -- do not adjust the script to match a recorded number without proving the number. Record the exact invocations and their output in the phase Record. Then take the back brief gate below to the operator before 4e. |
 | 4e | medium | sonnet | none | Document the measurement in a new `docs/renovate-measurement.md`: what is measured, the exact selection rule and why the author and the title are both wrong for it, how CI time is derived and why billable minutes are unavailable, the two cadence series and what each one can see, how security latency is attributed to Dependabot or OSV, what the `prHourlyLimit` inference can and cannot establish, and the retention limits that bound any later re-run (about 400 fleet runs back to 2026-11-14; repository runs reach past February 2026; the 1,000-result listing cap, and `total_count` remaining accurate above it). Give the invocation for each figure so a reader can reproduce it. Add the page to whatever index `docs/` uses for its pages -- read how the neighbours are listed rather than guessing -- and link it from `docs/audits/renovate.md` where that page describes the runner and the preset, with one sentence, not a restatement: no fact may be stated differently on the two pages. `ARCHITECTURE.md` changes only if the shape of the system changed, which adding a reporting script does not; `AGENTS.md` only if a convention changed, and none did; `README.md` only if the pitch or the documentation links changed -- adding one `docs/` page does not qualify unless the README already links the `docs/` index. Do not cite plans or phase numbers. Run `pre-commit run --all-files`, and `tools/mermaid-lint.sh` if you add a diagram. |
 | 4f | medium | opus | none | Management session, not a sub-agent. Re-count the "before" baseline through the same script (decision 4): `--from 2026-10-13 --to 2026-11-11`, which is phase 1's survey item 2 window, and record the branch-prefix count beside that survey's author-and-title figure of 417 plus 10, with the difference attributed to the `sync-docs`, `daily-rebase-*` and `layers-data-*` streams. Record the CI-time share for the same window, which phase 1 never measured, so that step 4g has a before as well as an after for it. Write both into the phase Record with their invocations. Do not touch the Mission's rows or the Success criteria; step 4g owns any change to those. |
-| 4g | high | opus | none | **Not before 2027-02-01**, and a separate pull request. Management session. Run the measurement over `--from 2027-01-01 --to 2027-01-31` and write the whole result into the phase Record: pull request count with its per-repository, per-class and per-day breakdowns; rows A, B and C against their estimates, naming the one that missed; CI-time share against step 4f's before; both cadence series with their medians, longest gaps and queue-delay distribution, judging phase 2's gate against the dispatch series; security latency per source with sample sizes, and the unresolved list; and what the `prHourlyLimit` inference and any January dashboard snapshots show about held updates. Then judge the Mission. If the count is 100 or fewer, say so and update Success criteria to record the figure. If it exceeds 100, apply decision 8: report the count, re-derive the ceiling from the measured rates of A, B and C, judge the plan against its actual goal of roughly halving the load using step 4f's re-counted baseline, correct the Mission's rows A and B to their measured values, and amend the Success criteria bullet that names 100 so that it names both the original target and the re-derived one, with the reasoning. Write the recommendation down for phase 5; change no preset key except the attribution adjustment the scope allows, and only if grouping has actually made a failure hard to attribute -- if it has not, say so in one sentence. Then set phase 4 `Complete` in the Execution table with both landings in its `Merged` cell, update `docs/plans/index.md`, and retire this phase's `plan-blockers` notes. |
+| 4g | high | opus | none | **Not before 2027-02-01**, and a separate pull request. Management session. Run the measurement over `--from 2027-01-01 --to 2027-01-31` and write the whole result into the phase Record. **Run the before window again first, in Sydney mode** -- `--from 2026-10-13 --to 2026-11-11`, the default timezone -- because step 4f could only complete that window in UTC and comparing a UTC before with a Sydney after puts an eleven-hour offset inside the phase's own claim of one method at both ends. Those are two passes and one pass costs an hour's whole request budget (see the Record), so run them in different rate-limit hours and check `gh api rate_limit` between them; if the before pass is refused again, record the UTC figure as the comparison and say so rather than mixing the modes silently. The result to write up: pull request count with its per-repository, per-class and per-day breakdowns; rows A, B and C against their estimates, naming the one that missed; CI-time share against step 4f's before; both cadence series with their medians, longest gaps and queue-delay distribution, judging phase 2's gate against the dispatch series; security latency per source with sample sizes, and the unresolved list; and what the `prHourlyLimit` inference and any January dashboard snapshots show about held updates. Then judge the Mission. If the count is 100 or fewer, say so and update Success criteria to record the figure. If it exceeds 100, apply decision 8: report the count, re-derive the ceiling from the measured rates of A, B and C, judge the plan against its actual goal of roughly halving the load using step 4f's re-counted baseline, correct the Mission's rows A and B to their measured values, and amend the Success criteria bullet that names 100 so that it names both the original target and the re-derived one, with the reasoning. Write the recommendation down for phase 5; change no preset key except the attribution adjustment the scope allows, and only if grouping has actually made a failure hard to attribute -- if it has not, say so in one sentence. Then set phase 4 `Complete` in the Execution table with both landings in its `Merged` cell, update `docs/plans/index.md`, and retire this phase's `plan-blockers` notes. |
 
 #### Record
 
@@ -4299,6 +4299,22 @@ sum to 49410, half the wall-clock figure; the difference is time
 spent waiting for a runner, which decision 6's correction is about.
 Step 4g therefore has a before for CI time as well as an after.
 
+*The same window in Sydney mode could not be completed, and what
+that cost is now a documented limit.* The row asks for UTC, because
+survey item 2 counted on UTC dates, and UTC is the figure above. A
+Sydney reading was attempted as well, since step 4g measures January
+with the Sydney default and comparing across window modes would put
+an eleven-hour offset inside "one method at both ends". It was run
+twice. The first was killed by its own `timeout 3000` partway through
+the CI-time reads; the second, started on a fresh rate-limit hour,
+reached the last of the 24 repositories and was refused with HTTP 403
+at 4,997 of 5,000 requests. So one pass over a 30-day fleet window
+costs an hour's whole budget, most of it one job listing per Renovate
+run -- 2,522 in this window. That is in
+`docs/renovate-measurement.md` under what bounds a re-run, and step
+4g's brief now carries the consequence: it runs the before window in
+Sydney mode in its own rate-limit hour, before January's.
+
 *No cadence figure for this window, by construction.* The central
 runner did not exist in October, and only 405 runs of
 `renovate-fleet.yml` are retained, back to 2026-11-14. The script
@@ -4357,6 +4373,20 @@ just measured to be false should not sit in the plan for two months
 waiting for the step that owns the paragraph around it. Decision 4,
 which 4f's row does not fence, carried the same error and is
 corrected beside it.
+
+**Step 4f cost more of the request budget than the plan allowed
+for.** Nothing in phase 4 had estimated it, and the number turns out
+to matter: one pass over 24 repositories for a 30-day window is worth
+about 5,000 API requests, which is a personal token's whole hourly
+allowance. Three passes were spent on one window -- a Sydney attempt
+killed by its own timeout, the UTC pass that produced the figures, and
+a second Sydney attempt refused at the last repository with three
+requests left. The limit is now written into
+`docs/renovate-measurement.md` and into step 4g's brief, which needs
+two passes and cannot have them in one hour. The cheap fix, were it
+wanted, is a way to skip the per-job reads, since they are most of
+the cost; that is a change to the script and 4f's row is not the
+place for it.
 
 **Steps ran in the order the table gives them.** The gate before step
 4e, in the back brief, was taken to the operator with the
@@ -4426,6 +4456,9 @@ Step 4g, after 2027-02-01:
       breakdowns.
 - [ ] The Record states the Renovate share of CI time for January
       and for the re-counted before window, by the same method.
+- [ ] The before window has been re-read in Sydney mode and both ends
+      of every comparison use the same window mode, or the Record
+      says which comparison does not and why.
 - [ ] Both cadence series are recorded with median, longest gap and
       count of gaps over 90 minutes, and phase 2's gate is judged
       against the dispatch series.
