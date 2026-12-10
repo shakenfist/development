@@ -293,10 +293,18 @@ checked. Each sets `RENOVATE_TOKEN` as above.
   development --from 2026-11-23T09:28:00Z --to 2026-12-04T23:59:59Z`.
   The same invocation reports the 81.1 minute wait on run 47437882592.
 
-The first uses `--window-timezone utc` because the hand count it
-reconciles against was taken on UTC dates. The default is the right
-reading for a window whose purpose is to contain a monthly batch, and
-gives a different number for the same dates.
+* **The before baseline**, 433 Renovate pull requests in the 30 days
+  to 2026-11-11, against 611 for the same window by author alone, with
+  Renovate taking 11.8% of workflow runs and 10.2% of run-minutes:
+  `--from 2026-10-13 --to 2026-11-11 --window-timezone utc`. The
+  window predates the central runner, so the script warns that
+  `renovate-fleet.yml`'s retained runs do not cover it rather than
+  reporting part of a series as one.
+
+The first and last use `--window-timezone utc` because the hand counts
+they reconcile against were taken on UTC dates. The default is the
+right reading for a window whose purpose is to contain a monthly
+batch, and gives a different number for the same dates.
 
 ## What bounds a re-run
 
