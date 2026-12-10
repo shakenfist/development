@@ -728,7 +728,8 @@ default and can be overturned at review.
    The two left are the ones it deferred to #436, and phase 1 says
    where each goes: finding 6 carried into phase 2 of this plan,
    finding 5 declined because the baseline writer it is about is
-   deleted here, with #436 updated to match. `PLAN-comment-discipline.md` keeps phases 1 to 4 and its
+   deleted here, with #436 updated to match.
+   `PLAN-comment-discipline.md` keeps phases 1 to 4 and its
    push audit, and its phase 5 becomes `Superseded` by this plan's
    phase 6; the plan stays `In progress` until its own push audit
    runs. The notes that say so are already in both plans and in
