@@ -689,10 +689,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/source-size-ratchet.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/rust-function-length-lint.md",
       "author": "mikal"
     },
@@ -754,10 +750,6 @@
     },
     {
       "path": "scripts/audit/checks/source_size.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_source_size_checks.py",
       "author": "mikal"
     },
     {
@@ -1014,10 +1006,6 @@
     },
     {
       "path": "scripts/tests/test_source_size_ratchet.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/push-audit.md",
       "author": "mikal"
     },
     {

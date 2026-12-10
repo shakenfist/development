@@ -257,10 +257,6 @@
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
     },
-    "docs/audits/push-audit.md": {
-      "sha": "7a82b51a482c76fa0c896c75432a33a5697fe4f8",
-      "date": "2026-12-08"
-    },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
       "date": "2026-12-05"
@@ -340,10 +336,6 @@
     "docs/audits/sfui-vendor.md": {
       "sha": "1e63efd183af8da9cbfbaaacfb0f295332b741c5",
       "date": "2026-10-18"
-    },
-    "docs/audits/source-size-ratchet.md": {
-      "sha": "62fed152c8794fb8f003831390573ffe947b23ad",
-      "date": "2026-11-29"
     },
     "docs/audits/test-coverage.md": {
       "sha": "54f7bfcad8af5ac2edd635cee6d6818e45d30bc0",
@@ -772,10 +764,6 @@
     "scripts/tests/test_runners.py": {
       "sha": "347e875bf146e47a5ccd61e43e6ff93a6d0e58e0",
       "date": "2026-12-03"
-    },
-    "scripts/tests/test_source_size_checks.py": {
-      "sha": "629a8691159b3c8315ca51f1deb454b1bed628ca",
-      "date": "2026-12-01"
     },
     "scripts/tests/test_source_size_ratchet.py": {
       "sha": "6e014ca4a166bcd8ea23e8d4543ab8b90f1d0a63",
