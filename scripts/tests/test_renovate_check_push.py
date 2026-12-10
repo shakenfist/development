@@ -25,6 +25,8 @@ import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
+import github_api
+
 
 SCRIPT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(SCRIPT_DIR, 'renovate-check-push.py')
@@ -54,8 +56,8 @@ NO_PERMISSIONS = object()
 # The URLs are built from the module's own constants rather than typed
 # out, so changing a page size or a configuration file name does not
 # leave these tests passing against URLs the probe no longer asks for.
-ORG_LISTING = f'{probe.API_ROOT}/orgs/{ORG}/repos?per_page={probe.PAGE_SIZE}'
-INSTALLATION_LISTING = f'{probe.API_ROOT}/installation/repositories?per_page={probe.PAGE_SIZE}'
+ORG_LISTING = f'{github_api.API_ROOT}/orgs/{ORG}/repos?per_page={github_api.PAGE_SIZE}'
+INSTALLATION_LISTING = f'{github_api.API_ROOT}/installation/repositories?per_page={github_api.PAGE_SIZE}'
 NEXT_PAGE = f'{ORG_LISTING}&page=2'
 
 
@@ -70,23 +72,23 @@ def repository(name, owner=ORG, archived=False, default_branch='main'):
 
 
 def config_url(repo):
-    return (f'{probe.API_ROOT}/repos/{repo["full_name"]}/contents/'
-            f'{probe.CONFIG_FILE}?ref={repo["default_branch"]}')
+    return (f'{github_api.API_ROOT}/repos/{repo["full_name"]}/contents/'
+            f'{github_api.CONFIG_FILE}?ref={repo["default_branch"]}')
 
 
 def repo_url(repo):
-    return f'{probe.API_ROOT}/repos/{repo["full_name"]}'
+    return f'{github_api.API_ROOT}/repos/{repo["full_name"]}'
 
 
 def forbidden(url):
     """What api_get raises for a 403, which allow_missing does not cover."""
-    return probe.ProbeError(f'GET {url} returned HTTP 403 Forbidden')
+    return github_api.GitHubApiError(f'GET {url} returned HTTP 403 Forbidden')
 
 
 def answers(rows, listing=ORG_LISTING, link=''):
     """Fake responses for a listing of (repository, config, push) rows.
 
-    config is CONFIG, MISSING or a ProbeError; push is True, False,
+    config is CONFIG, MISSING or a GitHubApiError; push is True, False,
     NO_PERMISSIONS, or None when the row is never expected to be read
     that far -- in which case asking for it is a KeyError naming the
     URL rather than a quiet pass.
@@ -119,8 +121,8 @@ class FakeApi:
         if answer is MISSING:
             if allow_missing:
                 return None, ''
-            raise probe.ProbeError(f'GET {url} returned HTTP 404 Not Found')
-        if isinstance(answer, probe.ProbeError):
+            raise github_api.GitHubApiError(f'GET {url} returned HTTP 404 Not Found')
+        if isinstance(answer, github_api.GitHubApiError):
             raise answer
         return answer
 
@@ -138,7 +140,7 @@ class RenovatePushProbeTest(unittest.TestCase):
         api = FakeApi(responses)
         environ = {'RENOVATE_TOKEN': token} if token is not None else {}
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.object(probe, 'api_get', api), \
+        with mock.patch.object(github_api, 'api_get', api), \
                 mock.patch.dict(os.environ, environ, clear=True), \
                 redirect_stdout(out), redirect_stderr(err):
             code = probe.main(['--org', org, *extra])
@@ -161,7 +163,7 @@ class RenovatePushProbeTest(unittest.TestCase):
             (repository('two'), MISSING, None),
         ]))
         self.assertEqual(code, 1, out + err)
-        self.assertIn(probe.CONFIG_FILE, err)
+        self.assertIn(github_api.CONFIG_FILE, err)
 
     def test_a_repository_without_push_is_named_and_fails(self):
         code, out, err, _ = self.run_probe(answers([
@@ -322,7 +324,7 @@ def http_error(code, reason):
     return urllib.error.HTTPError(API_URL, code, reason, {}, None)
 
 
-API_URL = f'{probe.API_ROOT}/repos/{ORG}/development'
+API_URL = f'{github_api.API_ROOT}/repos/{ORG}/development'
 
 
 class ApiGetTest(unittest.TestCase):
@@ -349,10 +351,10 @@ class ApiGetTest(unittest.TestCase):
                 raise answer
             return answer
 
-        with mock.patch.object(probe.urllib.request, 'urlopen', fake_urlopen), \
-                mock.patch.object(probe.time, 'sleep', lambda seconds: None), \
+        with mock.patch.object(github_api.urllib.request, 'urlopen', fake_urlopen), \
+                mock.patch.object(github_api.time, 'sleep', lambda seconds: None), \
                 redirect_stderr(io.StringIO()):
-            return probe.api_get(API_URL, 'a-token', **kwargs)
+            return github_api.api_get(API_URL, 'a-token', **kwargs)
 
     def test_a_successful_read_returns_the_payload_and_the_link_header(self):
         payload, link = self.api_get(FakeResponse({'permissions': {'push': True}},
@@ -368,7 +370,7 @@ class ApiGetTest(unittest.TestCase):
         self.assertEqual(self.api_get(http_error(404, 'Not Found'), allow_missing=True), (None, ''))
 
     def test_a_404_is_an_error_when_the_caller_does_not_allow_one(self):
-        with self.assertRaises(probe.ProbeError) as raised:
+        with self.assertRaises(github_api.GitHubApiError) as raised:
             self.api_get(http_error(404, 'Not Found'))
         self.assertIn('404', str(raised.exception))
 
@@ -376,12 +378,12 @@ class ApiGetTest(unittest.TestCase):
         # A token that cannot see a repository is the finding the probe
         # exists to report. Treated as an absence, it would take that
         # repository out of the managed set and pass.
-        with self.assertRaises(probe.ProbeError) as raised:
+        with self.assertRaises(github_api.GitHubApiError) as raised:
             self.api_get(http_error(403, 'Forbidden'), allow_missing=True)
         self.assertIn('403', str(raised.exception))
 
     def test_a_connection_that_fails_is_an_error(self):
-        with self.assertRaises(probe.ProbeError):
+        with self.assertRaises(github_api.GitHubApiError):
             self.api_get(urllib.error.URLError('no route to host'), allow_missing=True)
 
 
@@ -410,11 +412,11 @@ class RetryTest(unittest.TestCase):
                 raise answer
             return answer
 
-        with mock.patch.object(probe.urllib.request, 'urlopen', fake_urlopen), \
-                mock.patch.object(probe.time, 'sleep', self.slept.append), \
+        with mock.patch.object(github_api.urllib.request, 'urlopen', fake_urlopen), \
+                mock.patch.object(github_api.time, 'sleep', self.slept.append), \
                 redirect_stderr(io.StringIO()):
             try:
-                return probe.api_get(API_URL, 'a-token', **kwargs)
+                return github_api.api_get(API_URL, 'a-token', **kwargs)
             finally:
                 self.attempts = len(replies) - len(remaining)
 
@@ -423,7 +425,7 @@ class RetryTest(unittest.TestCase):
                                    FakeResponse({'permissions': {'push': True}})])
         self.assertIs(payload['permissions']['push'], True)
         self.assertEqual(self.attempts, 2)
-        self.assertEqual(self.slept, [probe.RETRY_BACKOFF])
+        self.assertEqual(self.slept, [github_api.RETRY_BACKOFF])
 
     def test_a_rate_limited_response_is_retried(self):
         # A secondary rate limit is GitHub asking for a pause, not an
@@ -442,18 +444,18 @@ class RetryTest(unittest.TestCase):
     def test_retrying_gives_up_and_reports(self):
         # Retrying for ever would turn a GitHub outage into a job that
         # holds a VM until the timeout, which is worse than failing.
-        with self.assertRaises(probe.ProbeError) as raised:
-            self.api_get([http_error(503, 'Service Unavailable')] * probe.RETRY_ATTEMPTS)
+        with self.assertRaises(github_api.GitHubApiError) as raised:
+            self.api_get([http_error(503, 'Service Unavailable')] * github_api.RETRY_ATTEMPTS)
         self.assertIn('503', str(raised.exception))
-        self.assertEqual(self.attempts, probe.RETRY_ATTEMPTS)
+        self.assertEqual(self.attempts, github_api.RETRY_ATTEMPTS)
         # Backing off rather than hammering: each wait is twice the last.
-        self.assertEqual(self.slept, [probe.RETRY_BACKOFF * 2 ** n
-                                      for n in range(probe.RETRY_ATTEMPTS - 1)])
+        self.assertEqual(self.slept, [github_api.RETRY_BACKOFF * 2 ** n
+                                      for n in range(github_api.RETRY_ATTEMPTS - 1)])
 
     def test_a_forbidden_response_is_not_retried(self):
         # The second reply would succeed, so a retry here would turn
         # the one finding the probe exists to report into a pass.
-        with self.assertRaises(probe.ProbeError) as raised:
+        with self.assertRaises(github_api.GitHubApiError) as raised:
             self.api_get([http_error(403, 'Forbidden'), FakeResponse({'ok': True})],
                          allow_missing=True)
         self.assertIn('403', str(raised.exception))
