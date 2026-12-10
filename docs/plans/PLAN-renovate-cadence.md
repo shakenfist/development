@@ -3908,12 +3908,17 @@ above:
    likely to prefer; decision 3's reasoning is in the risks table.
 4. **The "before" baseline is re-counted, not cited.** Phase 1's
    survey item 2 gives 417 plus 10 for the 30 days to 2026-11-11,
-   counted by author and title. By survey item 2 that is about 29%
-   high, so it is not comparable with anything this phase measures.
-   Step 4f re-runs that same window through the script and records
-   both figures side by side, with the difference attributed. "One
-   method at both ends" is the phase's whole claim to meaning; a
-   cited baseline would break it.
+   counted by author and title. A figure whose error is unknown
+   cannot be compared with one this phase measures, however close it
+   later turns out to have been. Step 4f re-runs that same window
+   through the script and records both figures side by side, with the
+   difference attributed. "One method at both ends" is the phase's
+   whole claim to meaning; a cited baseline would break it. (This
+   decision first read that the 417 ran "about 29% high". Step 4f
+   measured it 1.4% *low*. The 29% is survey item 2's margin for the
+   author *alone*; applying it to the author-and-title pair, which is
+   a different and far closer count, was this plan's error and not
+   the survey's. The Record has both numbers.)
 5. **CI time is summed wall-clock run duration, with all runs in the
    same slice as the denominator.** Billable minutes are unavailable
    on self-hosted runners (survey item 11). Merge-queue runs are
@@ -4041,9 +4046,51 @@ shorter blocks or put it in `docs/`.
 
 #### Record
 
-Step 4f's re-counted baseline and step 4g's January measurement are
-still to come. Dates are Australian Eastern Daylight Time (UTC+11)
+Step 4g's January measurement is still to come. Dates are Australian Eastern Daylight Time (UTC+11)
 unless an instant says otherwise.
+
+**The refactor was proved inert** (step 4a, re-run by the management
+session on 2026-12-10 rather than taken from the step's report).
+`python3 scripts/renovate-check-push.py --org shakenfist`, with
+`RENOVATE_TOKEN` from `gh auth token`, gives byte-identical output on
+this branch and on `main`: 26 lines of standard output hashing to
+`78108e3347d4d155c73844cf774706d4e7644f663ec753c126ab6443d06ad04d`
+on both, empty standard error on both, and `diff -u` silent on each
+stream. The output is the repository derivation the shared module now
+performs, followed by the probe's own verdict:
+
+```
+41 repositories in shakenfist, 24 of them managed by Renovate
+  shakenfist/actions
+  shakenfist/agent-python
+  shakenfist/andris
+  shakenfist/client-python
+  shakenfist/client-python-k3s
+  shakenfist/client-python-ova
+  shakenfist/clingwrap
+  shakenfist/cloudgood
+  shakenfist/development
+  shakenfist/divergulent
+  shakenfist/hunkydory
+  shakenfist/images
+  shakenfist/instar
+  shakenfist/kerbside
+  shakenfist/kerbside-client
+  shakenfist/kerbside-patches
+  shakenfist/library-utilities
+  shakenfist/occystrap
+  shakenfist/ryll
+  shakenfist/sfui
+  shakenfist/shakenfist
+  shakenfist/teneral
+  shakenfist/uncalibrated-sextant
+  shakenfist/visual-digest-rust
+the token can push to all 24 repositories
+```
+
+The two derivation lines are printed by the script and not by the
+module, which is the contract step 4a's review introduced and a test
+asserts.
 
 **The validation gate** (step 4d, 2026-12-10). Volume reconciles
 exactly; the other three figures did not, and all three were
@@ -4116,6 +4163,77 @@ have reported a queue delay of zero and a security latency of 13267
 hours -- both arithmetically correct, both useless, and neither
 checkable against anything.
 
+**The re-counted baseline** (step 4f, 2026-12-10). The invocation,
+with `RENOVATE_TOKEN` taken from `gh auth token`:
+
+```
+python3 scripts/renovate-measure.py --from 2026-10-13 \
+    --to 2026-11-11 --window-timezone utc --delay 0.3 --json
+```
+
+Read on UTC days, because that is how survey item 2 counted, over
+the 24 repositories carrying a Renovate config of the 41 the token
+can list.
+
+*Volume.* **433** Renovate pull requests by branch prefix: row A
+222, row B 0, row C 203, and 8 `Lock file maintenance` belonging to
+no row. Row B is zero by construction, since the monthly CI-tooling
+group did not exist until phase 2, and two of row C carried
+`[SECURITY]`. Of the 433, 425 have titles beginning `Update` and the
+remaining 8 are the lock-file ones; no third title form appears.
+
+*Beside phase 1's figure, which was closer than this plan claimed.*
+Survey item 2 gives 417 `Update` plus 10 `Lock file maintenance`,
+427 in all. The re-count makes it 425 plus 8, 433 in all, so the
+survey ran **6 low, or 1.4%** -- not 29% high. The 29% belongs to the
+author *alone*: 611 pull requests carry `shakenfist-bot` in this
+window against 433 by branch, which is 41.1% above the branch count
+and 29.1% of the author total. Those are survey item 2's two
+framings, and in the window they were first derived from they land
+on one measurement, as the gate's reconciliation said they should.
+The 178 that are not Renovate's:
+
+| Repository | Branch stream | Count |
+|---|---|---|
+| `kerbside-patches` | `layers-data-*` | 90 |
+| `kerbside-patches` | `daily-rebase-*` | 30 |
+| `shakenfist` | `sync-docs` | 58 |
+
+counted with `gh pr list --repo shakenfist/<repo> --state all
+--limit 300 --search 'author:shakenfist-bot
+created:2026-10-13..2026-11-11' --json headRefName`. Those two
+repositories are the only ones where the two counts differ at all;
+in the other 22 the author count equals the branch count exactly.
+
+So the re-count did not rescue a bad baseline. It established that
+the baseline was within 1.4% and that the reason this plan gave for
+distrusting it was the wrong one, which is a result only a re-count
+could produce: 427 against an unknown true value is not something
+January can be compared with, whether or not it happens to be close.
+Decision 4's conclusion stands on that rather than on the 29%, and
+decision 4 and the Success criteria bullet are corrected above.
+
+Two differences of window remain, and they are of about the size of
+the residual. Survey item 2's query was `created:>=2026-10-12`
+evaluated on 2026-11-11, so it ran a day wider at the start and
+stopped partway through its last day. This window is the 30 whole
+UTC days 2026-10-13 to 2026-11-11, which held 2 pull requests on the
+first of them and 15 on the last.
+
+*CI time, which phase 1 never measured.* Renovate accounts for
+**2522 of 21366 workflow runs, 11.8%**, and **99631 of 976017
+run-minutes, 10.2%**, over the same repositories and window, with
+439 merge-queue runs in the denominator. Renovate's per-job minutes
+sum to 49410, half the wall-clock figure; the difference is time
+spent waiting for a runner, which decision 6's correction is about.
+Step 4g therefore has a before for CI time as well as an after.
+
+*No cadence figure for this window, by construction.* The central
+runner did not exist in October, and only 405 runs of
+`renovate-fleet.yml` are retained, back to 2026-11-14. The script
+emits that as a warning rather than reporting a fragment of a series
+as a series.
+
 #### Execution notes
 
 Dates are Australian Eastern Daylight Time (UTC+11).
@@ -4156,6 +4274,18 @@ in UTC, and security classified as a stream of its own -- plus the
 that kills the planned mutants but not those is guarding the shape of
 the code rather than what was wrong with it. Thirty-three mutants
 were killed in that step and eight more after the gate's fixes.
+
+**Step 4f corrected a sentence its own row fenced off.** The row
+leaves the Mission's rows and the Success criteria to step 4g, and
+4f changed one sentence of the latter regardless: it asserted that
+phase 1's 417 plus 10 "runs about 29% high", which the re-count
+disproves -- it ran 1.4% low. The fence is there so that 4f does not
+pre-empt 4g's judgement about the 100-pull-request target, and
+neither the target nor decision 8 is touched. A claim this phase has
+just measured to be false should not sit in the plan for two months
+waiting for the step that owns the paragraph around it. Decision 4,
+which 4f's row does not fence, carried the same error and is
+corrected beside it.
 
 **Steps ran in the order the table gives them.** The gate before step
 4e, in the back brief, was taken to the operator with the
@@ -4533,11 +4663,12 @@ because the following statements will be true:
   100 or fewer pull requests across the organisation in its 30-day
   window, measured against a baseline taken with the same method.
   That baseline is re-counted rather than cited: phase 1's survey
-  item 2 gives 417 org-wide in the 30 days to 2026-11-11, which
-  superseded the Situation's 227, but it was counted by author and
-  title and so runs about 29% high (phase 4's survey item 2), and
-  phase 4's step 4f re-runs that window through the measurement
-  script. Where the window's count exceeds 100, phase 4's decision 8
+  item 2 gives 417 plus 10 org-wide in the 30 days to 2026-11-11,
+  which superseded the Situation's 227, but it was counted by author
+  and title rather than measured. Phase 4's step 4f re-ran that
+  window through the measurement script and got 433, so the baseline
+  to measure January against is 433 and the survey's 427 was 1.4%
+  low. Where the window's count exceeds 100, phase 4's decision 8
   governs: the ceiling is re-derived from the measured rates of rows
   A, B and C and this bullet records both figures, because the 100
   was computed from two row estimates now known to be low.
