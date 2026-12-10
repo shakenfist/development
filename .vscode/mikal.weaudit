@@ -1149,10 +1149,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_source_size_checks.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/github_api.py",
       "author": "mikal"
     },
@@ -1209,23 +1205,7 @@
       "author": "mikal"
     },
     {
-      "path": "templates/source-size-ratchet/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/renovate.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/source-size-ratchet.md",
       "author": "mikal"
     }
   ],
