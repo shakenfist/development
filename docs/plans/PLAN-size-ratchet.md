@@ -2232,13 +2232,14 @@ none material -- the one first recorded as material was re-read in
 review and is neither. Seven of the eight need an action; finding 1
 needs none, being already correct in the tree and covered by #477.
 Per `plan-push-audit-phase` they land as their own pull request after
-this phase merges, and that pull request is
-the carrier for this phase's `Merged` cell, for this phase's
-`Status` and for the plan's row in `docs/plans/index.md` -- all
-three of which stay `In progress` here. The plan is not complete
-until the findings are resolved or declined in writing. That pull
-request landed them; *How the findings were resolved* below is where
-each one went, and it is the commit that set all three cells.
+this phase merges, and that pull request is the carrier for this
+phase's `Merged` cell, for this phase's `Status` and for the plan's
+row in `docs/plans/index.md` -- all three of which stayed
+`In progress` in the commit that wrote this paragraph, the plan not
+being complete until the findings were resolved or declined in
+writing. That pull request landed them; *How the findings were
+resolved* below is where each one went, and it is the commit that set
+all three cells.
 
 Every reader measured all three ranges and stated all three totals,
 so no report had to be re-run. Each range was confirmed on its
@@ -2422,7 +2423,7 @@ so a hash written here is wrong by the time anybody follows it.
 | 4 | Name the audit that checks ratchet adoption. | `push-audit` and `docs-line-references` both still pass against this repository |
 | 3 | Record the ratchet lane's isolation residual. | documentation only; the pattern is deliberately unchanged, for the reason the new paragraph gives |
 | 7 | Quote the ratchet's third failure line. | read against `report_length_growth`, which prints the line when the baseline is absent; the audit report above calls it `report_growth`, its name until 407e754 renamed it on 2026-12-06 |
-| 2, 8 | Test the ratchet's CI stanza and failure shapes. | 9 mutants, every one killed by the expected test; the suite went from 85 cases to 88 |
+| 2, 8 | Test the ratchet's CI stanza and failure shapes. | 9 mutants, every one killed by the expected test; the suite went from 83 cases to 88 |
 
 The mutant worth naming is the one that comments the CI stanza's
 `run:` line out rather than deleting it. The stanza's own comments
@@ -2463,7 +2464,7 @@ would itself have created, and it is the shape of mistake the plan's
 own Situation section warns about: the blast radius is other people's
 repositories. This is the decision in the findings pull request most
 open to argument, because it leaves two real races unfixed for as long
-as #436 waits, and it was Michael's.
+as #436 waits, and it was Mikal's.
 
 **The `PUSH-AUDIT.md:154` pathspec bug was fixed before the findings
 pull request reached it.** Review round 3 assigned it here as needing
@@ -3785,19 +3786,17 @@ chosen to defer to here, so that we do not forget them.
   neither the merge tier nor a fork pull request; the shipped
   template carries no such exclusion.
 
-  **Status: filed as shakenfist/ryll#876 on 2026-12-05, with
-  Michael's approval. Owner: `template-resync`.** Filing into another repository is an outward
-  action, decision 6 keeps every step of this phase from taking one,
-  and the management session put it to Mikal in the round 1 report.
-  This is the one item where waiting on an answer is right rather
-  than a limbo, because the action itself needs his approval -- but
-  the owner is named either way, so it is a commitment rather than a
-  note. `template-resync` is the mechanism that re-syncs a drifted
-  adopter, and it is the only thing that will ever raise this: the
-  criterion compares the script alone, and ryll's is byte-identical,
-  so no scheduled run can surface it. It is also the audit's one
-  concrete token-exposure finding, which is why it is not left to be
-  noticed.
+  **Status: filed as shakenfist/ryll#876 on 2026-12-05, with Mikal's
+  approval. Owner: `template-resync`.** Filing into another
+  repository is an outward action and decision 6 keeps every step of
+  this phase from taking one, so the management session put it to
+  Mikal in the round 1 report and he approved it there.
+  `template-resync` is the mechanism that re-syncs a drifted adopter,
+  and it is the only thing that will ever raise this: the criterion
+  compares the script alone, and ryll's is byte-identical, so no
+  scheduled run can surface it. That is why the audit's one concrete
+  token-exposure finding is carried by a filed issue rather than left
+  to be noticed.
 
 ### Bugs fixed during this work
 

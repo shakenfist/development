@@ -260,15 +260,19 @@ because the tool rewrites the file's comments away.
 
 The failure message names each file, its length and its entry, and
 gives the two honest fixes: shrink it, or raise the entry and explain.
-Deleting the reasons in a file's comments to shrink it is not one of
-them; rewriting a block to the `comment-proportion` rule, with its
-measurements moved to `docs/` behind a pointer, is not deleting one.
-An entry in `tools/comment-block-baseline` takes the same two fixes,
-raised by hand to the new total or longest. Where there is no baseline
-at all it adds a third line, naming the file it expected and pointing
-at `--init`, so a repository that has copied the hook but not yet
-written its baseline is told what is missing rather than only which of
-its files are too long.
+Where there is no `tools/source-size-baseline` at all, the length
+failure adds a third line naming the file it expected and pointing at
+`--init`, so a repository that has copied the hook but not yet written
+its baseline is told what is missing rather than only which of its
+files are too long. Deleting the reasons in a file's comments to shrink
+it is not one of the fixes; rewriting a block to the
+`comment-proportion` rule, with its measurements moved to `docs/`
+behind a pointer, is not deleting one. An entry in
+`tools/comment-block-baseline` takes the same two fixes, raised by hand
+to the new total or longest -- but an absent
+`tools/comment-block-baseline` is not a failure at all. It is a note
+saying comment blocks are not enforced here, pointing at
+`--init comments`.
 
 An adopter taking a function-length lint (clippy's
 `too_many_lines`) at the same time should expect to raise entries in

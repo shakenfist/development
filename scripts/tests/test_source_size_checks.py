@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from audit.check import ToolFailure  # noqa: E402
 from audit.checks import source_size  # noqa: E402
 from audit.repo import READ_MAX_BYTES  # noqa: E402
-from audit.text import workflows  # noqa: E402
+from audit.text import workflows as workflow_text  # noqa: E402
 from tests.base import REPO_ROOT, CheckTestCase, repo_file  # noqa: E402
 
 
@@ -1195,13 +1195,17 @@ class CiJobStanzaTest(unittest.TestCase):
     is also narrower than running the criterion, which reads a
     repository's .github/workflows/ rather than a fragment. What it
     can pin is the coupling that matters -- that the stanza's `run:`
-    line is still a lane RATCHET_INVOCATION_RE accepts -- which is
-    what pins the sibling hook stanza.
+    line is still a lane RATCHET_INVOCATION_RE accepts.
 
     Read through this repository's own workflow scanners rather than
     by grepping the file, because the stanza's comments name the
     script too: a grep would keep passing with the `run:` line
-    deleted, which is the failure this suite exists to notice.
+    deleted, which is the failure this suite exists to notice. The
+    sibling hook stanza is pinned by substring assertions over its
+    raw text, which have that blind spot, but hook_entry() in
+    test_source_size_ratchet.py skips comment lines and raises when
+    no `entry:` is left, so commenting that stanza's entry out does
+    fail there.
     """
 
     def job(self):
@@ -1211,22 +1215,22 @@ class CiJobStanzaTest(unittest.TestCase):
         _workflow_job_records() reads any unindented line as leaving
         the `jobs:` mapping.
         """
-        body = workflows.strip_yaml_comments(CI_JOB, trailing=True)
-        jobs = workflows.workflow_job_blocks('jobs:\n' + body)
+        body = workflow_text.strip_yaml_comments(CI_JOB, trailing=True)
+        jobs = workflow_text.workflow_job_blocks('jobs:\n' + body)
         self.assertEqual([name for name, _ in jobs], ['source-size-ratchet'])
         return jobs[0][1]
 
     def test_the_stanza_is_one_job_ready_for_a_jobs_map(self):
         """Pasted under `jobs:` as it stands, it is one job with steps."""
         body = self.job()
-        self.assertIn('steps', workflows.job_level_keys(body))
-        self.assertEqual(len(workflows.workflow_step_blocks(body)), 2)
+        self.assertIn('steps', workflow_text.job_level_keys(body))
+        self.assertEqual(len(workflow_text.workflow_step_blocks(body)), 2)
 
     def test_the_run_line_is_a_lane_the_criterion_accepts(self):
         """The stanza's one `run:` must satisfy the lane pattern."""
         runs = [line
-                for step in workflows.workflow_step_blocks(self.job())
-                for line in workflows.mapping_value_lines(step, 'run')]
+                for step in workflow_text.workflow_step_blocks(self.job())
+                for line in workflow_text.mapping_value_lines(step, 'run')]
         self.assertEqual(len(runs), 1, runs)
         self.assertRegex(runs[0], source_size.RATCHET_INVOCATION_RE)
 
