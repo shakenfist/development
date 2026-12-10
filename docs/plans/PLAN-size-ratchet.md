@@ -2413,12 +2413,16 @@ is what `plan-phase-landing` means by a carrier landing after the
 audit phase's own pull request: by then `0ce2079` is known, and a
 phase cannot record its own merge commit.
 
+Each commit is named by its subject rather than its hash. The branch
+was rebased twice before it landed, which rewrites every hash on it,
+so a hash written here is wrong by the time anybody follows it.
+
 | Finding | Commit | Proof |
 |---------|--------|-------|
-| 4 | `8ba693d` Name the audit that checks ratchet adoption. | `push-audit` and `docs-line-references` both still pass against this repository |
-| 3 | `b384286` Record the ratchet lane's isolation residual. | documentation only; the pattern is deliberately unchanged, for the reason the new paragraph gives |
-| 7 | `b03d138` Quote the ratchet's third failure line. | read against `report_growth`, which prints the line when the baseline is absent |
-| 2, 8 | `d88499b` Test the ratchet's CI stanza and failure shapes. | 9 mutants, every one killed by the expected test; the suite went from 85 cases to 88 |
+| 4 | Name the audit that checks ratchet adoption. | `push-audit` and `docs-line-references` both still pass against this repository |
+| 3 | Record the ratchet lane's isolation residual. | documentation only; the pattern is deliberately unchanged, for the reason the new paragraph gives |
+| 7 | Quote the ratchet's third failure line. | read against `report_length_growth`, which prints the line when the baseline is absent; the audit report above calls it `report_growth`, its name until 407e754 renamed it on 2026-12-06 |
+| 2, 8 | Test the ratchet's CI stanza and failure shapes. | 9 mutants, every one killed by the expected test; the suite went from 85 cases to 88 |
 
 The mutant worth naming is the one that comments the CI stanza's
 `run:` line out rather than deleting it. The stanza's own comments
