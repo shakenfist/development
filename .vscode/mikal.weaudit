@@ -561,10 +561,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/renovate-check-push.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_audit_snapshot.py",
       "author": "mikal"
     },
@@ -586,10 +582,6 @@
     },
     {
       "path": "scripts/audit-raised.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_renovate_check_push.py",
       "author": "mikal"
     },
     {
@@ -1109,15 +1101,7 @@
       "author": "mikal"
     },
     {
-      "path": "README.md",
-      "author": "mikal"
-    },
-    {
       "path": "renovate-fleet.json",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/renovate.md",
       "author": "mikal"
     },
     {

@@ -101,10 +101,6 @@
       "sha": "3a0ed18fb5ebc8c8f555319b691df6dac42f97b2",
       "date": "2026-12-08"
     },
-    "README.md": {
-      "sha": "4815460f0bffdb772de5186fc13fff4e8867acf8",
-      "date": "2026-12-09"
-    },
     "docs/audits/README.md": {
       "sha": "758bb5d39d631f0fe0bc3d9127e63363a4da9d07",
       "date": "2026-12-10"
@@ -300,10 +296,6 @@
     "docs/audits/renovate-lockstep-groups.md": {
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
-    },
-    "docs/audits/renovate.md": {
-      "sha": "f732980f8ea677e2eb094013f056a45c594c883d",
-      "date": "2026-12-09"
     },
     "docs/audits/reusable-workflow-secrets.md": {
       "sha": "2ebc5177a729dd8b6025ea36afdd1b305f7b536f",
@@ -573,10 +565,6 @@
       "sha": "98016e7b74dc2bb9b49e041a0e26804b9f20b670",
       "date": "2026-11-19"
     },
-    "scripts/renovate-check-push.py": {
-      "sha": "0ba9d504f6d625f4217440c7b238adc642ff9452",
-      "date": "2026-11-15"
-    },
     "scripts/review-tracking.py": {
       "sha": "52f3f19b527aa1ce7ae6351730aa7e1d3bd81f06",
       "date": "2026-10-28"
@@ -764,10 +752,6 @@
     "scripts/tests/test_release_version.py": {
       "sha": "3522e57d1aab3c4e667a3e27b33ad26b0bb94460",
       "date": "2026-10-21"
-    },
-    "scripts/tests/test_renovate_check_push.py": {
-      "sha": "39e97d6c0395dda5cc596440ce35e4f0fe21a7d8",
-      "date": "2026-11-17"
     },
     "scripts/tests/test_renovate_fleet_workflow.py": {
       "sha": "5beb4a9224009fd4bc5b270edd503447b630da89",
