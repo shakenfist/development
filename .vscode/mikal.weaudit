@@ -1143,6 +1143,90 @@
     {
       "path": "docs/consistency-audits.md",
       "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/source-size-ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_source_size_checks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/github_api.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/renovate-check-push.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/renovate-measure.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_renovate_measure.py",
+      "author": "mikal"
+    },
+    {
+      "path": "SECURITY.md",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/source-size-ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/push-audit.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/renovate-measurement.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_config_security_policy.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/security-policy.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_renovate_check_push.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_api.py",
+      "author": "mikal"
+    },
+    {
+      "path": "README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_comment_block_ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/renovate.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/source-size-ratchet.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
