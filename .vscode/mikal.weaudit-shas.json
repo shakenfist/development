@@ -353,6 +353,10 @@
       "sha": "1e63efd183af8da9cbfbaaacfb0f295332b741c5",
       "date": "2026-10-18"
     },
+    "docs/audits/source-size-ratchet.md": {
+      "sha": "9dfddfa7879b3c7998624adc590b16180465be93",
+      "date": "2026-12-12"
+    },
     "docs/audits/test-coverage.md": {
       "sha": "54f7bfcad8af5ac2edd635cee6d6818e45d30bc0",
       "date": "2026-08-29"
@@ -817,6 +821,10 @@
       "sha": "347e875bf146e47a5ccd61e43e6ff93a6d0e58e0",
       "date": "2026-12-03"
     },
+    "scripts/tests/test_source_size_checks.py": {
+      "sha": "dbafec3c4f5a021f9a32cddd269d654ef8a3c596",
+      "date": "2026-12-12"
+    },
     "scripts/tests/test_source_size_ratchet.py": {
       "sha": "6e014ca4a166bcd8ea23e8d4543ab8b90f1d0a63",
       "date": "2026-12-08"
@@ -1064,6 +1072,10 @@
     "templates/shared-blocks/subagent-step-guidance.md": {
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
+    },
+    "templates/source-size-ratchet/README.md": {
+      "sha": "3ef4dd0f589301c8da4258a37ed158a36f65853c",
+      "date": "2026-12-12"
     },
     "templates/source-size-ratchet/ci-job.yaml": {
       "sha": "aee9cf28dc7df4646fac9d857c2893d1e9d4636a",
