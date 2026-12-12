@@ -977,10 +977,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
       "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
       "author": "mikal"
     },
@@ -1106,14 +1102,6 @@
     },
     {
       "path": ".github/workflows/consistency-audit.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
       "author": "mikal"
     },
     {
