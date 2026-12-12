@@ -69,6 +69,10 @@
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
     },
+    ".github/workflows/renovate-fleet.yml": {
+      "sha": "c540576e904095b4d55f7a8ed84c8abdea10cc9b",
+      "date": "2026-12-13"
+    },
     ".github/workflows/secret-scan.yml": {
       "sha": "06815927ddee6c25cc2ce8d62656563f70432025",
       "date": "2026-11-16"
@@ -92,6 +96,10 @@
     "PLAN-TEMPLATE.md": {
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
+    },
+    "PUSH-AUDIT.md": {
+      "sha": "785786ff1fa473dbec0f6ccec0b222aa2893a9e5",
+      "date": "2026-12-13"
     },
     "README.md": {
       "sha": "6e7458c713b92349ecbaba84ea5dd9a80d3d957b",
@@ -329,6 +337,10 @@
       "sha": "fafd30bdb951ead8b16da9dfd8f3ad3f8e33b4ab",
       "date": "2026-10-05"
     },
+    "docs/audits/scope-coverage.md": {
+      "sha": "2a880e6604c9d629caff6c06d1a07074e3769cc9",
+      "date": "2026-12-13"
+    },
     "docs/audits/secret-handling.md": {
       "sha": "fbf1acbd4348f7534e8d2e4a3aaeadaae1f3da5f",
       "date": "2026-10-05"
@@ -380,6 +392,10 @@
     "docs/code-review-tracking.md": {
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
+    },
+    "docs/consistency-audits.md": {
+      "sha": "b69ab507a8cfc916a5a44fa8d69dd545a67f00b0",
+      "date": "2026-12-13"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
