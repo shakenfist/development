@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import github_config  # noqa: E402
 from audit.github import CompletedCommand, FakeGitHub  # noqa: E402
+from audit.text.workflows import unquote, workflow_job_blocks  # noqa: E402
 from tests.base import repo_text, run_check  # noqa: E402
 
 # GithubConfigTestCase and RefusingGitHub stay in test_github_config.py, where
@@ -435,6 +436,49 @@ class MovingRefSourceProtectionDevelopmentTest(GithubConfigTestCase):
         self.assert_fail(result, containing='no longer requires Lint and test')
         for context in kept:
             self.assertNotIn(f'requires {context}', result['details'])
+
+    def test_the_table_still_requires_all_four_contexts(self):
+        """The entry itself, not what a fixture says about it.
+
+        Every other case here builds the ruleset from CONTEXTS above
+        and asks what the check makes of it, so each one passes just
+        as happily when the table requires less. The pass case looks
+        like it would notice, but the details it reads name what the
+        *ruleset* requires, taken from the fixture, so a thinner table
+        still satisfies it. Dropping gitleaks, CI paths or Audit smoke
+        run from the entry left this whole module green until this
+        case existed, while the same edit to the actions entry failed
+        two of its cases -- incidentally, because they happen to
+        hard-code that repository's contexts. Weakening what a branch
+        must pass is not something to infer from a case written for
+        something else.
+        """
+        self.assertEqual(
+            self.CONTEXTS,
+            github_config.MovingRefSourceProtection.MOVING_REF_REPOS[
+                'shakenfist/development'])
+
+    def test_every_required_context_names_a_job_that_exists(self):
+        """A context naming no job never reports, and blocks every merge.
+
+        The entry is a promise about this repository's own workflows,
+        so it can be read rather than asserted against a copy of
+        itself: this is the one repository in the table whose
+        workflows are in this tree. A renamed or deleted job leaves
+        the context required and forever pending, which the table
+        cannot notice and a pull request discovers the hard way.
+        """
+        names = set()
+        for workflow in ('ci.yml', 'secret-scan.yml'):
+            content = repo_text('.github', 'workflows', workflow)
+            for _, body in workflow_job_blocks(content):
+                for line in body.splitlines():
+                    stripped = line.strip()
+                    if stripped.startswith('name:'):
+                        names.add(unquote(stripped[len('name:'):]))
+                        break
+        for context in self.CONTEXTS:
+            self.assertIn(context, names)
 
 
 class MovingRefSourceProtectionSpecTest(unittest.TestCase):
