@@ -62,6 +62,20 @@ totals do not match the range is re-run rather than triaged: it
 is the one check on this that does not depend on the agent
 noticing its own mistake.
 
+Where this runbook itself disagrees with the tree, repair the
+passages that bear on the change under audit, here, before
+wave 1 runs -- and report the rest rather than fixing it. An
+audit phase's job is to find findings and not to mend the tool
+it is holding, but a brief stating a rule the code no longer
+has spends a sub-agent's whole budget checking it and comes
+back with a confident report about files the change could not
+have touched. The test is whether the stale passage is one of
+the ones that review this change; anything else is a finding
+like any other. Nothing inside a `<!-- shared-block: -->`
+region is repaired this way -- editing one without a version
+bump stales every embedding repository's copy silently, and
+bumping it files issues across the fleet.
+
 ## Wave 1: Mechanical checks
 
 ```

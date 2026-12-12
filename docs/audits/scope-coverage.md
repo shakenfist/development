@@ -39,6 +39,30 @@ Both directions are the same missing reconciliation:
   a list nobody reconciles is one nobody can trust in the other
   direction either.
 
+## Why it is a criterion rather than a job of its own
+
+This is an ordinary `Check` whose `applies()` skips every repository
+but `development`, and that shape was chosen over two alternatives.
+
+A separate job in `.github/workflows/consistency-audit.yml` would
+need its own issue filing, closing and idempotency logic -- the part
+of `audit-manage-issues.py` that is easiest to get subtly wrong --
+and it would appear in none of the compliance tables, so a reader
+asking what the audit measures would not see it.
+
+A unit test calling the API would run where there is no token.
+`pre-commit` and the pull request gate have none, so the test would
+either be skipped exactly where it matters or make the gate depend
+on the network.
+
+Being a registered criterion instead buys the whole lifecycle from
+machinery that already exists: one `consistency` issue on
+`development` when the lists drift, closed again when they do not,
+and a section on the compliance page like every other criterion. A
+check that is `not applicable` nearly everywhere is not unusual
+here -- `sfui-vendor` is real for the repositories that vendor sfui
+and skipped for the rest.
+
 ## Archived repositories are not exempt
 
 `isArchived` is the obvious filter and is deliberately not used. Every
@@ -114,6 +138,32 @@ Nothing is reported as gone in that state. The finding names the token
 instead, because granting it private-repository read is the only edit
 that can clear it -- and a criterion that is permanently red for a
 reason nobody can act on is one people learn to skip past.
+
+## The names it publishes
+
+When this check fails, the repository names it reports -- private
+ones included -- reach a public issue on `development`, the public
+workflow log, and a 30-day artifact. Names only: no contents and no
+settings.
+
+That is accepted rather than filtered, because every resolution the
+check can ask for publishes the name anyway. The excluded list in
+[README.md](README.md) is a public document and already names
+`jenkins-private`, `performance` and `private-ci`, and the matrix in
+`.github/workflows/consistency-audit.yml` is public too. Dropping
+the names from the issue while keeping the count would make the
+issue harder to act on without changing what acting on it discloses.
+
+The limit of that argument is worth stating, because the case this
+criterion exists for is not the same one. A repository created and
+decided nowhere has its name published automatically at the next
+scheduled run, before anybody has decided anything about it. The
+audit shortens the delay rather than creating the disclosure, so the
+reasoning still holds -- but a repository whose existence has to stay
+quiet needs its scope decision recorded before it is created. If
+that ever stops being acceptable, the alternative is reporting
+undecided repositories by count in the issue and by name only in the
+workflow log.
 
 ## Partially scoped repositories
 
