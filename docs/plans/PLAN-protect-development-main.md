@@ -2040,18 +2040,34 @@ helper), so the number is unverifiable from the tree. The
 looser than the file, which phase 4 recorded and predates these ranges.
 
 **Problems that predate the plan**, raised by the audit and not
-findings of it. They want issues rather than a place in this plan, and
-Mikal's agreement before any are filed. (a) Nothing measures the age of
-`docs/audits/compliance.md`, so a run that is never created -- a
-dropped schedule, a disabled workflow, an Actions outage -- leaves the
-page stale with no report, which is the shape the reporting exists for;
-there is no freshness criterion over that file and nothing watches
-`report-failure` itself. (b) `ci.yml`'s `lint-and-test` checks out pull
-request content on `[self-hosted, static]` and runs
-`pre-commit run --all-files` from a pull-request-supplied
-`.pre-commit-config.yaml`, on a long-lived runner class shared with the
-audit legs, and its checkout is the one in this repository without
-`persist-credentials: false`; both predate `c020ce7^1`.
+findings of it. Both were filed as issues on 2026-12-13, with Mikal's
+agreement, rather than given a place in this plan: they predate
+`c020ce7^1`, so a plan that did not cause them is the wrong place to
+carry them, and they are not listed under *Future work* either, because
+that list exists to be filed as issues when the plan retires and these
+already are.
+
+* [#561](https://github.com/shakenfist/development/issues/561):
+  nothing notices a compliance page that stopped being regenerated.
+  `report-failure` has no in-graph hole other than the cancelled run,
+  but three shapes sit outside the result space it watches -- a run
+  that is never created, `report-failure` failing itself, and a
+  VM-class runner that never picks the job up being surfaced as
+  `cancelled` rather than `failure`. Nothing measures the page's age:
+  the only mention of `docs/audits/compliance.md` under
+  `scripts/audit/checks/` is a docstring at `ci_workflows.py:254`.
+* [#562](https://github.com/shakenfist/development/issues/562):
+  `lint-and-test` runs pull request code on the static runner. `ci.yml`
+  states at lines 82-86, about `ci_paths`, that "a fork's file content
+  never reaches this long-lived static runner at all", and the next job
+  checks out the pull request head on that same runner and runs
+  `pre-commit run --all-files` from the pull request's own
+  `.pre-commit-config.yaml`, which chooses the hook repositories that
+  execute. The repository is public. Its checkout is also the only one
+  here without `persist-credentials: false`. Whether a fork can reach
+  it today turns on a repository setting the audit did not read, which
+  is itself the point: the file states the property as though the code
+  guaranteed it.
 
 **A consequence of phase 2's detached checkout**, which belongs with
 the findings rather than with the pre-existing problems: because the
