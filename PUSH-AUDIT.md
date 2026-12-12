@@ -71,10 +71,15 @@ has spends a sub-agent's whole budget checking it and comes
 back with a confident report about files the change could not
 have touched. The test is whether the stale passage is one of
 the ones that review this change; anything else is a finding
-like any other. Nothing inside a `<!-- shared-block: -->`
-region is repaired this way -- editing one without a version
-bump stales every embedding repository's copy silently, and
-bumping it files issues across the fleet.
+like any other. Where a plan or a step already owns the fix,
+report it and name the owner instead of repairing it: two
+sweeps editing the same passage in the same week is how one of
+them silently loses, so ownership decides that case rather
+than the test above. Nothing inside a
+`<!-- shared-block: -->` region is repaired this way --
+editing one without a version bump stales every embedding
+repository's copy silently, and bumping it files issues
+across the fleet.
 
 ## Wave 1: Mechanical checks
 

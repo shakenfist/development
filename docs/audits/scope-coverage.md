@@ -71,7 +71,12 @@ list, so requiring a decision for all of them costs nothing to adopt.
 
 The case that settles it is a repository dormant for years that nobody
 archived: an `isArchived` filter passes it silently, which is the exact
-failure this criterion exists to remove. Where a repository really is
+failure this criterion exists to remove. `kerbside-client` is that
+repository. Its code never moved into `shakenfist/kerbside`, nothing
+references it, and it is a single "Initial commit" from 2024 carrying
+real client code with an empty test tree -- pushed once and left, not
+archived and not superseded, so it is in scope and held to the
+standard like anything else. Where a repository really is
 finished, archiving it and listing it as excluded are both cheap, and
 between them they say so in two places a reader can see.
 
@@ -138,6 +143,20 @@ Nothing is reported as gone in that state. The finding names the token
 instead, because granting it private-repository read is the only edit
 that can clear it -- and a criterion that is permanently red for a
 reason nobody can act on is one people learn to skip past.
+
+The listing is a bulk signal, and that bounds what it can tell
+apart. A token scoped to *selected* repositories does see private
+repositories -- the ones it was granted -- so it passes this guard
+and then 404s on every other private repository in the organisation,
+each of which is reported as gone: the one verdict whose suggested
+fix is destructive. The guard holds today only because the checks
+read with `AUDIT_READ_TOKEN`, which is minted with access to all
+repositories in the organisation
+([consistency-audits.md](../consistency-audits.md) records its
+permissions). It stops holding the first time the audit reads with a
+selectively scoped token, and
+[#552](https://github.com/shakenfist/development/issues/552) is
+where that is fixed.
 
 ## The names it publishes
 
