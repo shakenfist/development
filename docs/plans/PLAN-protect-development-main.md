@@ -228,13 +228,21 @@ identity in #352.
    in phase 3's back brief: everything of his reaches `main` through
    a pull request, so the `pull_request` rule refuses nothing he
    relies on.
-5. **`export-repo-config` pull requests.** **Default:** document the
-   workaround (close and reopen the pull request, which is an event
-   from your account and so triggers CI) beside the ruleset template
-   in `docs/audits/moving-ref-source-protection.md`, and do not
-   change the shared workflow, which `actions` already lives with.
-   A shared-workflow fix -- opening the pull request with an App
-   token -- belongs to `shakenfist/actions` and is *Future work*.
+5. **`export-repo-config` pull requests.** **Decided 2026-11-18:
+   document how a person clears the run GitHub parks at
+   `action_required`, beside the ruleset template in
+   `docs/audits/moving-ref-source-protection.md`, and do not change
+   the shared workflow, which `actions` already lives with.** A
+   shared-workflow fix -- opening the pull request with an App token
+   -- belongs to `shakenfist/actions` and is *Future work*. The
+   question assumed the workaround was a close and reopen, as an event
+   from your own account that would start CI; #469 showed GitHub
+   creates the run immediately with event `pull_request` and parks it
+   having run no jobs, so the contexts report nothing rather than
+   failing and re-running that run is the shorter route. The page
+   documents the mechanism rather than the assumption, which is what
+   phase 4 landed; the decision -- document it, do not touch the
+   shared workflow -- is unchanged.
 
 ## Execution
 
@@ -244,7 +252,7 @@ identity in #352.
 | 2. Push identities for automated writers | Complete | `c020ce7` |
 | 3. Apply the ruleset | Complete | `a08ed67` |
 | 4. Measure it | Complete | `c66e844` |
-| 5. Push audit | In progress | |
+| 5. Push audit | Complete | `d68f1dc` |
 
 Phases 1 and 2 are independent and may be open at once (see
 `plan-phase-landing` on concurrent branches). Phase 3 needs both
@@ -2093,13 +2101,44 @@ the ranges staled are named above rather than pruned; and the commit
 history of this phase is two planning commits and this record, with no
 fixups, no WIP subjects and no stray files.
 
-**Close-out.** This phase raised findings whose pull request has not
-landed, so by `plan-phase-landing` that pull request is the carrier: it
-lands after this one, records this phase's merge commit in the
-`Merged` cell, and sets this phase and the plan's index row to
-`Complete`. This phase therefore leaves its own status as it is rather
-than claiming completion over unresolved findings, which is the
-opposite of what decision 7 anticipated as the common ordering.
+**Close-out.** This phase raised findings, so by
+`plan-phase-landing` the pull request that fixes them is the carrier
+rather than this one. The audit record merged as `d68f1dc` (#560) with
+phase 5 still reading `In progress`, because claiming `Complete` over
+three open findings would have said the plan was done when it was not.
+The findings pull request then filled this phase's `Merged` cell with
+that commit and set both this row and the plan's index row to
+`Complete` -- the ordering decision 7 treated as the less likely one,
+and the only one available once the findings were real.
+
+**What the findings pull request did.** Finding 1: the team-bypass
+paragraph in `docs/audits/bypass-actor-identity.md` now names both
+rulesets that carry the App as their only bypass actor, `actions`'
+`21132503` and this repository's `21132499`, with both re-read on
+2026-12-13, and says that a repository moving onto the App belongs in
+that list. Finding 2: `MovingRefSourceProtectionDevelopmentTest` gained
+`test_the_table_still_requires_all_four_contexts`, which asserts the
+entry itself rather than inferring it from a fixture, and
+`test_every_required_context_names_a_job_that_exists`, which reads the
+job names out of `ci.yml` and `secret-scan.yml` -- the check 5f did by
+hand, and the one the table cannot make for itself. The `actions`
+entry gained the mirror of the first case on review, so each entry in
+the table is now pinned by a case whose subject the entry is rather
+than by two that hard-code its contexts for another purpose: the
+finding was that an entry could be weakened in silence, and one of two
+entries fixed would have left half of it standing. Seven mutations
+hold the set, each run on a copy and restored afterwards: dropping
+`gitleaks` from the development entry fails that entry's case and
+nothing else, and from the actions entry fails its case plus the two
+incidental ones, which is the asymmetry the mirror removes; renaming
+the `Audit smoke run` job, and deleting a job's `name:` so its context
+becomes the job id, each fail the job-existence case naming what it
+could not find; and a quoted job name, a job name carrying a trailing
+comment, and a reordered table entry each still pass, which is what
+the key reader and the set comparison are for. Finding 3: open
+question 5 carries a `Decided` marker and the mechanism #469
+established, and the *Future work* bullet no longer names a close and
+reopen as the thing an App token would avoid.
 
 ## Agent guidance
 
@@ -2393,8 +2432,9 @@ canonical copy lives in shakenfist/development at
 * A merge queue on this repository, which would close #411 rather
   than narrow it (open question 3).
 * `export-repo-config` in `shakenfist/actions` opening its pull
-  request with an App token, so that CI starts without a close and
-  reopen, here and on `actions` (open question 5).
+  request with an App token, so that its checks report on their own
+  rather than needing a person to re-run a run GitHub parked at
+  `action_required`, here and on `actions` (open question 5).
 * #399: a failed re-review is invisible in the pull request's checks.
   Required checks make the visible checks matter more, which makes
   this gap matter more.
@@ -2421,7 +2461,17 @@ canonical copy lives in shakenfist/development at
 
 ### Bugs fixed during this work
 
-None yet. Related issues, as of writing: #393 is the issue this plan
+Three, all found by phase 5's push audit of this plan's own work and
+all fixed in its findings pull request: a page naming one exception to
+the team bypass where there were two, a table entry whose weakening no
+test would have caught, and two live passages still carrying the
+close-and-reopen mechanism #469 disproved. The audit also raised two
+problems that predate the plan, filed as
+[#561](https://github.com/shakenfist/development/issues/561) and
+[#562](https://github.com/shakenfist/development/issues/562) rather
+than carried here.
+
+Related issues, as of writing: #393 is the issue this plan
 answers, and it is already closed: #424's body closed it on
 2026-11-18, when phases 1 and 2 merged and before the ruleset that
 answers it existed, so phase 4 references it rather than closing it.

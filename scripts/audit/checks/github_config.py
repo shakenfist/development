@@ -816,31 +816,31 @@ class MovingRefSourceProtection(Check):
     #: would measure it as though it were.
     #:
     #: `shakenfist/actions` serves the shared reusable workflows and
-    #: composite actions at `@main`. `shakenfist/development` serves
-    #: `scripts/review-tracking.py` to the `prune-reviews` job of every
-    #: adopted repository, which clones it with no ref pin. Either way,
-    #: whatever the served repository's default branch holds when a job
-    #: starts runs inside that job, in a repository that reviewed none
-    #: of it.
+    #: composite actions at `@main`; `shakenfist/development` serves
+    #: `scripts/review-tracking.py` to every adopted repository's
+    #: `prune-reviews` job, cloned with no ref pin. Either way the
+    #: served default branch runs inside the caller's job, in a
+    #: repository that reviewed none of it.
     #:
-    #: The contexts sit beside the repository rather than in a
-    #: constant of their own, so that a repository joining this table
-    #: has to bring its own job names instead of inheriting another
-    #: repository's into a finding filed against it.
+    #: Contexts sit beside their repository, not in one constant, so a
+    #: repository joining brings its own job names instead of
+    #: inheriting another's into a finding filed against it.
     #:
     #: They are compared against the rule's own contexts, and a missing
     #: one is a finding: clearing two of four leaves every pull request
-    #: still offering a merge, so nothing else would notice. What is
-    #: *not* compared is these names against the workflow's job names,
-    #: which would need the workflow of another repository read; that
-    #: is why the finding tells an operator to confirm each context
-    #: still names a job rather than asserting that it does.
+    #: still offering a merge, so nothing else would notice. Not
+    #: compared is these names against the workflow's job names, which
+    #: would need another repository's workflow read; that is why the
+    #: finding tells an operator to confirm each context still names a
+    #: job rather than asserting it. The one exception is
+    #: `shakenfist/development`, whose workflows are in this tree:
+    #: `scripts/tests/test_github_config_moving_ref.py` holds its
+    #: contexts against the job names in them.
     #:
     #: This table holds every moving-ref source the fleet has. A
     #: repository that becomes one -- anything a job clones or calls at
-    #: a branch rather than a sha -- has to be added here, because
-    #: nothing else reports that its default branch has become a gate
-    #: for somebody else's jobs.
+    #: a branch rather than a sha -- belongs here: nothing else reports
+    #: that its default branch is now somebody else's gate.
     MOVING_REF_REPOS = {
         'shakenfist/actions': ('Check paths', 'Lint', 'Unit tests',
                                'gitleaks'),

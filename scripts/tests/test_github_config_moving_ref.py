@@ -16,6 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import github_config  # noqa: E402
 from audit.github import CompletedCommand, FakeGitHub  # noqa: E402
+from audit.text.workflows import (job_level_keys, unquote,  # noqa: E402
+                                  workflow_job_blocks)
 from tests.base import repo_text, run_check  # noqa: E402
 
 # GithubConfigTestCase and RefusingGitHub stay in test_github_config.py, where
@@ -144,6 +146,22 @@ class MovingRefSourceProtectionTest(GithubConfigTestCase):
         self.assert_fail(result, containing='requires no check at all')
         for context in self.CONTEXTS:
             self.assertIn(context, result['details'])
+
+    def test_the_table_still_requires_all_four_contexts(self):
+        """The entry itself, not what a fixture says about it.
+
+        The two cases above do fail on a thinner entry, because they
+        read CONTEXTS back out of the check's own `expected` set, but
+        that is incidental: their subject is the rule, and a reader
+        looking for the guard on this entry should find one whose
+        subject the entry is. The sibling class says the rest. Entries
+        are pinned one case each rather than by a loop over
+        MOVING_REF_REPOS, which would only restate the table.
+        """
+        self.assertEqual(
+            set(self.CONTEXTS),
+            set(github_config.MovingRefSourceProtection.MOVING_REF_REPOS[
+                'shakenfist/actions']))
 
     def test_a_repository_consumed_at_a_pinned_ref_is_not_applicable(self):
         """Everywhere else the criterion asks GitHub nothing at all.
@@ -358,11 +376,14 @@ class MovingRefSourceProtectionDevelopmentTest(GithubConfigTestCase):
     """The criterion against this repository, the fleet's other such source.
 
     Deliberately beside the class above rather than a subclass of it.
-    Every case there exercises code that behaves the same whichever
-    repository it runs against, so inheriting all twenty-three of them
-    would spend them re-measuring one table entry. What is particular
-    to this repository is that the entry names the contexts its own
-    workflows report, and that is what these two cases read.
+    Every case there but one exercises code that behaves the same
+    whichever repository it runs against, so inheriting them would
+    spend two dozen cases re-measuring one table entry; the exception
+    pins the `actions` entry and has its mirror here. What is
+    particular to this repository is the entry itself: these cases
+    read the check's verdicts on it, pin the contexts it names, and
+    hold each of those against a job in this tree's own workflows --
+    the last being the reading no other entry allows.
     """
 
     check_class = github_config.MovingRefSourceProtection
@@ -435,6 +456,50 @@ class MovingRefSourceProtectionDevelopmentTest(GithubConfigTestCase):
         self.assert_fail(result, containing='no longer requires Lint and test')
         for context in kept:
             self.assertNotIn(f'requires {context}', result['details'])
+
+    def test_the_table_still_requires_all_four_contexts(self):
+        """The entry itself, not what a fixture says about it.
+
+        Every other case here builds the ruleset from CONTEXTS above
+        and asks what the check makes of it, so each one passes just
+        as happily when the table requires less -- the pass case
+        included, because the details it reads name what the *ruleset*
+        required, taken from the fixture. Do not infer from a case
+        written for something else that a branch still has to pass all
+        four. Compared as sets: run() builds a set from the entry and
+        the finding sorts the names, so the entry's order is written
+        for a reader rather than relied on.
+        """
+        self.assertEqual(
+            set(self.CONTEXTS),
+            set(github_config.MovingRefSourceProtection.MOVING_REF_REPOS[
+                'shakenfist/development']))
+
+    def test_every_required_context_names_a_job_that_exists(self):
+        """A context naming no job never reports, and blocks every merge.
+
+        The entry is a promise about this repository's own workflows,
+        so it can be read rather than asserted against a copy of
+        itself: this is the one repository in the table whose
+        workflows are in this tree. A renamed or deleted job leaves
+        the context required and forever pending, which the table
+        cannot notice and a pull request discovers the hard way.
+
+        Read through job_level_keys() rather than by scanning each
+        body for the first `name:`, which would find a step's name or
+        a `with: name:` in a job that names itself nowhere, and record
+        that as the job's. GitHub falls back to the job id there, so
+        that is what this falls back to. unquote() stays: a key reader
+        strips a trailing comment but leaves `name: "CI paths"`
+        quoted.
+        """
+        names = set()
+        for workflow in ('ci.yml', 'secret-scan.yml'):
+            content = repo_text('.github', 'workflows', workflow)
+            for job_id, body in workflow_job_blocks(content):
+                names.add(unquote(job_level_keys(body).get('name') or job_id))
+        for context in self.CONTEXTS:
+            self.assertIn(context, names)
 
 
 class MovingRefSourceProtectionSpecTest(unittest.TestCase):
