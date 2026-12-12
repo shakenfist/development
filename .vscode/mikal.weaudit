@@ -357,10 +357,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/scope-coverage.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/unused-declared-dependency.md",
       "author": "mikal"
     },
@@ -1005,10 +1001,6 @@
       "author": "mikal"
     },
     {
-      "path": "PUSH-AUDIT.md",
-      "author": "mikal"
-    },
-    {
       "path": "AGENTS.md",
       "author": "mikal"
     },
@@ -1129,10 +1121,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/source-size-ratchet/source-size-ratchet.py",
       "author": "mikal"
     },
@@ -1214,14 +1202,6 @@
     },
     {
       "path": "docs/audits/source-size-ratchet.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
       "author": "mikal"
     }
   ],

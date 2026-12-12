@@ -93,10 +93,6 @@
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
     },
-    "PUSH-AUDIT.md": {
-      "sha": "3a0ed18fb5ebc8c8f555319b691df6dac42f97b2",
-      "date": "2026-12-08"
-    },
     "README.md": {
       "sha": "6e7458c713b92349ecbaba84ea5dd9a80d3d957b",
       "date": "2026-12-11"
@@ -333,10 +329,6 @@
       "sha": "fafd30bdb951ead8b16da9dfd8f3ad3f8e33b4ab",
       "date": "2026-10-05"
     },
-    "docs/audits/scope-coverage.md": {
-      "sha": "bfb3fd7a2619daf241aa3cbb5ab2d85ceafed2df",
-      "date": "2026-10-19"
-    },
     "docs/audits/secret-handling.md": {
       "sha": "fbf1acbd4348f7534e8d2e4a3aaeadaae1f3da5f",
       "date": "2026-10-05"
@@ -388,10 +380,6 @@
     "docs/code-review-tracking.md": {
       "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
       "date": "2026-11-01"
-    },
-    "docs/consistency-audits.md": {
-      "sha": "c7a58e6593cfa56cc27e86bf36b806b5112ad5ce",
-      "date": "2026-12-10"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
