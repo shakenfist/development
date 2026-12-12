@@ -229,21 +229,20 @@ identity in #352.
    a pull request, so the `pull_request` rule refuses nothing he
    relies on.
 5. **`export-repo-config` pull requests.** **Decided 2026-11-18:
-   document the workaround beside the ruleset template in
+   document how a person clears the run GitHub parks at
+   `action_required`, beside the ruleset template in
    `docs/audits/moving-ref-source-protection.md`, and do not change
    the shared workflow, which `actions` already lives with.** A
    shared-workflow fix -- opening the pull request with an App token
    -- belongs to `shakenfist/actions` and is *Future work*. The
-   workaround this question assumed was a close and reopen, as an
-   event from your own account that would start CI. #469 showed that
-   is not the mechanism: GitHub creates the run immediately, with
-   event `pull_request`, and parks it at conclusion `action_required`
-   having run no jobs, so the required contexts report nothing rather
-   than failing. Re-running that parked run from a person's account
-   clears it, and a close and reopen is a longer route to the same
-   place. The page documents the mechanism rather than the assumption,
-   which is what phase 4 landed; the decision -- document it, do not
-   touch the shared workflow -- is unchanged.
+   question assumed the workaround was a close and reopen, as an event
+   from your own account that would start CI; #469 showed GitHub
+   creates the run immediately with event `pull_request` and parks it
+   having run no jobs, so the contexts report nothing rather than
+   failing and re-running that run is the shorter route. The page
+   documents the mechanism rather than the assumption, which is what
+   phase 4 landed; the decision -- document it, do not touch the
+   shared workflow -- is unchanged.
 
 ## Execution
 
@@ -2122,15 +2121,24 @@ that list. Finding 2: `MovingRefSourceProtectionDevelopmentTest` gained
 entry itself rather than inferring it from a fixture, and
 `test_every_required_context_names_a_job_that_exists`, which reads the
 job names out of `ci.yml` and `secret-scan.yml` -- the check 5f did by
-hand, and the one the table cannot make for itself. Both were proved by
-mutation: dropping `gitleaks` from the entry fails the first and
-nothing else, and renaming the `Audit smoke run` job fails the second
-naming the job it could not find. The `actions` entry is left as it is,
-guarded incidentally by two cases that hard-code its contexts; it is
-the entry this plan did not add. Finding 3: open question 5 carries a
-`Decided` marker and the mechanism #469 established, and the
-*Future work* bullet no longer names a close and reopen as the thing an
-App token would avoid.
+hand, and the one the table cannot make for itself. The `actions`
+entry gained the mirror of the first case on review, so each entry in
+the table is now pinned by a case whose subject the entry is rather
+than by two that hard-code its contexts for another purpose: the
+finding was that an entry could be weakened in silence, and one of two
+entries fixed would have left half of it standing. Seven mutations
+hold the set, each run on a copy and restored afterwards: dropping
+`gitleaks` from the development entry fails that entry's case and
+nothing else, and from the actions entry fails its case plus the two
+incidental ones, which is the asymmetry the mirror removes; renaming
+the `Audit smoke run` job, and deleting a job's `name:` so its context
+becomes the job id, each fail the job-existence case naming what it
+could not find; and a quoted job name, a job name carrying a trailing
+comment, and a reordered table entry each still pass, which is what
+the key reader and the set comparison are for. Finding 3: open
+question 5 carries a `Decided` marker and the mechanism #469
+established, and the *Future work* bullet no longer names a close and
+reopen as the thing an App token would avoid.
 
 ## Agent guidance
 
