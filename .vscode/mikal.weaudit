@@ -709,10 +709,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_github_config_moving_ref.py",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/codeql-analysis.yml",
       "author": "mikal"
     },
@@ -941,10 +937,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/bypass-actor-identity.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/moving-ref-source-protection.md",
       "author": "mikal"
     },
@@ -1034,10 +1026,6 @@
     },
     {
       "path": "templates/issue-fix/claude-model-fallback.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/github_config.py",
       "author": "mikal"
     },
     {

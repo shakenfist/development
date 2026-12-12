@@ -113,10 +113,6 @@
       "sha": "758bb5d39d631f0fe0bc3d9127e63363a4da9d07",
       "date": "2026-12-10"
     },
-    "docs/audits/bypass-actor-identity.md": {
-      "sha": "84be1e65538be846175e2849a6304c92b39a659d",
-      "date": "2026-12-03"
-    },
     "docs/audits/ci-review-automation.md": {
       "sha": "ceb7b6ba2ae57439dc519581f22e8e98530816a8",
       "date": "2026-10-19"
@@ -465,10 +461,6 @@
       "sha": "02082e60aae1ca03db283cac3429b198c1212902",
       "date": "2026-12-01"
     },
-    "scripts/audit/checks/github_config.py": {
-      "sha": "e19af1ed1e16899052530e93abdfa2ac413ac033",
-      "date": "2026-12-09"
-    },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
@@ -687,10 +679,6 @@
     },
     "scripts/tests/test_github_config.py": {
       "sha": "af15bc6bb215f29424aae01aa851386956a63768",
-      "date": "2026-11-30"
-    },
-    "scripts/tests/test_github_config_moving_ref.py": {
-      "sha": "29651eb06bc9ab2ba97b2a87d1ed6448f55375db",
       "date": "2026-11-30"
     },
     "scripts/tests/test_github_config_security_policy.py": {
