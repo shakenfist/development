@@ -243,7 +243,7 @@ identity in #352.
 | 1. CI that reports on every pull request | Complete | `c020ce7` |
 | 2. Push identities for automated writers | Complete | `c020ce7` |
 | 3. Apply the ruleset | Complete | `a08ed67` |
-| 4. Measure it | In progress | |
+| 4. Measure it | Complete | `c66e844` |
 | 5. Push audit | Not started | |
 
 Phases 1 and 2 are independent and may be open at once (see
@@ -1155,7 +1155,8 @@ as #461 with the directions that were considered.
 
 Planning effort: medium -- an entry in an existing table, and the
 claims phase 3's landing falsified. Planned 2026-11-29 on
-`protect-development-main-phase-04-measure`. Merged:
+`protect-development-main-phase-04-measure`. Merged: `c66e844`,
+the merge commit of #479.
 
 Make the audit say what phase 3 made true. Adding
 `shakenfist/development` to `MOVING_REF_REPOS` turns this
@@ -1509,9 +1510,15 @@ Numbered as the *Definition of done* above.
    `PLAN-workflow-ref-trust.md` found, and that plan's *Future work*
    entry, now marked done and in the past tense.
 8. **Done.** Recorded with the pull request.
-9. **Pending**, and the one item that outlives the merge, as phase 3's
-   compliance-page item does. The run to read is the first scheduled
-   consistency audit after this merges.
+9. **Done.** The phase merged at 2026-11-28 23:16 UTC, and the first
+   scheduled consistency audit after it regenerated the compliance
+   page at 2026-11-29 23:42 UTC in `09d9641`. That page reads
+   `| development | compliant | - |` under
+   `## moving-ref-source-protection`, so the criterion passed and no
+   issue was filed for it; `gh issue list --state all --search
+   'Moving ref source protection'` finds none for this repository,
+   then or since. The two later regenerations, `4a4c9b0` on
+   2026-12-07 and `f5873ec` on 2026-12-08, still read `compliant`.
 
 ### Phase 5: push audit
 
