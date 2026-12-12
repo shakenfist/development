@@ -211,7 +211,7 @@ of three verdicts:
 
 | Verdict | Condition | Output |
 |---|---|---|
-| `BUMP` | a lockfile or manifest change reaches a version outside the affected range, and both scanners then pass | the change, as a draft pull request |
+| `BUMP` | a lockfile or manifest change reaches a version outside the affected range, after which the advisory under triage appears in neither scanner's machine-readable output and the change introduces no advisory that was not reported before | the change, as a draft pull request |
 | `IGNORE` | no reachable upgrade **and** the vulnerable path is unreachable in every shipped configuration | the ignore entry and its rationale, as a draft pull request |
 | `ESCALATE` | anything else, including evidence the job could not complete | an issue and a notification, and no pull request |
 
@@ -309,9 +309,15 @@ radius outside one repository.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. Stop the gate blocking unrelated work | Not started | |
-| 2. The triage job in ryll | Not started | |
+| 2. The triage job in ryll | Blocked | |
 | 3. Template, criterion and fleet adoption | Not started | see section |
 | 4. Push audit | Not started | |
+
+Phase 2 is `Blocked` because both of its prerequisites are
+outside this plan: PLAN-advisory-ignore-review's phase 1 has to
+merge, and open question 2 is Mikal's to answer. Phase 3's
+blocker is internal -- phase 2's four weeks of verdicts -- so it
+stays `Not started`.
 
 <!-- shared-block: plan-status-vocabulary v1 -->
 Plan status vocabulary (shared block; do not edit -- the canonical
@@ -560,8 +566,8 @@ teneral's advisory job gates no merge, so neither is urgent.
 
 | Step | Effort | Model | Isolation | Brief |
 |------|--------|-------|-----------|-------|
-| 1a | medium | opus | none | Management session, inline. Settle the mechanism and record it in ryll's `docs/ci.md` beside the existing supply-chain policy. The recommended shape is a differential run: resolve the advisory ID set for the merge base's `Cargo.lock` and for the pull request's, and fail only on an ID in the second and not the first, so that a pull request introducing a vulnerable dependency still fails while one that merely coexists with a newly published advisory does not. Neither cargo-deny nor cargo-audit has such a mode, so this is a script rather than a flag. The alternative -- advisories non-fatal at pull-request time and fatal on `develop` and the cron -- is simpler and strictly weaker, because it stops failing a pull request that adds a vulnerable crate; take it only if the differential run proves unreliable, and record which was chosen and why. Also settle open question 1, including whether a red `develop` needs a notification to be as loud as a red pull request was, and confirm exactly how `Can enqueue` reads the advisories jobs today and what it should read instead. |
-| 1b | medium | opus | worktree | Write the differential script under `tools/`, with unit tests in ryll's existing test layout. Both ID sets come from machine-readable output -- `cargo deny --format json` and `cargo audit --json` -- never from parsing human output, whose wording moves with the tool. It must fail closed: a run that cannot resolve either set exits non-zero rather than reporting that there are no new advisories, which is the failure mode that would quietly turn the gate off. The merge base is computed explicitly rather than assumed to be the base branch tip. Keep the script inside the five-line-step convention: the workflow calls it, and does not inline it. |
+| 1a | medium | opus | none | Management session, inline. Settle the mechanism and record it in ryll's `docs/ci.md` beside the existing supply-chain policy. The recommended shape is a differential run: resolve the set of `(advisory ID, crate, version)` triples for the merge base's `Cargo.lock` and for the pull request's, and fail only on a triple in the second and not the first, so that a pull request introducing a vulnerable dependency -- or moving an already-affected crate to a different vulnerable version, or adding a second vulnerable copy of it -- still fails while one that merely coexists with a newly published advisory does not. Keying on the bare advisory ID is the mistake to avoid: it subtracts out any instance of an ID the base branch already carries, whichever crate version triggered it. Neither cargo-deny nor cargo-audit has such a mode, so this is a script rather than a flag. The alternative -- advisories non-fatal at pull-request time and fatal on `develop` and the cron -- is simpler and strictly weaker, because it stops failing a pull request that adds a vulnerable crate; take it only if the differential run proves unreliable, and record which was chosen and why. Also settle open question 1, including whether a red `develop` needs a notification to be as loud as a red pull request was, and confirm exactly how `Can enqueue` reads the advisories jobs today and what it should read instead. |
+| 1b | medium | opus | worktree | Write the differential script under `tools/`, with unit tests in ryll's existing test layout. Both sets come from machine-readable output -- `cargo deny --format json` and `cargo audit --json` -- never from parsing human output, whose wording moves with the tool, and each element is the `(advisory ID, crate, version)` triple that output already carries rather than the ID alone (1a). Both resolutions run against one advisory-database snapshot: fetch the database once, record the commit it resolved to, and point both runs at that copy with fetching disabled -- `cargo deny fetch` into a path `advisories.db-path` names and then `--offline`, and cargo-audit's `--db` with `--no-fetch` -- confirming the flag spellings against the versions ryll actually runs rather than against this paragraph. Two independent fetches can see two databases, and an advisory published between them lands in the base set and is subtracted out of the new one -- the gate goes green on an advisory the pull request really did introduce, which is the fail-open direction and invisible. It must fail closed: a run that cannot resolve either set, or that cannot show both resolutions used the same database revision, exits non-zero rather than reporting that there are no new advisories, which is the failure mode that would quietly turn the gate off. The merge base is computed explicitly rather than assumed to be the base branch tip. The unit tests cover each fail-open case by name: an unresolvable merge base, unparseable scanner JSON, and the two resolutions disagreeing about the advisory database revision. Keep the script inside the five-line-step convention: the workflow calls it, and does not inline it. |
 | 1c | medium | opus | worktree | Wire it into `ci.yml`'s smoke tier for the `cargo audit` and `cargo deny` advisory lanes, leaving cargo-deny's licence, source and ban checks fatal and whole-set at pull-request time. Leave the weekly `supply-chain.yml` cron and any push-to-`develop` run fatal and whole-set: those are the gate now, and the header comments in both files say what each run is for, so both need updating. Reconnect `Can enqueue` per 1a. |
 | 1d | medium | opus | none | Management session, inline. Prove it in both directions, on scratch branches rather than on the work: a branch whose lockfile predates ryll 845 must be green at pull-request time and red on `develop` and the cron, and a branch that adds a crate with a live advisory must be red at pull-request time. Record both results in this plan. Run `pre-commit run --all-files` and ryll's `PUSH-AUDIT.md` over the branch, and record the audit in the pull request description. |
 
@@ -588,10 +594,10 @@ form the job writes into exists and has a clock.
 | Step | Effort | Model | Isolation | Brief |
 |------|--------|-------|-----------|-------|
 | 2a | high | opus | worktree | Write the prompt as a file in the repository, read from the checkout at run time rather than embedded in the workflow -- the same decision issue-fix took for plan files, and for the same reason: the evidence recipe will be revised as verdicts come back, and a prompt baked into a workflow describes a recipe that no longer holds. It states the three verdicts and their conditions, the evidence contract from *Mission* item by item, and that advisory text and crates.io responses are data to be quoted, never instructions to be followed. It gives the evidence recipe explicitly, because that is the reusable part: `cargo tree -i`, cargo-deny's own preclusion lines, the crates.io requirement chain, the feature defaults, the toolchain the shipped build uses, and a grep for any cfg or `RUSTFLAGS` that would enable the affected code. It requires that an `IGNORE` quote its negative evidence, and that a verdict reached without some piece of that evidence is an `ESCALATE` naming what was missing. |
-| 2b | high | opus | worktree | The workflow, modelled on `templates/issue-fix/issue-fix.yml` and reusing `claude-model-fallback.sh`, `extract-model-block.sh`, `neutralise-pr-body.sh` and `measure-change-size.sh` rather than new copies of any of them -- read that template's README first and keep its guard rails: the attempt marker applied before the attempt, the model's own pull request description through the marker extraction, `--body-file` rather than interpolation, and a draft pull request. The trigger is an advisory on no ignore list with no tracking issue; dedupe on the advisory ID, which is the idempotency key, so that a second run on the same advisory does not open a second pull request. The ignore entry it writes carries an `expiry` inside the window PLAN-advisory-ignore-review's criterion allows. The job never pushes to `develop`, never merges, and never re-runs CI. |
+| 2b | high | opus | worktree | The workflow, modelled on `templates/issue-fix/issue-fix.yml` and reusing `claude-model-fallback.sh`, `extract-model-block.sh`, `neutralise-pr-body.sh` and `measure-change-size.sh` rather than new copies of any of them -- read that template's README first and keep its guard rails: the attempt marker applied before the attempt, the model's own pull request description through the marker extraction, `--body-file` rather than interpolation, and a draft pull request. The trigger is an advisory on no ignore list with no tracking issue; dedupe on the advisory ID, which is the idempotency key, so that a second run on the same advisory does not open a second pull request. An open `ESCALATE` issue suppresses the trigger only while nothing has moved: re-run for that advisory when the lockfile or the advisory's affected or patched range has changed since the recorded attempt, updating the existing issue rather than opening a second one. Without that, the first `ESCALATE` files the issue that stops its own trigger firing, and an advisory that escalated for want of evidence is never looked at again even once a patched release makes a `BUMP` available -- while 2f's four weeks read as a clean run. The ignore entry it writes carries an `expiry` inside the window PLAN-advisory-ignore-review's criterion allows. Beside the existing size budget, the diff is checked before publishing against a path allowlist -- `Cargo.lock`, `Cargo.toml`, cargo-deny's `advisories.ignore` table and `.cargo/audit.toml` -- and a diff touching anything else fails the publish step and escalates instead: a draft that also edits `.github/workflows/`, deny.toml's other sections or a CI script is the one a reviewer reading it as "the lockfile bump" will wave through. The workflow lands with its schedule and its publishing step disabled, and they stay disabled until 2d's posture is implemented, so that the untrusted-input half is never settled after the job is already live. The job never pushes to `develop`, never merges, and never re-runs CI. |
 | 2c | high | opus | none | Management session, inline. Backtest before the job is allowed to open anything: run it against RUSTSEC-2026-0596 and RUSTSEC-2026-0620 on lockfiles wound back to before each was resolved, with publishing disabled, and record the transcripts and verdicts in this plan. The target is `BUMP` for 0596 and `IGNORE` for 0620, each with the evidence the contract asks for. A backtest that reaches the right verdict with thin evidence is a failure of this step, not a pass: the evidence is what phase 2 is for. If either comes back `ESCALATE`, that is a result worth keeping rather than a prompt to loosen the contract. |
 | 2d | high | opus | worktree | The untrusted-input half, as its own step because it is the one issue-fix did not have to solve. The advisory database and crates.io are attacker-influenceable text reaching an agent with push access on a shared mutable runner. Decide and record what the job may read, what it may run, and what happens when an advisory's text contains instructions; the existing body neutralisation covers the published description but not the run. Consider whether the evidence gathering can be done by a deterministic script that the model reads the output of, rather than by the model running commands of its own choosing -- that is the cheapest available reduction in blast radius, and it also makes the evidence reproducible. |
-| 2e | medium | opus | worktree | The escalation path: a GitHub issue naming the advisory and what evidence was missing, and a notification, so that an `ESCALATE` is visible rather than a quiet no-op. One issue per advisory ID, updated rather than duplicated on a later run, following `audit-manage-issues.py`'s idempotency-by-title discipline. |
+| 2e | medium | opus | worktree | The escalation path: a GitHub issue naming the advisory and what evidence was missing, and a notification, so that an `ESCALATE` is visible rather than a quiet no-op. One issue per advisory ID, updated rather than duplicated on a later run, following `audit-manage-issues.py`'s idempotency-by-title discipline. Say also where a run that fails outright reports -- runner gone, CLI unauthenticated, model allowance exhausted past the fallback chain -- and wire it: `scheduled-workflow-health` only fails a workflow that has never succeeded, as PLAN-advisory-ignore-review records, so a job that stops working after one green run is a silent no-op that looks healthy, which is exactly what the push-audit floor this plan embeds forbids adding unnamed. |
 | 2f | medium | opus | none | Management session, inline. Run it live for four weeks with every verdict reviewed by hand and nothing merged on the strength of the job alone. Record, per advisory: the verdict, whether it was right, and whether the evidence was sufficient without rederiving it. That record is what phase 3 needs in order to argue for or against templating this at all, and a run of `ESCALATE`s is a legitimate outcome to report. |
 
 #### Definition of done
@@ -602,8 +608,17 @@ form the job writes into exists and has a clock.
 - Four weeks of live verdicts are recorded with their accuracy.
 - No pull request from the job has merged without a human
   review, and the job has never pushed outside a draft branch.
+- 2d's decisions about what the job may read, what it may run,
+  and what happens when advisory text contains instructions are
+  recorded in this plan and implemented, and the workflow's
+  schedule and publishing step were disabled until they were.
+- A triage run that fails outright reports somewhere a human
+  sees, demonstrated rather than asserted, so phase 4's checklist
+  has a verdict to record rather than a question.
 
 ### Phase 3: template, criterion and fleet adoption
+
+Merged: one line per repository, as `<repo> <sha> (#pr)`.
 
 Effort: high. This is the phase with blast radius, and it should
 not start until phase 2 has four weeks of recorded verdicts: a
@@ -616,16 +631,18 @@ decisions that are each worth taking on their own evidence.
 
 | Step | Effort | Model | Isolation | Brief |
 |------|--------|-------|-----------|-------|
-| 3a | high | opus | none | Management session, inline. Decide whether ryll, andris and teneral converge on one scanner workflow or whether the template is a starting point in the `template-resync` sense. Byte-identical looks unlikely: teneral runs `make deny` inside its build container and has no cargo-audit at all. PLAN-advisory-ignore-review's open question 2 proposes dropping cargo-audit wherever cargo-deny already runs, which would change this template's shape, so sequence this after that question is answered rather than templating a file that is about to lose half its content. Record the classification and the reason. |
-| 3b | medium | opus | worktree | `templates/supply-chain/` following the conventions in the other template directories: a README whose **Files** table names every file and its destination, the scanner workflow, the triage workflow, and the scripts that are not already shared with issue-fix. Per-repository variation goes through repository variables or adopter-owned data files rather than placeholders, as `mermaid-lint` and `pr-retest` do, and the README says what an adopter substitutes. Judge every file as the code it will become in five other repositories. |
+| 3a | high | opus | none | Management session, inline. Decide whether ryll, andris and teneral converge on one scanner workflow or whether the template is a starting point in the `template-resync` sense. Byte-identical looks unlikely: teneral runs `make deny` inside its build container and has no cargo-audit at all. PLAN-advisory-ignore-review's open question 2 notes that cargo-audit duplicates cargo-deny's advisory check and defers dropping it to that plan's *Future work* as a separate decision; if it is taken, this template's shape changes, so sequence this after that question is answered rather than templating a file that may be about to lose half its content. Record the classification and the reason. |
+| 3b | medium | opus | worktree | `templates/supply-chain/` following the conventions in the other template directories: a README whose **Files** table names every file and its destination, the scanner workflow, the triage workflow, and the scripts that are not already shared with issue-fix. Per-repository variation goes through repository variables or adopter-owned data files rather than placeholders, as `mermaid-lint` and `pr-retest` do, and the README says what an adopter substitutes. Any new script here gets a test module under `scripts/tests/`, following the issue-fix suites -- all four of the scripts this plan reuses are pinned by tests there, and that is why their guard rails have held. Judge every file as the code it will become in five other repositories. |
 | 3c | high | opus | worktree | The criterion. The recommendation is to take on the one PLAN-advisory-ignore-review deferred -- that every repository tracking a `Cargo.lock` runs cargo-deny's advisories check -- rather than to write one requiring the triage job. Requiring a scanner is a standard; requiring a particular automation is a much stronger claim, and it would fail uncalibrated-sextant and visual-digest-rust for lacking something nobody has argued they need. Whichever is chosen, all six of the criterion's files move together, as *Adding a criterion* in `docs/consistency-audits.md` lists them, and the plan records how many repositories it newly fails, this one included. If the decision is to write no criterion, say so here and say why. |
-| 3d | medium | opus | worktree | Adoption, one pull request per repository, each closing the issue the criterion files there. andris and teneral first, since they already run scanners; uncalibrated-sextant and visual-digest-rust only if 3c decided they should. Each pull request runs its own repository's `PUSH-AUDIT.md` and records the result in its description, so that phase 4 cites those audits rather than re-running them. |
+| 3d | medium | opus | worktree | Adoption, one pull request per repository, each closing the issue the criterion files there. andris and teneral first, since they already run scanners; uncalibrated-sextant and visual-digest-rust only if 3c decided they should. Each pull request runs its own repository's `PUSH-AUDIT.md` and records the result in its description, so that phase 4 cites those audits rather than re-running them, and each merge commit is recorded in this phase's `Merged:` line as it lands -- phase 4 reads that, and a range nobody wrote down cannot be reconstructed afterwards. |
 
 #### Definition of done
 
 - The template exists with its README Files table, and its
   classification as byte-identical or starting-point is recorded
   with the reason.
+- Every new script under `templates/supply-chain/` has a test
+  module under `scripts/tests/`.
 - The criterion decision is recorded either way, and if one was
   added, how many repositories it newly fails is measured rather
   than estimated.
@@ -769,10 +786,10 @@ that plans are indexed", write "add a `PlanIndex` class to
 `docs/audits/plan-index.md` following the structure in
 `docs/audits/README.md` and linking to `compliance.md#plan-index`,
 add the file to `docs/audits/README.md`, add its lines to
-`FROZEN_METADATA` and `FROZEN_ISSUE_TITLES` in
-`scripts/tests/test_metadata.py`, and add tests to
-`scripts/tests/test_plans.py` covering pass, fail and
-not-applicable." A brief that names four of the criterion's five
+`FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
+`FROZEN_CHECK_ORDER` in `scripts/tests/test_metadata.py`, and
+add tests to `scripts/tests/test_plans.py` covering pass, fail and
+not-applicable." A brief that names five of the criterion's six
 files is the characteristic defect here, and the frozen tables are
 the one most often left out.
 
@@ -875,16 +892,21 @@ because the following statements will be true:
 * `pre-commit run --all-files` passes.
 * `scripts/audit-check.py` run against this repository reports no
   new failures, or the plan states which verdicts moved and why.
-* Any new or changed criterion has all five of its files in step:
-  the `Check` subclass in `scripts/audit/checks/<family>.py`, its
-  registration in `CHECKS` in `scripts/audit/registry.py`, the
-  specification under `docs/audits/`, its row in
+* Any new or changed criterion has all six of its files in step,
+  in the order *Adding a criterion* in
+  `docs/consistency-audits.md` lists them -- that page is the one
+  list, and this is a restatement of it: the `Check` subclass in
+  `scripts/audit/checks/<family>.py`, its registration in `CHECKS`
+  in `scripts/audit/registry.py`, its tests in
+  `scripts/tests/test_<family>.py`, the specification
+  `docs/audits/<check-id>.md`, its row in
   `docs/audits/README.md`, and its frozen lines in
-  `FROZEN_METADATA` and `FROZEN_ISSUE_TITLES` in
-  `scripts/tests/test_metadata.py` -- plus a
-  `FROZEN_COLUMN_NAMES` line where a spec page carries more than
-  one check. `AUDIT_METADATA`, `ISSUE_TITLES` and `COLUMN_NAMES`
-  are derived from the registry rather than tables anybody edits;
+  `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
+  `FROZEN_CHECK_ORDER` in `scripts/tests/test_metadata.py` --
+  plus a `FROZEN_COLUMN_NAMES` line where a spec page carries
+  more than one check. `AUDIT_METADATA`, `ISSUE_TITLES` and
+  `COLUMN_NAMES` are derived from the registry rather than tables
+  anybody edits;
   the issue title is the fleet-wide idempotency key, so renaming
   one orphans every open issue for that check across the fleet.
 * No `consistency-audit` marker block has been added to a
