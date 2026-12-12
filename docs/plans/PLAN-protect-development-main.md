@@ -228,13 +228,22 @@ identity in #352.
    in phase 3's back brief: everything of his reaches `main` through
    a pull request, so the `pull_request` rule refuses nothing he
    relies on.
-5. **`export-repo-config` pull requests.** **Default:** document the
-   workaround (close and reopen the pull request, which is an event
-   from your account and so triggers CI) beside the ruleset template
-   in `docs/audits/moving-ref-source-protection.md`, and do not
-   change the shared workflow, which `actions` already lives with.
-   A shared-workflow fix -- opening the pull request with an App
-   token -- belongs to `shakenfist/actions` and is *Future work*.
+5. **`export-repo-config` pull requests.** **Decided 2026-11-18:
+   document the workaround beside the ruleset template in
+   `docs/audits/moving-ref-source-protection.md`, and do not change
+   the shared workflow, which `actions` already lives with.** A
+   shared-workflow fix -- opening the pull request with an App token
+   -- belongs to `shakenfist/actions` and is *Future work*. The
+   workaround this question assumed was a close and reopen, as an
+   event from your own account that would start CI. #469 showed that
+   is not the mechanism: GitHub creates the run immediately, with
+   event `pull_request`, and parks it at conclusion `action_required`
+   having run no jobs, so the required contexts report nothing rather
+   than failing. Re-running that parked run from a person's account
+   clears it, and a close and reopen is a longer route to the same
+   place. The page documents the mechanism rather than the assumption,
+   which is what phase 4 landed; the decision -- document it, do not
+   touch the shared workflow -- is unchanged.
 
 ## Execution
 
@@ -2393,8 +2402,9 @@ canonical copy lives in shakenfist/development at
 * A merge queue on this repository, which would close #411 rather
   than narrow it (open question 3).
 * `export-repo-config` in `shakenfist/actions` opening its pull
-  request with an App token, so that CI starts without a close and
-  reopen, here and on `actions` (open question 5).
+  request with an App token, so that its checks report on their own
+  rather than needing a person to re-run a run GitHub parked at
+  `action_required`, here and on `actions` (open question 5).
 * #399: a failed re-review is invisible in the pull request's checks.
   Required checks make the visible checks matter more, which makes
   this gap matter more.
