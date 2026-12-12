@@ -100,12 +100,20 @@ Measured on 2026-11-30 from a shallow clone of
 RustSec/advisory-db, counting every `crates/*/RUSTSEC-*.md` by its
 `informational` key, where an absent key means a vulnerability:
 
-| Year | Total | Vulnerability | Unmaintained | Unsound |
-|------|-------|---------------|--------------|---------|
-| 2023 | 126 | 82 | 18 | 26 |
-| 2024 | 142 | 79 | 42 | 20 |
-| 2025 | 173 | 74 | 65 | 34 |
-| 2026 | 622 | 465 | 69 | 85 |
+| Year | Total | Vulnerability | Unmaintained | Unsound | Other |
+|------|-------|---------------|--------------|---------|-------|
+| 2023 | 126 | 82 | 18 | 26 | 0 |
+| 2024 | 142 | 79 | 42 | 20 | 1 |
+| 2025 | 173 | 74 | 65 | 34 | 0 |
+| 2026, to 11-30 | 622 | 465 | 69 | 85 | 3 |
+
+The three named categories do not exhaust the `informational`
+key, which takes other values as well, so `Other` is carried as
+the residual against the total rather than left to a reader's
+arithmetic. The 2026 row is eleven months measured against
+complete years; the per-day figure below is derived from the
+partial year and is consistent with it, but the row is not a
+full-year count and the comparison understates the step.
 
 The growth is in the one category that is fatal to a gate.
 `unmaintained` advisories went from 65 to 69, and cargo-deny
@@ -201,8 +209,25 @@ block the merge. The fatal whole-set gate stays on the default
 branch and on the weekly cron, where it blocks nobody and is
 still red until somebody acts. cargo-deny's licence, source and
 ban checks stay fatal at pull-request time, unchanged: only
-advisories move. This half involves no model at all, and it is
-what the November measurements say actually hurts.
+advisories move.
+
+The subtraction applies only to findings that carry an `(advisory
+ID, crate, version)` triple. The advisories check also emits
+diagnostics that carry no triple, and they stay fatal at
+pull-request time: `unused-ignored-advisory`, which
+PLAN-advisory-ignore-review's phase 1 makes fatal, and an expired
+ignore. Neither is caused by a third party publishing an advisory
+-- one is caused by the diff and the other by the calendar -- so
+neither is the thing this change is making non-blocking, and a
+differential gate that swallowed them would silently undo the
+prerequisite plan's liveness lint on exactly the pull requests
+that make an ignore unused. There is nothing to subtract them
+against in any case, so the script classifies every finding
+rather than assuming each one carries a triple: a diagnostic it
+cannot parse into one is fatal, not dropped.
+
+This half involves no model at all, and it is what the November
+measurements say actually hurts.
 
 **2. A triage job proposes the resolution.** When a scheduled
 scan finds an advisory that is on no ignore list and has no
@@ -212,7 +237,7 @@ of three verdicts:
 | Verdict | Condition | Output |
 |---|---|---|
 | `BUMP` | a lockfile or manifest change reaches a version outside the affected range, after which the advisory under triage appears in neither scanner's machine-readable output and the change introduces no advisory that was not reported before | the change, as a draft pull request |
-| `IGNORE` | no reachable upgrade **and** the vulnerable path is unreachable in every shipped configuration | the ignore entry and its rationale, as a draft pull request |
+| `IGNORE` | no reachable upgrade **and** the vulnerable path is unreachable in every shipped configuration, after which the advisory under triage appears in neither scanner's machine-readable output | the ignore entries -- every scanner list that advisory needs -- and their rationale, as a draft pull request |
 | `ESCALATE` | anything else, including evidence the job could not complete | an issue and a notification, and no pull request |
 
 `ESCALATE` is the default rather than the last resort. A job that
@@ -305,6 +330,13 @@ which runs both scanners, and which has the plan files and a
 `PUSH-AUDIT.md`. Phase 3 is the only phase that changes what the
 fleet is measured against, and it is the only one with blast
 radius outside one repository.
+
+Phases 1 and 2 therefore record `ryll <sha> (#pr)` in the
+`Merged` column, and each is audited against ryll's default
+branch by the pull request that lands it. Phase 3's record is one
+line per adopting repository, which does not fit a cell, so it
+lives as a `Merged:` line in that phase's own section and the
+column points there; every other phase records in the column.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
@@ -566,17 +598,27 @@ teneral's advisory job gates no merge, so neither is urgent.
 
 | Step | Effort | Model | Isolation | Brief |
 |------|--------|-------|-----------|-------|
-| 1a | medium | opus | none | Management session, inline. Settle the mechanism and record it in ryll's `docs/ci.md` beside the existing supply-chain policy. The recommended shape is a differential run: resolve the set of `(advisory ID, crate, version)` triples for the merge base's `Cargo.lock` and for the pull request's, and fail only on a triple in the second and not the first, so that a pull request introducing a vulnerable dependency -- or moving an already-affected crate to a different vulnerable version, or adding a second vulnerable copy of it -- still fails while one that merely coexists with a newly published advisory does not. Keying on the bare advisory ID is the mistake to avoid: it subtracts out any instance of an ID the base branch already carries, whichever crate version triggered it. Neither cargo-deny nor cargo-audit has such a mode, so this is a script rather than a flag. The alternative -- advisories non-fatal at pull-request time and fatal on `develop` and the cron -- is simpler and strictly weaker, because it stops failing a pull request that adds a vulnerable crate; take it only if the differential run proves unreliable, and record which was chosen and why. Also settle open question 1, including whether a red `develop` needs a notification to be as loud as a red pull request was, and confirm exactly how `Can enqueue` reads the advisories jobs today and what it should read instead. |
-| 1b | medium | opus | worktree | Write the differential script under `tools/`, with unit tests in ryll's existing test layout. Both sets come from machine-readable output -- `cargo deny --format json` and `cargo audit --json` -- never from parsing human output, whose wording moves with the tool, and each element is the `(advisory ID, crate, version)` triple that output already carries rather than the ID alone (1a). Both resolutions run against one advisory-database snapshot: fetch the database once, record the commit it resolved to, and point both runs at that copy with fetching disabled -- `cargo deny fetch` into a path `advisories.db-path` names and then `--offline`, and cargo-audit's `--db` with `--no-fetch` -- confirming the flag spellings against the versions ryll actually runs rather than against this paragraph. Two independent fetches can see two databases, and an advisory published between them lands in the base set and is subtracted out of the new one -- the gate goes green on an advisory the pull request really did introduce, which is the fail-open direction and invisible. It must fail closed: a run that cannot resolve either set, or that cannot show both resolutions used the same database revision, exits non-zero rather than reporting that there are no new advisories, which is the failure mode that would quietly turn the gate off. The merge base is computed explicitly rather than assumed to be the base branch tip. The unit tests cover each fail-open case by name: an unresolvable merge base, unparseable scanner JSON, and the two resolutions disagreeing about the advisory database revision. Keep the script inside the five-line-step convention: the workflow calls it, and does not inline it. |
+| 1a | medium | opus | none | Management session, inline. Settle the mechanism and record it in ryll's `docs/ci.md` beside the existing supply-chain policy. The recommended shape is a differential run: resolve the set of `(advisory ID, crate, version)` triples for the merge base's `Cargo.lock` and for the pull request's, and fail only on a triple in the second and not the first, so that a pull request introducing a vulnerable dependency -- or moving an already-affected crate to a different vulnerable version, or adding a second vulnerable copy of it -- still fails while one that merely coexists with a newly published advisory does not. Keying on the bare advisory ID is the mistake to avoid: it subtracts out any instance of an ID the base branch already carries, whichever crate version triggered it. Neither cargo-deny nor cargo-audit has such a mode, so this is a script rather than a flag. Settle which commit the base set comes from and record why, because the merge base alone fails open: if the base branch has since bumped a lockfile to resolve an advisory and this branch still carries, or restores, the vulnerable version, that triple is in the merge base, is subtracted out, and the gate goes green on a pull request whose merge reintroduces a vulnerable dependency onto `develop`. The recommendation is to subtract a triple only when it is present in *both* the merge base and the base branch tip, which keeps a stale base from blocking unrelated work -- an advisory published against a version both of them carry is still subtracted -- while failing a branch that reverts a fix the base branch landed. Record the residual case that choice accepts: where the base branch moved an already-affected crate to a different vulnerable version, the two base resolutions share no triple and a pull request from before that move is failed by an advisory it did not introduce. That is the fail-closed direction, it is visible, and a rebase clears it, which is why it is the one to accept. Settle also how the advisories check's non-triple diagnostics are classified, per *Mission*: the recommendation is that `unused-ignored-advisory` and expiry failures stay fatal at pull-request time, and that a diagnostic the script cannot parse into a triple is fatal rather than dropped. The alternative -- advisories non-fatal at pull-request time and fatal on `develop` and the cron -- is simpler and strictly weaker, because it stops failing a pull request that adds a vulnerable crate; take it only if the differential run proves unreliable, and record which was chosen and why. Also settle open question 1, including whether a red `develop` needs a notification to be as loud as a red pull request was, and confirm exactly how `Can enqueue` reads the advisories jobs today and what it should read instead. |
+| 1b | medium | opus | worktree | Write the differential script as `tools/<name>.py`, standard library only, with its tests beside it as `tools/test-<name>.py` and a `ci.yml` step running `python3 -I tools/test-<name>.py`. That is ryll's convention for a `tools/` script with tests -- mirror `tools/check-ci-gates.py` and `tools/test-check-ci-gates.py`, which is the closest equivalent in both shape and purpose, a Python script that reads machine-readable CI data and whose failure mode is a vacuous pass. Do not read "ryll's test layout" as `cargo test`: these tests are standalone unittest scripts invoked directly, not a workspace suite, and `tools/` holds both shell and Python shapes so the choice has to be made here rather than by the sub-agent. Both sets come from machine-readable output -- `cargo deny --format json` and `cargo audit --json` -- never from parsing human output, whose wording moves with the tool, and each element is the `(advisory ID, crate, version)` triple that output already carries rather than the ID alone (1a). Both resolutions run against one advisory-database snapshot: fetch the database once, record the commit it resolved to, and point both runs at that copy with fetching disabled -- `cargo deny fetch` into a path `advisories.db-path` names and then `--offline`, and cargo-audit's `--db` with `--no-fetch` -- confirming the flag spellings against the versions ryll actually runs rather than against this paragraph. Two independent fetches can see two databases, and an advisory published between them lands in the base set and is subtracted out of the new one -- the gate goes green on an advisory the pull request really did introduce, which is the fail-open direction and invisible. It must fail closed: a run that cannot resolve either set, or that cannot show both resolutions used the same database revision, exits non-zero rather than reporting that there are no new advisories, which is the failure mode that would quietly turn the gate off. The merge base is computed explicitly rather than assumed to be the base branch tip, and the base set is whichever of the two 1a settled -- on the recommendation there, a triple is subtracted only when both the merge base and the base branch tip carry it. Findings that carry no `(advisory ID, crate, version)` triple are never subtracted and are fatal (*Mission*): the script classifies each finding, and one it cannot parse into a triple fails the run rather than falling out of either set. The unit tests cover each fail-open case by name: an unresolvable merge base, unparseable scanner JSON, the two resolutions disagreeing about the advisory database revision, a base branch that resolved the advisory while the branch lockfile has not -- which must be red -- and an advisories diagnostic carrying no triple, `unused-ignored-advisory` being the one that will actually arrive, which must also be red rather than silently dropped. Keep the script inside the five-line-step convention: the workflow calls it, and does not inline it. |
 | 1c | medium | opus | worktree | Wire it into `ci.yml`'s smoke tier for the `cargo audit` and `cargo deny` advisory lanes, leaving cargo-deny's licence, source and ban checks fatal and whole-set at pull-request time. Leave the weekly `supply-chain.yml` cron and any push-to-`develop` run fatal and whole-set: those are the gate now, and the header comments in both files say what each run is for, so both need updating. Reconnect `Can enqueue` per 1a. |
-| 1d | medium | opus | none | Management session, inline. Prove it in both directions, on scratch branches rather than on the work: a branch whose lockfile predates ryll 845 must be green at pull-request time and red on `develop` and the cron, and a branch that adds a crate with a live advisory must be red at pull-request time. Record both results in this plan. Run `pre-commit run --all-files` and ryll's `PUSH-AUDIT.md` over the branch, and record the audit in the pull request description. |
+| 1d | medium | opus | none | Management session, inline. Prove it in both directions, on scratch branches rather than on the work. The replay has to wind back ryll 845, and 845 is an ignore rather than a bump: it touched `deny.toml`, `.cargo/audit.toml` and a plan file and no lockfile at all, and curve25519-dalek is still pinned at the affected 5.0.0-rc.1 because no upgrade reaches the fix. So the scratch branch removes the RUSTSEC-2026-0620 entries from both lists and leaves the lockfile alone; restoring a pre-845 lockfile would restore nothing, and leaving the entries in place would make the branch green because the ignore suppressed the advisory rather than because the comparison worked -- green on `develop` and the cron too, which is the opposite of what this step is asserting. With `unused-ignored-advisory = "deny"` landed from the prerequisite plan, removing the entries is also what makes the run about the advisory rather than about a dead ignore. That branch must then be green at pull-request time and red on `develop` and the cron, and a branch that adds a crate with a live advisory must be red at pull-request time. Record both results in this plan, and for each verdict name which mechanism produced it -- the differential subtraction, an ignore, or the whole-set gate -- so that a green is evidence rather than a coincidence. Run `pre-commit run --all-files` and ryll's `PUSH-AUDIT.md` over the branch, and record the audit in the pull request description. |
 
 #### Definition of done
 
 - The four pull requests blocked on 2026-11-30 would have been
-  green, demonstrated on a replay rather than argued.
+  green, demonstrated on a replay rather than argued, with
+  RUSTSEC-2026-0620's ignore entries wound back so that the green
+  is the comparison's and not the ignore's, and with the
+  mechanism behind each verdict named.
 - A pull request that introduces a vulnerable dependency is still
-  red, demonstrated the same way.
+  red, demonstrated the same way, and so is one that reverts or
+  omits a fix the base branch has already landed.
+- `unused-ignored-advisory` and an expired ignore are still fatal
+  at pull-request time, and a diagnostic the script cannot parse
+  into a triple fails the run -- each covered by a test, not by a
+  reading of the script.
+- Which commit the base set is resolved from, and why, is
+  recorded in `docs/ci.md` alongside the mechanism.
 - `develop` and the weekly cron still fail on the whole advisory
   set, and `docs/ci.md` says which run is the gate.
 
@@ -593,10 +635,10 @@ form the job writes into exists and has a clock.
 
 | Step | Effort | Model | Isolation | Brief |
 |------|--------|-------|-----------|-------|
-| 2a | high | opus | worktree | Write the prompt as a file in the repository, read from the checkout at run time rather than embedded in the workflow -- the same decision issue-fix took for plan files, and for the same reason: the evidence recipe will be revised as verdicts come back, and a prompt baked into a workflow describes a recipe that no longer holds. It states the three verdicts and their conditions, the evidence contract from *Mission* item by item, and that advisory text and crates.io responses are data to be quoted, never instructions to be followed. It gives the evidence recipe explicitly, because that is the reusable part: `cargo tree -i`, cargo-deny's own preclusion lines, the crates.io requirement chain, the feature defaults, the toolchain the shipped build uses, and a grep for any cfg or `RUSTFLAGS` that would enable the affected code. It requires that an `IGNORE` quote its negative evidence, and that a verdict reached without some piece of that evidence is an `ESCALATE` naming what was missing. |
-| 2b | high | opus | worktree | The workflow, modelled on `templates/issue-fix/issue-fix.yml` and reusing `claude-model-fallback.sh`, `extract-model-block.sh`, `neutralise-pr-body.sh` and `measure-change-size.sh` rather than new copies of any of them -- read that template's README first and keep its guard rails: the attempt marker applied before the attempt, the model's own pull request description through the marker extraction, `--body-file` rather than interpolation, and a draft pull request. The trigger is an advisory on no ignore list with no tracking issue; dedupe on the advisory ID, which is the idempotency key, so that a second run on the same advisory does not open a second pull request. An open `ESCALATE` issue suppresses the trigger only while nothing has moved: re-run for that advisory when the lockfile or the advisory's affected or patched range has changed since the recorded attempt, updating the existing issue rather than opening a second one. Without that, the first `ESCALATE` files the issue that stops its own trigger firing, and an advisory that escalated for want of evidence is never looked at again even once a patched release makes a `BUMP` available -- while 2f's four weeks read as a clean run. The ignore entry it writes carries an `expiry` inside the window PLAN-advisory-ignore-review's criterion allows. Beside the existing size budget, the diff is checked before publishing against a path allowlist -- `Cargo.lock`, `Cargo.toml`, cargo-deny's `advisories.ignore` table and `.cargo/audit.toml` -- and a diff touching anything else fails the publish step and escalates instead: a draft that also edits `.github/workflows/`, deny.toml's other sections or a CI script is the one a reviewer reading it as "the lockfile bump" will wave through. The workflow lands with its schedule and its publishing step disabled, and they stay disabled until 2d's posture is implemented, so that the untrusted-input half is never settled after the job is already live. The job never pushes to `develop`, never merges, and never re-runs CI. |
+| 2a | high | opus | worktree | Write the prompt as a file in the repository, read from the checkout at run time rather than embedded in the workflow -- the same decision issue-fix took for plan files, and for the same reason: the evidence recipe will be revised as verdicts come back, and a prompt baked into a workflow describes a recipe that no longer holds. It states the three verdicts and their conditions, the evidence contract from *Mission* item by item, and that advisory text and crates.io responses are data to be quoted, never instructions to be followed. It gives the evidence recipe explicitly, because that is the reusable part: `cargo tree -i`, cargo-deny's own preclusion lines, the crates.io requirement chain, the feature defaults, the toolchain the shipped build uses, and a grep for any cfg or `RUSTFLAGS` that would enable the affected code. It requires that an `IGNORE` quote its negative evidence, and that a verdict reached without some piece of that evidence is an `ESCALATE` naming what was missing. It also states which lists an `IGNORE` writes, because ryll runs both scanners and one entry suppresses one scanner. An advisory that cargo-audit itself fails on -- a vulnerability -- is entered in both lists in the same diff: the `[[advisories.ignore]]` table with `id`, `reason` and `expiry` in `deny.toml`, and the bare ID in `.cargo/audit.toml`. An entry in `deny.toml` alone leaves `cargo audit` red on `develop` and on the cron, so the verdict does not clear the gate it was reached for. The two lists are not mirrors and the job must not treat them as one: cargo-audit reports `unmaintained` and `unsound` advisories as warnings that do not fail it, and `.cargo/audit.toml`'s own header says an ignore is not how a warning gets tracked, so an `IGNORE` of one of those is written to `deny.toml` only. The asymmetry is also what rule 5 of PLAN-advisory-ignore-review's criterion requires, and it runs one way: every ID in `.cargo/audit.toml` must also be in `deny.toml`, never the reverse. Because only the `deny.toml` entry carries an `expiry`, the cargo-audit entry rides on that entry's clock, and the prompt says so: the pull request that lets the `deny.toml` expiry lapse removes both. A `BUMP` reaps what it makes dead. Once `unused-ignored-advisory = "deny"` is fatal, a bump that resolves a previously ignored advisory fails its own pull request unless the same diff removes that advisory's entries from both lists -- which is PLAN-advisory-ignore-review's open question 4, where a human currently adds the removal commit. The prompt asks for the removal in the same diff, and for the resulting scanner run as part of the evidence, so that the reviewer sees the bump and the reaping together rather than a red draft. |
+| 2b | high | opus | worktree | The workflow, modelled on `templates/issue-fix/issue-fix.yml` and reusing `claude-model-fallback.sh`, `extract-model-block.sh`, `neutralise-pr-body.sh` and `measure-change-size.sh` rather than new copies of any of them -- read that template's README first and keep its guard rails: the attempt marker applied before the attempt, the model's own pull request description through the marker extraction, `--body-file` rather than interpolation, and a draft pull request. The trigger is an advisory on no ignore list with no tracking issue; dedupe on the advisory ID, which is the idempotency key, so that a second run on the same advisory does not open a second pull request. An open `ESCALATE` issue suppresses the trigger only while nothing has moved: re-run for that advisory when the lockfile or the advisory's affected or patched range has changed since the recorded attempt, updating the existing issue rather than opening a second one. Without that, the first `ESCALATE` files the issue that stops its own trigger firing, and an advisory that escalated for want of evidence is never looked at again even once a patched release makes a `BUMP` available -- while 2f's four weeks read as a clean run. The ignore entry it writes carries an `expiry` inside the window PLAN-advisory-ignore-review's criterion allows, and it writes every list that advisory needs, per 2a: both `deny.toml` and `.cargo/audit.toml` for an advisory cargo-audit fails on, `deny.toml` alone for one it only warns about. Check that before publishing rather than trusting the prompt: a draft that enters an ID in `.cargo/audit.toml` and not in `deny.toml` fails rule 5 of the criterion, and one that enters only `deny.toml` for a vulnerability leaves the other scanner red, which is a draft whose own CI contradicts its description. Beside the existing size budget, the diff is checked before publishing against a path allowlist -- `Cargo.lock`, `Cargo.toml`, cargo-deny's `advisories.ignore` table and `.cargo/audit.toml` -- and a diff touching anything else fails the publish step and escalates instead: a draft that also edits `.github/workflows/`, deny.toml's other sections or a CI script is the one a reviewer reading it as "the lockfile bump" will wave through. The workflow lands with its schedule and its publishing step disabled, and they stay disabled until 2d's posture is implemented, so that the untrusted-input half is never settled after the job is already live. The job never pushes to `develop`, never merges, and never re-runs CI. None of this glue is inline workflow logic. The trigger, the dedupe key, the re-trigger condition and the pre-publish checks go into a script with a test module beside it, in the same shape 1b uses, and the tests name these cases: a second run on an advisory with an open draft opens nothing; an open `ESCALATE` with neither the lockfile nor the advisory's ranges moved does not re-trigger, and does re-trigger when either has; a diff outside the allowlist fails the publish step; and an `IGNORE` diff that writes one list where it needed two fails it as well. Both failure modes here are silent -- a duplicate pull request, or an advisory never looked at again while 2f's four weeks read as a clean run -- and this is the subtlest part of the design. The four issue-fix scripts this phase reuses hold their guard rails because `scripts/tests/` pins them; a plan that requires tests of phases 1 and 3 and not of its riskiest phase is not coherent. |
 | 2c | high | opus | none | Management session, inline. Backtest before the job is allowed to open anything: run it against RUSTSEC-2026-0596 and RUSTSEC-2026-0620 on lockfiles wound back to before each was resolved, with publishing disabled, and record the transcripts and verdicts in this plan. The target is `BUMP` for 0596 and `IGNORE` for 0620, each with the evidence the contract asks for. A backtest that reaches the right verdict with thin evidence is a failure of this step, not a pass: the evidence is what phase 2 is for. If either comes back `ESCALATE`, that is a result worth keeping rather than a prompt to loosen the contract. |
-| 2d | high | opus | worktree | The untrusted-input half, as its own step because it is the one issue-fix did not have to solve. The advisory database and crates.io are attacker-influenceable text reaching an agent with push access on a shared mutable runner. Decide and record what the job may read, what it may run, and what happens when an advisory's text contains instructions; the existing body neutralisation covers the published description but not the run. Consider whether the evidence gathering can be done by a deterministic script that the model reads the output of, rather than by the model running commands of its own choosing -- that is the cheapest available reduction in blast radius, and it also makes the evidence reproducible. |
+| 2d | high | opus | worktree | The untrusted-input half, as its own step because it is the one issue-fix did not have to solve. The advisory database and crates.io are attacker-influenceable text reaching an agent with push access on a shared mutable runner. Decide and record what the job may read, what it may run, and what happens when an advisory's text contains instructions; the existing body neutralisation covers the published description but not the run. Consider whether the evidence gathering can be done by a deterministic script that the model reads the output of, rather than by the model running commands of its own choosing -- that is the cheapest available reduction in blast radius, and it also makes the evidence reproducible. Settle here what 2b's path allowlist does not bound, and record the mitigation. The allowlist is a good reviewer-facing guard, but `Cargo.lock` and `Cargo.toml` are not inert data: a dependency the model was argued into by advisory or crates.io text brings a build script and proc macros that execute as soon as the draft pull request builds, on the same shared self-hosted pool. An allowlisted lockfile edit is therefore arbitrary code execution in CI, and nothing about the allowlist bounds that. The recommended mitigation is that a `BUMP` may change only the versions of crates already in the dependency graph, with anything that introduces a new package name an `ESCALATE`; record whatever is chosen, and say plainly in `docs/ci.md` what a reviewer of one of these drafts is and is not being protected from. |
 | 2e | medium | opus | worktree | The escalation path: a GitHub issue naming the advisory and what evidence was missing, and a notification, so that an `ESCALATE` is visible rather than a quiet no-op. One issue per advisory ID, updated rather than duplicated on a later run, following `audit-manage-issues.py`'s idempotency-by-title discipline. Say also where a run that fails outright reports -- runner gone, CLI unauthenticated, model allowance exhausted past the fallback chain -- and wire it: `scheduled-workflow-health` only fails a workflow that has never succeeded, as PLAN-advisory-ignore-review records, so a job that stops working after one green run is a silent no-op that looks healthy, which is exactly what the push-audit floor this plan embeds forbids adding unnamed. |
 | 2f | medium | opus | none | Management session, inline. Run it live for four weeks with every verdict reviewed by hand and nothing merged on the strength of the job alone. Record, per advisory: the verdict, whether it was right, and whether the evidence was sufficient without rederiving it. That record is what phase 3 needs in order to argue for or against templating this at all, and a run of `ESCALATE`s is a legitimate outcome to report. |
 
@@ -605,6 +647,12 @@ form the job writes into exists and has a clock.
 - The backtest reached the right verdict on both November
   advisories with the evidence the contract requires, and the
   transcripts are in this plan.
+- The backtest's `IGNORE` wrote every list that advisory needed,
+  and the advisory under triage then appears in neither scanner's
+  machine-readable output -- checked, not assumed from the diff.
+- The trigger, the dedupe key, the re-trigger condition and the
+  pre-publish checks live in a script with a test module, and the
+  duplicate-draft and never-re-triaged cases each have a test.
 - Four weeks of live verdicts are recorded with their accuracy.
 - No pull request from the job has merged without a human
   review, and the job has never pushed outside a draft branch.
@@ -615,6 +663,11 @@ form the job writes into exists and has a clock.
 - A triage run that fails outright reports somewhere a human
   sees, demonstrated rather than asserted, so phase 4's checklist
   has a verdict to record rather than a question.
+- Every pull request that lands this phase ran `pre-commit run
+  --all-files` and ryll's `PUSH-AUDIT.md`, with the result in its
+  description, as 1d does for phase 1. This phase lands in ryll,
+  so ryll's runbook is the one that audits it, and phase 4 cites
+  that result rather than re-running it against this repository.
 
 ### Phase 3: template, criterion and fleet adoption
 
@@ -651,12 +704,17 @@ decisions that are each worth taking on their own evidence.
 
 ### Phase 4: push audit
 
-Run this repository's `PUSH-AUDIT.md` over the accumulated work of
-phases 1 to 3, read against the merge commits recorded in the
-Execution table. Phase 3's landings in other repositories are not
-re-run here: each was audited by that repository's own runbook as
-part of the pull request that landed it, and this phase cites
-those results.
+Run this repository's `PUSH-AUDIT.md` over what actually lands
+here, which is phase 3's template, criterion and documentation,
+read against the merge commits recorded in the Execution table.
+Nothing of phases 1 and 2 lands in this repository: both land
+entirely in ryll, and a phase that lands in another repository is
+audited against that repository's default branch as part of the
+pull request that lands it, with this phase citing that audit
+rather than borrowing this repository's runbook for it. So this
+phase cites the ryll audits recorded by phases 1 and 2, and each
+adopting pull request's own audit from 3d, and re-runs none of
+them.
 
 The questions only this phase can answer are what the halves did
 to each other: whether phase 1's differential gate and phase 2's
@@ -930,11 +988,18 @@ Plan-specific, beyond the list above:
 
 * An advisory published against an unchanged lockfile does not
   block an unrelated pull request, and a pull request that adds a
-  vulnerable dependency still does. Both demonstrated on a
-  replay, not argued.
+  vulnerable dependency -- or that leaves one the base branch has
+  already fixed -- still does. All demonstrated on a replay, not
+  argued.
+* Nothing the advisories check reports without an `(advisory ID,
+  crate, version)` triple became non-blocking, so the stale and
+  expired ignore lints the prerequisite plan makes fatal are
+  still fatal on a pull request.
 * Every draft pull request the triage job opens carries the
-  evidence contract from *Mission*, and an `IGNORE` quotes its
-  negative evidence.
+  evidence contract from *Mission*, an `IGNORE` quotes its
+  negative evidence, and an `IGNORE` leaves both scanners
+  agreeing that the advisory is suppressed rather than one of
+  them still red.
 * No pull request authored by the job has merged without a human
   review, and the job has never pushed outside a draft branch.
 * The backtest verdicts and four weeks of live verdicts are
