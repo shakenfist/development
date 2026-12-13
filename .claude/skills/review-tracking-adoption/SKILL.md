@@ -159,18 +159,19 @@ The procedure:
    example in hunkydory's `codeql-analysis.yml`): a `check_paths`
    job feeding the real job's `needs:`/`if:`, so the workflow still
    starts and the required check reports "skipped" rather than never
-   reporting at all.
+   reporting at all. Still flag it, rather than restructuring it
+   yourself, if the required check comes from a workflow the adopter
+   cannot restructure (for example a third-party reusable workflow
+   whose job graph is not under this repository's control).
 
    Where you add a job-level skip, read the merge gate that collects
    that job's result. It has to count a skipped dependency as
    success -- `map([.value.result == "success", .value.result ==
    "skipped"] | any) | all`, as ryll's `Can enqueue` does. A gate
    written `map(.value.result == "success") | all` goes red the first
-   time anything legitimately skips, so it is part of the same change,
-   not a follow-up. kerbside-client carried the strict form. Still flag it, rather than restructuring it
-   yourself, if the required check comes from a workflow the adopter
-   cannot restructure (for example a third-party reusable workflow
-   whose job graph is not under this repository's control).
+   time anything legitimately skips, so relaxing it belongs in the
+   same change, not a follow-up. Read the adopter's gate rather than
+   assuming: kerbside-client's two gates still carry the strict form.
 
 4. **Report** the classification table honestly: which workflows
    skip, which deliberately do not and why, and any you were unsure

@@ -164,19 +164,30 @@ exiting 0, so it shows what adoption would record.
    The snippet is fork-guarded, because it runs a script from the
    checkout, which a fork can edit, and it deliberately does not
    restrict itself to changed paths, for the same reason the hook
-   stanza is `always_run` -- with one exception, in a repository
-   that has review tracking: see *Review-only pull requests* below. The guard has a consequence worth
-   deciding rather than inheriting: ryll's enqueue and
-   automated-reviewer gates count a skipped job as success, so on
-   a fork pull request the job does not run and nothing reports a
-   ratchet verdict, while the pull request can still enqueue. That
-   is the right trade for a job that executes a script the fork
-   controls: this fleet's CI runs on self-hosted runners, so
-   running a fork's version of the script is arbitrary code
-   execution on our own infrastructure. Dropping the guard to
-   regain coverage is therefore not one of the options. An adopter
-   who wants fork branches measured runs the ratchet from a
-   trusted workflow against a pinned copy of the script instead.
+   stanza is `always_run` -- with one exception, in a repository that
+   has review tracking: see *Review-only pull requests* below.
+
+   The guard has a consequence worth deciding rather than
+   inheriting: ryll's enqueue and automated-reviewer gates count a
+   skipped job as success, so on a fork pull request the job does
+   not run and nothing reports a ratchet verdict, while the pull
+   request can still enqueue. That is the right trade for a job
+   that executes a script the fork controls: this fleet's CI runs
+   on self-hosted runners, so running a fork's version of the
+   script is arbitrary code execution on our own infrastructure.
+   Dropping the guard to regain coverage is therefore not one of
+   the options. An adopter who wants fork branches measured runs
+   the ratchet from a trusted workflow against a pinned copy of the
+   script instead.
+
+   The condition carries no `merge_group` exclusion, deliberately:
+   the check takes seconds, and on the queue it measures the tree
+   that is about to land rather than the pull request's head. A
+   repository that sorts its jobs into a pull request tier and a
+   smaller merge tier -- ryll does, and its own copy of this job
+   carries `github.event_name != 'merge_group'` for that reason --
+   puts this job in whichever tier gates its merges rather than
+   adding the exclusion here.
 3. If the repository tracks generated or vendored files, run
    `python3 -I tools/source-size-ratchet.py --report` and write
    `tools/source-size-exclude` and `tools/comment-block-exclude` first
@@ -237,16 +248,25 @@ over the review paths alone:
     && needs.check_paths.outputs.non_review_changed != 'false'
 ```
 
-The parentheses are load-bearing: `&&` binds tighter than `||` in a
-GitHub expression, so without them the fork guard and the path gate
-become one branch of the `||` and a `push` event satisfies the whole
-condition alone. `!cancelled()` stops a failed `check_paths` skipping
-this job silently, which a merge gate counting a skipped dependency as
-success would read as green. Step 8 of
-`docs/code-review-tracking.md` has the filter job that produces the
-output, and the two classes of check -- content scanners, and
-everything the review state cannot affect -- that decide which jobs
-get this gate at all.
+`check_paths` is what the worked example calls the filter job; rename
+it to whatever the adopting repository calls its own. This repository's
+is `ci_paths`, kept distinct from CodeQL's "Check paths" because a
+required check matches by name.
+
+Keep the parentheses. `&&` binds tighter than `||` in a GitHub
+expression, so without them the condition parses as `not-a-pull-request
+|| (same-repo && !cancelled() && gate)`. The fork guard still holds
+either way -- on a fork pull request both sides are false -- but
+`!cancelled()` and the review-state gate stop applying to `push` and
+`merge_group`, which then run the job unconditionally. `!cancelled()`
+is there because a failed `check_paths` would otherwise skip this job
+silently, which a merge gate counting a skipped dependency as success
+reads as green.
+
+Step 8 of `docs/code-review-tracking.md` has the filter job that
+produces the output, and the three classes of check -- code-shaped,
+content scanner and whole-tree -- that decide which jobs get this gate
+at all.
 
 ## Repository-local exclusions
 
