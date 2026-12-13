@@ -164,18 +164,30 @@ exiting 0, so it shows what adoption would record.
    The snippet is fork-guarded, because it runs a script from the
    checkout, which a fork can edit, and it deliberately does not
    restrict itself to changed paths, for the same reason the hook
-   stanza is `always_run`. The guard has a consequence worth
-   deciding rather than inheriting: ryll's enqueue and
-   automated-reviewer gates count a skipped job as success, so on
-   a fork pull request the job does not run and nothing reports a
-   ratchet verdict, while the pull request can still enqueue. That
-   is the right trade for a job that executes a script the fork
-   controls: this fleet's CI runs on self-hosted runners, so
-   running a fork's version of the script is arbitrary code
-   execution on our own infrastructure. Dropping the guard to
-   regain coverage is therefore not one of the options. An adopter
-   who wants fork branches measured runs the ratchet from a
-   trusted workflow against a pinned copy of the script instead.
+   stanza is `always_run` -- with one exception, in a repository that
+   has review tracking: see *Review-only pull requests* below.
+
+   The guard has a consequence worth deciding rather than
+   inheriting: ryll's enqueue and automated-reviewer gates count a
+   skipped job as success, so on a fork pull request the job does
+   not run and nothing reports a ratchet verdict, while the pull
+   request can still enqueue. That is the right trade for a job
+   that executes a script the fork controls: this fleet's CI runs
+   on self-hosted runners, so running a fork's version of the
+   script is arbitrary code execution on our own infrastructure.
+   Dropping the guard to regain coverage is therefore not one of
+   the options. An adopter who wants fork branches measured runs
+   the ratchet from a trusted workflow against a pinned copy of the
+   script instead.
+
+   The condition carries no `merge_group` exclusion, deliberately:
+   the check takes seconds, and on the queue it measures the tree
+   that is about to land rather than the pull request's head. A
+   repository that sorts its jobs into a pull request tier and a
+   smaller merge tier -- ryll does, and its own copy of this job
+   carries `github.event_name != 'merge_group'` for that reason --
+   puts this job in whichever tier gates its merges rather than
+   adding the exclusion here.
 3. If the repository tracks generated or vendored files, run
    `python3 -I tools/source-size-ratchet.py --report` and write
    `tools/source-size-exclude` and `tools/comment-block-exclude` first
@@ -205,6 +217,56 @@ exiting 0, so it shows what adoption would record.
 
 `--init` is for adoption. Run it later and it silently accepts
 whatever has grown since, which is the drift the tool exists to stop.
+
+## Review-only pull requests
+
+Where the adopting repository has review tracking deployed (see
+shakenfist/development's `docs/code-review-tracking.md`), the CI job
+wants one gate beyond the fork guard: a review-only pull request --
+`REVIEWS.md` and the `.vscode` weAudit files, nothing else -- should
+not run it. Such a pull request cannot change the verdict. The ratchet
+measures files by extension, and neither `.md` nor `.json` is in
+`SOURCE_EXTENSIONS` or the comment-pass map, so the only thing running
+it there can do is hand a review session a failure the review session
+did not cause and cannot fix on its branch. That is not hypothetical:
+[ryll#921](https://github.com/shakenfist/ryll/pull/921), five files of
+review marks, went red on a 3-line overrun in `ryll/src/rdp.rs` that
+had landed on `develop` the day before.
+
+The gate is not the path-filter output the repository's build jobs
+consume. That one skips `docs/**` as well, and a source file under
+`docs/` does change the ratchet's verdict -- which is why the job
+carries no path filter in the first place. It needs a second output
+over the review paths alone:
+
+```yaml
+  needs: [check_paths]
+  if: >-
+    (github.event_name != 'pull_request'
+     || github.event.pull_request.head.repo.full_name == github.repository)
+    && !cancelled()
+    && needs.check_paths.outputs.non_review_changed != 'false'
+```
+
+`check_paths` is what the worked example calls the filter job; rename
+it to whatever the adopting repository calls its own. This repository's
+is `ci_paths`, kept distinct from CodeQL's "Check paths" because a
+required check matches by name.
+
+Keep the parentheses. `&&` binds tighter than `||` in a GitHub
+expression, so without them the condition parses as `not-a-pull-request
+|| (same-repo && !cancelled() && gate)`. The fork guard still holds
+either way -- on a fork pull request both sides are false -- but
+`!cancelled()` and the review-state gate stop applying to `push` and
+`merge_group`, which then run the job unconditionally. `!cancelled()`
+is there because a failed `check_paths` would otherwise skip this job
+silently, which a merge gate counting a skipped dependency as success
+reads as green.
+
+Step 8 of `docs/code-review-tracking.md` has the filter job that
+produces the output, and the three classes of check -- code-shaped,
+content scanner and whole-tree -- that decide which jobs get this gate
+at all.
 
 ## Repository-local exclusions
 

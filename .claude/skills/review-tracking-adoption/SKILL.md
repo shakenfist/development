@@ -117,7 +117,22 @@ The procedure:
    - *Content scanners* -- gitleaks, bidi/zero-width or other
      Unicode smuggling checks, anything that reads prose: these
      must **not** skip review-only changes. Review notes are prose,
-     and prose is where secrets or smuggled Unicode could land.
+     and prose is where secrets or smuggled Unicode could land. The
+     class is what a check reads, not how much of the tree it reads:
+     gitleaks walks the whole tree and is still a content scanner.
+   - *Whole-tree checks* -- a ratchet or a contract lint that
+     measures the tree against a baseline rather than reading the
+     diff: the source size ratchet, a runner-label or workflow
+     contract lint. These skip review-only changes too, but not on
+     the same filter output as the build jobs, because that output
+     also skips `docs/**` and a source file under `docs/` does
+     change a ratchet's verdict. They need a second output over the
+     review paths alone. Classify these explicitly rather than
+     passing over them: the argument for a whole-tree check taking
+     no path filter is about `docs/**`, it reads as an argument
+     against any filter, and ryll's ratchet job inherited it that
+     way until a review-only pull request went red on an overrun
+     already sitting on `develop`.
    - When unsure which side a workflow falls on, leave it running
      and say so in your report -- a wasted CI run is cheaper than
      an unscanned secret.
@@ -148,6 +163,15 @@ The procedure:
    yourself, if the required check comes from a workflow the adopter
    cannot restructure (for example a third-party reusable workflow
    whose job graph is not under this repository's control).
+
+   Where you add a job-level skip, read the merge gate that collects
+   that job's result. It has to count a skipped dependency as
+   success -- `map([.value.result == "success", .value.result ==
+   "skipped"] | any) | all`, as ryll's `Can enqueue` does. A gate
+   written `map(.value.result == "success") | all` goes red the first
+   time anything legitimately skips, so relaxing it belongs in the
+   same change, not a follow-up. Read the adopter's gate rather than
+   assuming: kerbside-client's two gates still carry the strict form.
 
 4. **Report** the classification table honestly: which workflows
    skip, which deliberately do not and why, and any you were unsure

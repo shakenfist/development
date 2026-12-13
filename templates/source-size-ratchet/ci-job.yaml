@@ -25,13 +25,9 @@
     # regain it; run the ratchet from a trusted workflow against a
     # pinned copy of the script instead.
     #
-    # No merge_group exclusion, deliberately: the check takes
-    # seconds, and on the queue it measures the tree that is about
-    # to land rather than the pull request's head. A repository that
-    # sorts its jobs into a pull request tier and a smaller merge
-    # tier -- ryll does, and its own copy of this job carries
-    # `github.event_name != 'merge_group'` for that reason -- should
-    # instead put this job in whichever tier gates its merges.
+    # The condition leaves out a merge_group exclusion and, where
+    # review tracking is deployed, a gate on review state. README.md
+    # has both conditions and when each belongs in your copy.
     if: >-
       github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository
@@ -50,9 +46,11 @@
 
       # -I (isolated mode) keeps tools/ off sys.path, so a module a pull
       # request plants there, such as tools/fnmatch.py, cannot shadow
-      # the standard library and run inside the check. No path filter,
-      # for the same reason the hook is `always_run`: a source file
-      # anywhere, the baseline or the exclude file can change the
-      # verdict, and the job takes seconds.
+      # the standard library and run inside the check. No path filter
+      # on the step, for the same reason the hook is `always_run`: a
+      # source file anywhere, the baseline or the exclude file can
+      # change the verdict, and the job takes seconds. The review-state
+      # gate in README.md is the one exception, and it gates the job
+      # rather than the step.
       - name: Check source files against the baseline
         run: python3 -I tools/source-size-ratchet.py
