@@ -162,8 +162,9 @@ Deploying the tooling to a repository (and verifying a deployment,
 including that expensive CI skips review-only PRs) is covered by the
 `review-tracking-adoption` skill in `.claude/skills/` -- the CI-skip
 check is deliberately skill-based rather than part of
-`audit-check.py`, because classifying workflows as build CI versus
-content scanner differs per project and takes judgment.
+`audit-check.py`, because sorting a repository's checks into the three
+classes (build CI, content scanner, whole-tree ratchet or contract
+lint) differs per project and takes judgment.
 
 ## Conventions
 

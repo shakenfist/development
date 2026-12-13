@@ -32,6 +32,10 @@
     # tier -- ryll does, and its own copy of this job carries
     # `github.event_name != 'merge_group'` for that reason -- should
     # instead put this job in whichever tier gates its merges.
+    #
+    # Where review tracking is deployed this job wants one more gate,
+    # on review state; README.md's "Review-only pull requests" has the
+    # condition, and why not the filter output the build jobs use.
     if: >-
       github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository
@@ -50,9 +54,10 @@
 
       # -I (isolated mode) keeps tools/ off sys.path, so a module a pull
       # request plants there, such as tools/fnmatch.py, cannot shadow
-      # the standard library and run inside the check. No path filter,
-      # for the same reason the hook is `always_run`: a source file
-      # anywhere, the baseline or the exclude file can change the
-      # verdict, and the job takes seconds.
+      # the standard library and run inside the check. No path filter
+      # on the step, for the same reason the hook is `always_run`: a
+      # source file anywhere, the baseline or the exclude file can
+      # change the verdict, and the job takes seconds. The review-state
+      # gate above is the one exception, and it is a gate on the job.
       - name: Check source files against the baseline
         run: python3 -I tools/source-size-ratchet.py

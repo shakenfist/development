@@ -57,7 +57,7 @@
 70 39 templates/review-tracking/ci-prune-reviews.sh
 37 21 templates/review-tracking/prune-reviews.yml
 35 35 templates/review-tracking/review-tracking.sh
-16 16 templates/source-size-ratchet/ci-job.yaml
+20 20 templates/source-size-ratchet/ci-job.yaml
 43 43 templates/test-drift-fix/test-drift-fix.yml
 23 23 tools/audit-snapshot.sh
 70 39 tools/ci-prune-reviews.sh

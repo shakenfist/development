@@ -164,7 +164,8 @@ exiting 0, so it shows what adoption would record.
    The snippet is fork-guarded, because it runs a script from the
    checkout, which a fork can edit, and it deliberately does not
    restrict itself to changed paths, for the same reason the hook
-   stanza is `always_run`. The guard has a consequence worth
+   stanza is `always_run` -- with one exception, in a repository
+   that has review tracking: see *Review-only pull requests* below. The guard has a consequence worth
    deciding rather than inheriting: ryll's enqueue and
    automated-reviewer gates count a skipped job as success, so on
    a fork pull request the job does not run and nothing reports a
@@ -205,6 +206,47 @@ exiting 0, so it shows what adoption would record.
 
 `--init` is for adoption. Run it later and it silently accepts
 whatever has grown since, which is the drift the tool exists to stop.
+
+## Review-only pull requests
+
+Where the adopting repository has review tracking deployed (see
+shakenfist/development's `docs/code-review-tracking.md`), the CI job
+wants one gate beyond the fork guard: a review-only pull request --
+`REVIEWS.md` and the `.vscode` weAudit files, nothing else -- should
+not run it. Such a pull request cannot change the verdict. The ratchet
+measures files by extension, and neither `.md` nor `.json` is in
+`SOURCE_EXTENSIONS` or the comment-pass map, so the only thing running
+it there can do is hand a review session a failure the review session
+did not cause and cannot fix on its branch. That is not hypothetical:
+[ryll#921](https://github.com/shakenfist/ryll/pull/921), five files of
+review marks, went red on a 3-line overrun in `ryll/src/rdp.rs` that
+had landed on `develop` the day before.
+
+The gate is not the path-filter output the repository's build jobs
+consume. That one skips `docs/**` as well, and a source file under
+`docs/` does change the ratchet's verdict -- which is why the job
+carries no path filter in the first place. It needs a second output
+over the review paths alone:
+
+```yaml
+  needs: [check_paths]
+  if: >-
+    (github.event_name != 'pull_request'
+     || github.event.pull_request.head.repo.full_name == github.repository)
+    && !cancelled()
+    && needs.check_paths.outputs.non_review_changed != 'false'
+```
+
+The parentheses are load-bearing: `&&` binds tighter than `||` in a
+GitHub expression, so without them the fork guard and the path gate
+become one branch of the `||` and a `push` event satisfies the whole
+condition alone. `!cancelled()` stops a failed `check_paths` skipping
+this job silently, which a merge gate counting a skipped dependency as
+success would read as green. Step 8 of
+`docs/code-review-tracking.md` has the filter job that produces the
+output, and the two classes of check -- content scanners, and
+everything the review state cannot affect -- that decide which jobs
+get this gate at all.
 
 ## Repository-local exclusions
 
