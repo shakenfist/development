@@ -517,18 +517,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/code-review-tracking.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills/review-tracking-adoption/SKILL.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills/review-tracking-adoption",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ci-prune-reviews.sh",
       "author": "mikal"
     },
@@ -697,10 +685,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/source-size-ratchet/ci-job.yaml",
-      "author": "mikal"
-    },
-    {
       "path": "templates/release-automation/RELEASE-SETUP.md",
       "author": "mikal"
     },
@@ -806,10 +790,6 @@
     },
     {
       "path": ".claude/skills/diagram-conversion",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills",
       "author": "mikal"
     },
     {
@@ -993,10 +973,6 @@
       "author": "mikal"
     },
     {
-      "path": "AGENTS.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/comment-proportion.md",
       "author": "mikal"
     },
@@ -1170,18 +1146,6 @@
     },
     {
       "path": "docs/audits/renovate.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {

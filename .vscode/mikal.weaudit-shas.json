@@ -5,10 +5,6 @@
       "sha": "228ab060e9aa58a8a526ef848a3c0c66599540ca",
       "date": "2026-12-02"
     },
-    ".claude/skills/review-tracking-adoption/SKILL.md": {
-      "sha": "6a0659820e860cb6b21c8da36fca873811e72f7f",
-      "date": "2026-11-01"
-    },
     ".claude/skills/standards-alignment/SKILL.md": {
       "sha": "3eb61107b6d97f32b6a51d55d9f2bcdb6b18e05e",
       "date": "2026-10-05"
@@ -83,10 +79,6 @@
     },
     ".pre-commit-config.yaml": {
       "sha": "069c0be2895da163db75e458a5242082f526a653",
-      "date": "2026-12-08"
-    },
-    "AGENTS.md": {
-      "sha": "2b332d7224c56cdeffefcb364b58dcfee0f2f1a0",
       "date": "2026-12-08"
     },
     "ARCHITECTURE.md": {
@@ -384,10 +376,6 @@
     "docs/ci-review-automation.md": {
       "sha": "2e1d83cb3523df735fb92e24200923afab65ad4f",
       "date": "2026-10-19"
-    },
-    "docs/code-review-tracking.md": {
-      "sha": "1ee271d86e8ce08b67f8632508b8386453b37c38",
-      "date": "2026-11-01"
     },
     "docs/consistency-audits.md": {
       "sha": "b69ab507a8cfc916a5a44fa8d69dd545a67f00b0",
@@ -1064,14 +1052,6 @@
     "templates/shared-blocks/subagent-step-guidance.md": {
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
-    },
-    "templates/source-size-ratchet/README.md": {
-      "sha": "3ef4dd0f589301c8da4258a37ed158a36f65853c",
-      "date": "2026-12-12"
-    },
-    "templates/source-size-ratchet/ci-job.yaml": {
-      "sha": "aee9cf28dc7df4646fac9d857c2893d1e9d4636a",
-      "date": "2026-11-29"
     },
     "templates/source-size-ratchet/pre-commit-hook.yaml": {
       "sha": "a3a1bc4126f1f646d51aff7b7f865ca87a1c34e0",
