@@ -101,10 +101,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/readme-discipline.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/subagent-execution-model.md",
       "author": "mikal"
     },
@@ -186,10 +182,6 @@
     },
     {
       "path": "docs/audits/npm-undeclared-direct-dependency.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/readme-structure.md",
       "author": "mikal"
     },
     {
@@ -977,10 +969,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks",
-      "author": "mikal"
-    },
-    {
       "path": "templates/release-automation-rust/release.yml",
       "author": "mikal"
     },
@@ -1174,10 +1162,6 @@
     },
     {
       "path": "docs/audits/scope-coverage.md",
-      "author": "mikal"
-    },
-    {
-      "path": "PUSH-AUDIT.md",
       "author": "mikal"
     }
   ],

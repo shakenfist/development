@@ -89,10 +89,6 @@
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
     },
-    "PUSH-AUDIT.md": {
-      "sha": "785786ff1fa473dbec0f6ccec0b222aa2893a9e5",
-      "date": "2026-12-13"
-    },
     "README.md": {
       "sha": "6e7458c713b92349ecbaba84ea5dd9a80d3d957b",
       "date": "2026-12-11"
@@ -267,10 +263,6 @@
     },
     "docs/audits/readme-absolute-links.md": {
       "sha": "72b2a747da85384df8cb79445d289d25a6d06cbf",
-      "date": "2026-10-05"
-    },
-    "docs/audits/readme-structure.md": {
-      "sha": "6013edfe5eb3323b9862d1df67a7e83509cd2654",
       "date": "2026-10-05"
     },
     "docs/audits/release-artifacts-exclude-plans.md": {
@@ -1031,10 +1023,6 @@
     },
     "templates/shared-blocks/python-version-discipline.md": {
       "sha": "6040dde51ad3873970e95b34bb1a9e3280bc661e",
-      "date": "2026-09-04"
-    },
-    "templates/shared-blocks/readme-discipline.md": {
-      "sha": "50400365305b95aacedee649285740f5d1d3715c",
       "date": "2026-09-04"
     },
     "templates/shared-blocks/source-file-size.md": {
