@@ -30,10 +30,10 @@ projects consistent. It contains no application code.
   pre-commit hook; plus the fork guards survey evidence, which is not a
   template copy: `survey-fork-guards.py` and its dated
   `survey-fork-guards-*.json` run are frozen evidence, and
-  `docs/plans/PLAN-fork-guards.md` plans their replacement. The pull request automation's helpers used to live
-  here too; they went with the retired comment addresser, and what the
-  reviewer still needs ships inside
-  `shakenfist/actions/review-pr-with-claude`.
+  `docs/plans/PLAN-fork-guards.md` plans their replacement. The pull
+  request automation's helpers used to live here too; they went with
+  the retired comment addresser, and what the reviewer still needs
+  ships inside `shakenfist/actions/review-pr-with-claude`.
 - `.github/workflows/consistency-audit.yml` -- the weekly audit workflow.
 - `.github/workflows/renovate-fleet.yml` and `renovate-runner.json` --
   the central Renovate runner, which runs Renovate over every

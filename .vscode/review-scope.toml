@@ -110,7 +110,8 @@ exclude = [
     'LICENSE',
     'tools/source-size-baseline',
     'tools/comment-block-baseline',
-    # Dated, generated survey runs: regenerated wholesale, so a whole-file
-    # mark would attest to nothing.
+    # Dated, machine-emitted records of other repositories' workflows with
+    # nothing in them written here: a whole-file mark would attest to a
+    # json.dumps call.
     'tools/survey-fork-guards-*.json',
 ]
