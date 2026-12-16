@@ -13,6 +13,8 @@ the literal pull_request and issue_comment triggers (a pull_request_target
 workflow contributes no record at all), ignores a step-level if: when
 setting the checkout flag, and truncates each runs excerpt to 120
 characters, so that field is a pointer into the workflow and not evidence.
+It reads workflows with a bare open() rather than the audit's contained
+Repo.read(), so a symlink or oversize file in a clone is followed, not refused.
 """
 
 import json
@@ -197,6 +199,7 @@ def survey(root, repo):
 
 
 def main():
+    sys.exit('frozen evidence, not a tool: see docs/plans/PLAN-fork-guards.md')
     if len(sys.argv) != 2:
         sys.exit('usage: survey-fork-guards.py DIRECTORY_OF_EXPORTED_GITHUB_TREES')
     base = sys.argv[1]
