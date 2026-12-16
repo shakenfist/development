@@ -172,7 +172,8 @@ written down.
 
 Each carries the decision the plan takes by default if nobody
 answers. A session picking this up should settle 1, 2, 4 and 7 before
-writing code (phase 1 answers them); 3, 5 and 6 can be decided as the
+writing code (phase 1 answers them). Question 5 is already taken as
+its default and phase 5 depends on it; 3 and 6 can be decided as the
 work reaches them.
 
 1. **Where does the record live?** *Default: a new `contributor`
@@ -201,10 +202,12 @@ work reaches them.
    no token) the write is declined rather than guessed, and the read
    path still degrades as question 7 requires. No member list is
    kept, because a list of people is the record this plan exists to
-   avoid. The login is validated against GitHub's own charset
-   (alphanumerics and single hyphens, not leading or trailing) and
-   normalised to one case before it is a key, so whitespace, case or
-   a leading dash cannot create a second entry for one person.
+   avoid. The login is made a key in this order: surrounding
+   whitespace is stripped, then it is validated against GitHub's own
+   charset (alphanumerics and single hyphens, not leading or
+   trailing) and its 39-character bound, then lower-cased. So
+   whitespace, case or a leading dash cannot create a second entry
+   for one person.
 
    The reason is the field that will be abused if it is a free text
    box, so the default is a closed vocabulary a test can enumerate.
@@ -247,20 +250,21 @@ work reaches them.
    block nothing, and renaming a tool with a session-start hook, a
    skill and several callers costs more than the inaccuracy.
 
-7. **How long does a record live, and what removes it?** *Default:
-   an entry not set for 12 months is dropped by `contributor prune`,
-   and `contributor forget <login>` removes one on request.* If a
+   7. **How long does a record live, and what removes it?** *Default: an
+   entry not set for 12 months is dropped by `contributor prune`, and
+   `contributor forget <login>` removes one on request.* If a
    contributor asks what is held, the project tells them: the record
    holds only the fields in question 2, so the answer is complete.
    `plan-blockers clear` and `retire-plans` must not touch this
    namespace, and the session-start hook must not read it; a reviewer
    fetches one login on demand. Nothing unattended runs `prune`, so
    `contributor set` and `contributor read` prune expired entries
-   opportunistically on each invocation, `read` answering from the
-   store before it prunes and a failed prune or push degrading to a
-   warning rather than failing the read; there is no timer to fail
-   silently. The phase 0 stopgap note is outside this namespace, so
-   until it is deleted a "what do you hold" answer must cover it too.
+   opportunistically on each invocation. `read` applies the age test to
+   its own answer, so an entry past 12 months is reported as no entry
+   whether or not the prune succeeds, and a failed prune or push
+   degrades to a warning rather than failing the read; there is no timer
+   to fail silently. The phase 0 stopgap note is outside this namespace,
+   so until it is deleted a "what do you hold" answer must cover it too.
 
 ## Execution
 
@@ -293,7 +297,9 @@ No tool protects it. Record in the note the date of last activity in
 each worktree when it is taken, so a later session can tell whether the
 window has closed. If no such dates are present, the window cannot be
 assessed: attempt the capture anyway and treat an absent worktree as
-data lost, not as a reason to skip phase 4. Each window closes no later
+data lost, not as a reason to skip phase 4. The note also counts
+against the note-pressure threshold for as long as it lives. Each
+window closes no later
 than 2026-12-31: the plan was written on 2026-12-17 (Sydney time), so no
 worktree's last activity is later than that, and `reap-src-tree` removes
 one 14 days after it.
@@ -303,8 +309,10 @@ one 14 days after it.
 A review point, not code: answer open questions 1, 2, 4 and 7, write the
 field list down, and name the enforcement mechanism for "the schema
 cannot express a judgement about a person" (closed vocabulary, or the
-free-text bound chosen). Produces no artefact but a decision recorded
-in this plan.
+free-text bound chosen). Each admissible term names a property of the
+submission or the review loop, never of the contributor, and the
+vocabulary is recorded in this plan so it can be reviewed against the
+list. Produces no artefact but a decision recorded in this plan.
 
 ### 2. Key space and subcommands
 
@@ -313,42 +321,51 @@ list, `prune` and `forget`, with `set` and `read` pruning expired
 entries as question 7 says. Tests must assert that the namespace never
 appears in plan readiness (not in `list`, `status`, a blocker or a
 note), that `clear` and plan-scoped deletion leave it untouched, that
-the session-start hook does not read it, and that the schema cannot
-hold a judgement by the mechanism phase 1 chose. They must also assert
-that `prune` drops an entry just past 12 months and keeps one just
-inside, that `forget` removes exactly the named login and leaves the
-others, and that `Example-Contributor`, ` example-contributor ` and
-`example-contributor` address one entry while a login with a leading or
-trailing hyphen, a double hyphen or a non-alphanumeric character is
-refused. Fixtures use a placeholder such as `example-contributor`.
-Phase 2 also owns the degradation test: `read` against a missing or
-unreachable store exits zero with no entry.
+the session-start hook does not read it, and that the schema cannot hold
+a judgement by the mechanism phase 1 chose. They must also assert that
+`prune` drops an entry just past 12 months and keeps one just inside,
+that `read` of an entry just past 12 months reports no entry even when
+the prune or push fails, that `forget` removes exactly the named login
+and leaves the others, and that `Example-Contributor`, `
+example-contributor ` and `example-contributor` address one entry while
+a login with a leading or trailing hyphen, a double hyphen or a
+non-alphanumeric character is refused, as is one over 39 characters.
+They must also assert that `set` declines a login the membership query
+places inside the project, and declines with a non-zero exit when the
+query cannot be made at all, writing nothing to the store in both cases;
+the tests use a fake behind the query, so the suite needs no token.
+Fixtures use a placeholder such as `example-contributor`. Phase 2 also
+owns the degradation test: `read` against a missing or unreachable store
+exits zero with no entry.
 
 ### 3. Teach the merge process
 
-`MERGE-TEMPLATE.md` gains two touches: Step 0 consults the record
-before choosing a level, and the closing step writes back the level and
-its reason. Both must be safe to re-run, and must degrade to today's
+`MERGE-TEMPLATE.md` gains two touches: Step 0 consults the record before
+choosing a level, and the closing step writes back the level and its
+reason. Both must be safe to re-run, and must degrade to today's
 behaviour when the store is absent, because the template is public.
 Markdown is not executable, so the template's wording is reviewed by
-hand and the machine assertion is phase 2's. The public text refers only to "the
-reviewer's contributor posture record, if one is kept", without naming
-the tool or its path (the command lives in llm-setup's documentation),
-and tells an adopter with no record to choose a level as today. The
-closing step skips anyone inside the project, and phase 2's tests
-assert that the write path declines such a login.
+hand and the machine assertion is phase 2's. The public text refers only
+to "the reviewer's contributor posture record, if one is kept", without
+naming the tool or its path (the command lives in llm-setup's
+documentation), and tells an adopter with no record to choose a level as
+today. The closing step skips anyone inside the project, and phase 2's
+tests assert that the write path declines such a login.
 
 ### 4. Backfill live reviews
 
 Populate the record for the external contributions currently open or
-recently closed across the three adopters, from what their
-`REVIEW-STATE.md` files still say. `reap-src-tree` removes worktrees
-idle for 14 days by default, so this phase must run within 14 days of
-the last activity in each worktree. The level lines were captured in
-phase 0; this phase writes the real entries from them and deletes that
-note in the same step. Phase 1 reconciles the three adopters' copies of the level vocabulary
-as part of writing the field list; `MERGE-TEMPLATE.md` in
-shakenfist/ryll is the copy to read first.
+recently closed across the three adopters. The phase 0 note is the
+source of the levels and reasons; `REVIEW-STATE.md` is a fallback only
+while a worktree survives. What phase 4 still needs from a worktree is
+the path-to-login association: `reap-src-tree` removes worktrees idle
+for 14 days by default, so the association is recoverable from the
+worktree until it is reaped and afterwards only from whatever the
+captured path encodes. A contribution whose login cannot be recovered
+is skipped, not guessed. Phase 4 writes the real entries and deletes
+the note in the same step. Phase 1 reconciles the three adopters'
+copies of the level vocabulary as part of writing the field list;
+`MERGE-TEMPLATE.md` in shakenfist/ryll is the copy to read first.
 
 ### 5. Push audit
 
