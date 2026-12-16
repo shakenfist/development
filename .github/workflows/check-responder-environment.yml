@@ -1,0 +1,31 @@
+# Check what a job on the claude-code runner sees: the llm-setup clone, the
+# helpers, the credentials it should and should not carry.
+#
+# All of the assertions live in llm-setup's bin/check-responder-environment,
+# which the runner's reconcile installs into $HOME/bin. This workflow only
+# makes that script reachable and calls it, so it knows nothing of
+# llm-setup's layout. It is manual because it is about the runner, not
+# about any change here.
+name: Check responder environment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check-responder-environment
+    runs-on: [self-hosted, claude-code]
+    timeout-minutes: 10
+    steps:
+      # $HOME/bin is not on the PATH a job inherits: the runner service
+      # captured a non-login PATH when it was configured.
+      - name: Put the helpers on the PATH
+        run: echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Check the environment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: check-responder-environment
