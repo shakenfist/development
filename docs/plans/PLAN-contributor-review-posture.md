@@ -173,8 +173,10 @@ written down.
 Each carries the decision the plan takes by default if nobody
 answers. A session picking this up should settle 1, 2, 4 and 7 before
 writing code (phase 1 answers them). Question 5 is already taken as
-its default and phase 5 depends on it; 3 and 6 can be decided as the
-work reaches them.
+its default; phases 2 and 3 are what that answer determines, and
+phase 5 inherits it as which repositories' audits it cites. Question 3
+is recorded by phase 3, where the template's step is written, and
+question 6 by phase 2, which is where a rename would land.
 
 1. **Where does the record live?** *Default: a new `contributor`
    key space in the existing private `plan-blockers` state
@@ -200,14 +202,34 @@ work reaches them.
    the operator. Membership is decided at write time by an
    organisation-membership query; when that cannot be made (offline,
    no token) the write is declined rather than guessed, and the read
-   path still degrades as question 7 requires. No member list is
+   path still degrades as question 7 requires. Phase 1 names the
+   organisations the query runs against -- every organisation the
+   operator owns in which the merge template is adopted, which today
+   means more than shakenfist -- and membership of any one of them
+   puts a login inside the project for all of them, so a contributor
+   to one organisation who is a member of another gets no entry. A
+   declined write is phase 3's problem rather than a silent loss: see
+   its closing step. No member list is
    kept, because a list of people is the record this plan exists to
-   avoid. The login is made a key in this order: surrounding
-   whitespace is stripped, then it is validated against GitHub's own
-   charset (alphanumerics and single hyphens, not leading or
-   trailing) and its 39-character bound, then lower-cased. So
-   whitespace, case or a leading dash cannot create a second entry
-   for one person.
+   avoid. `contributor list` is the one enumeration kept, and it
+   exists only to service a removal: `prune` and `forget` cannot be
+   checked, and a "what do you hold about me" request cannot be
+   answered completely, without being able to enumerate the keys. It
+   is therefore scoped to logins and their dates and never prints
+   reasons or levels, it is operator-local to a private store, and a
+   contributor's own enquiry is answered by `read` of their login
+   rather than by it.
+
+   The login is made a key in this order: surrounding whitespace is
+   stripped, then it is lower-cased, then it is refused only if it
+   would break the store -- a path separator, a control character, or
+   over GitHub's 39-character bound. Validation is key hygiene, not
+   input policing: its whole job is that whitespace and case cannot
+   create a second entry for one person. Phase 1 confirms GitHub's
+   current charset rule against GitHub's own documentation and may
+   warn on a login outside it, but must not refuse one, because
+   accounts predating a tightening of that rule still exist and the
+   plan would then fail closed for exactly the contributor it is for.
 
    The reason is the field that will be abused if it is a free text
    box, so the default is a closed vocabulary a test can enumerate.
@@ -250,7 +272,7 @@ work reaches them.
    block nothing, and renaming a tool with a session-start hook, a
    skill and several callers costs more than the inaccuracy.
 
-   7. **How long does a record live, and what removes it?** *Default: an
+7. **How long does a record live, and what removes it?** *Default: an
    entry not set for 12 months is dropped by `contributor prune`, and
    `contributor forget <login>` removes one on request.* If a
    contributor asks what is held, the project tells them: the record
@@ -291,9 +313,14 @@ re-associates with a login while the worktree exists. The path may
 itself encode a fork owner or pull request, so the note holds no
 login beyond whatever the path encodes. It is outside the `contributor`
 namespace, so it surfaces at session start and is subject to `clear` and
-`retire-plans`; that exposure is accepted, and is bounded by running
-phase 4 promptly, which writes the real entries and deletes the note.
-No tool protects it. Record in the note the date of last activity in
+`retire-plans`; that exposure is accepted, and no tool protects it.
+Its lifetime is bounded by a date and not by another phase: **the note
+is deleted on or before 2027-01-31 whether or not the `contributor`
+namespace exists**, and whatever has not been migrated by then is
+accepted as lost. Phase 4 would normally delete it sooner, but phase 4
+depends on phase 2 landing in a second repository, and the one artefact
+this plan admits is unprotected must not have a lifetime that an
+unscheduled phase can extend. Record in the note the date of last activity in
 each worktree when it is taken, so a later session can tell whether the
 window has closed. If no such dates are present, the window cannot be
 assessed: attempt the capture anyway and treat an absent worktree as
@@ -312,13 +339,28 @@ cannot express a judgement about a person" (closed vocabulary, or the
 free-text bound chosen). Each admissible term names a property of the
 submission or the review loop, never of the contributor, and the
 vocabulary is recorded in this plan so it can be reviewed against the
-list. Produces no artefact but a decision recorded in this plan.
+list. This phase also reconciles the three adopters' copies of the
+level vocabulary; `MERGE-TEMPLATE.md` in shakenfist/ryll is the copy to
+read first.
+
+Two preconditions belong in the field list rather than in anybody's
+memory, because every other control in this plan is protecting a
+property they establish: **the state repository is private, and the
+`contributor` namespace is never mirrored, exported, copied into
+another clone, or included in any public artefact.** The plan is
+otherwise careful to enforce its guarantees in the schema rather than
+by convention, and this is the one that cannot be -- so it is written
+down as a standing condition and carried in the success criteria.
+
+Produces no artefact but a decision recorded in this plan.
 
 ### 2. Key space and subcommands
 
 Implement the `contributor` namespace in `plan-blockers`: read, set,
 list, `prune` and `forget`, with `set` and `read` pruning expired
-entries as question 7 says. Tests must assert that the namespace never
+entries as question 7 says. `list` prints logins and their dates only,
+never reasons or levels, for the reason question 2 gives, and a test
+asserts that a reason never reaches its output. Tests must assert that the namespace never
 appears in plan readiness (not in `list`, `status`, a blocker or a
 note), that `clear` and plan-scoped deletion leave it untouched, that
 the session-start hook does not read it, and that the schema cannot hold
@@ -327,9 +369,12 @@ a judgement by the mechanism phase 1 chose. They must also assert that
 that `read` of an entry just past 12 months reports no entry even when
 the prune or push fails, that `forget` removes exactly the named login
 and leaves the others, and that `Example-Contributor`, `
-example-contributor ` and `example-contributor` address one entry while
-a login with a leading or trailing hyphen, a double hyphen or a
-non-alphanumeric character is refused, as is one over 39 characters.
+example-contributor ` and `example-contributor` address one entry.
+Refusal is tested only for what would break the store -- a path
+separator, a control character, and a login over GitHub's 39-character
+bound -- and a test asserts that a login GitHub would reject today but
+which could exist as a legacy account, such as one with a double
+hyphen, is still recorded rather than refused.
 They must also assert that `set` declines a login the membership query
 places inside the project, and declines with a non-zero exit when the
 query cannot be made at all, writing nothing to the store in both cases;
@@ -352,6 +397,14 @@ documentation), and tells an adopter with no record to choose a level as
 today. The closing step skips anyone inside the project, and phase 2's
 tests assert that the write path declines such a login.
 
+A write declined because the membership query could not be made at all
+is the failure this plan exists to prevent, so it is a decision rather
+than an omission: the reviewer records the level in the review's own
+`REVIEW-STATE.md` as today, notes there that the central write was
+declined and why, and the posture is written centrally on the next
+review in which the query succeeds. The round is not held up for it,
+and the write is never guessed.
+
 ### 4. Backfill live reviews
 
 Populate the record for the external contributions currently open or
@@ -363,9 +416,17 @@ for 14 days by default, so the association is recoverable from the
 worktree until it is reaped and afterwards only from whatever the
 captured path encodes. A contribution whose login cannot be recovered
 is skipped, not guessed. Phase 4 writes the real entries and deletes
-the note in the same step. Phase 1 reconciles the three adopters'
-copies of the level vocabulary as part of writing the field list;
-`MERGE-TEMPLATE.md` in shakenfist/ryll is the copy to read first.
+the note, with its free-text reasons, in the same step.
+
+The translation from a captured reason to the schema is where this
+plan's central guarantee is actually exercised, because the captured
+text is whatever the old template allowed somebody to write and is the
+one place a judgement about a person may already exist. The rule is
+therefore: a captured reason is either matched to an admissible term or
+the entry is written with no reason at all. It is never paraphrased
+into the nearest term, and never carried across as text. Dropping a
+reason loses nothing the next review cannot re-establish; paraphrasing
+one launders a judgement into a field built to exclude it.
 
 ### 5. Push audit
 
@@ -858,6 +919,11 @@ because the following statements will be true:
 * `MERGE-TEMPLATE.md` still works unchanged in a checkout with no
   store, since the template is public and its adopters are not all
   on this operator's machines.
+* The state repository is private, and the `contributor` namespace
+  has not been mirrored, exported or copied anywhere public. This is
+  a standing precondition rather than a test: every other control
+  here protects a property it establishes, so a change to that
+  repository's visibility removes the guarantee silently.
 * No contributor is named, and no assessment of one is recorded
   here. The three adopter repositories are named in Situation, so a
   reader could narrow the subject from their pull request lists; a
@@ -865,6 +931,10 @@ because the following statements will be true:
 * `pre-commit run --all-files` passes.
 * `scripts/audit-check.py` run against this repository reports no
   new failures, or the plan states which verdicts moved and why.
+  Stated up front: this plan adds no criterion and changes no
+  audited artefact, so it newly fails no repository, this one
+  included. Question 3 is why, and if that default is ever
+  overturned the count becomes this plan's to state.
 * Any new or changed criterion has all six of its files in step,
   in the order *Adding a criterion* in
   `docs/consistency-audits.md` lists them -- that page is the one
