@@ -85,7 +85,11 @@ def sheets_in_sitemap(text):
         root = ET.fromstring(text)
     except ET.ParseError as e:
         raise ToolFailure(f'{SITEMAP_URL} is not well-formed XML: {e}', transient=True) from e
-    if root.tag.rpartition('}')[2] != 'urlset':
+    kind = root.tag.rpartition('}')[2]
+    if kind == 'sitemapindex':
+        # Permanent until the audit reads the children, so not transient: that would be excused for ever.
+        raise ToolFailure(f'{SITEMAP_URL} is a sitemap index, which the audit does not follow')
+    if kind != 'urlset':
         raise ToolFailure(f'{SITEMAP_URL} is not a sitemaps.org urlset', transient=True)
     names = set()
     for element in root.iter():
@@ -121,8 +125,11 @@ def link_finding(repo, url, what):
     if origin != MACH33LABS_ORIGIN:
         return (f'{what} is {url}, which is neither on {MACH33LABS_ORIGIN}/ nor on a project site that links to it '
                 f'({", ".join(sorted(LINKING_PROJECT_SITES))}); use {expected}')
-    if sheet_name(url) == repo.name.lower():
+    named = sheet_name(url)
+    if named == repo.name.lower():
         return None
+    if named:
+        return f'{what} is {url}, the sheet for {named}, not for {repo.name}: use {expected}'
     if repo.name.lower() in mach33labs_sheets(repo):
         return f'{what} is {url}, but mach33labs.com has a sheet for {repo.name}: use {expected}'
     return None
@@ -166,7 +173,8 @@ def member_directories(repo, root_dir, patterns, excluded):
             matches = [os.path.normpath(os.path.join(root_dir, pattern))]
         else:
             if candidates is None:
-                candidates = [os.path.dirname(path) for path in require_tracked_paths(repo.path, '*Cargo.toml')]
+                candidates = [os.path.dirname(path) for path in require_tracked_paths(repo.path, '*Cargo.toml')
+                              if os.path.basename(path) == 'Cargo.toml']
             segments = pattern.split('/')
             matches = []
             for directory in candidates:
@@ -182,14 +190,16 @@ def member_directories(repo, root_dir, patterns, excluded):
 
 
 def publishable_packages(repo, root_manifest, root):
-    """[(manifest path, homepage)] for each package the root workspace publishes.
+    """([(manifest path, homepage)] for each publishable package, the path of an unreadable member or None).
 
     The root manifest's own [package], if it has one, and each member of
     its [workspace]. A package is out of scope when it says
     `publish = false`; a member is out of scope when the workspace
-    excludes it or does not list it. A member whose manifest is missing,
-    unreadable or not a package is skipped, since cargo would refuse the
-    workspace and the audit has nothing to say about it.
+    excludes it or does not list it. A member with no manifest, or one
+    that is not a package, is skipped, since cargo would refuse the
+    workspace. A member whose manifest name is occupied but unreadable
+    is returned instead: skipping it could end in `not_applicable` on
+    the strength of a file nobody read.
     """
     packages = []
     if isinstance(root.get('package'), dict) and not is_unpublished(root['package'], root):
@@ -201,6 +211,8 @@ def publishable_packages(repo, root_manifest, root):
                                             workspace.get('exclude') or []):
             path = os.path.join(directory, 'Cargo.toml')
             content = repo.read(path)
+            if content is None and repo.exists(path):
+                return packages, path
             try:
                 data = tomllib.loads(content) if content is not None else {}
             except tomllib.TOMLDecodeError:
@@ -208,7 +220,7 @@ def publishable_packages(repo, root_manifest, root):
             package = data.get('package')
             if isinstance(package, dict) and not is_unpublished(package, root):
                 packages.append((path, package_field(package, root, 'homepage')))
-    return packages
+    return packages, None
 
 
 def private_repository(repo, what):
@@ -305,7 +317,8 @@ class Mach33labsPackageUrls(Check):
                 findings.append(finding)
         if findings:
             return self.fail('; '.join(findings))
-        return self.ok(f'{", ".join(path for path, _, _ in pending)} link to mach33labs.com')
+        return self.ok(f'{", ".join(path for path, _, _ in pending)}: every package URL reaches mach33labs.com '
+                       'directly or through a project site that links to it')
 
     def python_urls(self, repo):
         """(the [project.urls] table or None, or NOT_PACKAGING; a verdict to return instead, or None)."""
@@ -339,7 +352,9 @@ class Mach33labsPackageUrls(Check):
             return None, self.fail(f'Could not parse {path}: {e}')
         if not isinstance(data.get('package'), dict) and not isinstance(data.get('workspace'), dict):
             return NOT_PACKAGING, None
-        packages = publishable_packages(repo, path, data)
+        packages, unreadable = publishable_packages(repo, path, data)
+        if unreadable:
+            return None, self.unreadable(repo, unreadable)
         return (packages or NOT_PACKAGING), None
 
 

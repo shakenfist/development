@@ -48,11 +48,16 @@ class SitemapParsingTest(unittest.TestCase):
             {'a'}, links.sheets_in_sitemap('<urlset><url><loc>https://mach33labs.com/projects/a</loc></url></urlset>'))
 
     def test_something_that_is_not_a_urlset_is_a_tool_failure(self):
-        for text in ('not xml', '<sitemapindex/>', '<!DOCTYPE urlset [<!ENTITY a "b">]><urlset/>'):
+        for text in ('not xml', '<!DOCTYPE urlset [<!ENTITY a "b">]><urlset/>'):
             with self.subTest(text=text):
                 with self.assertRaises(ToolFailure) as caught:
                     links.sheets_in_sitemap(text)
                 self.assertTrue(caught.exception.transient)
+
+    def test_a_sitemap_index_is_a_permanent_tool_failure(self):
+        with self.assertRaises(ToolFailure) as caught:
+            links.sheets_in_sitemap('<sitemapindex/>')
+        self.assertFalse(caught.exception.transient)
 
     def test_origin_and_sheet_name_are_strict(self):
         self.assertEqual('https://mach33labs.com', links.origin_of('HTTPS://Mach33Labs.com/x'))
@@ -104,6 +109,12 @@ class HomepageTest(LinkTestCase):
 
     def test_the_home_page_passes_when_there_is_no_sheet(self):
         self.assert_pass(self.run_check(self.github('https://mach33labs.com/'), web_with(NO_SHEET)))
+
+    def test_another_projects_sheet_fails_even_when_this_one_has_none(self):
+        web = FakeWeb()
+        self.assert_fail(self.run_check(self.github('https://mach33labs.com/projects/ryll/'), web),
+                         containing='not for testrepo')
+        self.assertEqual([], web.calls)
 
     def test_the_home_page_fails_when_there_is_a_sheet(self):
         self.assert_fail(self.run_check(self.github('https://mach33labs.com/'), web_with()), containing=SHEET)
@@ -210,6 +221,13 @@ class PackageUrlsTest(LinkTestCase):
         os.makedirs(os.path.join(self.fixture.path, 'pyproject.toml'))
         self.assert_unreadable(self.run_check(self.github(), FakeWeb()), 'pyproject.toml')
 
+    def test_a_malformed_project_table_fails_naming_the_type(self):
+        for text, expected in (('project = "x"\n', '[project] as a str'),
+                               ('[project]\nname = "x"\nurls = "x"\n', '[project.urls] as a str')):
+            with self.subTest(text=text):
+                self.fixture.write('pyproject.toml', text)
+                self.assert_fail(self.run_check(self.github(), FakeWeb()), containing=expected)
+
     def test_a_malformed_pyproject_fails(self):
         self.fixture.write('pyproject.toml', '[project\n')
         self.assert_fail(self.run_check(self.github(), FakeWeb()), containing='Could not parse pyproject.toml')
@@ -308,6 +326,11 @@ class PackageUrlsTest(LinkTestCase):
         os.remove(os.path.join(self.fixture.path, 'Cargo.toml'))
         os.makedirs(os.path.join(self.fixture.path, 'Cargo.toml'))
         self.assert_unreadable(self.run_check(self.github(), FakeWeb()), 'Cargo.toml')
+
+    def test_an_unreadable_member_manifest_fails_rather_than_skipping(self):
+        self.cargo('[workspace]\nmembers = ["a"]\n')
+        os.makedirs(os.path.join(self.fixture.path, 'a', 'Cargo.toml'))
+        self.assert_unreadable(self.run_check(self.github(), FakeWeb()), 'a/Cargo.toml')
 
     def test_both_manifests_must_pass(self):
         self.pyproject({'Support': SHEET})

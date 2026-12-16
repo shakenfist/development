@@ -78,6 +78,8 @@ time: there is no public Website field for a reader to follow.
 * Only the homepage URL is read, never what is at the end of it: a
   project site is trusted to link back because it is in the set, and a
   sheet that is in the sitemap is trusted to exist.
+* A URL that is another project's sheet fails: it names which project it
+  is for, so no fetch is needed to decide it.
 * Other manifests (`package.json`, a Dockerfile's `LABEL`s, a
   `setup.cfg`) are not read.
 * The links in a README, and whether the project site's footer still
@@ -85,6 +87,8 @@ time: there is no public Website field for a reader to follow.
 
 ## Network failures
 
+A sitemap index is not followed and is a non-transient `error`, so the
+scheduled run fails loudly rather than excusing it for ever.
 A sitemap that cannot be fetched -- a 404, because the site has not
 published one yet, an error status, a timeout, or a page that is not a
 urlset -- is reported as `error`, not `fail`, and only for a repository
