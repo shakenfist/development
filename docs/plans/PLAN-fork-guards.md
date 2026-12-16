@@ -1,0 +1,1039 @@
+# Fork guards across the audited fleet
+
+## Prompt
+
+Before responding to questions or discussion points in this document,
+explore this repository thoroughly. Read `scripts/audit/` -- the check
+base class, the registry, the repository-reading helpers in
+`audit/repo.py` and `audit/files.py` -- and the specifications in
+`docs/audits/`, and ground your answers in what the audit actually does
+today. Do not speculate about the checker when you could read it
+instead. Where a question touches on GitHub Actions semantics (how
+`runs-on` labels are matched, what a fork pull request can and cannot
+reach, when fork workflow approval is required, what a `workflow_call`
+inherits), research as needed to give a confident answer. Flag any
+uncertainty explicitly rather than guessing.
+
+Consult `ARCHITECTURE.md` for how the audit is assembled,
+`docs/consistency-audits.md` for what a run does and the six files a
+new criterion needs, `docs/audits/README.md` for the house format of a
+specification, and `templates/` with the `template-resync` skill for
+how a template reaches its adopters.
+
+The reference implementation for everything this plan proposes is
+`shakenfist/ryll`: `tools/check-fork-guards.py`,
+`tools/test-check-fork-guards.sh`, the guard on each self-hosted job in
+its workflows, the `ALLOWED` table, and the threat model in its
+`docs/ci.md`. Read those before writing anything here.
+
+<!-- shared-block: plan-file-conventions v3 -->
+Plan file conventions (shared block; do not edit -- the canonical
+copy lives in shakenfist/development at
+`templates/shared-blocks/plan-file-conventions.md`):
+
+- All planning documents live in `docs/plans/`.
+- A phase is planned in detail either in a file of its own or as a
+  prose section of the master plan. Both are allowed, and a
+  repository that prefers sections says so once, in a paragraph
+  above the table in `docs/plans/index.md`, rather than in every
+  plan. A phase file is named for its master plan, sits in the same
+  directory as it, and appends `-phase-NN-descriptive` before the
+  `.md` extension.
+- Either way the master plan tracks every phase, in order, in one
+  table under its Execution section. `Merged` is last, and the push
+  audit is the last row, for the reasons given in
+  `plan-push-audit-phase`. The `Plan` column names the phase file,
+  so it is present with phase files and absent with sections --
+  there is no file to name:
+
+  | Phase | Plan | Status | Merged |
+  |-------|------|--------|--------|
+  | 1. Schema migration | PLAN-thing-phase-01-schema.md | Not started | |
+  | 2. Public API | PLAN-thing-phase-02-api.md | Not started | |
+  | 3. Push audit | - | Not started | |
+
+  Or, where the phases are sections and there is no file to name:
+
+  | Phase | Status | Merged |
+  |-------|--------|--------|
+  | 1. Schema migration | Not started | |
+  | 2. Public API | Not started | |
+  | 3. Push audit | Not started | |
+
+  A plan that tracks its phases in prose alone, with no table,
+  records each landing as the `Merged:` line in that phase's own
+  section, which is the form `plan-push-audit-phase` describes.
+  Where `plan-phase-landing` says `Merged` cell, that line is the
+  cell.
+
+- One commit per logical change, and at minimum one commit per
+  phase. Unrelated changes are not batched into a single commit.
+  Each commit is self-contained: it builds, passes tests, and has
+  a message explaining what changed and why.
+<!-- shared-block-end -->
+
+
+## Situation
+
+The fleet's `vm` and `static` runners hold `/srv/github/id_ci` -- the
+key to every node in the CI mesh -- and the `~/.shakenfist`
+credentials the conductor's cloud-init writes onto each fresh runner. A
+self-hosted job that runs a pull request's own code therefore hands
+whoever opened that pull request the mesh key, unless the job refuses
+to run for a fork. `shakenfist/ryll` refuses by carrying
+
+    github.event.pull_request.head.repo.full_name == github.repository
+
+in the `if:` of every such job, and `tools/check-fork-guards.py` is
+what goes red when a new job arrives without one or a merge resolution
+drops a copy. Its own documentation is explicit that the guard is not
+the security boundary -- a fork can edit a workflow in the same pull
+request that removes a guard, so what protects the fleet is GitHub's
+fork workflow approval plus the reviewer reading `.github/` first.
+The guard is what stops an *unreviewed* fork pull request reaching a
+runner once somebody has pressed approve, and the checker is what
+stops the guard going missing in silence.
+
+ryll has the only checker of its kind, but it is not the only checker:
+`shakenfist/actions` asserts the guard from a unit test,
+`test_every_vm_lane_carries_the_fork_guard` in
+`tests/test_workflow_references.py:1206`, which walks every workflow
+with a `pull_request` trigger and requires the comparison on each job
+whose `runs-on` contains `vm`. It is narrower than ryll's in four ways
+-- `vm` lanes only, one operand order only, no allowlist, no label
+drift check -- and this repository's own audit covers only the
+`issue_comment` lanes, in `fork_gate_findings` at
+`scripts/audit/checks/ci_workflows.py:261-326`. A criterion asserting
+that every repository should carry ryll's checker is still the wrong
+criterion, which is the correction that reshaped this plan.
+
+`shakenfist/shakenfist` carries fork guards on five jobs *and* a written
+decision that the guards are not the boundary.
+`docs/developer_guide/ci.md`, under "Fork pull requests and the runner
+pool", states that `fork-pr-contributor-approval` on that repository is
+`all_external_contributors` rather than first-time contributors only,
+and that the setting "is what makes the static runner pool safe to use
+for jobs that execute repository content". It then names the sharpest
+lane, `agent-context.yml`, says why it is sharp -- it builds its hook
+environment from the pull request head's own `.pre-commit-config.yaml`
+-- and commits to moving it to an ephemeral runner if the approval
+setting is ever relaxed. A guard-presence criterion would file roughly
+twenty findings against that repository alone, every one of them against
+a decision somebody wrote down on purpose, and a check that cries wolf
+twenty times is one nobody reads.
+
+So there are two legitimate postures in the fleet, and both end at a
+maintainer reading before clicking approve. ryll's is per-job refusal
+with a checker behind it; shakenfist's is repository-level
+approval-for-all-external-contributors with an inventory behind it. What
+the fleet actually lacks is neither posture but the statement: there are
+repositories with jobs that execute a fork's code on a mesh-key runner
+and say nothing anywhere about why that is acceptable. That is what this
+plan proposes to measure. The count is deliberately not given here: the
+first draft of this section said "seventeen", by reading the seventeen
+repositories with an unguarded lane and the seventeen whose documentation
+says nothing as though they were one set. They are not. Only thirteen
+repositories are in both, and phase 1 is what establishes the real
+figure.
+
+This plan was
+written after a maintainer approved CI on a fork pull request to
+`shakenfist/client-python-k3s` (#194) before noticing it came from
+outside the organisation. That pull request turned out to be benign,
+and nothing in it touched a control file, but its `sanity_checks` job
+had already started on `[self-hosted, vm, debian-13, xs]`, where it
+would have run the fork's `tox -epy3` and the hooks the fork's own
+`.pre-commit-config.yaml` names. A `language: system` hook is arbitrary
+code; so is a test file.
+
+### The survey
+
+Every repository in the audit matrix with full scope was read on
+2026-12-16, at its default branch, intending to apply the rules
+`tools/check-fork-guards.py` uses: a job is self-hosted when any label
+in its `runs-on` is one the fleet's pool answers to, rather than only
+when the literal `self-hosted` appears, and guarded when its `if:`
+carries the comparison above in either operand order. A job pinned by
+its `if:` to `schedule`, `merge_group`, `push` or `workflow_dispatch`
+is not reachable from a fork's pull request and is not counted. What
+remains is split by what the job does with the checkout: a **build/test
+lane** runs the pull request's build or test tooling, a **scanner lane**
+runs a content scanner the repository itself ships.
+
+**The table below does not actually apply those rules, and should be
+read as a first sighting rather than as data.** Three of the four
+sentences above describe something the surveying script does not do.
+`tools/survey-fork-guards.py` carries its own label set
+(`:23-27`), which adds `s-cluster` and `persistent` to ryll's and
+treats an unresolvable `runs-on` as self-hosted where ryll fails on
+it; it does not implement the event-pinning exclusion at all, and does
+not retain the `if:` text that would let the exclusion be checked after
+the fact; and the build/scanner split was made by hand, not by the
+script. The consequences are measured under phase 1's "What the survey found"
+below. Phase 1 replaces this table; nothing should be guarded,
+allowlisted or counted from it.
+
+| Repository | Build/test lanes | Scanner lanes | Checker |
+|------------|------------------|---------------|---------|
+| `actions` | none | none | partial |
+| `agent-python` | **2** `functional-tests:sanity_checks`, `supply-chain:agent-context` | **1** `supply-chain:gitleaks` | no |
+| `andris` | none | none | no |
+| `client-python` | **3** `code-formatting:code-formatters`, `functional-tests:sanity_checks`, `supply-chain:agent-context` | **1** `supply-chain:gitleaks` | no |
+| `client-python-k3s` | **2** `functional-tests:sanity_checks`, `supply-chain:agent-context` | none | no |
+| `client-python-ova` | **2** `ci:lint-and-build`, `ci:descriptor-corpus` | **1** `secret-scan:gitleaks` | no |
+| `clingwrap` | **2** `functional-tests:sanity_checks`, `supply-chain:agent-context` | **1** `supply-chain:gitleaks` | no |
+| `cloudgood` | **1** `mermaid-lint:mermaid-lint` | none | no |
+| `development` | **1** `ci:audit-smoke` | none | no |
+| `divergulent` | **2** `sample-output:sample`, `unit-tests:checks` | **1** `secret-scan:gitleaks` | no |
+| `hunkydory` | none | none | no |
+| `instar` | **10** `coverage-fuzz:coverage-fuzz`, `functional-tests:check_paths`, `functional-tests:ci-tooling`, `functional-tests:build-and-test`, `functional-tests:package-smoke`, `functional-tests:integration-core`, `functional-tests:integration-convert-qcow2`, `functional-tests:integration-convert-vhd`, `functional-tests:snapshot-harnesses`, `lint:lint` | **1** `agent-context:skillsaw` | no |
+| `kerbside` | **6** `demo-compose:demo`, `direct-qemu-functional:direct-qemu-lane`, `functional-tests:docs_checks`, `functional-tests:sanity_checks`, `rust:rust`, `rust:quic-bench` | **1** `functional-tests:credential_scan` | no |
+| `kerbside-client` | **1** `ci:check` | **1** `secret-scan:gitleaks` | no |
+| `kerbside-patches` | **5** `functional-tests:check_paths`, `functional-tests:lint`, `rebase-tests:lint_check`, `rebase-tests:automated_lint_fixer`, `rebase-tests:patch_tests` | **1** `secret-scanning:credential_scan` | no |
+| `library-utilities` | **1** `ci:lint-and-test` | **1** `secret-scan:gitleaks` | no |
+| `occystrap` | **3** `functional-tests:functional`, `python-unit-tests:lint`, `supply-chain:agent-context` | **1** `supply-chain:gitleaks` | no |
+| `ryll` | none | none | yes |
+| `shakenfist` | **4** `functional-lanes:node_lifecycle_collection`, `functional-tests:check_paths`, `functional-tests:sanity_checks`, `functional-tests:schema_enum_widening` | **2** `agent-context:skillsaw`, `functional-tests:credential_scan` | no |
+| `sfui` | **2** `functional-tests:sanity_checks`, `functional-tests:unit_tests` | none | no |
+| `teneral` | none | none | no |
+| `uncalibrated-sextant` | none | none | no |
+| `visual-digest-rust` | **1** `ci:check` | **2** `content-scan:skillsaw`, `content-scan:gitleaks` | no |
+
+totals: build 48 scan 15 repos affected 17
+
+Those totals are arithmetically consistent with the rows, and the rows
+agree with the raw run: all 63 jobs named appear in it as unguarded,
+non-reusable, `pull_request`-lane jobs. What is wrong with them is what
+was counted. The raw run holds 65 further unguarded `pull_request`-lane
+jobs with a checkout that the table does not name, the `Checker` column
+is wrong for `actions`, and "six carry guards already" -- `actions`,
+`andris`, `hunkydory`, `ryll`, `teneral` and `uncalibrated-sextant` --
+reads a blank pair of lane cells as a clean bill of health for four
+repositories that do not have one. See phase 1's "What the survey
+found".
+
+Those counts are exposure, not findings. Read on their own they say
+`shakenfist` has a six-lane gap, and it does not: it has a posture, and
+the lanes are what the posture knowingly admits. So the same read was
+taken of what each repository *says*, searching its own documentation
+(imported sibling docs under `docs/components/` excluded) for the
+approval setting or the fork-approval mechanic:
+
+| Posture stated in the repository's own docs | Repositories |
+|---|---|
+| Yes, in its CI documentation | `ryll` (`docs/ci.md`, `MERGE-TEMPLATE.md`), `shakenfist` (`docs/developer_guide/ci.md`) |
+| Mentioned, but not as a posture for its own runner pool | `actions` (`docs/actions.md`), `clingwrap` (`docs/development.md`), `instar` (`docs/testing/running.md`), `development` (`templates/mermaid-lint/README.md`) |
+| Nothing anywhere | the other seventeen, `client-python-k3s` among them |
+
+That read was also too coarse, in the same direction: it searched for
+the approval setting and the fork-approval mechanic, and so missed
+every repository that states per-job refusal instead. Five repositories
+are genuinely silent -- `sfui`, `teneral`, `cloudgood`,
+`library-utilities` and `visual-digest-rust` -- not seventeen.
+`clingwrap` belongs in the first row rather than the second:
+`docs/development.md:311-331` names the setting, states
+`all_external_contributors`, gives the `gh api` call to confirm it and
+says what to do if it is relaxed. `kerbside-client` states the posture
+outright at `AGENTS.md:130-134`, and `andris`, `hunkydory`,
+`client-python-ova`, `agent-python`, `client-python`, `occystrap`,
+`divergulent`, `instar` and `uncalibrated-sextant` each document fork
+behaviour somewhere. `client-python-k3s` does remain in the last row,
+which is the finding this plan started from.
+
+The approval setting is per repository and cannot be read off the
+workflows, so it is part of the inventory rather than something a guard
+substitutes for.
+
+Three things about the table are worth stating before anyone works
+from it.
+
+**It is a candidate list, not a verdict.** The classification of what
+a job does with its checkout is a regular expression over its `run:`
+steps, and a conditional checkout defeats it: ryll's own `check_paths`
+checks out on `merge_group` only and reads the changed files from the
+API on a pull request, which is why it is in ryll's `ALLOWED` table
+rather than guarded. `functional-tests:check_paths` in `instar`,
+`kerbside-patches` and `shakenfist` was suspected of the same shape;
+none of the three has it, which is recorded below. Each job has to be
+read before it is guarded or allowlisted.
+
+**The scanner lanes are a different problem from the build lanes.**
+A scanner lane is unguarded deliberately: on a fork pull request it is
+often the only CI signal the contributor gets, and guarding it would
+leave a fork with no check at all. But every one of these lanes reads its
+configuration from the pull request's own checkout, so the fork chooses
+what the scanner does and what it reports; `visual-digest-rust`'s
+`content-scan:gitleaks` additionally runs `tools/gitleaks-scan.sh` from
+that checkout, and the rest invoke the packaged binary against the
+fork's own `.gitleaks.toml`. ryll solved this inside the job rather than
+with a guard -- it installs gitleaks from Debian rather than letting the
+pull request choose the scanner, removes `.gitleaks.toml` and
+`.gitleaksignore` and restores both from `HEAD^1` on a fork, checks that
+`HEAD^2` is the pull request head, neutralises inline `gitleaks:allow`
+markers and `-diff` attributes through `.git/info/attributes`, and
+re-scans the pull request's commits with
+`--diff-merges=first-parent HEAD^1..HEAD`, so the fork cannot silence
+it -- and then allowlisted the job as reading the fork's content as
+data (`ci.yml:351-480`, `check-fork-guards.py:115`). A guard and that treatment are different fixes for
+different jobs, and which one a lane needs is a judgement a reviewer
+makes per lane.
+
+**The `claude-code` lanes are not in the same class.** The
+`issue_comment` lanes, `pr-re-review.yml` and `pr-retest.yml`, are
+gated by `shakenfist/actions`' `pr-bot-trigger` `authorized` and
+`same-repo` outputs rather than by this guard, so they are excluded
+from the table rather than reported as unguarded. The one exception is
+`kerbside-patches`' `rebase-tests:automated_lint_fixer`, which holds a
+`[self-hosted, claude-code]` runner from a `pull_request`-triggered
+workflow and is gated only on a lint failure; it is in the table
+because nothing a fork cannot reach stands in front of it.
+
+### Is shakenfist's posture safe?
+
+Asked by the operator on 2026-12-16, and answered here because the
+answer shapes what the criterion may assume. Both halves of the claim
+were read live rather than taken from the document:
+`repos/shakenfist/shakenfist/actions/permissions/fork-pr-contributor-approval`
+returns `{"approval_policy": "all_external_contributors"}`, which is the
+strictest policy GitHub offers for a fork pull request, and it applies
+per run rather than once per contributor -- so a contributor who pushes
+a benign commit, is approved, and then pushes a hostile one does not
+inherit the earlier approval. That property is what makes an approval
+click a boundary at all, and it holds.
+
+The posture is therefore reasonable, and the plan does not propose
+replacing it. It is thin in three specific places.
+
+**The claim is unexported and unaudited.** `shakenfist`'s
+`.github/exported-config/repository-settings.json` holds fourteen keys
+-- the merge buttons, the wiki, discussions -- and not the one setting
+its own CI documentation calls the control. Nothing in the fleet would
+notice the policy being relaxed to first-time contributors, or a new
+repository being created with GitHub's weaker default. That is the
+cheapest and highest-value fix available: export the setting, then
+assert it. It is also what makes the criterion in phase 2 able to read
+a posture instead of trusting a sentence.
+
+**One lane cannot be approved competently.** `agent-context.yml` runs
+on `[self-hosted, static]`, a long-lived shared host with the fleet
+proxy and devpi reachable, and `pre-commit run skillsaw` builds the
+hook environment from the pull request head's own
+`.pre-commit-config.yaml` -- which is also one of the lane's path
+triggers, so the change under test selects the third-party code that
+gets installed and executed, resolved at run time through
+`PIP_INDEX_URL`. Approving that run safely means auditing the hook
+config, the pinned rev and every `additional_dependencies` entry
+behind it. No reviewer does that read reliably, which makes this the
+one place where the boundary is weaker than the document's reasoning
+assumes. `ci.md` already promises to move the lane to an ephemeral
+runner if the approval policy is relaxed; the better trigger is the
+reviewer's read rather than the setting, so the recommendation is to
+move it now. It costs one `runs-on` line. `ci.md` calls it the only
+lane in that repository with this shape, and that claim does not
+survive contact with its sibling `tools/fork-exposure.py`, which marks
+`functional-tests:sanity_checks` as running pull request code too,
+because `tox.ini` chooses the commands and the dependencies.
+
+**It is written as safety rather than as accepted risk.** The static
+pool holds `/srv/github/id_ci` and `~/.shakenfist`, so one bad approval
+is fleet-wide and persistent rather than scoped to a job. Saying that
+in the document is what lets a future maintainer weigh a click; calling
+the arrangement safe invites the click. Two boundary conditions belong
+there too: the approval policy covers fork `pull_request` runs only,
+not `pull_request_target`, `workflow_run` or the `issue_comment` lanes,
+which rest on `pr-bot-trigger` instead.
+
+The evidence for defence in depth is this plan's own origin. A
+maintainer approved a fork's run on `client-python-k3s` by accident
+while tired, and that repository's policy is also
+`all_external_contributors` -- read live, same call. So the boundary
+did not fail because it was absent; it failed at the click, with
+nothing behind it. The change was benign. The recommendation is
+therefore to keep the posture and add a second line only where a
+mistaken click is expensive: no fork-reachable job executing pull
+request code on a long-lived host.
+
+## Mission and problem statement
+
+Have every repository state its fork posture in its own CI
+documentation, and have something measure that its job inventory
+matches what it states.
+
+The criterion is deliberately not "every self-hosted job reachable from
+a fork carries a guard". A repository relying on
+approval-for-all-external-contributors passes by saying so and keeping
+its inventory current; a repository with neither guards nor a stated
+posture fails. `client-python-k3s` is in the second group and that
+finding stands on its own -- it has no guard on any self-hosted job, no
+`docs/ci.md`, and nothing written about forks beyond a line in
+`docs/testing.md` saying the retest bots refuse them. What it does have,
+read live, is the same `all_external_contributors` approval policy as
+`shakenfist`. So the accurate finding against it is "an exposure nobody
+wrote down", not "an exposure nothing protects"; the distinction
+matters, because the remedy for the first is a paragraph and an
+inventory rather than twenty guards.
+
+The failure mode this closes is silence. A self-hosted job added to a
+pull request lane without a guard turns nothing red, and the collection
+gates (`Can enqueue` and friends) count a skipped dependency as
+success, so even deleting a job from a tier leaves the gate green.
+Nothing in the fleet reports a missing guard on a `pull_request` lane
+today except ryll's own check and, for `vm` lanes in that repository
+alone, the unit test in `shakenfist/actions`.
+
+## Open questions
+
+1. ~~**Guard or ryll-treatment for the scanner lanes?**~~ Answered: it
+   is not one decision, it is one decision per lane, and taking it per
+   lane is what phase 1 is. The question was asked as though the
+   scanner lanes were a class with a single right answer. They are not:
+   `visual-digest-rust`'s `content-scan:gitleaks` runs
+   `tools/gitleaks-scan.sh` from the fork's checkout and needs ryll's
+   treatment to report anything trustworthy, while the `secret-scan`
+   lanes in `andris`, `hunkydory`, `teneral` and `uncalibrated-sextant`
+   run the packaged binary against the fork's own `.gitleaks.toml` and
+   could take either remedy. The lane count the question quoted -- "13
+   lanes across 11 repositories" -- also disagreed with this plan's own
+   table, which says 15 across 13, and both numbers are superseded.
+   Phase 6 remains a phase because the treatment is per-lane work;
+   it is no longer blocked on anything but phase 1's verdicts.
+
+2. Does the per-repository half belong in each repository, resynced by
+   `template-resync`, or only in this repository's audit? The audit
+   already clones every repository and reads its workflows, so a check
+   class here costs nothing per repository and cannot be edited by a
+   fork; a per-repo copy runs on every pull request, which is the
+   faster feedback and is what a reviewer reads before approving a
+   fork's run. Both, probably, with different jobs: the audit asks
+   whether the posture is stated, the per-repo copy produces the
+   inventory a reviewer reads.
+
+3. `SELF_HOSTED_LABELS` is fleet-wide knowledge now kept in at least
+   five places, three of which disagree. ryll holds it twice -- the
+   script and `.github/actionlint.yaml` -- with `check_label_drift()`
+   holding those two together. `tools/fork-exposure.py` in
+   `shakenfist/shakenfist` carries a different set, adding `persistent`,
+   `ubuntu-22-04`, `ubuntu-24-04`, `s-cloud`, `s-cluster` and `bound-s`
+   while dropping `xl`, `l`, `bound-l` and `bound-debian-13-docker`, so
+   it would read an `l`-sized or bound ryll-style lane as
+   GitHub-hosted. The draft `tools/survey-fork-guards.py` carries a
+   third. This repository's audit has a fourth notion entirely, in
+   `STATIC_ALLOWED_LABELS` and `is_bound_runner_value`
+   (`scripts/audit/text/workflows.py:34`, `:136`). Phase 1 does not
+   resolve this -- its decision 1 only forbids adding a fifth -- and
+   `private-ci`'s runner-label producer definitions remain the actual
+   source of truth, which `eol-producers` already reads and nothing
+   else does.
+
+## Execution
+
+<!-- shared-block: plan-status-vocabulary v1 -->
+Plan status vocabulary (shared block; do not edit -- the canonical
+copy lives in shakenfist/development at
+`templates/shared-blocks/plan-status-vocabulary.md`):
+
+A status cell -- in the master plan's own Execution phase table, and
+in the row `docs/plans/index.md` carries for the plan -- holds
+exactly one of these terms and nothing else:
+
+- `Proposed` -- written down as a concept, not yet scheduled.
+- `Not started` -- scheduled, but no work has begun.
+- `In progress` -- work has begun and has not finished.
+- `Blocked` -- cannot proceed until something outside the plan
+  changes. Say what, in the plan.
+- `Complete` -- the work is done.
+- `Abandoned` -- deliberately dropped without being done.
+- `Superseded` -- replaced by another plan, which the plan names.
+
+The term is the whole cell. No dates, no phase arithmetic, no
+parenthetical qualifiers, no summary of what happened: a status is
+read to decide whether a plan still wants attention, and prose in
+that column has repeatedly grown until it could no longer be read
+either by a person scanning the table or by tooling. Detail belongs
+in the plan file, and a one-line summary belongs in the index's own
+Intent column.
+
+Matching is case-insensitive, so `In Progress` is accepted, but the
+spelling above is the one to write.
+<!-- shared-block-end -->
+
+The `Plan` column is absent because every phase here is a section of
+this file. `docs/plans/index.md` records that no plan in this
+repository uses separate phase files, so phase 5 is a section with a
+batch table inside it rather than one phase plan per batch, which is
+what an earlier draft of this table said.
+
+| Phase | Status | Merged |
+|-------|--------|--------|
+| 1. Per-lane verdicts | In progress | |
+| 2. Export and assert the approval policy | Blocked | |
+| 3. The posture criterion | Not started | |
+| 4. The inventory template | Not started | |
+| 5. The guard sweep | Not started | |
+| 6. Scanner lanes | Not started | |
+| 7. Push audit | Not started | |
+
+Phase 2 is `Blocked` on a decision only the operator can take: whether
+the fleet gains a standing admin-scoped credential. See that phase.
+
+### Phase 1: per-lane verdicts
+
+Planning effort: **high**. The phase turns on three design decisions --
+where the lane inventory comes from, what a verdict is, and where the
+verdicts live -- and every later phase works from its output.
+
+#### Scope
+
+In: a reproducible inventory of every self-hosted job in the audit
+matrix that a fork's `pull_request` can reach, built by a tool in this
+repository rather than by hand; a recorded verdict and reason for each
+of those jobs; the corrections this plan's own survey section needed,
+which the planning commit has already made; and issues for the two
+exposures the survey found that are remediable now and are not this
+plan's work.
+
+Out: changing anything in any other repository. Phase 1 reads the fleet
+and writes only here. In particular the CodeQL guard drift is **not**
+fixed in this phase -- it is template resync work, decided separately
+and running as its own pull request per repository. Also out: the
+criterion (phase 3), the per-repository inventory template (phase 4),
+and any guard or treatment (phases 5 and 6). Resolving the five
+divergent copies of the runner label set is out; decision 1 only
+forbids adding a sixth.
+
+#### What the survey found
+
+Read on 2026-12-16 and 2026-12-17 against each repository's default
+branch as `origin` has it, against `shakenfist/ryll` at
+`origin/develop`, and against the raw run in
+`tools/survey-fork-guards-2026-12-16.json`.
+
+The plan's survey table is a first sighting and not data, and this
+phase exists partly because of how it failed. The totals are
+arithmetically sound and every job it names is really an unguarded
+fork-reachable job; what is wrong is the set it drew from.
+
+**The table is not reproducible from anything that would have been
+committed with it.** The build/scanner split was a hand classification,
+present in neither the script nor its JSON. The script does not
+implement the event-pinning exclusion the prose claims, and does not
+retain the `if:` text that would let the exclusion be audited
+afterwards. Its label set (`tools/survey-fork-guards.py:23-27`) is not
+ryll's: it adds `s-cluster` and `persistent`, and treats an
+unresolvable `runs-on` as self-hosted where ryll fails on it. The raw
+run holds 65 further unguarded `pull_request`-lane jobs with a checkout
+that the table does not name, and no committed artefact says why they
+were dropped.
+
+**Twelve repositories run CodeQL `analyze` unguarded on
+`[self-hosted, static]`**, where `autobuild` executes the pull request's
+own build on the host holding `/srv/github/id_ci` and `~/.shakenfist`:
+`agent-python`, `client-python`, `client-python-k3s`, `clingwrap`,
+`divergulent`, `kerbside`, `kerbside-patches`, `library-utilities`,
+`occystrap`, `sfui`, `shakenfist` and `visual-digest-rust`. This
+repository's own `templates/codeql/codeql-analysis.yml:100` already
+carries the guard, and eleven repositories have it, so these are
+drifted copies of a template that was fixed -- not a design gap. It is
+the sharpest thing the survey turned up and it is also the cheapest to
+fix, which is why it leaves this plan as its own work rather than
+waiting for phase 5.
+
+**"Six carry guards already" read a blank pair of lane cells as a
+clean bill of health.** Four of the six do not have one.
+`andris`, `hunkydory`, `teneral` and `uncalibrated-sextant` each carry
+an unguarded fork-reachable `secret-scan.yml:gitleaks` on
+`[self-hosted, vm, debian-13, s]` with a pull request checkout and none
+of ryll's treatment. `uncalibrated-sextant` also has
+`pre-commit.yml:pre-commit` on `[self-hosted, static]`, unguarded, with
+a checkout, running `pre-commit run --all-files` from the fork's own
+hook configuration -- the same shape as the lane `shakenfist`'s
+`ci.md` calls its sharpest, and documented as a deliberate exposure in
+a comment at `pre-commit.yml:107-128`.
+
+**The `check_paths` doubt is settled, and the answer is not the one the
+plan guessed.** None of the three has ryll's shape. `instar` checks out
+on `pull_request` as well as `merge_group` and then runs `tools/ci/*.sh`,
+`tools/source-size-ratchet.py` and `tools/ci/check-*.py` from that
+checkout. `kerbside-patches` checks out unconditionally and runs
+`tools/ci-detect-sha-bump.py` and `tools/ci-select-lanes.py` from it.
+Both execute pull request code and belong in the guard class.
+`shakenfist` is the genuinely borderline one: it checks out on every
+event but `workflow_dispatch` and runs only `dorny/paths-filter` on
+that path, so the fork's content lands on the static runner and nothing
+in it executes. That case has no home in the three-verdict scheme the
+draft proposed, which is decision 2.
+
+**`agent-context:skillsaw` is filed as a scanner lane in the table and
+called the sharpest build-type lane in the prose.** It executes
+pull-request-selected third-party code: `pre-commit run skillsaw`
+builds its hook environment from the head's own
+`.pre-commit-config.yaml` and `tools/ci/pre-commit-requirements.txt`,
+both of which are path triggers for the lane, resolved at run time
+through `PIP_INDEX_URL`. The same applies to `instar`'s and
+`visual-digest-rust`'s `skillsaw` jobs. A "scanner lane" that runs code
+the fork chose is not reading content as data, and the table's two-way
+split cannot express the difference.
+
+**Other omissions**, each unguarded, fork-reachable, self-hosted and
+with a checkout: `development`'s own `ci:lint-and-test` and
+`secret-scan:gitleaks`; `shakenfist`'s `code-formatting:code-formatters`,
+`docs-tests:build-docs` and `check_bot_commit`;
+`kerbside-patches`' `rebase-tests:check_bot_commit`; and
+`client-python-k3s`' `supply-chain:gitleaks`. `kerbside-patches`'
+`rebase-tests:automated_lint_fixer` is sharper than the plan recorded:
+it checks out with `DAILY_REBASE_TOKEN` and runs
+`tools/fix-lint-with-claude.sh --ci` from the pull request's own
+checkout. Conversely `shakenfist`'s
+`functional-lanes:node_lifecycle_collection` should probably not be in
+the table at all -- it is a `workflow_call` callee, the raw run records
+`checkout: false` for it, and `fork-exposure.py` marks it
+`UNREACHABLE`.
+
+**Things the plan said that check out.** ryll's reference
+implementation is as described, in every particular that matters:
+`is_guarded()` at `check-fork-guards.py:272-275` accepts both operand
+orders, the self-hosted test at `:460` is a label intersection rather
+than a literal `self-hosted`, and `check_label_drift()` at `:289-315`
+really does hold the script and `.github/actionlint.yaml` together.
+The scanner treatment is as described bar two details, both now
+corrected above. `client-python-k3s`'s specifics are exactly as
+claimed, including pull request #194 and the `sanity_checks` run on
+`[self-hosted, vm, debian-13, xs]`. `fork-pr-contributor-approval` is
+`all_external_contributors` for both `client-python-k3s` and
+`shakenfist`, read live, and is absent from every repository's
+`.github/exported-config/`, which is phase 2's premise.
+
+#### Decisions
+
+1. **The inventory comes from a tool built on `audit.text.workflows`,
+   not from yaml and not from the table.** The draft script parses
+   workflows with `import yaml`; nothing in `scripts/audit/` does.
+   `scripts/audit/text/workflows.py` is 913 lines of textual workflow
+   parsing and already provides `parse_runner_labels`,
+   `workflow_job_blocks`, `job_level_keys`, `job_is_push_guarded`,
+   `job_is_tag_guarded`, `has_workflow_dispatch`, `trigger_re`,
+   `EVENT_NAME_EQUALITY_RE`, `step_action` and `strip_yaml_comments` --
+   which is the whole of what a fork-lane survey needs, the
+   event-pinning exclusion included. Rewriting the draft on that module
+   costs more than committing it does, and buys three things: the
+   exclusion the draft only claimed, one parse rather than two, and a
+   check in phase 3 that can genuinely share the parse because it lives
+   in the same package. The tool is `tools/fork-lane-survey.py` --
+   named for lanes rather than guards, because the plan's own
+   correction is that the guard is not the subject.
+
+   The draft script and its run are committed with this plan even so,
+   as `tools/survey-fork-guards.py` and
+   `tools/survey-fork-guards-2026-12-16.json`. They are the 2026-12-16
+   sighting, and every correction above is stated against them, so
+   committing them is what makes those corrections checkable by
+   somebody who was not here. Step 1a deletes the script when its
+   replacement lands; the run stays as dated evidence.
+
+2. **A verdict is two fields, not one.** The draft's three verdicts
+   (guard, allowlist, treat) conflate a fact about the job with a
+   decision about it, which is why `shakenfist:check_paths` has nowhere
+   to go and why `agent-context:skillsaw` ended up filed as a scanner.
+   Phase 1 records an **exposure** -- what the job does with the
+   checkout, from `fork-exposure.py`'s five levels (`RUNS_PR_CODE`,
+   `READS_PR_CODE`, `NO_CHECKOUT`, `ELSEWHERE`, `UNREACHABLE`) -- and
+   separately a **remedy**: `guard`, `treat`, `allowlist`, or
+   `documented-exposure` for a lane a repository has deliberately
+   accepted in writing. Reusing `fork-exposure.py`'s vocabulary is
+   deliberate: phase 4 ships that script fleet-wide, and a phase 1
+   verdict file in a different vocabulary would need translating.
+
+3. **The verdicts live in `tools/fork-lane-verdicts.json`, not in this
+   plan.** Sixty-odd rows of markdown table in a plan file is not
+   reviewable and not machine-readable, and a plan becomes frozen
+   history when it retires while these verdicts have to survive as the
+   input to phases 4, 5 and 6. JSON rather than YAML for the same
+   reason as decision 1, with a `reason` string per entry carrying what
+   a YAML comment would. The file is explicitly a dated work product:
+   **no criterion reads it**, and once phase 4's per-repository
+   `EXPOSURE` tables exist they are authoritative and this file is the
+   seed they were grown from. That is what stops it becoming a second
+   source of truth.
+
+4. **The CodeQL drift leaves this plan.** Phase 1 files the issue with
+   the twelve-repository evidence; the fix is a `template-resync` of a
+   template that already carries the guard, one pull request per
+   repository, scheduled ahead of the rest of this plan. Folding it
+   into phase 5 would hold the fleet's sharpest fork exposure behind
+   this plan's open design questions for no benefit, and the remedy
+   needs none of them answered.
+
+5. **Verdicts are assigned by sub-agents against a rubric written
+   first.** Sixty to eighty lanes is too many to read in one session
+   and too few to be worth a classifier. The risk is interpretation
+   drift between batches, so the rubric and two worked repositories are
+   step 1b, reviewed in the management session before any batch fans
+   out, and every `RUNS_PR_CODE` verdict is re-read in the management
+   session at reconciliation.
+
+#### Step plan
+
+| Step | Effort | Model | Isolation | Brief for sub-agent |
+|------|--------|-------|-----------|---------------------|
+| 1a | high | opus | worktree | Write `tools/fork-lane-survey.py`, replacing `tools/survey-fork-guards.py`, which this plan committed as evidence and which this step deletes (read it for its shape first: its yaml parse and its own label set are what this step removes). Import the parse from `scripts/audit/text/workflows.py` -- `workflow_job_blocks`, `job_level_keys`, `parse_runner_labels`, `is_bound_runner_value`, `has_workflow_dispatch`, `trigger_re`, `EVENT_NAME_EQUALITY_RE`, `job_is_push_guarded`, `job_is_tag_guarded`, `step_action`, `strip_yaml_comments` -- and define no runner label set of its own; take the labels from `audit.text.workflows` and say in a comment that three other copies exist and disagree (ryll's script and `.github/actionlint.yaml`, `shakenfist/shakenfist`'s `tools/fork-exposure.py`), citing open question 3. For every repository in the audit matrix with full scope, read its default branch as `origin` has it and emit one record per job: repository, ref read, workflow, job, `runs-on` labels, whether it is self-hosted by label intersection, whether a `pull_request` reaches it directly or through a local `workflow_call`, whether it is guarded (the `head.repo.full_name == github.repository` comparison in either operand order, per `check-fork-guards.py:272-275`), whether it checks out, and -- this is the part the draft lacks -- when the job is excluded for being pinned to `schedule`, `merge_group`, `push` or `workflow_dispatch`, the verbatim `if:` expression that pinned it, so the exclusion is auditable without re-reading the workflow. Take `--repo-path` arguments or a directory of clones; do not require exported `.github` trees. Add `scripts/tests/test_fork_lane_survey.py` with fixtures covering: a guarded job in each operand order, a bound runner value, an unresolvable `runs-on`, a job pinned by `if:` to each of the four events, a `workflow_call` callee reached from a `pull_request` caller, and a job with no checkout. Also add a test asserting the module defines no label set of its own and does not import yaml. Commit subject: `Survey fork-reachable lanes from the audit's parse.` |
+| 1b | high | opus | none | Using 1a's output, write the verdict rubric as a new `#### The rubric` subsection of phase 1 in `docs/plans/PLAN-fork-guards.md`: how to decide each of the five exposure levels from what a job's steps actually do, with the hard cases named and answered -- a job that checks out but executes nothing (`shakenfist:functional-tests:check_paths`), a job whose hook or test configuration is chosen by the pull request (`agent-context:skillsaw`, `sanity_checks` through `tox.ini`, `uncalibrated-sextant:pre-commit`), a scanner reading the fork's own config, and a `workflow_call` callee. Then classify two repositories end to end as worked examples -- `ryll`, whose answers are already known from its `ALLOWED` table, and `shakenfist`, whose answers can be checked against `tools/fork-exposure.py` in that repository's `merge-template` worktree (`/srv/kasm_profiles/mikal/vscode/src/shakenfist/shakenfist-wt-merge-template/tools/fork-exposure.py`, staged in the index, 571 lines, `EXPOSURE` from `:119`). Where your verdict and that script's disagree, say so in the rubric; that disagreement is a finding about one of them. Create `tools/fork-lane-verdicts.json` holding only those two repositories. Do not classify anything else. Commit subject: `Add the fork lane verdict rubric.` |
+| 1c | medium | sonnet | worktree | Classify these repositories into `tools/fork-lane-verdicts.json` against the rubric 1b wrote, one entry per self-hosted fork-reachable job from 1a's output, each with an exposure level, a remedy and a reason naming what the job does with the checkout: `agent-python`, `client-python`, `client-python-k3s`, `clingwrap`, `occystrap`. Read each job's steps in its workflow; do not infer from the job name. `client-python-k3s` is the repository that prompted this plan, so its entries will be read closely: `functional-tests:sanity_checks`, `supply-chain:agent-context`, `supply-chain:gitleaks`, `codeql-analysis:analyze` and `functional-tests:check_paths`. Change nothing in any of those repositories. Commit subject: `Classify the client and agent lanes.` |
+| 1d | medium | sonnet | worktree | As 1c, for `instar`, `kerbside`, `kerbside-patches`, `kerbside-client` and `library-utilities`. Three need care. `instar:functional-tests:check_paths` checks out on `pull_request` as well as `merge_group` and runs `tools/ci/*.sh`, `tools/source-size-ratchet.py` and `tools/ci/check-*.py` from that checkout. `kerbside-patches:functional-tests:check_paths` checks out unconditionally and runs `tools/ci-detect-sha-bump.py` and `tools/ci-select-lanes.py`. `kerbside-patches:rebase-tests:automated_lint_fixer` runs on `[self-hosted, claude-code]` from a `workflow_call` workflow reached by `functional-tests.yml`, checks out with `DAILY_REBASE_TOKEN` and runs `tools/fix-lint-with-claude.sh --ci` from the pull request's checkout, gated only on a lint failure; its sibling `rebase-tests:check_bot_commit` is unguarded too. Commit subject: `Classify the kerbside and instar lanes.` |
+| 1e | medium | sonnet | worktree | As 1c, for `andris`, `hunkydory`, `teneral`, `uncalibrated-sextant`, `divergulent`, `sfui`, `cloudgood`, `visual-digest-rust` and `development` itself. The first four were recorded as "carry guards already" and each has an unguarded `secret-scan.yml:gitleaks` on `[self-hosted, vm, debian-13, s]`; `uncalibrated-sextant` also has `pre-commit.yml:pre-commit` on `static`, unguarded, whose deliberate-exposure comment at `pre-commit.yml:107-128` is what makes it a `documented-exposure` remedy rather than a `guard` one, if the rubric agrees. `visual-digest-rust:content-scan:gitleaks` runs `tools/gitleaks-scan.sh` from the fork's checkout on `static`, which is the exact lane ryll's treatment was written for. `development`'s own `ci:lint-and-test`, `ci:audit-smoke` and `secret-scan:gitleaks` are in scope: this repository is inside its own audit matrix. Commit subject: `Classify the remaining fleet lanes.` |
+| 1f | high | opus | none | Reconcile. Check `tools/fork-lane-verdicts.json` against 1a's output and fail if any self-hosted fork-reachable job lacks an entry or any entry names a job the survey does not find. Resolve every disagreement between batches in how the rubric was applied, and re-read every `RUNS_PR_CODE` verdict against its workflow. Add a `--check` mode to `tools/fork-lane-survey.py` that re-runs the survey and exits non-zero on either mismatch, and wire it into `.pre-commit-config.yaml` only if it can run without network access against the clones -- if it cannot, say so in the plan and leave it a manual command. Write the counts and the disputed calls into phase 1's "What the survey found", replacing the 2026-12-16 table's totals as the figures this plan stands behind, and add a line to that table saying it is superseded and by what. Commit subject: `Reconcile the fork lane verdicts.` |
+| 1g | medium | sonnet | none | File two issues against `shakenfist/development` from the survey, each quoting the evidence and naming the remedy, and record them in this plan's Future work. One: the CodeQL guard drift, naming all twelve repositories, that `templates/codeql/codeql-analysis.yml:100` already carries the guard, that `autobuild` runs the fork's build on the `static` pool, and that the remedy is a `template-resync` scheduled ahead of this plan rather than part of it. Two: the four repositories recorded as guarded that carry an unguarded `secret-scan.yml:gitleaks`, and `uncalibrated-sextant`'s `pre-commit:pre-commit`. Write the issue bodies to files and attach them with `gh issue create --body-file`; do not inline audit-style finding text in a comment, because the fleet's bot trigger phrases appear in that vocabulary. Commit subject: `Record the fork exposure deferrals.` |
+
+#### Risks and mitigations
+
+* **Interpretation drift across the classification batches.** Three
+  sub-agents applying a rubric to sixty lanes will not agree on the
+  margins. Mitigated by writing the rubric and two worked repositories
+  first (1b) and reviewing them in the management session before 1c
+  fans out, and by 1f re-reading every `RUNS_PR_CODE` verdict -- the
+  class where a wrong answer is expensive -- rather than sampling.
+* **The inventory is stale before phase 5 uses it.** Each record
+  carries the ref it was read at, and 1f's `--check` mode re-runs the
+  survey, so phase 5 can tell what moved rather than guessing.
+  Mitigation owner: whoever opens phase 5 runs `--check` first.
+* **A sixth copy of the runner label set.** Decision 1 forbids the tool
+  defining one and 1a's test asserts it, which is the only part of open
+  question 3 this phase can settle without `private-ci`.
+* **The verdict file becomes a second source of truth.** Mitigated by
+  decision 3: no criterion reads it, it is dated, and phase 4's
+  per-repository tables supersede it. If a later phase wants a check to
+  read it, that is a decision to take explicitly rather than by
+  accident.
+* **Scope pressure to fix what the survey found.** The CodeQL drift and
+  the `secret-scan` lanes are real and the temptation to fix them here
+  is real. Decision 4 and the Out scope answer it; 1g files them
+  instead.
+* **The evidence files add to the review backlog.** `review-coverage`
+  already fails in this repository -- 11 files needed review at
+  `93de975`, against a threshold of 5 -- and committing
+  `tools/survey-fork-guards.py` and its run takes that to 13. Step 1a
+  deletes the script, which returns one; the run is a small JSON file
+  and is quick to review. Whoever closes the phase checks the figure is
+  no worse than it was.
+
+#### Definition of done
+
+* `python3 -I tools/fork-lane-survey.py --check` exits zero: it re-runs
+  the survey against the clones and finds exactly the job set
+  `tools/fork-lane-verdicts.json` holds -- no job without an entry, no
+  entry without a job.
+* Every entry in `tools/fork-lane-verdicts.json` has an exposure level
+  from the five, a remedy from the four, and a non-empty reason naming
+  what the job does with its checkout. The tool exits non-zero if any
+  does not.
+* Every job the survey excludes for event-pinning carries, in its
+  record, the verbatim `if:` expression that pinned it.
+* `grep -c '^import yaml' tools/fork-lane-survey.py` is `0`, and
+  `scripts/tests/test_fork_lane_survey.py` asserts the module defines
+  no runner label set of its own.
+* These seven jobs each carry a verdict and a reason: the three
+  `functional-tests:check_paths`, `shakenfist:agent-context:skillsaw`,
+  `uncalibrated-sextant:pre-commit:pre-commit`,
+  `kerbside-patches:rebase-tests:automated_lint_fixer` and
+  `visual-digest-rust:content-scan:gitleaks`.
+* The twelve CodeQL repositories named in "What the survey found" each
+  have an entry, and the issue filed by 1g names all twelve.
+* Phase 1's "What the survey found" states the counts this plan now
+  stands behind, and the 2026-12-16 table carries a line naming what
+  supersedes it.
+* `pre-commit run --all-files` passes, and
+  `python3 scripts/audit-check.py --repo-path . --repo-name development`
+  reports what it reported before the change, with `review-coverage` no
+  worse than the 11 files it reported at `93de975`.
+
+#### Back brief
+
+Before 1c fans out, the rubric and the two worked repositories from 1b
+are read in the management session. That is the gate: a rubric is cheap
+to propose and the three classification batches are expensive to redo,
+and a rubric that answers the `check_paths` and `skillsaw` cases
+differently from how a reviewer would is the failure that only shows up
+after sixty lanes have been classified against it.
+
+Confirm before starting: which repositories count as "the audit matrix
+with full scope" -- 1a should take that list from the audit's own
+matrix rather than from this plan's table, and say where it read it.
+
+### Phase 2: export and assert the approval policy
+
+**Status: `Blocked`.** This was drafted as "the smallest phase and the
+one with the best ratio" and it is neither, which the survey settled.
+Three things are wrong with the draft. The export logic is not in a
+template here: `development/templates/export-repo-config/export-repo-config.yml`
+is only a caller, and the work happens in
+`shakenfist/actions/.github/workflows/export-repo-config.yml`, so the
+change lands in another repository. `GITHUB_TOKEN` cannot read
+`fork-pr-contributor-approval` at all -- it cannot be granted the
+`administration` scope -- so exporting it needs a stored PAT or a
+GitHub App token, which is a decision about a new standing
+fleet-wide credential and not a workflow edit. And `ryll#731`,
+"Detect a relaxed fork-PR workflow approval policy automatically", is
+already open against exactly this, with ryll's `docs/ci.md` (about
+`:215-225`) recording the same token limit and the same conclusion;
+`actions`' own `bypass_actors` handling hit it before.
+
+So the phase keeps its goal -- the setting that two repositories call
+their security boundary should be in a diff rather than in a sentence
+-- and is blocked on one question only the operator can answer: does
+the fleet gain a standing admin-scoped credential for configuration
+export, and if so, held where and rotated how? Until that is answered,
+`ryll#731` is the record and this phase duplicates nothing.
+
+Phase 3 is therefore written not to depend on it. If the setting stays
+unreadable, the criterion carries it as a reviewer-confirmed line in
+the specification -- the shape `moving-ref-source-protection.md`
+already uses for `bypass_actors` -- and compares each repository's
+stated claim against its workflows alone.
+
+### Phase 3: the posture criterion
+
+A check class in `scripts/audit/checks/`, registered and specified per
+the six-file list in `docs/consistency-audits.md`, with
+`docs/audits/fork-guards.md` as its specification and `Consistency:
+Fork guards` as its issue title.
+
+What it asserts is the posture, not the guard. For a repository with at
+least one self-hosted job a `pull_request` event can reach, it requires
+that the repository's own CI documentation states how fork pull
+requests are handled -- per-job guards, repository-level approval, or
+both -- and that the jobs it finds match that statement. A repository
+with no such job is `not_applicable`. A repository that states
+approval-for-all-external-contributors passes with unguarded jobs; a
+repository that states per-job refusal fails on a job that has neither
+a guard nor an allowlist entry; a repository that states nothing fails
+whatever its workflows look like, which is the seventeen.
+
+Two parts need design before anything is written. Where the statement
+is read from: `ryll` and `shakenfist` keep it in `docs/ci.md` and
+`docs/developer_guide/ci.md`, and a criterion cannot discover a
+documentation path, so either the fleet agrees one (a `## Fork pull
+requests` section in a named file) or the check reads a declaration
+file. The second is settled rather than open: the audit's token cannot see
+`fork-pr-contributor-approval`, for the reason phase 2 now records, so
+the setting is a reviewer-confirmed line in the specification -- the
+shape `moving-ref-source-protection.md` already uses for
+`bypass_actors` -- rather than something measured, and the check
+compares the repository's claim against its workflows alone. Phase 3
+proceeds on that basis whatever phase 2 does; if phase 2 ever
+unblocks, the line becomes a measurement and the criterion tightens.
+
+### Phase 4: the inventory template
+
+The per-repository half, and it takes its shape from
+`tools/fork-exposure.py` (571 lines), which is **staged in the index**,
+not untracked, in `shakenfist/shakenfist`'s `merge-template` worktree,
+alongside `tools/wave0-scan.sh` and `MERGE-TEMPLATE.md`. Read it before
+writing anything here. An earlier draft attributed it to
+`shakenfist/shakenfist#5306`; that pull request is "state: make every
+state_targets value a collection of states" on branch
+`state-targets-collections` and is not the work, and there is no
+`merge-template` pull request, so the provenance is unrecorded rather
+than wrong-but-close.
+
+It is an inventory rather than a guard audit. For every job a
+`pull_request` event can reach it prints the runner class, whether a
+guard makes the job skip, and what the job does with the checkout --
+from a curated `EXPOSURE` table with a reason per entry, not from a
+regular expression over `run:` steps, which is exactly the caveat this
+plan's survey table records about itself. What it enforces is the one
+thing that must not be silent: every self-hosted fork-reachable job has
+to have an entry, so a pull request that adds a job, or moves one onto
+a self-hosted runner, has none and is reported -- the case a fork would
+create. `wave0-scan.sh:384-388` copies the base branch's
+`tools/fork-exposure.py` into the pull request tree and runs it, so a
+fork cannot edit the entry that describes its own job. Two caveats a
+reader of this plan's earlier draft needs: it is **not**
+mutation-tested -- the word appears nowhere in the script,
+`wave0-scan.sh` or `MERGE-TEMPLATE.md`, and the worktree holds no test
+for it, so phase 4 writes the tests rather than inheriting them. And
+its `SELF_HOSTED_LABELS` is not ryll's: it adds `persistent`,
+`ubuntu-22-04`, `ubuntu-24-04`, `s-cloud`, `s-cluster` and `bound-s`
+and drops `xl`, `l`, `bound-l` and `bound-debian-13-docker`, so as it
+stands it would read an `l`-sized or bound ryll-style lane as
+GitHub-hosted and report nothing about it. That has to be reconciled
+before the script is a template, and it is open question 3.
+
+That is a better fit for the fleet than ryll's `check-fork-guards.py`,
+because it works under either posture: the table describes what a job
+does whether or not a guard stops it. `templates/fork-exposure/` would
+carry it with its test and a README naming its adopters, for
+`template-resync` to push. ryll keeps its own checker as well, since
+per-job refusal is its stated posture and the checker is what holds
+it.
+
+### Phase 7: push audit
+
+<!-- shared-block: plan-push-audit-phase v5 -->
+Push audit phase (shared block; do not edit -- the canonical
+copy lives in shakenfist/development at
+`templates/shared-blocks/plan-push-audit-phase.md`):
+
+- Every master plan ends with a phase that runs the repository's
+  `PUSH-AUDIT.md` over the whole plan's work. It is the last row of
+  the Execution table and it is not optional. The rule binds every
+  plan that carries the phase, which is decidable from the plan file
+  alone: a plan that is already `Complete`, `Abandoned` or
+  `Superseded` and does not carry the phase is not reopened to
+  acquire one, and a plan that has the phase runs it even if it
+  reaches `Complete` before the phase does.
+- That phase audits the accumulated diff of every phase in the plan
+  against the default branch, not the diff of the last phase alone.
+  Auditing one phase at a time would miss what the phases did to
+  each other -- the duplicated helper that only exists once phases
+  three and six have both landed, the doc page that phase two made
+  wrong and phase five never revisited.
+- Once the plan's phases have merged, a diff against the default
+  branch is empty and would read as a clean audit. The range is not
+  reliably derivable after the fact either: unrelated work lands on
+  the default branch between phases, so anything anchored on "since
+  the plan file appeared" is far too wide. It has to be recorded. As
+  each phase lands, what put it on the default branch goes into the
+  plan: the merge commit of its pull request, whose diff against its
+  first parent is the whole of what landed, or -- where the phase
+  landed directly -- every commit of the phase, or its `first..last`
+  range. A single commit is only ever enough when it is a merge
+  commit. `first..last` is the label, not the range to diff: `A..B`
+  excludes `A`, so a direct landing is read as `<first>^..<last>`.
+  Drop the caret and the first commit of the phase falls out of the
+  diff silently, which is where a version bump or a column addition
+  tends to live.
+- Where the Execution phases are a table, that record is a `Merged`
+  column, added last so that a row which omits it still reaches
+  `Status`; where they are prose sections it is a `Merged:` line in
+  the phase's own section. The `Status` column keeps its single
+  vocabulary term and nothing else (see `plan-status-vocabulary`).
+  A phase that landed in another repository records `<repo> <sha>
+  (#pr)` and is audited against that repository's default branch, as
+  part of the pull request that lands it; the plan's own push-audit
+  phase cites that audit rather than re-running it.
+- Phases that landed before the plan started recording them are
+  reconstructed rather than left blank. Recover what you can from
+  `gh pr list --state merged` and `git rev-list --first-parent`, and
+  say in the plan that the range was reconstructed. Do not trust a
+  path-filtered `git log` on its own: it lists the commits that
+  touched a path without saying which arrived directly and which
+  arrived inside a pull request, and recording a commit that came in
+  under a merge audits one commit of that pull request rather than
+  the pull request. A reconstructed record may be a summary table in
+  the audit phase's own section rather than a column or a line in
+  the Execution table, which keeps retrospective archaeology out of
+  a table that tracks live status. Where a phase accreted over
+  months of unrelated commits and no range is recoverable, say that
+  instead and name the paths the audit read -- an audit that says
+  what it could not scope is a result; one that silently audits
+  nothing is not.
+- Findings land as their own pull request against the default
+  branch, and the plan is not complete until they are resolved or
+  explicitly declined in writing. A finding that is declined says
+  why, in the plan, where the next reader will find it.
+- Where the audit finds nothing, record that in the plan in one
+  sentence. It is a real result, and a run of them is the evidence
+  for making the phase conditional rather than mandatory.
+- A repository with no `PUSH-AUDIT.md` still carries the phase, and
+  the phase says that the runbook does not exist yet and what was
+  done instead. Silently omitting it is what let the audit go
+  untriggered for as long as it did. What is done instead is at
+  least the checklist below, applied to the recorded ranges: it is
+  a floor, not a substitute for a runbook, and a plan adds the
+  questions its own repository's blast radius raises. Each item
+  gets a verdict, or a sentence saying why it does not apply.
+  Do not borrow another repository's runbook instead: a runbook is
+  written for one repository's blast radius.
+  1. Every recorded landing takes one of the forms above: a merge
+     commit with two parents, whose diff is read against its first
+     parent; every commit of a direct landing, or its `first..last`
+     range read as `<first>^..<last>`; a landing in another
+     repository, whose own audit is cited; or a statement that no
+     range is recoverable, naming the paths the audit read.
+  2. Anything the diff added that runs unattended -- cron, a timer,
+     a scheduled workflow, a self-update -- reports its own failure
+     somewhere a human sees, or is named as not doing so.
+  3. No secret or token entered any repository, and no private
+     hostname or IP address entered a repository more public than
+     the one it came from.
+  4. Anything the diff removed or renamed has no consumer left,
+     checked by grep across every repository that could consume it
+     rather than by assumption, with the greps stated.
+  5. Where the repository publishes something -- an image, a
+     release, a package -- a broken change fails closed: one that
+     publishes nothing is recoverable, one that publishes something
+     wrong is not.
+<!-- shared-block-end -->
+
+## Administration and logistics
+
+### Success criteria
+
+* Every repository in the audit matrix with full scope that has a
+  self-hosted job a fork's pull request can reach states, in its own CI
+  documentation, how fork pull requests are handled there -- including
+  its `fork-pr-contributor-approval` setting, which no workflow
+  reveals.
+* Each such repository's job inventory matches what it states: a
+  repository claiming per-job refusal has a guard or an allowlist entry
+  on every one, and a repository claiming approval-based safety has an
+  `EXPOSURE`-style entry describing every one.
+* A new self-hosted job added to a pull request lane, or an existing
+  one moved onto a self-hosted runner, fails a check for having no
+  entry rather than running in silence.
+* `fork-pr-contributor-approval` is exported with the rest of each
+  repository's settings and asserted to be `all_external_contributors`,
+  so a relaxation of the setting two repositories call their security
+  boundary is visible rather than silent.
+* No fork-reachable job executes pull request code on a long-lived
+  host. `shakenfist`'s `agent-context.yml` moves to an ephemeral `vm`
+  runner. It is not the fleet's only instance, which `ci.md` and an
+  earlier draft of this plan both claimed: `uncalibrated-sextant`'s
+  `pre-commit:pre-commit` has the same shape on `static` and documents
+  it as deliberate at `pre-commit.yml:107-128`, twelve repositories run
+  CodeQL `autobuild` on `static`, and `shakenfist`'s own
+  `functional-tests:sanity_checks` executes a `tox.ini` the pull request
+  chose.
+* The threat model is written down somewhere a contributor and a
+  reviewer can both read -- `docs/ci.md` in each repository that has
+  one, this repository's specification page otherwise -- including the
+  part both ryll and shakenfist state plainly: the guard is not the
+  boundary, fork workflow approval plus a reviewer reading `.github/`
+  is, and approving CI on a fork is a privileged act.
+* Nothing in this plan is swept across the fleet by hand from a
+  session. A change that touches every repository goes through this
+  repository's own script-driven process behind its canary, as the
+  Renovate rollout did.
+* `shakenfist/client-python-k3s` specifically: its `sanity_checks`,
+  `supply-chain:agent-context`, `supply-chain:gitleaks` and
+  `codeql-analysis:analyze` jobs each carry a guard, a treatment or a
+  written reason, which is the gap that prompted this plan.
+  `cluster_deploy`, which an earlier draft named here, is pinned to
+  `merge_group` and `workflow_dispatch` (`functional-tests.yml:218-220`)
+  and was never fork-reachable.
+
+### Documentation index maintenance
+
+`docs/plans/index.md` gains this plan's row on the master plans table.
+Phase 3 adds `docs/audits/fork-guards.md` to the criterion index in
+`docs/audits/README.md`, which is one of its six files rather than a
+separate step. An earlier draft said phase 2, which is the export
+phase and ships no criterion.
+
+### Future work
+
+* The `issue_comment` lanes rest on `pr-bot-trigger`'s outputs with
+  nothing red behind them -- ryll's checker says so in its own scope
+  note. A criterion that measures that gate is a sibling of this one
+  and is deliberately out of scope here.
+* `private-ci` holds the runner-label producer definitions that
+  `SELF_HOSTED_LABELS` duplicates. Reading them rather than copying
+  them is the right answer for both this check and ryll's
+  `check_label_drift()`, and neither does it today.
+
+### Bugs fixed during this work
+
+...
+
+### Back brief
+
+...
