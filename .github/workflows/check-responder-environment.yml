@@ -1,0 +1,60 @@
+# Check what a job on the claude-code runner sees: the llm-setup clone, the
+# helpers, the credentials it should and should not carry.
+#
+# All of the assertions live in llm-setup's bin/check-responder-environment,
+# which the runner's reconcile installs into $HOME/bin. This workflow only
+# makes that script reachable and calls it, so it knows nothing of
+# llm-setup's layout. It is manual because it is about the runner, not
+# about any change here, and a scheduled run nobody watches would be no
+# better than none.
+#
+# This repository's run logs are public, so the script must report a
+# credential's presence, path and ownership only, never its contents.
+name: Check responder environment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # ci-status reads workflow runs through the API, which contents: read
+  # does not cover.
+  actions: read
+
+concurrency:
+  group: check-responder-environment
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the responder environment
+    runs-on: [self-hosted, claude-code]
+    timeout-minutes: 10
+    steps:
+      # $HOME/bin is not on the PATH a job inherits: the runner service
+      # captured a non-login PATH when it was configured. The script looks
+      # its helpers up by bare name, so without this step it would not find
+      # them. The guard below tests $HOME/bin itself, so a copy installed
+      # elsewhere cannot mask a reconcile that has stopped running.
+      - name: Put the helpers on the PATH
+        run: echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Check the environment
+        env:
+          # The script reads this repository's workflow runs with ci-status
+          # using this token (the actions: read scope above), to prove the
+          # job's own credential works. It is exported for the whole step
+          # and gh prefers it to hosts.yml, so no gh command in the script
+          # can exercise the ambient credential; that can only be checked
+          # by reading the files on disk.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -x "$HOME/bin/check-responder-environment" ] || {
+            msg='check-responder-environment is not an executable in $HOME/bin;'
+            msg="$msg the runner reconcile from"
+            msg="$msg llm-setup has not run, has not installed it, or installed"
+            msg="$msg it without the executable bit"
+            echo "$msg" >&2
+            exit 1
+          }
+          check-responder-environment
