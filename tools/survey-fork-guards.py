@@ -3,12 +3,16 @@
 Kept only as evidence for the corrections recorded against it in
 docs/plans/PLAN-fork-guards.md. Do not run or harden it, and do not trust
 its output as a verdict: it has no tests, and tools/fork-lane-survey.py
-replaces it (plan step 1a deletes this file).
+replaces it, at which point this file is deleted.
 
 Its rules differ from ryll/tools/check-fork-guards.py in three ways: the
 label set adds s-cluster and persistent, an unresolvable runs-on is treated
 as self-hosted where ryll fails on it, and the event-pinning exclusion is
-not implemented. It also ignores a workflow_call caller's guard.
+not implemented. It also ignores a workflow_call caller's guard, sees only
+the literal pull_request and issue_comment triggers (a pull_request_target
+workflow contributes no record at all), ignores a step-level if: when
+setting the checkout flag, and truncates each runs excerpt to 120
+characters, so that field is a pointer into the workflow and not evidence.
 """
 
 import json

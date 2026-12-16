@@ -875,8 +875,10 @@ claimed, including pull request #194 and the `sanity_checks` run on
    `workflow_job_blocks`, `job_level_keys`, `job_is_push_guarded`,
    `job_is_tag_guarded`, `has_workflow_dispatch`, `trigger_re`,
    `EVENT_NAME_EQUALITY_RE`, `step_action` and `strip_yaml_comments` --
-   which is the whole of what a fork-lane survey needs, the
-   event-pinning exclusion included. Rewriting the draft on that module
+   which is the whole of what a fork-lane survey needs, with one
+   exception: only `push` and tag pinning have a helper, so pinning to
+   `schedule`, `merge_group` or `workflow_dispatch` is built in step 1a
+   from `EVENT_NAME_EQUALITY_RE`. Rewriting the draft on that module
    costs more than committing it does, and buys three things: the
    exclusion the draft only claimed, one parse rather than two, and a
    check in phase 3 that can genuinely share the parse because it lives
@@ -940,7 +942,7 @@ claimed, including pull request #194 and the `sanity_checks` run on
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 1a | high | opus | worktree | Write `tools/fork-lane-survey.py`, replacing `tools/survey-fork-guards.py`, which this plan committed as evidence and which this step deletes (read it for its shape first: its yaml parse and its own label set are what this step removes). Import the parse from `scripts/audit/text/workflows.py` -- `workflow_job_blocks`, `job_level_keys`, `parse_runner_labels`, `is_bound_runner_value`, `has_workflow_dispatch`, `trigger_re`, `EVENT_NAME_EQUALITY_RE`, `job_is_push_guarded`, `job_is_tag_guarded`, `step_action`, `strip_yaml_comments` -- and define no runner label set of its own; resolve the audit package by inserting the repository's `scripts/` directory onto `sys.path` relative to the tool's own file (`-I` stays, because it keeps a module planted in the working directory out of the import path); take the labels from `audit.text.workflows` and say in a comment that three other copies exist and disagree (ryll's script and `.github/actionlint.yaml`, `shakenfist/shakenfist`'s `tools/fork-exposure.py`), citing open question 3. For every repository in the audit matrix with full scope, read its default branch as `origin` has it and emit one record per job, every record carrying the same keys plus an `error` field so a consumer never branches on shape: repository, ref read, workflow, job, `runs-on` labels, whether it is self-hosted by label intersection, whether a `pull_request` reaches it directly or through a local `workflow_call` (for a callee, the caller job's guard state and the `if:` that produced it, treating a callee reachable only through guarded callers as not fork-reachable), whether it is guarded (the `head.repo.full_name == github.repository` comparison in either operand order, per `check-fork-guards.py:272-275`), whether it checks out, and -- this is the part the draft lacks -- when the job is excluded for being pinned to `schedule`, `merge_group`, `push` or `workflow_dispatch`, the verbatim `if:` expression that pinned it, so the exclusion is auditable without re-reading the workflow. Take `--repo-path` arguments or a directory of clones; do not require exported `.github` trees. Add `scripts/tests/test_fork_lane_survey.py` with fixtures covering: a guarded job in each operand order, a bound runner value, an unresolvable `runs-on`, a job pinned by `if:` to each of the four events, a `pull_request_target` job that reads the head as data and one that checks out `github.event.pull_request.head.sha` (the case shapes phase 4 lifts from `fork-exposure.py`), a `workflow_call` callee reached from a `pull_request` caller, a callee reached only from a guarded caller (not fork-reachable) and one reached from both a guarded and an unguarded caller (reachable), an unparseable workflow, and a job with no checkout. Also add a test asserting the module defines no label set of its own and does not import yaml. Commit subject: `Survey fork-reachable lanes from the audit's parse.` |
-| 1b | high | opus | none | Using 1a's output, write the verdict rubric as a new `#### The rubric` subsection of phase 1 in `docs/plans/PLAN-fork-guards.md`: how to decide each of the five exposure levels from what a job's steps actually do, with the hard cases named and answered -- a job that checks out but executes nothing (`shakenfist:functional-tests:check_paths`), a job whose hook or test configuration is chosen by the pull request (`agent-context:skillsaw`, `sanity_checks` through `tox.ini`, `uncalibrated-sextant:pre-commit`), a scanner reading the fork's own config, and a `workflow_call` callee. Then classify two repositories end to end as worked examples -- `ryll`, whose answers are already known from its `ALLOWED` table, and `shakenfist`, whose answers can be checked against `tools/fork-exposure.py` in that repository's `merge-template` worktree (`/srv/kasm_profiles/mikal/vscode/src/shakenfist/shakenfist-wt-merge-template/tools/fork-exposure.py`, staged in the index, 571 lines, `EXPOSURE` from `:119`). Build the rubric on the four-part test agreed with the session writing shakenfist/shakenfist's MERGE-TEMPLATE process, which is the sharpest statement of it anyone has: a check is safe to run unattended on a fork if and only if (a) the tool and its entry point come from the base branch, (b) its configuration comes from the base branch, (c) it reads the branch as data and never imports or executes it, and (d) it installs no dependency the branch chose. Apply all four and record which one a lane fails, because that is what names the remedy: a lane failing (a) or (b) can often be fixed by restoring the base branch's copy, which is what ryll's gitleaks job does, while a lane failing (c) or (d) needs a guard or an ephemeral runner. The test also splits tools that are usually lumped together, and this is the distinction the survey kept tripping over: `flake8` is safe because it parses and never imports, `tox -e flake8` is not because the branch's `tox.ini` chooses both the dependencies and the command, and `mypy` is safe only with base-branch configuration because config-declared plugins execute. Where your verdict and that script's disagree, say so in the rubric; that disagreement is a finding about one of them. Create `tools/fork-lane-verdicts.json` holding only those two repositories. Do not classify anything else. Commit subject: `Add the fork lane verdict rubric.` |
+| 1b | high | opus | none | Using 1a's output, write the verdict rubric as a new `#### The rubric` subsection of phase 1 in `docs/plans/PLAN-fork-guards.md`: how to decide each of the five exposure levels from what a job's steps actually do, with the hard cases named and answered -- a job that checks out but executes nothing (`shakenfist:functional-tests:check_paths`), a job whose hook or test configuration is chosen by the pull request (`agent-context:skillsaw`, `sanity_checks` through `tox.ini`, `uncalibrated-sextant:pre-commit`), a scanner reading the fork's own config, and a `workflow_call` callee. Then classify two repositories end to end as worked examples -- `ryll`, whose answers are already known from its `ALLOWED` table, and `shakenfist`, whose answers can be checked against `tools/fork-exposure.py` on the `merge-template` branch of `shakenfist/shakenfist` (`tools/fork-exposure.py`, git blob `73de628`, commit `dabd7acb59`, 571 lines, `EXPOSURE` from `:119`; obtain it with `git show merge-template:tools/fork-exposure.py` in that repository, and if the branch has been deleted by then, say so and stop rather than reconstructing it). Build the rubric on the four-part test agreed with the session writing shakenfist/shakenfist's MERGE-TEMPLATE process, which is the sharpest statement of it anyone has: a check is safe to run unattended on a fork if and only if (a) the tool and its entry point come from the base branch, (b) its configuration comes from the base branch, (c) it reads the branch as data and never imports or executes it, and (d) it installs no dependency the branch chose. Apply all four and record which one a lane fails, because that is what names the remedy: a lane failing (a) or (b) can often be fixed by restoring the base branch's copy, which is what ryll's gitleaks job does, while a lane failing (c) or (d) needs a guard or an ephemeral runner. The test also splits tools that are usually lumped together, and this is the distinction the survey kept tripping over: `flake8` is safe because it parses and never imports, `tox -e flake8` is not because the branch's `tox.ini` chooses both the dependencies and the command, and `mypy` is safe only with base-branch configuration because config-declared plugins execute. Where your verdict and that script's disagree, say so in the rubric; that disagreement is a finding about one of them. Create `tools/fork-lane-verdicts.json` holding only those two repositories. Do not classify anything else. Commit subject: `Add the fork lane verdict rubric.` |
 | 1c | medium | sonnet | worktree | Classify these repositories into `tools/fork-lane-verdicts.json` against the rubric 1b wrote, one entry per self-hosted fork-reachable job from 1a's output, each with an exposure level, a remedy and a reason naming what the job does with the checkout: `agent-python`, `client-python`, `client-python-k3s`, `clingwrap`, `occystrap`. Read each job's steps in its workflow; do not infer from the job name. `client-python-k3s` is the repository that prompted this plan, so its entries will be read closely: `functional-tests:sanity_checks`, `supply-chain:agent-context`, `supply-chain:gitleaks`, `codeql-analysis:analyze` and `functional-tests:check_paths`. Change nothing in any of those repositories. Commit subject: `Classify the client and agent lanes.` |
 | 1d | medium | sonnet | worktree | As 1c, for `instar`, `kerbside`, `kerbside-patches`, `kerbside-client` and `library-utilities`. Three need care. `instar:functional-tests:check_paths` checks out on `pull_request` as well as `merge_group` and runs `tools/ci/*.sh`, `tools/source-size-ratchet.py` and `tools/ci/check-*.py` from that checkout. `kerbside-patches:functional-tests:check_paths` checks out unconditionally and runs `tools/ci-detect-sha-bump.py` and `tools/ci-select-lanes.py`. `kerbside-patches:rebase-tests:automated_lint_fixer` runs on `[self-hosted, claude-code]` from a `workflow_call` workflow reached by `functional-tests.yml`, checks out with `DAILY_REBASE_TOKEN` and runs `tools/fix-lint-with-claude.sh --ci` from the pull request's checkout, gated only on a lint failure; its sibling `rebase-tests:check_bot_commit` is unguarded too. Commit subject: `Classify the kerbside and instar lanes.` |
 | 1e | medium | sonnet | worktree | As 1c, for `andris`, `hunkydory`, `teneral`, `uncalibrated-sextant`, `divergulent`, `sfui`, `cloudgood`, `visual-digest-rust` and `development` itself. The first four were recorded as "carry guards already" and each has an unguarded `secret-scan.yml:gitleaks` on `[self-hosted, vm, debian-13, s]`; `uncalibrated-sextant` also has `pre-commit.yml:pre-commit` on `static`, unguarded, whose deliberate-exposure comment at `pre-commit.yml:107-128` is what makes it a `documented-exposure` remedy rather than a `guard` one, if the rubric agrees. `visual-digest-rust:content-scan:gitleaks` runs `tools/gitleaks-scan.sh` from the fork's checkout on `static`, which is the exact lane ryll's treatment was written for. `development`'s own `ci:lint-and-test`, `ci:audit-smoke` and `secret-scan:gitleaks` are in scope: this repository is inside its own audit matrix. Commit subject: `Classify the remaining fleet lanes.` |
@@ -1390,6 +1392,323 @@ copy lives in shakenfist/development at
      wrong is not.
 <!-- shared-block-end -->
 
+
+**In this repository.** `PUSH-AUDIT.md` exists at the repository
+root and is referenced from `AGENTS.md`, so the final phase runs
+it rather than explaining its absence. Every diff command in it
+takes its range from `AUDIT_RANGE`, written
+`"${AUDIT_RANGE:-origin/main...HEAD}"` so that an unset variable
+diffs `origin/main...HEAD` rather than the working tree, which on
+a clean checkout is empty and passes every check over nothing.
+Work that has already landed sets `AUDIT_RANGE` explicitly; the
+runbook says what to set it to for each shape of landing, and
+requires a `git fetch origin` first, because `origin/main` is
+itself a cached ref.
+
+<!-- shared-block: plan-phase-landing v2 -->
+Phase landing (shared block; do not edit -- the canonical copy
+lives in shakenfist/development at
+`templates/shared-blocks/plan-phase-landing.md`):
+
+A plan's status and a repository's review state both live in files
+that every branch would otherwise rewrite. Left alone, that turns
+each of them into a merge-conflict hot spot, and it spends a pull
+request and a full CI run on a change that is entirely prose.
+Three rules keep them out of the way.
+
+- **A phase is closed out in the first commit of the next phase,
+  not in a pull request of its own.** By the time the next phase
+  branches, the previous one has merged, so its merge commit is
+  known and its `Merged` cell can record the thing the push-audit
+  phase actually needs. This is the only ordering that works: a
+  phase cannot record its own merge commit, and a separate
+  close-out pull request buys that record at the price of a round
+  trip. The close-out sets the finished phase's `Status` and
+  `Merged` cells and the plan's row in `docs/plans/index.md`, and
+  it is committed before the next phase's own work, so that the
+  branch never claims the plan is further along than the default
+  branch is.
+
+- **The last phase closes itself out.** The push-audit phase is
+  the last row of every plan, so no next phase will carry its
+  close-out. Where the audit raises findings, the plan is not
+  complete until they are resolved or declined. The test for who
+  carries the cell is whether a pull request lands *after* the
+  audit phase's own: that one is the carrier, and it can record
+  the audit phase's merge commit, which by then is known.
+
+  Two orderings leave no carrier, and neither is worth a
+  follow-up pull request opened for the sake of one cell. Where
+  the audit finds nothing, nothing follows the audit phase. Where
+  the audit raised findings but their pull requests landed while
+  the audit phase was still in review, nothing follows it either
+  -- and that is the common ordering rather than the exception,
+  because an audit phase that runs more than one review round is
+  most of them, and a finding is usually fixed as soon as it is
+  found. In both the phase sets its own `Status`, and the plan's
+  index row, to `Complete` in its own pull request and records no
+  `Merged` cell; where the findings landed first it names their
+  pull requests in the row instead, so what the audit produced is
+  still reachable from the table. The push-audit row is the only
+  row permitted to omit the cell. The column exists so that the
+  push-audit phase can reconstruct what to audit; the audit phase
+  is last, so nothing ever reads its own row.
+
+- **`REVIEWS.md` is not pruned or regenerated in a pull request
+  that changes code or documentation.** Editing a reviewed file
+  stales its mark, and adding or removing an in-scope file moves
+  the header count, but neither is the landing pull request's
+  business. `prune` regenerates the file whether or not it dropped
+  anything, so the `prune-reviews` workflow heals both on the next
+  push to the default branch. Pruning from a branch is also wrong
+  more often than it is right, though not for the reason it first
+  appears: `prune` compares each stamp against `HEAD`, which on a
+  branch is the branch tip, so it drops the marks for the files the
+  pull request itself touched while keeping marks the default
+  branch has already pruned. Committing that state merges a review
+  file computed from a stale tree, and can resurrect marks
+  `prune-reviews` has already removed. Accumulated staleness is
+  reported by the `review-coverage` audit, which recomputes
+  coverage against `HEAD` and raises an issue once the backlog is
+  worth a review session.
+
+  **A review session is the exception**, and it is not optional
+  tidiness: `stamp` regenerates `REVIEWS.md` as well as writing the
+  marks, and the rows, the sidecars and the marks are committed
+  together (see `docs/code-review-tracking.md`). Where a repository
+  requires a pull request to reach its default branch, that is how
+  a review session lands, so "not in a pull request" is about the
+  kind of change, not the mechanism.
+
+These rules assume phases land one after another. Where two phase
+branches are open at once, each closes out only the phase it
+directly follows.
+<!-- shared-block-end -->
+
+**In this repository.** The plan index is `docs/plans/index.md`.
+`review-tracking-tests` deliberately does not assert the `REVIEWS.md`
+header count, so a phase that adds or removes an in-scope file needs
+no regeneration commit; `prune-reviews` corrects the count on the
+next push to main.
+
+## Agent guidance
+
+### Execution model
+
+<!-- shared-block: subagent-execution-model v1 -->
+Sub-agent execution model (shared block; do not edit -- the
+canonical copy lives in shakenfist/development at
+`templates/shared-blocks/subagent-execution-model.md`):
+
+All implementation work is done by sub-agents, never in the
+management session. The management session is reserved for
+planning, review, and decision-making. This keeps the management
+context lean and avoids drowning it in implementation diffs.
+
+The workflow is:
+
+1. **Plan** at high effort in the management session.
+2. **Spawn a sub-agent** for each implementation step with the
+   brief from the plan, at the recommended effort level and model.
+3. **Review** the sub-agent's output in the management session.
+   Check the actual files -- the sub-agent's summary describes
+   what it intended, not necessarily what it did.
+4. **Fix or retry** if the output is wrong. Diagnose whether the
+   brief was insufficient (improve it) or the model was too light
+   (upgrade it), then re-run.
+5. **Commit** once the management session is satisfied.
+
+This applies to all steps, including high-effort ones. If a
+sub-agent cannot succeed even with a detailed brief and the right
+model, that is a signal the brief needs improving, not that the
+management session should do the implementation itself.
+
+Use `isolation: "worktree"` for sub-agents when the change is
+risky or experimental; the worktree is discarded if the output is
+unsatisfactory. For safe, well-understood changes, sub-agents can
+work directly in the main tree.
+<!-- shared-block-end -->
+
+### Planning effort
+
+<!-- shared-block: plan-planning-effort v1 -->
+Planning effort (shared block; do not edit -- the canonical copy
+lives in shakenfist/development at
+`templates/shared-blocks/plan-planning-effort.md`):
+
+The master plan itself is always created at **high effort** -- it
+requires broad codebase understanding, cross-referencing several
+source files, and judgment calls about scope and sequencing.
+
+Each phase plan states the recommended effort level for planning
+that phase. Phases that turn on design decisions, cross-component
+coordination, protocol changes, or subtle correctness questions
+should be planned at high effort. Phases that are mechanical, or
+that follow a pattern already established elsewhere in the
+codebase, can be planned at medium effort.
+<!-- shared-block-end -->
+
+**In this repository.** High effort is anything that changes what
+a criterion means, anything that touches the scheduler in
+`audit-check.py`, and anything that reaches
+`audit-manage-issues.py` -- those decide what the fleet is held
+to and what lands in other people's issue trackers. Medium effort
+covers adding a criterion that follows the shape of an existing
+one, a documentation sweep, or a template change with a worked
+example already in the tree.
+
+### Step-level guidance
+
+<!-- shared-block: subagent-step-guidance v1 -->
+Sub-agent step guidance (shared block; do not edit -- the
+canonical copy lives in shakenfist/development at
+`templates/shared-blocks/subagent-step-guidance.md`):
+
+Each phase plan includes a table like this:
+
+| Step | Effort | Model | Isolation | Brief for sub-agent |
+|------|--------|-------|-----------|---------------------|
+| 1a | medium | sonnet | none | One-sentence summary of what to do and which files to touch |
+| 1b | high | opus | worktree | Why this needs high effort: requires understanding X to do Y |
+
+**Effort levels**, from cheapest to most thorough:
+
+- **low** -- Purely mechanical changes: rename, reformat, add a
+  log line, regenerate generated code. The brief is a complete
+  instruction.
+- **medium** -- The plan provides enough context to follow a clear
+  brief. The sub-agent may read a few files, but the approach is
+  already decided.
+- **high** -- Requires reading several files, making judgment
+  calls, or understanding non-obvious invariants. The sub-agent
+  needs to think about edge cases.
+- **xhigh** -- The setting for hard coding and agentic steps:
+  long-horizon changes, or steps where the sub-agent must both
+  research and implement.
+- **max** -- Correctness matters more than cost. Expect
+  diminishing returns and occasional overthinking; reserve it for
+  steps where a wrong answer would be expensive to detect.
+
+**Brief for sub-agent:** this is the key field. Write it as if
+briefing a colleague who has never seen the codebase. Include what
+to change, which files to touch, what patterns to follow, and any
+non-obvious constraints.
+
+A good brief front-loads the research the planner already did, so
+the implementing agent does not repeat it. Instead of "add storage
+functions for the new object", name the functions to add, the file
+they belong in, the existing equivalent to mirror (with line
+numbers), and any registration the change also needs.
+
+The better the brief, the lower the effort level needed and the
+lighter the model that can succeed.
+<!-- shared-block-end -->
+
+**In this repository.** A worked brief: instead of "add a check
+that plans are indexed", write "add a `PlanIndex` class to
+`scripts/audit/checks/plans.py` declaring the id `plan-index`, its
+`spec` and its `issue_title` as class attributes and implementing
+`run(repo)`, register the instance in `CHECKS` in
+`scripts/audit/registry.py` beside the other plan checks, write
+`docs/audits/plan-index.md` following the structure in
+`docs/audits/README.md` and linking to `compliance.md#plan-index`,
+add the file to `docs/audits/README.md`, add its lines to
+`FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
+`FROZEN_CHECK_ORDER` in `scripts/tests/test_metadata.py`, and
+add tests to `scripts/tests/test_plans.py` covering pass, fail and
+not-applicable." A brief that names five of the criterion's six
+files is the characteristic defect here, and the frozen tables are
+the one most often left out.
+
+A check that does not apply reports
+`not_applicable` with a reason rather than being omitted, because
+an omitted check renders as `unknown`.
+
+### Model choice
+
+<!-- shared-block: subagent-model-roster v1 -->
+Sub-agent model roster (shared block; do not edit -- the canonical
+copy lives in shakenfist/development at
+`templates/shared-blocks/subagent-model-roster.md`):
+
+The planner recommends which model is best suited to each step.
+This is a judgment call, not a rigid rule -- the right model
+depends on what the step requires, not on whether it is "planning"
+or "implementation". The models available to sub-agents are:
+
+- **fable** -- The most capable model available, for the hardest
+  reasoning and the longest-horizon work: multi-step changes a
+  single sub-agent must carry end to end, or steps whose
+  correctness depends on holding a whole subsystem in mind at
+  once. It costs materially more than opus, so reserve it for
+  steps that have already defeated opus or are expected to.
+- **opus** -- The default for steps needing deep reasoning,
+  architectural understanding, subtle correctness judgment
+  (locking, state machines, migrations), or intricate
+  implementation that would be costly to debug if it were wrong.
+- **sonnet** -- A good default for well-briefed implementation
+  work. Faster and cheaper than opus, and effective when the plan
+  front-loads the research and the brief leaves no broad judgment
+  calls to make.
+- **haiku** -- Suitable for purely mechanical tasks:
+  search-and-replace, regenerating generated code, adding log
+  lines, running commands. The brief must be a near-complete
+  instruction.
+
+Model choice interacts with effort level and brief quality. A
+detailed brief compensates for a lighter model -- sonnet at medium
+effort with a thorough brief often matches opus at medium effort
+with a vague brief. The planner's job is to write briefs good
+enough that the recommended model can succeed.
+
+The model also determines the context window: fable, opus and
+sonnet have 1M tokens, haiku has 200K. A step that must hold many
+files in context at once may need one of the larger-context models
+for that reason alone, even when the reasoning itself is
+straightforward.
+
+**When in doubt, skew to the more capable model.** Saving money
+only matters if the outcome is still acceptable. A failed or
+low-quality implementation wastes more time -- and therefore more
+money -- than the heavier model would have cost. Recommend a
+lighter model only when you are confident the brief is detailed
+enough for it to succeed.
+<!-- shared-block-end -->
+
+**In this repository.** The project-specific checks referred to
+above are:
+
+- [ ] `pre-commit run --all-files` passes. It runs actionlint,
+      shellcheck, flake8, skillsaw and all five test suites, and
+      `ci.yml` runs the same command on every pull request.
+- [ ] `python3 scripts/audit-check.py --repo-path . --repo-name
+      development` still reports what it reported before the
+      change, or the plan says why the verdict moved.
+- [ ] If the change touches issue filing, it was exercised with
+      `--dry-run` only.
+
+### Management session review checklist
+
+<!-- shared-block: plan-review-checklist v1 -->
+Management session review checklist (shared block; do not edit --
+the canonical copy lives in shakenfist/development at
+`templates/shared-blocks/plan-review-checklist.md`):
+
+After a sub-agent completes, the management session verifies:
+
+- [ ] The files that were supposed to change actually changed --
+      read them, do not trust the summary.
+- [ ] No unrelated files were modified.
+- [ ] The changes match the intent of the brief: not merely
+      syntactically correct, but semantically right.
+- [ ] The project's own pre-merge checks pass, including any
+      generated code that has to be regenerated and committed
+      (see the project-specific checks below).
+- [ ] The commit message follows project conventions, including
+      the `Co-Authored-By` line recording model, context window,
+      and effort level.
+<!-- shared-block-end -->
+
 ## Administration and logistics
 
 ### Success criteria
@@ -1448,7 +1767,16 @@ Phase 3 adds `docs/audits/fork-guards.md` to the criterion index in
 separate step. An earlier draft said phase 2, which is the export
 phase and ships no criterion.
 
+<!-- shared-block: plan-closeout-sections v1 -->
+Plan close-out sections (shared block; do not edit -- the
+canonical copy lives in shakenfist/development at
+`templates/shared-blocks/plan-closeout-sections.md`):
+
 ### Future work
+
+We should list obvious extensions, known issues, unrelated bugs we
+encountered, and anything else we should one day do but have
+chosen to defer to here, so that we do not forget them.
 
 * The `issue_comment` lanes rest on `pr-bot-trigger`'s outputs with
   nothing red behind them -- ryll's checker says so in its own scope
@@ -1461,8 +1789,17 @@ phase and ships no criterion.
 
 ### Bugs fixed during this work
 
+This section should list any bugs we encounter during development
+that we fixed. You should also scan the project's issue tracker,
+where one exists, for directly related issues that we should
+either resolve as part of this master plan or at least be aware of
+while planning it.
+
 ...
 
 ### Back brief
 
-...
+Before executing any step of this plan, please back brief the
+operator as to your understanding of the plan and how the work you
+intend to do aligns with that plan.
+<!-- shared-block-end -->
