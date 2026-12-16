@@ -16,16 +16,22 @@ permissions:
 
 jobs:
   check:
-    name: check-responder-environment
+    name: Check the responder environment
     runs-on: [self-hosted, claude-code]
     timeout-minutes: 10
     steps:
       # $HOME/bin is not on the PATH a job inherits: the runner service
-      # captured a non-login PATH when it was configured.
+      # captured a non-login PATH when it was configured. The script also
+      # looks its helpers up by bare name to assert they are on the PATH a
+      # job inherits, so this step is load-bearing, not just a way to reach it.
       - name: Put the helpers on the PATH
         run: echo "$HOME/bin" >> "$GITHUB_PATH"
 
       - name: Check the environment
         env:
+          # The script reads the repository with ci-status using this token,
+          # to prove the job's own credential works. It reads the ambient
+          # credential files (such as gh's hosts.yml) on disk, which this
+          # variable does not shadow.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: check-responder-environment
