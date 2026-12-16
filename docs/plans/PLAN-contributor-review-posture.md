@@ -136,13 +136,12 @@ rather than accidental:
   across organisations. The next session to meet one is plausibly in a
   different repository, with none of this.
 
-The occasion was a returning contributor whose second review had to
-re-derive a level the first review had paid for. The thing that settled
-it was history only the first review knew -- including a finding of our
-own that we had published and then withdrawn. Had the second review
-arrived in another repository, or after the first worktree was reaped,
-none of it would have been in reach, and the most likely outcome is that
-we repeat the mistake that cost us the first one.
+The occasion was a returning contributor whose later review had to
+re-derive a level an earlier one had paid for, because what settled it
+was history only the earlier review held. Had it arrived elsewhere, or
+after the first worktree was reaped, none of that would have been in
+reach, and the most likely outcome is that we repeat the mistake that
+cost us the first review.
 
 The cost of rediscovering a level is not the level. It is the review
 that establishes it.
@@ -172,12 +171,13 @@ written down.
 ## Open questions
 
 Each carries the decision the plan takes by default if nobody
-answers. A session picking this up should settle 1 and 2 before
-writing code; 3 to 6 can be decided as the work reaches them.
+answers. A session picking this up should settle 1, 2, 4 and 7 before
+writing code (phase 1 answers them); 3, 5 and 6 can be decided as the
+work reaches them.
 
 1. **Where does the record live?** *Default: a new `contributor`
-   key space in the existing private `plan-blockers` store
-   (`private/plan-blockers-state` on the home GitLab), with its own
+   key space in the existing private `plan-blockers` state
+   repository, with its own
    subcommands and no interaction with plan readiness.* It inherits
    the lock, the validated writes, the commit-and-push discipline
    and the session-start hook, and it is already private and already
@@ -191,7 +191,8 @@ writing code; 3 to 6 can be decided as the work reaches them.
 
 2. **What may a record contain?** *Default: the contributor's
    GitHub login, the teachy level from `MERGE-TEMPLATE.md`'s own
-   vocabulary, a reason drawn from a closed vocabulary, the date
+   vocabulary, a reason drawn from a closed vocabulary (which includes a
+   term for an automated pipeline, see question 4), the date
    it was last set, and the single repository the level was set
    in.* The reason is the field that will be abused if it is a
    free text box, so the default is a closed vocabulary a test can
@@ -215,7 +216,10 @@ writing code; 3 to 6 can be decided as the work reaches them.
    matters fits the loop rather than the human, and the same person
    may drive it in one repository and hand-write in another.
    *Default: key on the GitHub login, because that is what a
-   session has in hand, and let the reason carry the rest.*
+   session has in hand, and let the reason carry the rest: the
+   closed vocabulary in question 2 includes a term for "driving an
+   automated pipeline", and the single repository field records where
+   the level was set, so the same person may differ by repository.*
 
 5. **Which repository does the code land in?** The tool is
    `~/bin/plan-blockers`, whose source and `docs/plan-blockers.md`
@@ -238,7 +242,11 @@ writing code; 3 to 6 can be decided as the work reaches them.
    holds only the fields in question 2, so the answer is complete.
    `plan-blockers clear` and `retire-plans` must not touch this
    namespace, and the session-start hook must not read it; a reviewer
-   fetches one login on demand.
+   fetches one login on demand. Nothing unattended runs `prune`, so
+   `contributor set` and `contributor read` prune expired entries
+   opportunistically on each invocation; there is no timer to fail
+   silently. The phase 4 stopgap note is outside this namespace, so
+   until it is deleted a "what do you hold" answer must cover it too.
 
 ## Execution
 
@@ -247,6 +255,7 @@ per the convention above. Nothing here is scheduled yet.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
+| 0. Capture live level lines (before phase 1; 14-day clock) | Proposed | |
 | 1. Home and schema | Proposed | |
 | 2. Key space and subcommands | Proposed | |
 | 3. Teach the merge process | Proposed | |
@@ -264,18 +273,26 @@ in this plan.
 ### 2. Key space and subcommands
 
 Implement the `contributor` namespace in `plan-blockers`: read, set,
-list, `prune` and `forget`. Tests must assert that the namespace never
+list, `prune` and `forget`, with `set` and `read` pruning expired
+entries as question 7 says. Tests must assert that the namespace never
 appears in plan readiness (not in `list`, `status`, a blocker or a
 note), that `clear` and plan-scoped deletion leave it untouched, that
 the session-start hook does not read it, and that the schema cannot
-hold a judgement by the mechanism phase 1 chose.
+hold a judgement by the mechanism phase 1 chose, that `prune` drops
+an entry just past 12 months and keeps one just inside, and that
+`forget` removes exactly the named login and leaves the others (fixtures
+use a placeholder such as `example-contributor`).
 
 ### 3. Teach the merge process
 
 `MERGE-TEMPLATE.md` gains two touches: Step 0 consults the record
 before choosing a level, and the closing step writes back the level and
 its reason. Both must be safe to re-run, and must degrade to today's
-behaviour when the store is absent, because the template is public.
+behaviour when the store is absent, because the template is public;
+a test names that degradation. The public text refers only to "the
+reviewer's contributor posture record, if one is kept", without naming
+the tool or its path (the command lives in llm-setup's documentation),
+and tells an adopter with no record to choose a level as today.
 
 ### 4. Backfill live reviews
 
@@ -285,14 +302,23 @@ recently closed across the three adopters, from what their
 idle for 14 days by default, so this phase must run within 14 days of
 the last activity in each worktree. Because capturing the level lines
 costs nothing and does not depend on questions 1 and 2, copy them into
-a private note before phase 1 starts.
+a private note before phase 1 starts. That note is transitional: it is
+deleted in the same step that writes the real entries, `retire-plans`
+must not clear this plan's entry while it is live, and the date of the
+last activity in each of the three worktrees is recorded here when it
+is taken, so a later session can tell whether the window has closed.
+Phase 1 reconciles the three adopters' copies of the level vocabulary
+as part of writing the field list; `MERGE-TEMPLATE.md` in
+shakenfist/ryll is the copy to read first.
 
 ### 5. Push audit
 
 The mandatory final phase, per the shared block below. Phases 2 and 3
 land in other repositories (llm-setup, on GitLab, and wherever
 `MERGE-TEMPLATE.md` lives), so each is recorded here as
-`<repo> <sha> (#pr)` and audited against that repository's default
+`<repo> <sha> (#pr)` (`llm-setup <sha> (!N)` for the GitLab landing,
+whose audit is cited from the merge request rather than recoverable
+from here) and audited against that repository's default
 branch in the pull request that lands it. Where a repository has no
 `PUSH-AUDIT.md`, the floor checklist is applied there and cited here;
 another repository's runbook is not borrowed.
