@@ -299,15 +299,21 @@ audit criterion.
 ## Open questions
 
 **1. Does the lane stay with `PLAN-fork-guards.md`?** Settled
-between the two sessions on 2026-12-17 and recorded here because
-`development#574` and `PLAN-fork-guards.md` phase 4 both still say
-otherwise in writing. The division: fork-guards owns anything
-workflow-shaped, which is the lane and the posture; this plan owns
-the merge process document, plus the assertion that Step 7 names an
-existing lane. The fork-guards paragraph is being amended on its own
-pull request (`development#575`), and `development#574`'s body
-should be amended to match. **Default if nobody answers:** as
-recorded here; this plan does not build a lane.
+between the two sessions on 2026-12-17, and no longer open on that
+plan's side: `PLAN-fork-guards.md` phase 4 now states the division
+itself, in `ce1fb3a` on `development#575`, and marks its earlier
+"the template and the lane's existence" wording as a withdrawn draft
+rather than deleting it, so a reader who meets the old sentence
+elsewhere knows it was withdrawn. The division: fork-guards owns
+anything workflow-shaped, which is the lane, its template and the
+posture; this plan owns `MERGE-TEMPLATE.md`, the human process, and
+the one assertion that Step 7 names an existing lane.
+
+What is still open is `development#574`'s own body, which was
+written before the division was settled and still assigns "the
+lane's existence" here. It should be amended to match, and until it
+is, the issue and the two plans disagree in public. **Default if
+nobody answers:** as recorded here; this plan does not build a lane.
 
 **2. Which repositories the criterion applies to.** Three candidate
 answers, and the volume differs by a factor of three.
