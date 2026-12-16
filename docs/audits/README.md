@@ -225,6 +225,7 @@ attached rather than quietly disappearing from the table.
 | [export-repo-config.md](export-repo-config.md) | Repo configuration export |
 | [default-branch-naming.md](default-branch-naming.md) | Default branch conventions |
 | [github-security.md](github-security.md) | Dependabot, secret scanning, CodeQL |
+| [mach33labs-links.md](mach33labs-links.md) | The GitHub Website field and the package manifest link to mach33labs.com, directly or through a project site that does |
 | [security-policy.md](security-policy.md) | SECURITY.md is the template's, and private vulnerability reporting is enabled |
 | [delete-branch-on-merge.md](delete-branch-on-merge.md) | Branches are deleted automatically when a PR merges |
 | [merge-queue-config.md](merge-queue-config.md) | Merge queues process entries serially, without speculative stacking or merge batching |

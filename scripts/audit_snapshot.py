@@ -66,6 +66,10 @@ NETWORK_CHECKS = frozenset({
     # Reads each remote hook's manifest at its pinned rev, to learn
     # whether the hook is built with Node.
     'pre-commit-node-version',
+    # The GitHub Website field and the mach33labs.com sitemap, both of
+    # which move without a change here.
+    'mach33labs-homepage',
+    'mach33labs-package-urls',
 })
 
 

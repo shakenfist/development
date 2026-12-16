@@ -16,6 +16,7 @@ import io
 import os
 
 from audit.github import GhCli
+from audit.web import HttpWeb
 
 
 #: The largest file a check reads, in bytes. Anything larger reads as
@@ -283,11 +284,15 @@ class Repo:
     """A checkout being audited, and the answers read from it."""
 
     def __init__(self, path, name, org='shakenfist', github=None,
-                 props=None):
+                 props=None, web=None):
         self.path = path
         self.name = name
         self.org = org
         self.github = github if github is not None else GhCli()
+        self.web = web if web is not None else HttpWeb()
+        # Answers fetched from outside the clone, kept for the life of
+        # this Repo so that several criteria share one fetch.
+        self.memo = {}
         self.props = (props if props is not None
                       else detect_repo_properties(path, name))
         self._reads = {}
