@@ -177,8 +177,8 @@ work reaches them.
 
 1. **Where does the record live?** *Default: a new `contributor`
    key space in the existing private `plan-blockers` state
-   repository, with its own
-   subcommands and no interaction with plan readiness.* It inherits
+   repository, with its own subcommands and no interaction with plan
+   readiness.* It inherits
    the lock, the validated writes, the commit-and-push discipline
    and the session-start hook, and it is already private and already
    outside every repository, which is the hard part. Two
@@ -196,16 +196,22 @@ work reaches them.
    it was last set, and the single repository the level was set
    in, as provenance for the one current level.* An entry is written
    only for a contributor outside the project, never for a member or
-   the operator. The login is validated against GitHub's own charset
+   the operator. Membership is decided at write time by an
+   organisation-membership query; when that cannot be made (offline,
+   no token) the write is declined rather than guessed, and the read
+   path still degrades as question 7 requires. No member list is
+   kept, because a list of people is the record this plan exists to
+   avoid. The login is validated against GitHub's own charset
    (alphanumerics and single hyphens, not leading or trailing) and
-   normalised to one case before it is a key, so whitespace, case or a
-   leading dash cannot create a second entry for one person. The reason is the field that will be abused if it is a
-   free text box, so the default is a closed vocabulary a test can
-   enumerate. If phase 1 declines a closed vocabulary, the only
-   admissible alternative is that no reason field exists; a length cap
-   or a substring list still leaves a field that can hold a judgement.
-   See the
-   standing constraint in the Prompt: the schema is where the
+   normalised to one case before it is a key, so whitespace, case or
+   a leading dash cannot create a second entry for one person.
+
+   The reason is the field that will be abused if it is a free text
+   box, so the default is a closed vocabulary a test can enumerate.
+   If phase 1 declines a closed vocabulary, the only admissible
+   alternative is that no reason field exists; a length cap or a
+   substring list still leaves a field that can hold a judgement. See
+   the standing constraint in the Prompt: the schema is where the
    distinction between a review setting and a dossier is actually
    enforced.
 
@@ -276,24 +282,25 @@ per the convention above. Nothing here is scheduled yet; the
 Before phase 1, copy the level line and its reason from each of the
 three adopters' live `REVIEW-STATE.md` files into a private
 `plan-blockers` note against this plan. The note records levels and
-reasons only, no logins, each keyed to its worktree path, which phase 4
-re-associates with a login while the worktree exists. It is outside
-the `contributor` namespace, so it surfaces at session start and is
-subject to `clear` and `retire-plans`: that exposure is accepted for the
-window between capture and phase 4, which ends when phase 4 writes the
-real entries and deletes the note. `retire-plans` and `clear` must not
-remove this plan's entry or the note while it is live. Record in the
-note the date of last activity in each worktree when it is taken, so
-a later session can tell whether the window has closed. If no
-such dates are present, the window cannot be assessed: attempt the
-capture anyway and treat an absent worktree as data lost, not as
-a reason to skip phase 4. Each window closes no later than 2026-12-31: the plan was
-written on 2026-12-17, so no worktree's last activity is later
-than that, and `reap-src-tree` removes one 14 days after it.
+reasons only, each keyed to its worktree path, which phase 4
+re-associates with a login while the worktree exists. The path may
+itself encode a fork owner or pull request, so the note holds no
+login beyond whatever the path encodes. It is outside the `contributor`
+namespace, so it surfaces at session start and is subject to `clear` and
+`retire-plans`; that exposure is accepted, and is bounded by running
+phase 4 promptly, which writes the real entries and deletes the note.
+No tool protects it. Record in the note the date of last activity in
+each worktree when it is taken, so a later session can tell whether the
+window has closed. If no such dates are present, the window cannot be
+assessed: attempt the capture anyway and treat an absent worktree as
+data lost, not as a reason to skip phase 4. Each window closes no later
+than 2026-12-31: the plan was written on 2026-12-17 (Sydney time), so no
+worktree's last activity is later than that, and `reap-src-tree` removes
+one 14 days after it.
 
 ### 1. Home and schema
 
-A review point, not code: answer open questions 1, 2 and 7, write the
+A review point, not code: answer open questions 1, 2, 4 and 7, write the
 field list down, and name the enforcement mechanism for "the schema
 cannot express a judgement about a person" (closed vocabulary, or the
 free-text bound chosen). Produces no artefact but a decision recorded
@@ -307,18 +314,24 @@ entries as question 7 says. Tests must assert that the namespace never
 appears in plan readiness (not in `list`, `status`, a blocker or a
 note), that `clear` and plan-scoped deletion leave it untouched, that
 the session-start hook does not read it, and that the schema cannot
-hold a judgement by the mechanism phase 1 chose, that `prune` drops
-an entry just past 12 months and keeps one just inside, and that
-`forget` removes exactly the named login and leaves the others (fixtures
-use a placeholder such as `example-contributor`).
+hold a judgement by the mechanism phase 1 chose. They must also assert
+that `prune` drops an entry just past 12 months and keeps one just
+inside, that `forget` removes exactly the named login and leaves the
+others, and that `Example-Contributor`, ` example-contributor ` and
+`example-contributor` address one entry while a login with a leading or
+trailing hyphen, a double hyphen or a non-alphanumeric character is
+refused. Fixtures use a placeholder such as `example-contributor`.
+Phase 2 also owns the degradation test: `read` against a missing or
+unreachable store exits zero with no entry.
 
 ### 3. Teach the merge process
 
 `MERGE-TEMPLATE.md` gains two touches: Step 0 consults the record
 before choosing a level, and the closing step writes back the level and
 its reason. Both must be safe to re-run, and must degrade to today's
-behaviour when the store is absent, because the template is public;
-a test names that degradation. The public text refers only to "the
+behaviour when the store is absent, because the template is public.
+Markdown is not executable, so the template's wording is reviewed by
+hand and the machine assertion is phase 2's. The public text refers only to "the
 reviewer's contributor posture record, if one is kept", without naming
 the tool or its path (the command lives in llm-setup's documentation),
 and tells an adopter with no record to choose a level as today. The
@@ -331,18 +344,17 @@ Populate the record for the external contributions currently open or
 recently closed across the three adopters, from what their
 `REVIEW-STATE.md` files still say. `reap-src-tree` removes worktrees
 idle for 14 days by default, so this phase must run within 14 days of
-the last activity in each worktree. The level lines were captured in phase 0; this phase
-writes the real entries from them and deletes that note in the same
-step.
-Phase 1 reconciles the three adopters' copies of the level vocabulary
+the last activity in each worktree. The level lines were captured in
+phase 0; this phase writes the real entries from them and deletes that
+note in the same step. Phase 1 reconciles the three adopters' copies of the level vocabulary
 as part of writing the field list; `MERGE-TEMPLATE.md` in
 shakenfist/ryll is the copy to read first.
 
 ### 5. Push audit
 
-The mandatory final phase, per the shared block below. Phases 2 and 3
-land in other repositories (llm-setup, on GitLab, and wherever
-`MERGE-TEMPLATE.md` lives), so each is recorded here as
+The mandatory final phase, per the shared block below. Phase 2 lands in
+llm-setup, on GitLab, and phase 3 lands wherever `MERGE-TEMPLATE.md`
+lives at the time. Each landing in another repository is recorded here as
 `<repo> <sha> (#pr)` (`llm-setup <sha> (!N)` for the GitLab landing,
 whose audit is cited from the merge request rather than recoverable
 from here) and audited against that repository's default
@@ -350,7 +362,9 @@ branch in the pull request that lands it. Where a repository has no
 `PUSH-AUDIT.md`, the floor checklist is applied there and cited here;
 another repository's runbook is not borrowed. In this repository the
 `AUDIT_RANGE` covers only this plan file's own commits and is prose, so
-the substance of the audit is the two cited landings; an empty or
+the substance of the audit is the cited landings. If #574 has brought
+the template into this repository by then, phase 3 is audited here with
+`AUDIT_RANGE` set to its merge commit rather than cited. An empty or
 prose-only local diff is not a clean audit.
 
 <!-- shared-block: plan-status-vocabulary v1 -->
