@@ -17,6 +17,13 @@ on:
 
 permissions:
   contents: read
+  # ci-status reads workflow runs through the API, which contents: read
+  # does not cover.
+  actions: read
+
+concurrency:
+  group: check-responder-environment
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -34,14 +41,19 @@ jobs:
 
       - name: Check the environment
         env:
-          # The script reads the repository with ci-status using this token,
-          # to prove the job's own credential works. It reads the ambient
+          # The script reads this repository's workflow runs with ci-status
+          # using this token (the actions: read scope above), to prove the
+          # job's own credential works. It reads the ambient
           # credential files (such as gh's hosts.yml) on disk, which this
           # variable does not shadow.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           command -v check-responder-environment >/dev/null || {
-            echo 'check-responder-environment is not in $HOME/bin: the runner reconcile from llm-setup has not run, or has not installed it' >&2
+            msg='check-responder-environment is not an executable on PATH;'
+            msg="$msg \$HOME/bin was added above, so the runner reconcile from"
+            msg="$msg llm-setup has not run, has not installed it, or installed"
+            msg="$msg it without the executable bit"
+            echo "$msg" >&2
             exit 1
           }
           check-responder-environment
