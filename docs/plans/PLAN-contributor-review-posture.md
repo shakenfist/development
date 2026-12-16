@@ -194,11 +194,17 @@ work reaches them.
    vocabulary, a reason drawn from a closed vocabulary (which includes a
    term for an automated pipeline, see question 4), the date
    it was last set, and the single repository the level was set
-   in.* The reason is the field that will be abused if it is a
+   in, as provenance for the one current level.* An entry is written
+   only for a contributor outside the project, never for a member or
+   the operator. The login is validated against GitHub's own charset
+   (alphanumerics and single hyphens, not leading or trailing) and
+   normalised to one case before it is a key, so whitespace, case or a
+   leading dash cannot create a second entry for one person. The reason is the field that will be abused if it is a
    free text box, so the default is a closed vocabulary a test can
-   enumerate. If phase 1 chooses free text instead, it must name
-   what the test asserts (a length cap, a rejected-substring list,
-   or that the field does not exist). See the
+   enumerate. If phase 1 declines a closed vocabulary, the only
+   admissible alternative is that no reason field exists; a length cap
+   or a substring list still leaves a field that can hold a judgement.
+   See the
    standing constraint in the Prompt: the schema is where the
    distinction between a review setting and a dossier is actually
    enforced.
@@ -218,8 +224,8 @@ work reaches them.
    *Default: key on the GitHub login, because that is what a
    session has in hand, and let the reason carry the rest: the
    closed vocabulary in question 2 includes a term for "driving an
-   automated pipeline", and the single repository field records where
-   the level was set, so the same person may differ by repository.*
+   automated pipeline", and the repository field is provenance only: a
+   later review in another repository overwrites the earlier level.*
 
 5. **Which repository does the code land in?** The tool is
    `~/bin/plan-blockers`, whose source and `docs/plan-blockers.md`
@@ -244,14 +250,17 @@ work reaches them.
    namespace, and the session-start hook must not read it; a reviewer
    fetches one login on demand. Nothing unattended runs `prune`, so
    `contributor set` and `contributor read` prune expired entries
-   opportunistically on each invocation; there is no timer to fail
-   silently. The phase 4 stopgap note is outside this namespace, so
+   opportunistically on each invocation, `read` answering from the
+   store before it prunes and a failed prune or push degrading to a
+   warning rather than failing the read; there is no timer to fail
+   silently. The phase 0 stopgap note is outside this namespace, so
    until it is deleted a "what do you hold" answer must cover it too.
 
 ## Execution
 
 Phases are sections of this file rather than separate phase files,
-per the convention above. Nothing here is scheduled yet.
+per the convention above. Nothing here is scheduled yet; the
+14-day clock in phase 0 is already running.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
@@ -261,6 +270,26 @@ per the convention above. Nothing here is scheduled yet.
 | 3. Teach the merge process | Proposed | |
 | 4. Backfill live reviews | Proposed | |
 | 5. Push audit | Proposed | |
+
+### 0. Capture live level lines
+
+Before phase 1, copy the level line and its reason from each of the
+three adopters' live `REVIEW-STATE.md` files into a private
+`plan-blockers` note against this plan. The note records levels and
+reasons only, no logins, each keyed to its worktree path, which phase 4
+re-associates with a login while the worktree exists. It is outside
+the `contributor` namespace, so it surfaces at session start and is
+subject to `clear` and `retire-plans`: that exposure is accepted for the
+window between capture and phase 4, which ends when phase 4 writes the
+real entries and deletes the note. `retire-plans` and `clear` must not
+remove this plan's entry or the note while it is live. Record in the
+note the date of last activity in each worktree when it is taken, so
+a later session can tell whether the window has closed. If no
+such dates are present, the window cannot be assessed: attempt the
+capture anyway and treat an absent worktree as data lost, not as
+a reason to skip phase 4. Each window closes no later than 2026-12-31: the plan was
+written on 2026-12-17, so no worktree's last activity is later
+than that, and `reap-src-tree` removes one 14 days after it.
 
 ### 1. Home and schema
 
@@ -292,7 +321,9 @@ behaviour when the store is absent, because the template is public;
 a test names that degradation. The public text refers only to "the
 reviewer's contributor posture record, if one is kept", without naming
 the tool or its path (the command lives in llm-setup's documentation),
-and tells an adopter with no record to choose a level as today.
+and tells an adopter with no record to choose a level as today. The
+closing step skips anyone inside the project, and phase 2's tests
+assert that the write path declines such a login.
 
 ### 4. Backfill live reviews
 
@@ -300,13 +331,9 @@ Populate the record for the external contributions currently open or
 recently closed across the three adopters, from what their
 `REVIEW-STATE.md` files still say. `reap-src-tree` removes worktrees
 idle for 14 days by default, so this phase must run within 14 days of
-the last activity in each worktree. Because capturing the level lines
-costs nothing and does not depend on questions 1 and 2, copy them into
-a private note before phase 1 starts. That note is transitional: it is
-deleted in the same step that writes the real entries, `retire-plans`
-must not clear this plan's entry while it is live, and the date of the
-last activity in each of the three worktrees is recorded here when it
-is taken, so a later session can tell whether the window has closed.
+the last activity in each worktree. The level lines were captured in phase 0; this phase
+writes the real entries from them and deletes that note in the same
+step.
 Phase 1 reconciles the three adopters' copies of the level vocabulary
 as part of writing the field list; `MERGE-TEMPLATE.md` in
 shakenfist/ryll is the copy to read first.
@@ -321,7 +348,10 @@ whose audit is cited from the merge request rather than recoverable
 from here) and audited against that repository's default
 branch in the pull request that lands it. Where a repository has no
 `PUSH-AUDIT.md`, the floor checklist is applied there and cited here;
-another repository's runbook is not borrowed.
+another repository's runbook is not borrowed. In this repository the
+`AUDIT_RANGE` covers only this plan file's own commits and is prose, so
+the substance of the audit is the two cited landings; an empty or
+prose-only local diff is not a clean audit.
 
 <!-- shared-block: plan-status-vocabulary v1 -->
 Plan status vocabulary (shared block; do not edit -- the canonical
@@ -797,7 +827,10 @@ because the following statements will be true:
 * `MERGE-TEMPLATE.md` still works unchanged in a checkout with no
   store, since the template is public and its adopters are not all
   on this operator's machines.
-* No contributor is named or identifiable from this repository.
+* No contributor is named, and no assessment of one is recorded
+  here. The three adopter repositories are named in Situation, so a
+  reader could narrow the subject from their pull request lists; a
+  later editor must not add detail that closes that gap.
 * `pre-commit run --all-files` passes.
 * `scripts/audit-check.py` run against this repository reports no
   new failures, or the plan states which verdicts moved and why.
