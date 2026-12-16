@@ -146,6 +146,58 @@ would have run the fork's `tox -epy3` and the hooks the fork's own
 `.pre-commit-config.yaml` names. A `language: system` hook is arbitrary
 code; so is a test file.
 
+**The other half of that story, which this plan did not know when it
+was written.** FranprzDev closed #194 themselves at 14:45 on
+2026-12-16, over the wait rather than over anything in the review, and
+the wait is itself fleet-wide configuration. On a fork pull request to
+a repository with `all_external_contributors`, GitHub creates the
+workflow runs as `action_required` and **zero check runs** until a
+maintainer approves: confirmed on that repository's #196, head
+`b00b9c18`, where `check-runs` total_count is 0 while CodeQL,
+Functional tests and Supply chain all sit `action_required`. The
+checks box is therefore empty rather than saying "waiting", on a
+repository where an internal pull request shows its checks within
+minutes. Meanwhile `shakenfist/actions`' reusable `pr-auto-review.yml`
+refuses forks from the inside, so `automated_reviewer` is skipped and
+no bot comments either. A contributor sees nothing from any of the
+three channels and cannot distinguish a deliberate gate from being
+ignored.
+
+That is a different failure from the one this plan measures, and it is
+being handled elsewhere -- by the sessions working the external
+contributions, who found it -- so it is out of scope here. It belongs
+in the situation because it changes what an unstated posture costs. The
+near-miss on the mesh key is the expensive-and-unlikely half; a
+contributor leaving because the gate is indistinguishable from neglect
+is the cheap-and-already-happened half, and a repository that has
+written down neither its approval posture nor whether its reviewer runs
+on forks is silent in both directions at once. The same read also
+supplies the cleanest worked example of the benign exposure class
+below: CodeQL is among #196's three gated runs, and `client-python-k3s`
+is one of only two repositories whose approval setting is
+read-confirmed, so its unguarded `analyze` job demonstrably does sit
+behind the click.
+
+**One detail of that read is a trap for this plan, and it is not about
+contributors at all.** Those three gated runs report
+`status: completed` with `conclusion: action_required`. GitHub marks a
+run awaiting approval as *finished*, not as `queued` or `in_progress`.
+So anything deriving CI state from `status` alone, or treating
+`completed` as terminal, sees three completed workflow runs on a pull
+request where nothing has executed, and can classify it as passing.
+That is recorded against the conductor on `shakenfist/private-ci#351`
+by the session that found it. It matters here because of where phase 2
+goes if it stays blocked: the obvious fallback, when
+`fork-pr-contributor-approval` cannot be read through the API, is to
+infer the posture from observed run state on a past fork pull request
+-- and that inference reads `completed` and concludes the gate is not
+there. **Phase 2 and phase 3 must not infer the approval setting from
+run status.** If the setting cannot be read, it stays a
+reviewer-confirmed line; an inference that fails in the direction of
+"no gate here" on a repository that has one is worse than no
+measurement, because it would mark the safe repositories unsafe and
+teach everyone to ignore the criterion.
+
 ### The survey
 
 Every repository in the audit matrix with full scope was read on
@@ -1030,9 +1082,11 @@ stands it would read an `l`-sized or bound ryll-style lane as
 GitHub-hosted and report nothing about it. That has to be reconciled
 before the script is a template, and it is open question 3.
 
-**This phase has a neighbour.** A separate audit is being drafted for
-`MERGE-TEMPLATE.md` and the fork-safe lane, by the session that wrote
-`fork-exposure.py`. The agreed division is that this plan's criterion
+**This phase has a neighbour, and it is filed.** `development#574`,
+"Audit that a repository taking external contributions has a merge
+process and a fork-safe lane", covers `MERGE-TEMPLATE.md` and the
+fork-safe lane, written by the session that wrote `fork-exposure.py`
+and deferring to this plan in its own text. The agreed division is that this plan's criterion
 owns anything workflow-shaped -- whether a posture is stated and
 whether the job inventory matches it -- and the neighbouring audit owns
 the template and the lane's existence. The seam that keeps them from
