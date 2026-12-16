@@ -136,17 +136,13 @@ rather than accidental:
   across organisations. The next session to meet one is plausibly in a
   different repository, with none of this.
 
-The occasion was one contributor and two pull requests in
-shakenfist/client-python-k3s: the first withdrawn by its author after
-a review that went badly, the second opened days later and reviewed
-well. The level for the second review was settled by hand, and the
-thing that settled it was history the first review had paid for and
-only the first review knew -- including that an issue's own text had
-recommended the wrong signal, and that we had said so publicly and
-withdrawn it. Had the second pull request arrived in another
-repository, or after that worktree was reaped, none of it would have
-been in reach, and the most likely outcome is that we repeat the
-mistake that lost the first one.
+The occasion was a returning contributor whose second review had to
+re-derive a level the first review had paid for. The thing that settled
+it was history only the first review knew -- including a finding of our
+own that we had published and then withdrawn. Had the second review
+arrived in another repository, or after the first worktree was reaped,
+none of it would have been in reach, and the most likely outcome is that
+we repeat the mistake that cost us the first one.
 
 The cost of rediscovering a level is not the level. It is the review
 that establishes it.
@@ -195,10 +191,13 @@ writing code; 3 to 6 can be decided as the work reaches them.
 
 2. **What may a record contain?** *Default: the contributor's
    GitHub login, the teachy level from `MERGE-TEMPLATE.md`'s own
-   vocabulary, one line of operational reason, the date it was last
-   set, and the repositories they have been reviewed in.* The
-   reason line is the field that will be abused if it is a free
-   text box, so decide deliberately whether it is one. See the
+   vocabulary, a reason drawn from a closed vocabulary, the date
+   it was last set, and the single repository the level was set
+   in.* The reason is the field that will be abused if it is a
+   free text box, so the default is a closed vocabulary a test can
+   enumerate. If phase 1 chooses free text instead, it must name
+   what the test asserts (a length cap, a rejected-substring list,
+   or that the field does not exist). See the
    standing constraint in the Prompt: the schema is where the
    distinction between a review setting and a dossier is actually
    enforced.
@@ -216,7 +215,7 @@ writing code; 3 to 6 can be decided as the work reaches them.
    matters fits the loop rather than the human, and the same person
    may drive it in one repository and hand-write in another.
    *Default: key on the GitHub login, because that is what a
-   session has in hand, and let the reason line carry the rest.*
+   session has in hand, and let the reason carry the rest.*
 
 5. **Which repository does the code land in?** The tool is
    `~/bin/plan-blockers`, whose source and `docs/plan-blockers.md`
@@ -232,19 +231,71 @@ writing code; 3 to 6 can be decided as the work reaches them.
    block nothing, and renaming a tool with a session-start hook, a
    skill and several callers costs more than the inaccuracy.
 
+7. **How long does a record live, and what removes it?** *Default:
+   an entry not set for 12 months is dropped by `contributor prune`,
+   and `contributor forget <login>` removes one on request.* If a
+   contributor asks what is held, the project tells them: the record
+   holds only the fields in question 2, so the answer is complete.
+   `plan-blockers clear` and `retire-plans` must not touch this
+   namespace, and the session-start hook must not read it; a reviewer
+   fetches one login on demand.
+
 ## Execution
 
 Phases are sections of this file rather than separate phase files,
-per the convention above, so the table names the section. Nothing
-here is scheduled yet.
+per the convention above. Nothing here is scheduled yet.
 
-| Phase | What it does | Status |
-|-------|--------------|--------|
-| 1 | *Settle the home and the schema.* A review point, not code: answer open questions 1 and 2, write the field list down, and get agreement that the schema cannot express a characterisation of a person. Produces no artefact but a decision recorded in this plan | Proposed |
-| 2 | *The key space and its subcommands.* Implement the `contributor` namespace in `plan-blockers`: read, set, and list. Must not appear in plan readiness -- not in `list`, not in `status`, not as a blocker or a note -- and must be covered by tests that assert exactly that, since the whole risk of reusing the store is that this leaks into readiness | Proposed |
-| 3 | *Teach the merge process to use it.* `MERGE-TEMPLATE.md` gains two touches: Step 0 consults the record before choosing a level, and the closing step writes back the level and its reason. Both steps must be safe to re-run, because a resumed review must not double-write, and must degrade to today's behaviour when the store is absent, because the template is public and adopters outside this operator's machines will not have one | Proposed |
-| 4 | *Backfill the live reviews.* Populate the record for the external contributions currently open or recently closed across the three adopters, from what their `REVIEW-STATE.md` files still say, before those worktrees are reaped. This phase has an expiry: the data it reads is on a timer | Proposed |
-| 5 | *Push audit.* The mandatory final phase, per the shared block below | Proposed |
+| Phase | Status | Merged |
+|-------|--------|--------|
+| 1. Home and schema | Proposed | |
+| 2. Key space and subcommands | Proposed | |
+| 3. Teach the merge process | Proposed | |
+| 4. Backfill live reviews | Proposed | |
+| 5. Push audit | Proposed | |
+
+### 1. Home and schema
+
+A review point, not code: answer open questions 1, 2 and 7, write the
+field list down, and name the enforcement mechanism for "the schema
+cannot express a judgement about a person" (closed vocabulary, or the
+free-text bound chosen). Produces no artefact but a decision recorded
+in this plan.
+
+### 2. Key space and subcommands
+
+Implement the `contributor` namespace in `plan-blockers`: read, set,
+list, `prune` and `forget`. Tests must assert that the namespace never
+appears in plan readiness (not in `list`, `status`, a blocker or a
+note), that `clear` and plan-scoped deletion leave it untouched, that
+the session-start hook does not read it, and that the schema cannot
+hold a judgement by the mechanism phase 1 chose.
+
+### 3. Teach the merge process
+
+`MERGE-TEMPLATE.md` gains two touches: Step 0 consults the record
+before choosing a level, and the closing step writes back the level and
+its reason. Both must be safe to re-run, and must degrade to today's
+behaviour when the store is absent, because the template is public.
+
+### 4. Backfill live reviews
+
+Populate the record for the external contributions currently open or
+recently closed across the three adopters, from what their
+`REVIEW-STATE.md` files still say. `reap-src-tree` removes worktrees
+idle for 14 days by default, so this phase must run within 14 days of
+the last activity in each worktree. Because capturing the level lines
+costs nothing and does not depend on questions 1 and 2, copy them into
+a private note before phase 1 starts.
+
+### 5. Push audit
+
+The mandatory final phase, per the shared block below. Phases 2 and 3
+land in other repositories (llm-setup, on GitLab, and wherever
+`MERGE-TEMPLATE.md` lives), so each is recorded here as
+`<repo> <sha> (#pr)` and audited against that repository's default
+branch in the pull request that lands it. Where a repository has no
+`PUSH-AUDIT.md`, the floor checklist is applied there and cited here;
+another repository's runbook is not borrowed.
 
 <!-- shared-block: plan-status-vocabulary v1 -->
 Plan status vocabulary (shared block; do not edit -- the canonical
@@ -720,7 +771,7 @@ because the following statements will be true:
 * `MERGE-TEMPLATE.md` still works unchanged in a checkout with no
   store, since the template is public and its adopters are not all
   on this operator's machines.
-* No contributor is named in this repository.
+* No contributor is named or identifiable from this repository.
 * `pre-commit run --all-files` passes.
 * `scripts/audit-check.py` run against this repository reports no
   new failures, or the plan states which verdicts moved and why.
