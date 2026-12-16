@@ -56,8 +56,9 @@ projects consistent. It contains no application code.
 - `.github/workflows/check-responder-environment.yml` -- a manual probe of
   the `claude-code` runner pool (where the Claude Code review jobs run;
   "responder" is `llm-setup`'s term for them): it puts `$HOME/bin` on
-  the PATH and runs `check-responder-environment`, whose assertions live in the private
-  `llm-setup` repository and are installed by the runner's reconcile. It is
+  the PATH and runs `check-responder-environment`, whose assertions
+  live in the operator's private `llm-setup` repository (on GitLab) and
+  are installed by the runner's reconcile. It is
   dispatched by hand because it measures the runner, not a change here.
 - `.github/workflows/` also carries the fleet-standard supporting
   workflows: the `pr-re-review.yml` and `pr-retest.yml` bot triggers,

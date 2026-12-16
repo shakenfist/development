@@ -266,8 +266,9 @@ The automation requires self-hosted runners with:
 - Python 3 with `jsonschema` package for validation
 
 `.github/workflows/check-responder-environment.yml` is dispatched by hand to
-verify a runner meets this list; its assertions live in `llm-setup`'s
-`bin/check-responder-environment`.
+check a runner against most of this list. Its assertions live in
+`llm-setup`'s `bin/check-responder-environment` (the operator's private
+GitLab repository), so the two are kept in step by hand.
 
 ## Not Reviewing The Bot's Own Commits
 

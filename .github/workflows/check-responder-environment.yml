@@ -34,8 +34,8 @@ jobs:
       # $HOME/bin is not on the PATH a job inherits: the runner service
       # captured a non-login PATH when it was configured. The script looks
       # its helpers up by bare name, so without this step it would not find
-      # them; that it does find them proves the reconcile installed them in
-      # $HOME/bin, not that a job finds them unaided.
+      # them. The guard below tests $HOME/bin itself, so a copy installed
+      # elsewhere cannot mask a reconcile that has stopped running.
       - name: Put the helpers on the PATH
         run: echo "$HOME/bin" >> "$GITHUB_PATH"
 
@@ -43,14 +43,15 @@ jobs:
         env:
           # The script reads this repository's workflow runs with ci-status
           # using this token (the actions: read scope above), to prove the
-          # job's own credential works. It reads the ambient
-          # credential files (such as gh's hosts.yml) on disk, which this
-          # variable does not shadow.
+          # job's own credential works. It is exported for the whole step
+          # and gh prefers it to hosts.yml, so no gh command in the script
+          # can exercise the ambient credential; that can only be checked
+          # by reading the files on disk.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          command -v check-responder-environment >/dev/null || {
-            msg='check-responder-environment is not an executable on PATH;'
-            msg="$msg \$HOME/bin was added above, so the runner reconcile from"
+          [ -x "$HOME/bin/check-responder-environment" ] || {
+            msg='check-responder-environment is not an executable in $HOME/bin;'
+            msg="$msg the runner reconcile from"
             msg="$msg llm-setup has not run, has not installed it, or installed"
             msg="$msg it without the executable bit"
             echo "$msg" >&2
