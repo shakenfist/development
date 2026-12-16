@@ -81,10 +81,6 @@
       "sha": "069c0be2895da163db75e458a5242082f526a653",
       "date": "2026-12-08"
     },
-    "ARCHITECTURE.md": {
-      "sha": "eb45583bd219dba801064cc117f79a7a3c3352f3",
-      "date": "2026-12-08"
-    },
     "PLAN-TEMPLATE.md": {
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
@@ -360,10 +356,6 @@
     "docs/audits/workflow-standards.md": {
       "sha": "de5111b2455b538d03f1ec7fccbb86c1669e492a",
       "date": "2026-12-01"
-    },
-    "docs/automated-pr-review.md": {
-      "sha": "f50847cf567951eb57debb869ea08af150587740",
-      "date": "2026-12-08"
     },
     "docs/ci-review-automation.md": {
       "sha": "2e1d83cb3523df735fb92e24200923afab65ad4f",
