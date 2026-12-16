@@ -476,6 +476,32 @@ what an earlier draft of this table said.
 Phase 2 is `Blocked` on a decision only the operator can take: whether
 the fleet gains a standing admin-scoped credential. See that phase.
 
+**No criterion in this plan turns on before there is a worked example
+to copy.** This is a sequencing rule rather than a policy, and it is
+borrowed from the session writing the neighbouring MERGE-TEMPLATE and
+fork-safe-lane audit, whose lane criterion cannot ship when written
+because no repository in the fleet has such a lane yet: asserting it
+would open a finding against every adopter for work none of them can
+do. That is this plan's own cry-wolf argument -- the one that says a
+check firing twenty times against written-down decisions is a check
+nobody reads -- pointed back at us, and it lands in two places here.
+
+The phase order as written has the second one backwards. Phase 3 ships
+the criterion, phase 4 ships `templates/fork-exposure/`; but the half
+of phase 3 that compares a repository's jobs against its inventory
+cannot fire before the template that produces an inventory exists. So
+phase 3's two halves land separately: the posture half when phase 3
+does, the inventory half only once phase 4's template has an adopter.
+The posture half has the volume problem instead -- it fails every
+repository that has written nothing, which is thirteen or more on the
+day it lands. That is milder than the lane case, because the remedy is
+a paragraph each repository can write immediately rather than work it
+cannot do, but it is the same shape: phase 3 lands after `ryll` and
+`shakenfist`'s existing statements have been pointed at as the worked
+examples, so a repository opening the issue has something to copy. In
+both cases the criterion fires on non-adoption, never on the absence of
+something to adopt.
+
 ### Phase 1: per-lane verdicts
 
 Planning effort: **high**. The phase turns on three design decisions --
@@ -526,8 +552,9 @@ that the table does not name, and no committed artefact says why they
 were dropped.
 
 **Twelve repositories run CodeQL `analyze` unguarded on
-`[self-hosted, static]`**, where `autobuild` executes the pull request's
-own build on the host holding `/srv/github/id_ci` and `~/.shakenfist`:
+`[self-hosted, static]`**, the host holding `/srv/github/id_ci` and
+`~/.shakenfist`, with `github/codeql-action/autobuild` live and
+language selection left to autodetection:
 `agent-python`, `client-python`, `client-python-k3s`, `clingwrap`,
 `divergulent`, `kerbside`, `kerbside-patches`, `library-utilities`,
 `occystrap`, `sfui`, `shakenfist` and `visual-digest-rust`. This
@@ -537,6 +564,65 @@ drifted copies of a template that was fixed -- not a design gap. It is
 the sharpest thing the survey turned up and it is also the cheapest to
 fix, which is why it leaves this plan as its own work rather than
 waiting for phase 5.
+
+State the finding carefully, because the obvious phrasing is wrong in
+both directions. "Autobuild executes the fork's build" is too strong
+for most of the twelve: the session working `shakenfist/shakenfist`'s
+MERGE-TEMPLATE process checked a real run (49883362089) in which
+Autobuild was a no-op -- "None of the languages in this project require
+extra build steps" -- and the Python extractor's `autobuild.sh` then
+installed nothing, reporting "No directories containing root
+identifiers were found" and "Did not find setup.py". "Autobuild
+no-ops, so this is only extraction" is too weak, for two reasons.
+`visual-digest-rust` has a root `Cargo.toml` and overrides no
+language, so autodetection reaches a compiled language and autobuild
+runs `cargo build`, which executes `build.rs` and resolves the
+dependencies the branch's manifest names. Ten of the twelve carry a root
+`pyproject.toml`, and that case is measured rather than assumed: the
+tree in run 49883362089 has a root `pyproject.toml` and no `setup.py`,
+`requirements.txt`, `setup.cfg` or `Pipfile`, and the extractor logged
+"No directories containing root identifiers were found. Returning
+working directory as root." So `pyproject.toml` alone gives autobuild
+no root to install from, and no pip runs. **Pin that to CodeQL 2.27.7
+and Python extractor 7.2.1**, because it is a toolchain-version fact
+and not a permanent one: if a later extractor adds `pyproject.toml` to
+its root identifiers, ten repositories change class in a single CodeQL
+bump with nothing watching. (The "Did not find setup.py" line in the
+same log is the Trove-classifier version guess, not root detection; it
+is a separate and independent code path, and reading it as the root
+test is a mistake this plan made before the log was read properly.)
+
+The framing that survives a log check in either direction is that
+**nothing stops a fork making autobuild run its code, and the guard
+that would is already in the template.** Adding a root `setup.py` or
+`requirements.txt` is one file in the same pull request, and it flips
+the lane from extraction to installing branch-chosen dependencies on
+the static pool. That is why this is not gated on a per-repository log
+check: the exposure is not a property of each tree as it stands, it is
+a property of what a fork may do to that tree in the pull request being
+scanned.
+
+**Two classes, which must not read as one finding.** Where a
+repository's `fork-pr-contributor-approval` is
+`all_external_contributors`, the flip sits inside the approval boundary:
+a fork adding a root `setup.py` still waits for the click, and
+`setup.py` and `requirements*.txt` are already on the control-file list
+`wave0-scan.sh` puts in front of a reviewer. That is the posture working
+as designed -- the same shape as `sanity_checks`, which runs pull
+request code outright and is still not a finding there -- so the
+finding reads "a fork can do this and a human must notice".
+`visual-digest-rust` is the other class: a root `Cargo.toml` and
+autodetection reaching a compiled language mean `cargo build` runs
+`build.rs` and resolves branch-named dependencies with no condition to
+flip, so the finding reads "a fork can do this unattended". The
+criterion must distinguish them, and this plan can only half do so:
+the approval setting is per repository and is exactly what phase 2
+cannot measure. It is confirmed for `shakenfist` and
+`client-python-k3s` and unknown for the other ten, so the class split
+rests on the same reviewer-confirmed line as the rest of the posture.
+A repository whose CodeQL job is reachable with no approval gate, or
+whose documentation claims a posture its inventory contradicts, is in
+the second class whatever it says.
 
 **"Six carry guards already" read a blank pair of lane cells as a
 clean bill of health.** Four of the six do not have one.
@@ -681,7 +767,7 @@ claimed, including pull request #194 and the `sanity_checks` run on
 | 1d | medium | sonnet | worktree | As 1c, for `instar`, `kerbside`, `kerbside-patches`, `kerbside-client` and `library-utilities`. Three need care. `instar:functional-tests:check_paths` checks out on `pull_request` as well as `merge_group` and runs `tools/ci/*.sh`, `tools/source-size-ratchet.py` and `tools/ci/check-*.py` from that checkout. `kerbside-patches:functional-tests:check_paths` checks out unconditionally and runs `tools/ci-detect-sha-bump.py` and `tools/ci-select-lanes.py`. `kerbside-patches:rebase-tests:automated_lint_fixer` runs on `[self-hosted, claude-code]` from a `workflow_call` workflow reached by `functional-tests.yml`, checks out with `DAILY_REBASE_TOKEN` and runs `tools/fix-lint-with-claude.sh --ci` from the pull request's checkout, gated only on a lint failure; its sibling `rebase-tests:check_bot_commit` is unguarded too. Commit subject: `Classify the kerbside and instar lanes.` |
 | 1e | medium | sonnet | worktree | As 1c, for `andris`, `hunkydory`, `teneral`, `uncalibrated-sextant`, `divergulent`, `sfui`, `cloudgood`, `visual-digest-rust` and `development` itself. The first four were recorded as "carry guards already" and each has an unguarded `secret-scan.yml:gitleaks` on `[self-hosted, vm, debian-13, s]`; `uncalibrated-sextant` also has `pre-commit.yml:pre-commit` on `static`, unguarded, whose deliberate-exposure comment at `pre-commit.yml:107-128` is what makes it a `documented-exposure` remedy rather than a `guard` one, if the rubric agrees. `visual-digest-rust:content-scan:gitleaks` runs `tools/gitleaks-scan.sh` from the fork's checkout on `static`, which is the exact lane ryll's treatment was written for. `development`'s own `ci:lint-and-test`, `ci:audit-smoke` and `secret-scan:gitleaks` are in scope: this repository is inside its own audit matrix. Commit subject: `Classify the remaining fleet lanes.` |
 | 1f | high | opus | none | Reconcile. Check `tools/fork-lane-verdicts.json` against 1a's output and fail if any self-hosted fork-reachable job lacks an entry or any entry names a job the survey does not find. Resolve every disagreement between batches in how the rubric was applied, and re-read every `RUNS_PR_CODE` verdict against its workflow. Add a `--check` mode to `tools/fork-lane-survey.py` that re-runs the survey and exits non-zero on either mismatch, and wire it into `.pre-commit-config.yaml` only if it can run without network access against the clones -- if it cannot, say so in the plan and leave it a manual command. Write the counts and the disputed calls into phase 1's "What the survey found", replacing the 2026-12-16 table's totals as the figures this plan stands behind, and add a line to that table saying it is superseded and by what. Commit subject: `Reconcile the fork lane verdicts.` |
-| 1g | medium | sonnet | none | File two issues against `shakenfist/development` from the survey, each quoting the evidence and naming the remedy, and record them in this plan's Future work. One: the CodeQL guard drift, naming all twelve repositories, that `templates/codeql/codeql-analysis.yml:100` already carries the guard, that `autobuild` runs the fork's build on the `static` pool, and that the remedy is a `template-resync` scheduled ahead of this plan rather than part of it. Two: the four repositories recorded as guarded that carry an unguarded `secret-scan.yml:gitleaks`, and `uncalibrated-sextant`'s `pre-commit:pre-commit`. Write the issue bodies to files and attach them with `gh issue create --body-file`; do not inline audit-style finding text in a comment, because the fleet's bot trigger phrases appear in that vocabulary. Commit subject: `Record the fork exposure deferrals.` |
+| 1g | medium | sonnet | none | File two issues against `shakenfist/development` from the survey, each quoting the evidence and naming the remedy, and record them in this plan's Future work. One: the CodeQL guard drift, naming all twelve repositories, that `templates/codeql/codeql-analysis.yml:100` already carries the guard, and that the remedy is a `template-resync` scheduled ahead of this plan rather than part of it. State the exposure in the form phase 1's survey settled on and not the obvious one: not "autobuild runs the fork's build", which is false for at least some of the twelve, and not "autobuild no-ops", which is false for `visual-digest-rust` and unestablished for the ten carrying a root `pyproject.toml`, but that a fork can add a root `setup.py` or `requirements.txt` in the same pull request and thereby make autobuild install branch-chosen dependencies on the static pool. Quote run 49883362089 as the evidence that the no-op case is real, so the issue cannot be dismissed as alarmism by somebody who checks one Python repository's log. Two: the four repositories recorded as guarded that carry an unguarded `secret-scan.yml:gitleaks`, and `uncalibrated-sextant`'s `pre-commit:pre-commit`. Write the issue bodies to files and attach them with `gh issue create --body-file`; do not inline audit-style finding text in a comment, because the fleet's bot trigger phrases appear in that vocabulary. Commit subject: `Record the fork exposure deferrals.` |
 
 #### Risks and mitigations
 
@@ -839,7 +925,65 @@ signal at all. A criterion that forbids the trigger forbids the lane,
 and the lane is what the fleet is short of. This rule was settled with
 the session writing that repository's MERGE-TEMPLATE process, so that
 the two criteria cannot disagree about the same job; it is stated here
-because phase 3 is where it gets implemented.
+because phase 3 is where it gets implemented, and it has landed there
+as `f01a470e46` on `merge-template`.
+
+The matcher is theirs, and this criterion should be identical to it
+rather than merely compatible. A `pull_request_target` job checks out
+the fork's own commit if either an `actions/checkout` step has a `ref:`
+containing `github.event.pull_request.head.`, `...merge_commit_sha`,
+`...number`, `github.head_ref`, `refs/pull/` or `FETCH_HEAD`, or a
+`run:` step contains one of those tokens **and** a checkout verb
+(`gh pr checkout`, `git checkout|switch|merge|rebase|cherry-pick|reset`,
+`git stash pop`). A bare `git fetch` is deliberately excluded:
+fetch-then-`git log`, `git diff` or `gitleaks detect --log-opts` is the
+data-only shape, and it is what a fork-safe lane is made of.
+
+Two rules sit behind the step scan, and the second is the one a
+reviewer would cut as redundant and should not. A
+`pull_request_target` job joins the reachability set and needs an
+inventory entry, because nothing gates it at all. And an entry
+recording `RUNS_PR_CODE` under that trigger is itself a finding --
+not because the job is unsafe, but because the entry was written about
+a different trigger and nobody re-read it. The worked example is worth
+carrying into the specification: switching `shakenfist`'s
+`agent-context.yml` skillsaw lane to `pull_request_target` passes the
+step scan *honestly*, since under that trigger the checkout really is
+`develop` and the script that runs really is `develop`'s. Only the
+stale table entry gives away that the lane's description no longer
+matches the lane. A step scan is a parse; the accounting is what
+catches the thing a parse cannot see.
+
+**Assert the dependency, do not describe it.** Any criterion whose
+verdict depends on another file's contents should fail when that file
+changes, rather than carry a comment saying it matters. The precedent
+is in ryll's own checker -- `check_label_drift()` holds
+`SELF_HOSTED_LABELS` against `.github/actionlint.yaml` and fails when
+the two disagree, rather than reading one from the other -- and
+`fork-exposure.py` is gaining a `check_control_path_coupling()` on the
+same model, because its CodeQL entry's reasoning depends on
+`wave0-scan.sh`'s `BUILD_PATHS` carrying `**/setup.py` and
+`**/requirements*.txt`, and those globs look redundant to anyone
+trimming them. The comment is the explanation; the check is what holds.
+
+This criterion has that shape in one place and cannot close it. A
+repository that states approval-for-all-external-contributors passes
+with unguarded jobs, and that verdict depends entirely on
+`fork-pr-contributor-approval` actually being
+`all_external_contributors` -- which is the one fact phase 2 exists to
+make readable and currently cannot. So the dependency is real,
+load-bearing and unassertable, and the criterion carries it as a
+reviewer-confirmed line instead. That is a weaker device than a
+coupling check and it should be named as such in the specification
+rather than presented as equivalent. It is also the sharpest argument
+for phase 2: not that the setting should be exported for tidiness, but
+that the posture criterion's central verdict rests on a claim nothing
+can check.
+
+Both devices have the same honest limit, and the specification says so.
+A version pin states that a fact has a version; a coupling check states
+that a fact has a dependency. Neither states that the fact is still
+true, and nothing cheap does.
 
 ### Phase 4: the inventory template
 
@@ -866,10 +1010,19 @@ a self-hosted runner, has none and is reported -- the case a fork would
 create. `wave0-scan.sh:384-388` copies the base branch's
 `tools/fork-exposure.py` into the pull request tree and runs it, so a
 fork cannot edit the entry that describes its own job. Two caveats a
-reader of this plan's earlier draft needs: it is **not**
-mutation-tested -- the word appears nowhere in the script,
-`wave0-scan.sh` or `MERGE-TEMPLATE.md`, and the worktree holds no test
-for it, so phase 4 writes the tests rather than inheriting them. And
+reader of this plan's earlier draft needs: it has **no committed
+tests**, confirmed with its author -- the four mutation cases were
+manual fixtures driven by a script that mutates the tree, runs the
+check and restores it, reproducible but never committed -- so phase 4
+writes the tests rather than inheriting them. Lift the case shapes from
+the five that now cover its `pull_request_target` rule: a data-only
+`pull_request_target` lane with no `EXPOSURE` entry, failing on
+accounting alone; the same lane with an entry, passing; a lane with
+`ref: ${{ github.event.pull_request.head.sha }}`, failing on the head
+finding; a data-only lane carrying a `RUNS_PR_CODE` entry, failing on
+the table disagreeing with the job; and `gh pr checkout` in a `run:`
+step, failing. Copy the drivers out of that session's scratch rather
+than citing the path, which will not survive. And
 its `SELF_HOSTED_LABELS` is not ryll's: it adds `persistent`,
 `ubuntu-22-04`, `ubuntu-24-04`, `s-cloud`, `s-cluster` and `bound-s`
 and drops `xl`, `l`, `bound-l` and `bound-debian-13-docker`, so as it
@@ -890,6 +1043,19 @@ different things of a job but cannot disagree about which jobs exist.
 That is the same reasoning as phase 1's decision 1, and it is why the
 label-set reconciliation above is this phase's problem rather than a
 tidiness exercise.
+
+**The coupling check travels with the template, and is not re-derived
+per adopter.** `fork-exposure.py`'s `check_control_path_coupling()`
+fails when `wave0-scan.sh`'s `BUILD_PATHS` stops carrying the globs the
+CodeQL entry's reasoning depends on. Every adopter of
+`templates/fork-exposure/` inherits that reasoning, so every adopter
+needs the check; a template that ships the entry without the check
+ships an argument whose premise nothing holds. Ship both or neither,
+and mutation-test the check the way its author tested the trigger rule
+-- delete each glob in turn and confirm it goes red -- rather than
+asserting it works. Note its limit in the template's README: it proves
+the globs are still listed, not that the list is complete, and nothing
+in it knows what a later extractor will add to its root identifiers.
 
 That is a better fit for the fleet than ryll's `check-fork-guards.py`,
 because it works under either posture: the table describes what a job
