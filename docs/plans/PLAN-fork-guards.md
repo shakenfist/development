@@ -178,6 +178,72 @@ is one of only two repositories whose approval setting is
 read-confirmed, so its unguarded `analyze` job demonstrably does sit
 behind the click.
 
+**The incident was four gates, not one, and the fleet-wide shape of it
+was measured after this section was written.** The counts here are the
+neighbouring session's, from `org:shakenfist is:pr` less the six
+organisation members and the `renovate`, `dependabot`,
+`github-actions` and `claude` apps; they are quoted rather than
+re-derived. FranprzDev opened five pull requests across four
+repositories in fourteen hours on 2026-12-16 -- `shakenfist#5306` at
+06:02, `client-python#488` 06:47, `client-python-k3s#194` 08:55,
+`actions#323` 09:50 and `client-python-k3s#196` 19:39 -- and
+self-closed four. This plan tells the story through #194 and #196
+because those are the two that happened to be read.
+
+Across the organisation's whole history, 43 external pull requests have
+ever been opened:
+
+| Outcome | Count |
+|---------|-------|
+| Merged | 28 |
+| Closed by the contributor | 8 |
+| Closed by a maintainer | 6 |
+| Open | 1 |
+
+All six maintainer closures are the same maintainer's. Eight
+fully-scoped repositories have ever received an external pull request
+-- `shakenfist` 15, `ryll` 9, `kerbside` 3, `kerbside-patches` 3,
+`client-python` 2, `client-python-k3s` 2, `actions` 1 and
+`agent-python` 1 -- and fifteen have never received one.
+
+Two findings come out of that and they pull in opposite directions,
+which is why both belong here. **A contributor withdrawing their own
+work was a once-a-year event in this organisation until 2026-12-16,
+when it happened four times before lunch.** The other four self-closures
+span four years: `shakenfist#1553` (2022-11-23, closed 1h35m later),
+`kerbside#2` (2024-04-05, 25 days), `ryll#14` (2026-04-06, next day)
+and `ryll#727` (2026-11-14, 2h20m). That is a rate change of roughly
+fiftyfold from a single sample, so it reads as a process gap rather
+than a trend, and neither this plan nor `development#574` should claim
+more from it than one bad morning plus a mechanism that explains it.
+
+**Pulling the other way, 28 of 43 merged is a 65% merge rate, which
+says the fleet engages well once it engages.** The gap is at first
+contact, not in the review culture, and a posture criterion written as
+though the fleet mishandles contributions would be aimed at the wrong
+thing. The fifteen repositories with no external pull request ever are
+being asked to write a posture for traffic they have never seen. That
+is still worth asking for -- the posture is cheap and the mesh key is
+not -- but it is an argument for a paragraph in each repository rather
+than for a lane in each.
+
+**The mechanism measurement is the strongest evidence either plan
+has.** Three external pull requests in the fleet's history have been
+closed without a single comment of any kind: `shakenfist#1553` in 2022,
+and `client-python#488` and `actions#323` on 2026-12-16. Every other
+closure, self or maintainer, drew at least one comment. Two of the
+three silent ones are from that morning, and that is what makes the
+empty checks page above a mechanism rather than a theory. The argument
+this plan can otherwise make is about exposure -- what a fork's code
+could reach -- while this one is about what the contributor saw. Those
+two pull requests are flagged to the operator as unexamined
+contributions and are not this plan's to read.
+
+One methodological note, because the obvious field is a trap:
+`closed_by` comes from the issues endpoint, and the pulls endpoint
+returns null for it on every pull request. Reading the obvious one
+answers "nobody closed any of them".
+
 **One detail of that read is a trap for this plan, and it is not about
 contributors at all.** Those three gated runs report
 `status: completed` with `conclusion: action_required`. GitHub marks a
@@ -547,9 +613,16 @@ phase 3's two halves land separately: the posture half when phase 3
 does, the inventory half only once phase 4's template has an adopter.
 The posture half has the volume problem instead -- it fails every
 repository that has written nothing, which is thirteen or more on the
-day it lands. That is milder than the lane case, because the remedy is
-a paragraph each repository can write immediately rather than work it
-cannot do, but it is the same shape: phase 3 lands after `ryll` and
+day it lands. An earlier draft called that milder than the lane case,
+because the remedy is a paragraph each repository can write
+immediately rather than work it cannot do. That was written before the
+lane case had been counted: one of the 23 fully-scoped repositories has
+a `MERGE-TEMPLATE.md` today -- `ryll`, 27,586 bytes -- so an
+absence-shaped lane criterion fails 22 of 23 on the day it lands.
+Thirteen is not milder than that in any sense that matters. It is the
+same failure at two thirds the volume, which is why the sequencing rule
+above is a rule rather than a preference. The shape is the same either
+way: phase 3 lands after `ryll` and
 `shakenfist`'s existing statements have been pointed at as the worked
 examples, so a repository opening the issue has something to copy. In
 both cases the criterion fires on non-adoption, never on the absence of
@@ -624,8 +697,32 @@ language selection left to autodetection:
 repository's own `templates/codeql/codeql-analysis.yml:100` already
 carries the guard, and ten repositories have it (`actions`, `andris`,
 `client-python-ova`, `development`, `hunkydory`, `instar`,
-`kerbside-client`, `ryll`, `teneral` and `uncalibrated-sextant`), so these are
-drifted copies of a template that was fixed -- not a design gap. It is
+`kerbside-client`, `ryll`, `teneral` and `uncalibrated-sextant`), so
+these are drifted copies of a template that was fixed -- not a design
+gap.
+
+**Ten and eleven are both true, and this plan means ten.** Commit
+`584e0b4` said eleven and `f6b8e6f` corrected it to ten; the two count
+different sets rather than disagreeing. `images` carries the guard and
+is the eleventh, but it is audited for `eol-distro` and
+`security-policy` only (`docs/audits/README.md:125`), so no criterion
+in this plan will ever read it. Ten is the auditable count and it is
+the one that belongs in a plan about criteria. The difference is not
+bookkeeping: offering eleven as evidence that the template fix
+propagated overstates the template's reach by one adopter the audit
+cannot see. Counted directly against each default branch on
+2026-12-17, which is what settles it --
+`tools/survey-fork-guards-2026-12-16.json` cannot, because it covers
+exactly the 23 fully-scoped repositories and omits `images` for that
+reason, so a recount from it reaches ten without the scope argument
+having been made.
+
+**`cloudgood` is the one fully-scoped repository with no CodeQL
+workflow at all**, which is what makes the arithmetic 10 + 12 + 1 = 23.
+That is a third state, and neither count names it: no CodeQL exposure,
+and no CodeQL coverage either. Phase 1 must not file it as a
+fork-exposure finding, and phase 5 must not read its absence as a
+drifted copy. It is
 the sharpest thing the survey turned up and it is also the cheapest to
 fix, which is why it leaves this plan as its own work rather than
 waiting for phase 5.
@@ -1104,10 +1201,18 @@ before the script is a template, and it is open question 3.
 "Audit that a repository taking external contributions has a merge
 process and a fork-safe lane", covers `MERGE-TEMPLATE.md` and the
 fork-safe lane, written by the session that wrote `fork-exposure.py`
-and deferring to this plan in its own text. The agreed division is that this plan's criterion
-owns anything workflow-shaped -- whether a posture is stated and
-whether the job inventory matches it -- and the neighbouring audit owns
-the template and the lane's existence. The seam that keeps them from
+and deferring to this plan in its own text. An earlier draft of this
+paragraph handed the neighbouring audit "the template and the lane's
+existence". That was written before the division was settled, and it
+names neither template clearly -- it reads as `MERGE-TEMPLATE.md` from
+one side of the seam and `templates/fork-exposure/` from the other.
+**Settled on 2026-12-17 with that session: the lane is this plan's.**
+This plan owns anything workflow-shaped -- whether a posture is stated,
+whether the job inventory matches it, and the fork-safe lane itself,
+template and all. `development#574` owns `MERGE-TEMPLATE.md`, the human
+process, and one coupling assertion that its Step 7 names the lane this
+plan's template ships, so that the document cannot send a reviewer to
+read a verdict that does not exist. The seam that keeps them from
 contradicting each other is the parse rather than the policy: both take
 "is this job self-hosted, and can a fork's `pull_request` reach it"
 from `scripts/audit/text/workflows.py`, so two criteria may require
@@ -1115,6 +1220,41 @@ different things of a job but cannot disagree about which jobs exist.
 That is the same reasoning as phase 1's decision 1, and it is why the
 label-set reconciliation above is this phase's problem rather than a
 tidiness exercise.
+
+**The lane artefact is named as a path, because a criterion in another
+plan has to assert it from the base branch alone.** That session asked
+for this and offered to drop its Step 7 row if the only honest
+assertion were behavioural. It is not, provided the lane is shaped like
+`templates/mermaid-lint/mermaid-lint.yml`: a harness file
+byte-identical to the template, asserted on bytes the way
+`ReviewTrackingTemplates` asserts its three copies
+(`scripts/audit/checks/review.py:360`), plus a per-repository hole at a
+path the harness names, as that workflow names
+`tools/mermaid-lint-exclude`. Both halves are paths, and neither reads
+behaviour.
+
+Byte-identity carries only half of phase 1's four-part safety test, and
+no criterion may let a green check stand for the other half. A matching
+harness carries (a) and (b) -- tool, entry point and configuration from
+the base branch -- because those live in the harness. It carries
+neither (c) nor (d): if the per-repository hole is a script, that
+script can import the fork's code or install a dependency the fork
+chose, and ryll's checker and `visual-digest-rust`'s
+`tools/gitleaks-scan.sh` are both code. So existence is assertable and
+safety is not. Phase 6 asserts existence; safety stays a person reading
+an inventory entry against the rubric, and both criteria's spec pages
+say so, because the failure to avoid is a passing check meaning "a file
+is there" read as "the lane is trustworthy".
+
+**When phase 6 is planned it pushes as much into the harness as it can
+and makes the hole data-shaped wherever possible.** Every part of the
+four-part test that lives in the harness is verified once; every part
+that lives in an adopter's script is re-read by a person, per adopter.
+An allow-list or a configuration file keeps (c) and (d) in the
+template. Where a lane genuinely needs per-repository code, its
+inventory entry says so and gets a human. This is recorded while phase
+6 is still a table row because it is the one thing the neighbouring
+plan's Execution table depends on.
 
 **The coupling check travels with the template, and is not re-derived
 per adopter.** `fork-exposure.py`'s `check_control_path_coupling()`
