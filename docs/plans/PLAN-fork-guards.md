@@ -676,7 +676,7 @@ claimed, including pull request #194 and the `sanity_checks` run on
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 1a | high | opus | worktree | Write `tools/fork-lane-survey.py`, replacing `tools/survey-fork-guards.py`, which this plan committed as evidence and which this step deletes (read it for its shape first: its yaml parse and its own label set are what this step removes). Import the parse from `scripts/audit/text/workflows.py` -- `workflow_job_blocks`, `job_level_keys`, `parse_runner_labels`, `is_bound_runner_value`, `has_workflow_dispatch`, `trigger_re`, `EVENT_NAME_EQUALITY_RE`, `job_is_push_guarded`, `job_is_tag_guarded`, `step_action`, `strip_yaml_comments` -- and define no runner label set of its own; take the labels from `audit.text.workflows` and say in a comment that three other copies exist and disagree (ryll's script and `.github/actionlint.yaml`, `shakenfist/shakenfist`'s `tools/fork-exposure.py`), citing open question 3. For every repository in the audit matrix with full scope, read its default branch as `origin` has it and emit one record per job: repository, ref read, workflow, job, `runs-on` labels, whether it is self-hosted by label intersection, whether a `pull_request` reaches it directly or through a local `workflow_call`, whether it is guarded (the `head.repo.full_name == github.repository` comparison in either operand order, per `check-fork-guards.py:272-275`), whether it checks out, and -- this is the part the draft lacks -- when the job is excluded for being pinned to `schedule`, `merge_group`, `push` or `workflow_dispatch`, the verbatim `if:` expression that pinned it, so the exclusion is auditable without re-reading the workflow. Take `--repo-path` arguments or a directory of clones; do not require exported `.github` trees. Add `scripts/tests/test_fork_lane_survey.py` with fixtures covering: a guarded job in each operand order, a bound runner value, an unresolvable `runs-on`, a job pinned by `if:` to each of the four events, a `workflow_call` callee reached from a `pull_request` caller, and a job with no checkout. Also add a test asserting the module defines no label set of its own and does not import yaml. Commit subject: `Survey fork-reachable lanes from the audit's parse.` |
-| 1b | high | opus | none | Using 1a's output, write the verdict rubric as a new `#### The rubric` subsection of phase 1 in `docs/plans/PLAN-fork-guards.md`: how to decide each of the five exposure levels from what a job's steps actually do, with the hard cases named and answered -- a job that checks out but executes nothing (`shakenfist:functional-tests:check_paths`), a job whose hook or test configuration is chosen by the pull request (`agent-context:skillsaw`, `sanity_checks` through `tox.ini`, `uncalibrated-sextant:pre-commit`), a scanner reading the fork's own config, and a `workflow_call` callee. Then classify two repositories end to end as worked examples -- `ryll`, whose answers are already known from its `ALLOWED` table, and `shakenfist`, whose answers can be checked against `tools/fork-exposure.py` in that repository's `merge-template` worktree (`/srv/kasm_profiles/mikal/vscode/src/shakenfist/shakenfist-wt-merge-template/tools/fork-exposure.py`, staged in the index, 571 lines, `EXPOSURE` from `:119`). Where your verdict and that script's disagree, say so in the rubric; that disagreement is a finding about one of them. Create `tools/fork-lane-verdicts.json` holding only those two repositories. Do not classify anything else. Commit subject: `Add the fork lane verdict rubric.` |
+| 1b | high | opus | none | Using 1a's output, write the verdict rubric as a new `#### The rubric` subsection of phase 1 in `docs/plans/PLAN-fork-guards.md`: how to decide each of the five exposure levels from what a job's steps actually do, with the hard cases named and answered -- a job that checks out but executes nothing (`shakenfist:functional-tests:check_paths`), a job whose hook or test configuration is chosen by the pull request (`agent-context:skillsaw`, `sanity_checks` through `tox.ini`, `uncalibrated-sextant:pre-commit`), a scanner reading the fork's own config, and a `workflow_call` callee. Then classify two repositories end to end as worked examples -- `ryll`, whose answers are already known from its `ALLOWED` table, and `shakenfist`, whose answers can be checked against `tools/fork-exposure.py` in that repository's `merge-template` worktree (`/srv/kasm_profiles/mikal/vscode/src/shakenfist/shakenfist-wt-merge-template/tools/fork-exposure.py`, staged in the index, 571 lines, `EXPOSURE` from `:119`). Build the rubric on the four-part test agreed with the session writing shakenfist/shakenfist's MERGE-TEMPLATE process, which is the sharpest statement of it anyone has: a check is safe to run unattended on a fork if and only if (a) the tool and its entry point come from the base branch, (b) its configuration comes from the base branch, (c) it reads the branch as data and never imports or executes it, and (d) it installs no dependency the branch chose. Apply all four and record which one a lane fails, because that is what names the remedy: a lane failing (a) or (b) can often be fixed by restoring the base branch's copy, which is what ryll's gitleaks job does, while a lane failing (c) or (d) needs a guard or an ephemeral runner. The test also splits tools that are usually lumped together, and this is the distinction the survey kept tripping over: `flake8` is safe because it parses and never imports, `tox -e flake8` is not because the branch's `tox.ini` chooses both the dependencies and the command, and `mypy` is safe only with base-branch configuration because config-declared plugins execute. Where your verdict and that script's disagree, say so in the rubric; that disagreement is a finding about one of them. Create `tools/fork-lane-verdicts.json` holding only those two repositories. Do not classify anything else. Commit subject: `Add the fork lane verdict rubric.` |
 | 1c | medium | sonnet | worktree | Classify these repositories into `tools/fork-lane-verdicts.json` against the rubric 1b wrote, one entry per self-hosted fork-reachable job from 1a's output, each with an exposure level, a remedy and a reason naming what the job does with the checkout: `agent-python`, `client-python`, `client-python-k3s`, `clingwrap`, `occystrap`. Read each job's steps in its workflow; do not infer from the job name. `client-python-k3s` is the repository that prompted this plan, so its entries will be read closely: `functional-tests:sanity_checks`, `supply-chain:agent-context`, `supply-chain:gitleaks`, `codeql-analysis:analyze` and `functional-tests:check_paths`. Change nothing in any of those repositories. Commit subject: `Classify the client and agent lanes.` |
 | 1d | medium | sonnet | worktree | As 1c, for `instar`, `kerbside`, `kerbside-patches`, `kerbside-client` and `library-utilities`. Three need care. `instar:functional-tests:check_paths` checks out on `pull_request` as well as `merge_group` and runs `tools/ci/*.sh`, `tools/source-size-ratchet.py` and `tools/ci/check-*.py` from that checkout. `kerbside-patches:functional-tests:check_paths` checks out unconditionally and runs `tools/ci-detect-sha-bump.py` and `tools/ci-select-lanes.py`. `kerbside-patches:rebase-tests:automated_lint_fixer` runs on `[self-hosted, claude-code]` from a `workflow_call` workflow reached by `functional-tests.yml`, checks out with `DAILY_REBASE_TOKEN` and runs `tools/fix-lint-with-claude.sh --ci` from the pull request's checkout, gated only on a lint failure; its sibling `rebase-tests:check_bot_commit` is unguarded too. Commit subject: `Classify the kerbside and instar lanes.` |
 | 1e | medium | sonnet | worktree | As 1c, for `andris`, `hunkydory`, `teneral`, `uncalibrated-sextant`, `divergulent`, `sfui`, `cloudgood`, `visual-digest-rust` and `development` itself. The first four were recorded as "carry guards already" and each has an unguarded `secret-scan.yml:gitleaks` on `[self-hosted, vm, debian-13, s]`; `uncalibrated-sextant` also has `pre-commit.yml:pre-commit` on `static`, unguarded, whose deliberate-exposure comment at `pre-commit.yml:107-128` is what makes it a `documented-exposure` remedy rather than a `guard` one, if the rubric agrees. `visual-digest-rust:content-scan:gitleaks` runs `tools/gitleaks-scan.sh` from the fork's checkout on `static`, which is the exact lane ryll's treatment was written for. `development`'s own `ci:lint-and-test`, `ci:audit-smoke` and `secret-scan:gitleaks` are in scope: this repository is inside its own audit matrix. Commit subject: `Classify the remaining fleet lanes.` |
@@ -735,6 +735,11 @@ claimed, including pull request #194 and the `sanity_checks` run on
   `uncalibrated-sextant:pre-commit:pre-commit`,
   `kerbside-patches:rebase-tests:automated_lint_fixer` and
   `visual-digest-rust:content-scan:gitleaks`.
+* The rubric states all four parts of the fork-safety test, and every
+  entry whose exposure is `RUNS_PR_CODE` or `READS_PR_CODE` names which
+  of the four the lane fails. An entry that fails none of them and is
+  still not `NO_CHECKOUT` is a contradiction the reconciliation step
+  resolves rather than records.
 * The twelve CodeQL repositories named in "What the survey found" each
   have an entry, and the issue filed by 1g names all twelve.
 * Phase 1's "What the survey found" states the counts this plan now
@@ -821,6 +826,21 @@ compares the repository's claim against its workflows alone. Phase 3
 proceeds on that basis whatever phase 2 does; if phase 2 ever
 unblocks, the line becomes a measurement and the criterion tightens.
 
+**The `pull_request_target` rule, written once, in the form that does
+not break the thing we want.** A `pull_request_target` job is a finding
+**if and only if** it checks out `github.event.pull_request.head.*` or
+otherwise runs head content. The criterion must not refuse the trigger
+on sight. `tools/fork-exposure.py` currently does, and that blanket
+rule has already bitten twice in `shakenfist/shakenfist` -- the
+labeller and the fork-safe lane -- because a fork-safe lane is
+precisely a `pull_request_target` job that reads the head as data from
+base-branch tooling, which is the arrangement that lets a fork get a CI
+signal at all. A criterion that forbids the trigger forbids the lane,
+and the lane is what the fleet is short of. This rule was settled with
+the session writing that repository's MERGE-TEMPLATE process, so that
+the two criteria cannot disagree about the same job; it is stated here
+because phase 3 is where it gets implemented.
+
 ### Phase 4: the inventory template
 
 The per-repository half, and it takes its shape from
@@ -856,6 +876,20 @@ and drops `xl`, `l`, `bound-l` and `bound-debian-13-docker`, so as it
 stands it would read an `l`-sized or bound ryll-style lane as
 GitHub-hosted and report nothing about it. That has to be reconciled
 before the script is a template, and it is open question 3.
+
+**This phase has a neighbour.** A separate audit is being drafted for
+`MERGE-TEMPLATE.md` and the fork-safe lane, by the session that wrote
+`fork-exposure.py`. The agreed division is that this plan's criterion
+owns anything workflow-shaped -- whether a posture is stated and
+whether the job inventory matches it -- and the neighbouring audit owns
+the template and the lane's existence. The seam that keeps them from
+contradicting each other is the parse rather than the policy: both take
+"is this job self-hosted, and can a fork's `pull_request` reach it"
+from `scripts/audit/text/workflows.py`, so two criteria may require
+different things of a job but cannot disagree about which jobs exist.
+That is the same reasoning as phase 1's decision 1, and it is why the
+label-set reconciliation above is this phase's problem rather than a
+tidiness exercise.
 
 That is a better fit for the fleet than ryll's `check-fork-guards.py`,
 because it works under either posture: the table describes what a job
