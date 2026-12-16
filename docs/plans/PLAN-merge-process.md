@@ -209,39 +209,76 @@ measurement is by how much.
 
 ### What exists to audit
 
-One of the 23 carries a `MERGE-TEMPLATE.md` today:
-shakenfist/ryll, 27,586 bytes and 655 lines.
-shakenfist/shakenfist#5311 is the second, 940 lines, open and
-unreviewed at the time of writing;
-shakenfist/client-python-k3s#195 is the third in progress. So a
-criterion asserting the file's presence across the in-scope
-matrix would fail 22 of 23 on the day it landed.
+**Two** of the 23 carry a `MERGE-TEMPLATE.md` today:
 
-The two copies that exist are more alike than that gap suggests.
-Their `##` skeletons are identical -- `Prompt`, `Philosophy`,
-`Process overview`, `Step 0`, `Step 2` through `Step 9`, and
-`Management session checklist` -- and every one of the wave
-sub-sections (`1a` to `1c`, `2a` to `2d`) appears in both under the
-same name. The 285-line difference is almost entirely additive:
-shakenfist adds four `###` sub-sections (the pinned-gitleaks note,
-the whole-tree `check-bidi.sh` note, what a fork-safe lane may and
-may not do, and what to do if CI was approved before the branch was
-read) and renames Step 7 from "Operator runs CI" to "Operator
-approves and runs CI". Nothing shared has diverged yet.
+| Repository | Lines | Bytes | How it got there |
+|---|---|---|---|
+| shakenfist/ryll | 655 | 27,586 | the original |
+| shakenfist/client-python-k3s | 714 | 32,176 | #195, merged 2026-12-16T20:52:45Z |
 
-That is the window this plan exists to use. Divergence between two
-copies of a document is cheap to resolve while it is still
-additive and expensive once both copies have rewritten the same
-paragraph differently.
+shakenfist/shakenfist#5311 would be the third, at 940 lines, and is
+open and unreviewed at the time of writing. So a criterion asserting
+the file's presence across the in-scope matrix would fail 21 of 23 on
+the day it landed, and **the two-landed-adopter condition this plan's
+extraction waits on is already met.** Phase 2 is not blocked.
 
-Neither copy has a `Step 1`. In both, Step 1 appears only in the
-Mermaid diagram, as "operator does a first-pass read (already done
-before invoking this template)". That is deliberate and identical
-in both, not drift -- but it means the written process begins one
-step after the step whose omission caused the incident, and no
-audit of a document can close that. It is the reason criterion A
-asserts a document and this plan does not claim to prevent a
-repeat.
+This was measured wrong first, and the error is worth recording
+because it is the one this plan's own tooling could make. A survey
+run on 2026-12-17 reported client-python-k3s as having no
+`MERGE-TEMPLATE.md`, and a `gh pr view 195` in the same session
+reported #195 open, hours after it had merged. Both were single
+unqualified reads -- `contents` with no `?ref=`, and `pr view`
+trusting whatever it was handed -- and both were wrong in the same
+direction. Read a negative against an explicit ref and confirm it
+before building on it; a criterion that reports "no merge process"
+from one such read files a finding against a repository that has
+one.
+
+The three copies are more alike than the line counts suggest, and
+where they differ the third copy settles an argument the first two
+could not. All three share `Prompt`, `Philosophy`, `Process
+overview`, `Step 0`, `Step 2` through `Step 9` and `Management
+session checklist`, and all three carry every wave sub-section
+(`1a` to `1c`, `2a` to `2d`) under the same name.
+
+Two differences matter to the extraction.
+
+**Step 1.** ryll's copy and shakenfist's have no `## Step 1`
+section: in both, Step 1 appears only in the Mermaid diagram, as
+"operator does a first-pass read (already done before invoking this
+template)". Two copies agreeing made that look deliberate.
+client-python-k3s#195 **added the section**, and gave the reason the
+other two never state -- that the operator's read "is the only pass
+made by someone who cannot be prompt-injected by what they are
+reading". So the omission was an inheritance, not a decision, and
+the step whose absence caused the incident now has a written home in
+one of the three copies.
+
+That is the clearest possible demonstration of why this plan
+extracts from two adopters rather than one, and it was found by
+reading the third copy rather than by arguing about the first two.
+An extraction from ryll alone, or from ryll and shakenfist, would
+have frozen a missing step into the fleet standard and been able to
+cite agreement as evidence.
+
+**Step 7's title.** shakenfist renames it from "Operator runs CI" to
+"Operator approves and runs CI"; client-python-k3s keeps ryll's
+title. So shakenfist is the divergent one here, which is the
+opposite of what the line counts imply, and the reason is its
+approval-as-boundary posture rather than carelessness. Phase 2a
+classifies this as deliberate.
+
+Everything else is additive: shakenfist adds four `###`
+sub-sections (the pinned-gitleaks note, the whole-tree
+`check-bidi.sh` note, what a fork-safe lane may and may not do, and
+what to do if CI was approved before the branch was read) and
+client-python-k3s adds one `##` section. No shared passage has yet
+been rewritten two different ways.
+
+That is the window this plan exists to use. Divergence between
+copies of a document is cheap to resolve while it is still additive
+and expensive once two copies have rewritten the same paragraph
+differently.
 
 ## Mission and problem statement
 
@@ -280,12 +317,14 @@ trustworthy. The two tiers are stated identically in both plans
 (see phase 4).
 
 **Making the operator read the branch.** The incident's proximate
-cause was an approval given before a first-pass read, and the
-written process has no section for that read -- in both existing
-copies Step 1 is a box in a diagram saying it has already happened.
-An audit of a document cannot change that. What the fleet can do
-about it instead is give the operator a verdict to look at, which
-is the lane, which is the other plan.
+cause was an approval given before a first-pass read. No audit can
+make that read happen; what an audit can do is make sure the process
+asks for it, and one of the three copies now does --
+client-python-k3s#195 added a `## Step 1` where ryll's and
+shakenfist's leave it as a box in a diagram marked already done. So
+the section is in scope for phase 2's extraction, and making the
+read itself more likely is the lane's job, which is the other plan's.
+This plan does not claim to prevent a repeat.
 
 Three further pieces of the same incident are filed and are nobody's
 plan: shakenfist/shakenfist#5313 (the `None` entry that made
@@ -319,12 +358,13 @@ nobody answers:** as recorded here; this plan does not build a lane.
 answers, and the volume differs by a factor of three.
 
 - *All 23 in-scope repositories*, because every one is public and
-  can receive a fork pull request tomorrow. Fails 22 of 23 on the
+  can receive a fork pull request tomorrow. Fails 21 of 23 on the
   day it lands.
 - *Repositories that have received at least one fork pull
-  request*, measured from provenance. Eight have history today, so
-  it fails seven once ryll complies, and a repository's first
-  outside contribution files the issue the same morning.
+  request*, measured from provenance. Eight have history today and
+  two of those eight already comply, so it fails six, and a
+  repository's first outside contribution files the issue the same
+  morning.
 - *Repositories with a fork-reachable self-hosted job*, which is the
   fork-guards criterion's own applicability test and would make the
   two criteria apply to the same set.
@@ -422,21 +462,24 @@ repository.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. The fork-safety rubric | Not started | |
-| 2. Extract the merge-process blocks | Blocked | |
+| 2. Extract the merge-process blocks | Not started | |
 | 3. The merge-process criterion | Not started | |
 | 4. The Step 7 coupling and the fleet sweep | Not started | |
 | 5. Push audit | Not started | |
 
-Phase 2 is `Blocked`, and on something cheap: two landed adopters.
-shakenfist/shakenfist#5311 is open and unreviewed, and
-shakenfist/client-python-k3s#195 is open. Neither is blocked on
-anything but review.
+Phase 2 was written as `Blocked` on two landed adopters and is
+not: shakenfist/client-python-k3s#195 merged on 2026-12-16, so with
+ryll's the condition is met and the phase can run. It runs better
+with three. shakenfist/shakenfist#5311 is open and unreviewed, and
+is the copy that carries the approval-as-boundary material the other
+two do not, so the operator's judgement is whether to extract from
+the two that have landed or wait for the third.
 
 **No criterion in this plan turns on before there is a worked
 example to copy.** The rule is the same one `PLAN-fork-guards.md`
 carries, and it is a rule rather than a preference because of what
 the numbers do to it. A criterion asserting that a repository has a
-`MERGE-TEMPLATE.md` would, today, open a finding in 22 of 23
+`MERGE-TEMPLATE.md` would, today, open a finding in 21 of 23
 repositories, and the fix instruction in every one of them would be
 "copy the template" naming a `templates/` directory with no
 template in it. That is not a check that gets adopted slowly; it is
@@ -704,10 +747,12 @@ requires it arrives once there is a template to point a finding at.
 
 ### Phase 2: extract the merge-process blocks
 
-`Blocked` on two landed adopters: shakenfist/shakenfist#5311 and
-shakenfist/client-python-k3s#195. With ryll's that makes three
-copies, which is one more than the condition needs and is the
-cheapest moment to read them together.
+Unblocked. shakenfist/ryll and shakenfist/client-python-k3s both
+carry a landed copy, which is the condition. shakenfist/shakenfist#5311
+would make a third, and is worth waiting for if it is close: it is the
+only copy written around an approval boundary, and 2a's
+deliberate-or-accidental judgement is better made with it than
+without. Waiting is the operator's call, not a blocker.
 
 The mechanism this phase chooses is not the one
 `development#574` proposed, and the reason is
@@ -1173,12 +1218,14 @@ chosen to defer to here, so that we do not forget them.
   is there; the question is whether a repository that reviews
   without a state file is failing a standard or choosing a
   workflow.
-* **The step the process does not have.** In both copies Step 1 --
-  the operator's first-pass read -- exists only as a box in the
-  Mermaid diagram, marked as already done. The incident is a Step 1
-  that did not happen. Giving it a section would be a change to
-  every adopter's document and is a question for the template's
-  owners rather than for this plan.
+* **Back-porting Step 1 to the copies that lack it.** ryll's and
+  shakenfist's documents leave the operator's first-pass read as a
+  box in the Mermaid diagram; client-python-k3s#195 wrote it a
+  section, with the reason the others never give -- it is the only
+  pass made by someone who cannot be prompt-injected by what they
+  are reading. Phase 2 extracts it as a block; adopting it is a pull
+  request in each of the two repositories, and neither is this
+  plan's to open.
 * **Holding the private repositories to the same standard.**
   `PLAN-external-audit-targets.md` brings repositories in another
   organisation into the audit. A merge process matters more, not
