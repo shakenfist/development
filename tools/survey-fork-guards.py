@@ -15,6 +15,10 @@ setting the checkout flag, and truncates each runs excerpt to 120
 characters, so that field is a pointer into the workflow and not evidence.
 It reads workflows with a bare open() rather than the audit's contained
 Repo.read(), so a symlink or oversize file in a clone is followed, not refused.
+Its output is not uniformly shaped: an unparseable workflow appends a record
+carrying only repo, workflow, job and error, with none of the lane, labels,
+guarded, checkout or runs keys every other record has, so a consumer must
+branch on shape.
 """
 
 import json
