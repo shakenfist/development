@@ -110,6 +110,7 @@ exclude = [
     'LICENSE',
     'tools/source-size-baseline',
     'tools/comment-block-baseline',
-    # Dated generated survey runs, evidence for PLAN-fork-guards.md.
+    # Dated, generated survey runs: regenerated wholesale, so a whole-file
+    # mark would attest to nothing.
     'tools/survey-fork-guards-*.json',
 ]

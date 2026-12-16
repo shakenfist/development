@@ -27,7 +27,11 @@ projects consistent. It contains no application code.
   `templates/source-size-ratchet/`, with its `source-size-baseline` of
   the files over the size threshold and `comment-block-baseline` of
   those with oversize comment blocks, run by the `source-size-ratchet`
-  pre-commit hook. The pull request automation's helpers used to live
+  pre-commit hook; plus the fork guards survey evidence, which is not a
+  template copy: `survey-fork-guards.py` and its dated
+  `survey-fork-guards-*.json` run are frozen, and phase 1 of
+  `docs/plans/PLAN-fork-guards.md` adds `fork-lane-survey.py` and
+  `fork-lane-verdicts.json`. The pull request automation's helpers used to live
   here too; they went with the retired comment addresser, and what the
   reviewer still needs ships inside
   `shakenfist/actions/review-pr-with-claude`.

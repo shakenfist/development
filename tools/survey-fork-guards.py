@@ -1,8 +1,14 @@
-"""Survey fork guards across exported .github trees.
+"""Frozen 2026-12-16 sighting of fork-reachable self-hosted jobs.
 
-Rules follow ryll/tools/check-fork-guards.py: a job is self-hosted when any
-label in its runs-on is in the fleet label set, and guarded when its if:
-carries the full_name == github.repository comparison in either operand order.
+Kept only as evidence for the corrections recorded against it in
+docs/plans/PLAN-fork-guards.md. Do not run or harden it, and do not trust
+its output as a verdict: it has no tests, and tools/fork-lane-survey.py
+replaces it (plan step 1a deletes this file).
+
+Its rules differ from ryll/tools/check-fork-guards.py in three ways: the
+label set adds s-cluster and persistent, an unresolvable runs-on is treated
+as self-hosted where ryll fails on it, and the event-pinning exclusion is
+not implemented. It also ignores a workflow_call caller's guard.
 """
 
 import json
@@ -186,8 +192,15 @@ def survey(root, repo):
     return findings
 
 
-all_findings = []
-base = sys.argv[1]
-for repo in sorted(os.listdir(base)):
-    all_findings.extend(survey(os.path.join(base, repo), repo))
-print(json.dumps(all_findings, indent=1))
+def main():
+    if len(sys.argv) != 2:
+        sys.exit('usage: survey-fork-guards.py DIRECTORY_OF_EXPORTED_GITHUB_TREES')
+    base = sys.argv[1]
+    all_findings = []
+    for repo in sorted(os.listdir(base)):
+        all_findings.extend(survey(os.path.join(base, repo), repo))
+    print(json.dumps(all_findings, indent=1))
+
+
+if __name__ == '__main__':
+    main()
