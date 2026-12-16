@@ -54,7 +54,8 @@ projects consistent. It contains no application code.
   request will close the issues it claims to fix. There is no merge
   queue here, so it reports rather than gates.
 - `.github/workflows/check-responder-environment.yml` -- a manual probe of
-  the `claude-code` runner pool: it puts `$HOME/bin` on the PATH and runs
+  the `claude-code` runner pool (where the Claude Code review jobs run;
+  "responder" is `llm-setup`'s term for them): it puts `$HOME/bin` on the PATH and runs
   `check-responder-environment`, whose assertions live in the private
   `llm-setup` repository and are installed by the runner's reconcile. It is
   dispatched by hand because it measures the runner, not a change here.

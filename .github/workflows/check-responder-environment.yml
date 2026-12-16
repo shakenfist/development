@@ -5,7 +5,11 @@
 # which the runner's reconcile installs into $HOME/bin. This workflow only
 # makes that script reachable and calls it, so it knows nothing of
 # llm-setup's layout. It is manual because it is about the runner, not
-# about any change here.
+# about any change here, and a scheduled run nobody watches would be no
+# better than none.
+#
+# This repository's run logs are public, so the script must report a
+# credential's presence, path and ownership only, never its contents.
 name: Check responder environment
 
 on:
@@ -21,9 +25,10 @@ jobs:
     timeout-minutes: 10
     steps:
       # $HOME/bin is not on the PATH a job inherits: the runner service
-      # captured a non-login PATH when it was configured. The script also
-      # looks its helpers up by bare name to assert they are on the PATH a
-      # job inherits, so this step is load-bearing, not just a way to reach it.
+      # captured a non-login PATH when it was configured. The script looks
+      # its helpers up by bare name, so without this step it would not find
+      # them; that it does find them proves the reconcile installed them in
+      # $HOME/bin, not that a job finds them unaided.
       - name: Put the helpers on the PATH
         run: echo "$HOME/bin" >> "$GITHUB_PATH"
 
@@ -34,4 +39,9 @@ jobs:
           # credential files (such as gh's hosts.yml) on disk, which this
           # variable does not shadow.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: check-responder-environment
+        run: |
+          command -v check-responder-environment >/dev/null || {
+            echo 'check-responder-environment is not in $HOME/bin: the runner reconcile from llm-setup has not run, or has not installed it' >&2
+            exit 1
+          }
+          check-responder-environment
