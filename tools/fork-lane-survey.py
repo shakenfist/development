@@ -50,8 +50,11 @@ Run with:
 `sys.path`, so a module planted beside this one cannot shadow the
 standard library. `scripts/` is added explicitly and is trusted
 repository content like any other import in this tree. The checkouts
-hold other repositories' content, so nothing here runs a script out of
-one.
+hold other repositories' content, so the survey reads them with `git`,
+which still honours each clone's own configuration (the `status` call
+evaluates its clean filters), so the checkouts must be ones the
+operator prepared from fleet repositories. Nothing else here runs a
+script out of one.
 
 Checking. `--check` re-runs the survey and holds its in-scope job set
 against `tools/fork-lane-verdicts.json`: it exits non-zero if any job
@@ -84,7 +87,7 @@ sys.path.insert(0, os.path.join(REPOSITORY_ROOT, 'scripts'))
 
 from audit.check import ToolFailure  # noqa: E402
 from audit.repo import REPO_OVERRIDES, Repo  # noqa: E402
-from audit.scope import MATRIX_WORKFLOW, matrix_repos  # noqa: E402
+from audit.scope import MATRIX_WORKFLOW, ScopeParseError, matrix_repos  # noqa: E402
 from audit.text.workflows import (  # noqa: E402
     EVENT_NAME_EQUALITY_RE, GITHUB_HOSTED_LABEL_RE, flow_trigger_re, indented_block,
     is_bound_runner_value, has_workflow_dispatch, job_is_push_guarded, job_is_tag_guarded,
@@ -97,9 +100,7 @@ from audit.text.workflows import (  # noqa: E402
 #: The two events a fork's pull request arrives on. `issue_comment`
 #: and `workflow_run` lanes are out of scope on purpose: they run the
 #: base branch's workflow and the control is the commenter's or the
-#: triggering run's standing, not a fork guard. The superseded
-#: 2026-12-16 survey counted them; the plan records where they are
-#: measured instead. `pull_request` runs
+#: triggering run's standing, not a fork guard. `pull_request` runs
 #: the fork's workflow file without secrets; `pull_request_target` runs
 #: the base branch's with them, against a head the fork chose. Both put
 #: a fork in front of a runner, so both are surveyed: a tool that reads
@@ -422,7 +423,10 @@ def event_pin(body):
         return None, ''
     if events - PINNING_EVENTS or 'pull_request' in condition:
         # A tag test beside a fork event does not confine the job: the
-        # other arm of the `||` is the fork lane.
+        # other arm of the `||` is the fork lane. The bare `pull_request`
+        # substring is deliberate too: a context path such as
+        # `github.event.pull_request.draft` defeats the pin, because being
+        # over-inclusive costs a verdict and under-inclusive loses a lane.
         return None, ''
     if not disjunction_is_confined(condition):
         return None, ''
@@ -719,9 +723,8 @@ def summarise(output):
 def tally_verdicts(verdict_file):
     """One line per count the plan's table states, read from the verdict file.
 
-    The plan quoted two figures derived by hand from these and got a
-    different wrong answer each time. A count worth stating in prose is
-    worth printing from the data it describes.
+    A count worth stating in prose is worth printing from the data it
+    describes.
     """
     verdicts = verdict_file.get('verdicts') or []
 
@@ -858,7 +861,7 @@ def shown(text):
 
 
 def shown_key(key):
-    return ':'.join(shown(part) for part in key)
+    return ':'.join(shown(str(part)) for part in key)
 
 
 def reconcile(job_keys, verdicts):
@@ -1026,7 +1029,7 @@ def main(argv=None):
         if args.write_snapshot:
             with open(SNAPSHOT_FILE, 'w', encoding='utf-8') as f:
                 f.write(json.dumps(snapshot(output), indent=1, sort_keys=True) + '\n')
-    except SurveyError as e:
+    except (SurveyError, ScopeParseError) as e:
         print(f'fork-lane-survey: {e}', file=sys.stderr)
         return 1
 

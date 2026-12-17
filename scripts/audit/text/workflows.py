@@ -443,8 +443,8 @@ def indented_block(body, key):
 STEP_ITEM_RE = re.compile(r'^(\s*)-(?:\s|$)')
 
 
-#: A sequence item, for finding a `steps:` list written at its key's own
-#: indentation rather than under it.
+#: A `steps:` key line, with or without a trailing comment, for finding
+#: a list written at the key's own indentation rather than under it.
 SAME_INDENT_STEPS_RE = re.compile(r'^(\s*)steps:\s*(?:#.*)?$')
 
 
@@ -458,6 +458,10 @@ def steps_region(body):
     what a job calling a reusable workflow looks like, so the mistake is
     silent and says "nothing runs here" about a job that runs
     everything. The fleet has one such workflow.
+
+    The fallback also recovers a normally-indented list whose key
+    carries a trailing comment, which indented_block()'s end-of-line
+    anchor on `steps:` misses.
 
     Only step parsing is widened. indented_block() keeps its meaning,
     because 38 other readers depend on it.

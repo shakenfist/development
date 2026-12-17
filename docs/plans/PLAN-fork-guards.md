@@ -280,8 +280,7 @@ runs a content scanner the repository itself ships.
 **The table below does not actually apply those rules, and should be
 read as a first sighting rather than as data.** Three of the four
 sentences above describe something the surveying script does not do.
-`tools/survey-fork-guards.py` carries its own label set
-(`:28-32`), which adds `s-cluster` and `persistent` to ryll's and
+`tools/survey-fork-guards.py` carried its own label set, which added `s-cluster` and `persistent` to ryll's and
 treats an unresolvable `runs-on` as self-hosted where ryll fails on
 it; it does not implement the event-pinning exclusion at all, and does
 not retain the `if:` text that would let the exclusion be checked after
@@ -685,15 +684,17 @@ forbids adding a sixth.
 #### What the survey found
 
 `python3 -I tools/fork-lane-survey.py --tally` prints the exposure and
-remedy counts below from the verdict file.
+remedy counts in the second table below from the verdict file; the
+first table comes from the survey itself.
 
 **The figures this plan stands behind.** These replace the 2026-12-16
 table's totals, and they come from `tools/fork-lane-survey.py` over a
 checkout of each of the 23 fully-scoped repositories at its default
 branch tip, reconciled against `tools/fork-lane-verdicts.json` by step
-1f on 2026-12-17. Both halves are reproducible:
-`python3 -I tools/fork-lane-survey.py --check` re-reads the clones and
-derives them again.
+1f on 2026-12-17. The verdict half is reproducible from this
+repository alone (`--check-snapshot`, `--tally`). Re-deriving the survey
+figures with `--check` needs the clone set at the shas the snapshot's
+`surveyed` block records, and four of those have since moved.
 
 | Measure | Count |
 |---|---|
@@ -1022,13 +1023,12 @@ claimed, including pull request #194 and the `sanity_checks` run on
    named for lanes rather than guards, because the plan's own
    correction is that the guard is not the subject.
 
-   The draft script and its run are committed with this plan even so,
-   as `tools/survey-fork-guards.py` and
-   `tools/survey-fork-guards-2026-12-16.json`. They are the 2026-12-16
-   sighting, and every correction above is stated against them, so
-   committing them is what makes those corrections checkable by
-   somebody who was not here. Step 1a deletes the script when its
-   replacement lands; the run stays as dated evidence. The script is a
+   The draft script and its run were committed with this plan, as
+   `tools/survey-fork-guards.py` and
+   `tools/survey-fork-guards-2026-12-16.json`. They were the 2026-12-16
+   sighting, and every correction above is stated against them. Step 1a
+   deleted the script when its replacement landed; the run stays as
+   dated evidence. The script is a
    frozen artefact, not a working tool: it has no tests, records no ref or
    SHA in its output, carries its own label set, imports `yaml` and
    does not check that its one path argument is a directory of clones.

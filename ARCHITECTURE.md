@@ -27,27 +27,27 @@ projects consistent. It contains no application code.
   `templates/source-size-ratchet/`, with its `source-size-baseline` of
   the files over the size threshold and `comment-block-baseline` of
   those with oversize comment blocks, run by the `source-size-ratchet`
-  pre-commit hook; plus the fork lane survey, which is not a template
-  copy: `fork-lane-survey.py` reads every repository the consistency
-  audit measures in full and emits one record per workflow job -- the
-  ref it was read at, whether a fork's pull request reaches the job
-  directly or through a local `workflow_call`, whether it is guarded,
-  pinned to another event or checks out, and whether its runner is one
-  of ours -- and `fork-lane-verdicts.json` carries the exposure level
-  and remedy recorded against each fork-reachable job it finds on a
-  runner of ours, or on one it cannot resolve, with the reason. The two
-  are held against each other by the survey's own `--check`, which
-  re-reads the clones, and by `--check-snapshot`, which reads the
-  committed job set in `fork-lane-snapshot.json` instead; the second is
-  what the `fork-lane-reconciliation` pre-commit hook runs, because the
-  hook runs in CI as well, with no sibling clone to read.
-  `survey-fork-guards-2026-12-16.json` is the
-  superseded first sighting of the same question, kept as dated
-  evidence of what was read that day;
-  `docs/plans/PLAN-fork-guards.md` is the work it opened. The pull
-  request automation's helpers used to live here too; they went with
-  the retired comment addresser, and what the reviewer still needs
-  ships inside `shakenfist/actions/review-pr-with-claude`.
+  pre-commit hook; plus the fork lane tooling, which is not a
+  template copy:
+  - `fork-lane-survey.py` reads every repository the consistency audit
+    measures in full and emits one record per workflow job: the ref it
+    was read at, whether a fork's pull request reaches the job directly
+    or through a local `workflow_call`, whether it is guarded, pinned to
+    another event or checks out, and whether its runner is one of ours.
+  - `fork-lane-verdicts.json` carries the exposure level and remedy
+    recorded, with the reason, against each fork-reachable job on a
+    runner of ours or on one the survey cannot resolve.
+  - `fork-lane-snapshot.json` is the committed in-scope job set. The
+    survey's `--check` re-reads the clones; `--check-snapshot` reads the
+    snapshot instead, and is what the `fork-lane-reconciliation`
+    pre-commit hook runs because the hook also runs in CI, with no
+    sibling clone.
+  - `survey-fork-guards-2026-12-16.json` is the superseded first
+    sighting, kept as dated evidence; `docs/plans/PLAN-fork-guards.md`
+    is the work it opened.
+  The pull request automation's helpers used to live here too; they
+  went with the retired comment addresser, and what the reviewer still
+  needs ships inside `shakenfist/actions/review-pr-with-claude`.
 - `.github/workflows/consistency-audit.yml` -- the weekly audit workflow.
 - `.github/workflows/renovate-fleet.yml` and `renovate-runner.json` --
   the central Renovate runner, which runs Renovate over every

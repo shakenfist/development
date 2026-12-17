@@ -85,9 +85,14 @@ hand edit with the reason in the pull request description; see
 The `fork-lane-reconciliation` hook runs on every commit and fails
 when `tools/fork-lane-verdicts.json` and `tools/fork-lane-snapshot.json`
 disagree about which fork-reachable jobs exist, so it can fail a commit
-that touches neither. A fleet workflow moving is what invalidates it:
-refresh the snapshot with `tools/fork-lane-survey.py --clones DIRECTORY --write-snapshot` (every repository in scope; a single `--repo-path` is refused)
-and add or remove the matching verdicts. The live-clone form,
+that touches neither. A fleet workflow moving invalidates it, and so
+does a change to the audit matrix or to a repository's `only_checks`
+override, because the hook compares the snapshot's repository set with
+the live scope. Refresh the snapshot with
+`tools/fork-lane-survey.py --clones DIRECTORY --write-snapshot`, which
+needs a clone of every repository in scope (a single `--repo-path` is
+refused), so land a scope change and the refresh together, and add or
+remove the matching verdicts. The live-clone form,
 `--check`, is by hand only and wants one detached default-branch
 checkout per repository (`--clones DIRECTORY`); see
 `docs/plans/PLAN-fork-guards.md`.
