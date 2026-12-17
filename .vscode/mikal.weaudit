@@ -57,10 +57,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit-check.py",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/diagram-discipline.md",
       "author": "mikal"
     },
@@ -537,10 +533,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_audit_snapshot.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_manage_issues.py",
       "author": "mikal"
     },
@@ -973,23 +965,11 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/registry.py",
-      "author": "mikal"
-    },
-    {
       "path": "templates/security-policy/README.md",
       "author": "mikal"
     },
     {
       "path": "templates/issue-fix/claude-model-fallback.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit_snapshot.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_metadata.py",
       "author": "mikal"
     },
     {
@@ -1049,15 +1029,7 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/mermaid-lint-ci.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/repo.py",
       "author": "mikal"
     },
     {
@@ -1138,10 +1110,6 @@
     },
     {
       "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/consistency-audits.md",
       "author": "mikal"
     },
     {
