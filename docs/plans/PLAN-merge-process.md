@@ -209,18 +209,18 @@ measurement is by how much.
 
 ### What exists to audit
 
-**Two** of the 23 carry a `MERGE-TEMPLATE.md` today:
+**Three** of the 23 carry a `MERGE-TEMPLATE.md` today:
 
 | Repository | Lines | Bytes | How it got there |
 |---|---|---|---|
 | shakenfist/ryll | 655 | 27,586 | the original |
 | shakenfist/client-python-k3s | 714 | 32,176 | #195, merged 2026-12-16T20:52:45Z |
+| shakenfist/shakenfist | 971 | 43,624 | #5311, merged 2026-12-17T04:58:01Z |
 
-shakenfist/shakenfist#5311 would be the third, at 940 lines, and is
-open and unreviewed at the time of writing. So a criterion asserting
-the file's presence across the in-scope matrix would fail 21 of 23 on
-the day it landed, and **the two-landed-adopter condition this plan's
-extraction waits on is already met.** Phase 2 is not blocked.
+So a criterion asserting the file's presence across the in-scope
+matrix would fail 20 of 23 on the day it landed, and **the
+two-landed-adopter condition this plan's extraction waits on is met
+with a copy to spare.** Phase 2 is not blocked.
 
 This was measured wrong first, and the error is worth recording
 because it is the one this plan's own tooling could make. A survey
@@ -243,20 +243,20 @@ session checklist`, and all three carry every wave sub-section
 
 Two differences matter to the extraction.
 
-**Step 1.** Two of the three copies now carry a `## Step 1`
-section: client-python-k3s on its default branch, added by
-client-python-k3s#195, and shakenfist's `merge-template` branch at
-`5235c88323`. ryll's copy and shakenfist's `develop` copy have none;
-in them Step 1 appears only in the Mermaid diagram, as "operator does
-a first-pass read (already done before invoking this template)". Two
-copies agreeing made that look deliberate. client-python-k3s#195
-**added the section**, and gave the reason the other two never state
--- that the operator's read "is the only pass made by someone who
-cannot be prompt-injected by what they are reading". shakenfist's
-branch adding it independently is evidence the omission was
-inherited, not a decision. So the step whose absence caused the
-incident has a written home in two copies, one landed and one on a
-branch, and the finding is about what has landed on `develop`.
+**Step 1.** Two of the three copies carry a `## Step 1` section,
+both on their default branches: client-python-k3s, added by
+client-python-k3s#195, and shakenfist, added by shakenfist#5311.
+ryll's copy has none; there Step 1 appears only in the Mermaid
+diagram, as "operator does a first-pass read (already done before
+invoking this template)". Two copies agreeing made that look
+deliberate. client-python-k3s#195 **added the section**, and gave the
+reason the other two never state -- that the operator's read "is the
+only pass made by someone who cannot be prompt-injected by what they
+are reading". shakenfist#5311 adding it independently, days later and
+in another repository, is evidence the omission was inherited rather
+than decided. So the step whose absence caused the incident now has a
+written home in two of the three landed copies, and only ryll's
+omits it.
 
 That is the clearest possible demonstration of why this plan
 extracts from two adopters rather than one, and it was found by
@@ -363,16 +363,16 @@ nobody answers:** as recorded here; this plan does not build a lane.
 answers, and the volume differs by a factor of three.
 
 - *All 23 in-scope repositories*, because every one is public and
-  can receive a fork pull request tomorrow. Fails 21 of 23 on the
+  can receive a fork pull request tomorrow. Fails 20 of 23 on the
   day it lands.
 - *Repositories that have received at least one fork pull
   request*, measured from provenance. Eight have history today. The
-  two that already carry a `MERGE-TEMPLATE.md` (ryll and
-  client-python-k3s) predate the shared blocks, so they fail the
-  block checks like the other six: all eight fail on the day it
-  lands (seven if `shakenfist/shakenfist#5311` lands and is
-  converted first). A repository's first outside contribution files
-  the issue the same morning.
+  three that already carry a `MERGE-TEMPLATE.md` (ryll,
+  client-python-k3s and shakenfist) predate the shared blocks, so
+  they fail the block checks like the other five: all eight fail on
+  the day it lands (seven if shakenfist's landed copy is converted
+  first). A repository's first outside contribution files the issue
+  the same morning.
 - *Repositories with a fork-reachable self-hosted job*, which is the
   fork-guards criterion's own applicability test and would make the
   two criteria apply to the same set.
@@ -481,13 +481,13 @@ repository.
 Phase 4 enters `Blocked` rather than `In progress` if it is reached before
 `PLAN-fork-guards.md` phase 6 lands: the sweep is unblocked, step 4a is not.
 
-The two-adopter condition is met: shakenfist/ryll and
-shakenfist/client-python-k3s both carry a landed copy since #195
-merged on 2026-12-16, so the phase can run. It runs better with
-three. shakenfist/shakenfist#5311 is open and unreviewed, and
-is the copy that carries the approval-as-boundary material the other
-two do not, so the operator's judgement is whether to extract from
-the two that have landed or wait for the third.
+The two-adopter condition is met with a copy to spare:
+shakenfist/ryll, shakenfist/client-python-k3s (#195, 2026-12-16) and
+shakenfist/shakenfist (#5311, 2026-12-17) all carry a landed copy, so
+the phase can run on all three. The third is the one carrying the
+approval-as-boundary material the other two do not, so the judgement
+about whether to extract from two or wait for a third no longer
+arises.
 
 **No criterion in this plan turns on before there is a worked
 example to copy.** The rule is the same one `PLAN-fork-guards.md`
@@ -844,8 +844,9 @@ would be the first that is not.
 One finding is phase 2's rather than this phase's, and is corrected
 at source in the same commit as this planning: phase 2a pinned
 `MERGE-TEMPLATE.md` at `dabd7acb59`, and that pin is now stale for
-everything except the rubric. The branch tip is `5235c88323`, 66
-lines added and 35 removed against the pin; Wave 0 now fetches
+everything except the rubric. The branch tip was `5235c88323`,
+which merged to `develop` as `baaa74206f` on 2026-12-17, 66 lines
+added and 35 removed against the pin; Wave 0 now fetches
 `pull/<NN>/head` without checking it out, gitleaks no longer ignores
 `:allow`, and the document gained a "Step 1: Operator's
 first-pass read" section (the management session checklist is at both
@@ -1002,12 +1003,12 @@ so the portable spelling is agreed rather than assumed.
 
 ### Phase 2: extract the merge-process blocks
 
-Unblocked. shakenfist/ryll and shakenfist/client-python-k3s both
-carry a landed copy, which is the condition. shakenfist/shakenfist#5311
-would make a third, and is worth waiting for if it is close: it is the
-only copy written around an approval boundary, and 2a's
-deliberate-or-accidental judgement is better made with it than
-without. Waiting is the operator's call, not a blocker.
+Unblocked. shakenfist/ryll, shakenfist/client-python-k3s and
+shakenfist/shakenfist all carry a landed copy, which is the condition
+and one more than it asks for. The third is the only copy written
+around an approval boundary, and 2a's deliberate-or-accidental
+judgement is better made with it than without, so there is nothing
+left to wait for.
 
 The mechanism this phase chooses is not the one
 `development#574` proposed, and the reason is
@@ -1034,7 +1035,7 @@ asserted as a skeleton than frozen as a block.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 2a | high | opus | none | Read all three `MERGE-TEMPLATE.md` copies -- shakenfist/ryll and shakenfist/client-python-k3s on their default branches at a commit you record, and shakenfist/shakenfist on branch `merge-template` at `5235c88323` (open PR #5311; the earlier pin `dabd7acb59` is stale, so read the branch tip and re-measure; phase 1's survey records the delta; if #5311 has merged by then read the default branch instead, and if the branch has been deleted without a merge, say so and stop rather than reconstructing it; never record 'no MERGE-TEMPLATE.md' from an unqualified read of shakenfist's default branch) -- and produce a table, in this plan, with one row per passage that two or more copies share: the passage, which copies carry it, and whether the differences between them are deliberate (a repository's language, toolchain or CI posture) or accidental (one copy improved and the others not told). Judge "accidental" by whether a maintainer would want both copies changed together; do not guess from wording alone, and where you cannot tell, say so in the row rather than picking. The known-deliberate differences are shakenfist's four extra `###` sub-sections and its Step 7 title; everything else being additive rather than divergent is a claim from 2026-12-17 that this step re-measures. |
+| 2a | high | opus | none | Read all three `MERGE-TEMPLATE.md` copies -- shakenfist/ryll and shakenfist/client-python-k3s on their default branches at a commit you record, and shakenfist/shakenfist on its default branch, where #5311 landed the copy as merge commit `baaa74206f` on 2026-12-17 with its content at `5235c88323` (the earlier pin `dabd7acb59` is stale by 66 added and 35 removed lines, and the copy reached 971 lines over its review rounds, so measure it rather than trusting either figure; phase 1's survey records the delta; never record 'no MERGE-TEMPLATE.md' from an unqualified read of shakenfist's default branch, which is a read this plan has already got wrong once) -- and produce a table, in this plan, with one row per passage that two or more copies share: the passage, which copies carry it, and whether the differences between them are deliberate (a repository's language, toolchain or CI posture) or accidental (one copy improved and the others not told). Judge "accidental" by whether a maintainer would want both copies changed together; do not guess from wording alone, and where you cannot tell, say so in the row rather than picking. The known-deliberate differences are shakenfist's four extra `###` sub-sections and its Step 7 title; everything else being additive rather than divergent is a claim from 2026-12-17 that this step re-measures. |
 | 2b | high | opus | none | From 2a's table write one shared block per shared passage into `templates/shared-blocks/`, following the format in that directory's README and the wording rules the three copies agree on. Each block is v1. Add each to the README's inventory with the same paragraph shape 1b used. Do not change any adopter's copy in this step -- extraction and adoption are separate, and an adopter's conversion is a pull request in that repository. |
 | 2c | medium | sonnet | none | Write `templates/merge-process/README.md`. It ships no file of its own: it names the blocks 2b wrote, the `##` skeleton the criterion asserts, and -- as `docs/templates.md` requires of any template that stays a template -- the answer to how drift in its copies is caught, which is "the blocks are byte-compared and the skeleton is asserted; everything else is the repository's own". Add a `templates/merge-process/` bullet to the `## Templates` list in `README.md`, in the shape of the `templates/shared-blocks/` entry. Say plainly that there is no byte-identical document template and why, citing the measured difference between the copies. |
 
@@ -1111,8 +1112,8 @@ phase with the sweep alone.
 
 **The sweep.** Drive the issues the criterion files to closure in
 the repositories that fail it -- eight on the default answer to
-*Open questions* 2, as of 2026-12-17 (seven if
-`shakenfist/shakenfist#5311` is converted first). The two existing
+*Open questions* 2, as of 2026-12-17 (seven if shakenfist's
+landed copy is converted first). The two existing
 adopters are in that set on purpose: their copies predate the
 blocks, converting them is the sweep's work and not a separate
 schedule, and the issue is how the conversion gets owned. One pull
