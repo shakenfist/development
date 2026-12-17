@@ -1,0 +1,650 @@
+#!/usr/bin/env python3
+
+"""Which jobs a fork's pull request can reach on a self-hosted runner.
+
+One record per job in every workflow of every repository the
+consistency audit measures in full, read from a checkout of that
+repository's default branch. The survey is evidence rather than a
+verdict: it says what a job is and how a fork reaches it, and leaves
+what to do about it to the verdict file beside it.
+
+Scope. The repositories are the audit's own matrix, read from
+`.github/workflows/consistency-audit.yml` through `audit.scope`, less
+every repository whose `REPO_OVERRIDES` entry carries `only_checks` --
+those are measured for a named subset of criteria, so no criterion
+here would ever read them. Both readings are in the output, under
+`matrix_source`, so a run says where its scope came from.
+
+The ref. Every record carries the branch and commit it was read at,
+because `Repo.read()` reads the working tree: a checkout sitting on a
+feature branch answers confidently about the wrong code. So a checkout
+is refused unless its HEAD is the tip of `refs/remotes/origin/<default
+branch>` and its working tree is clean. The default branch comes from
+`origin/HEAD` where the clone has it resolved, and from GitHub where it
+does not.
+
+Reachability. A workflow is fork-reachable when it declares
+`pull_request` or `pull_request_target`, in any of the three spellings
+YAML allows, or when a job in a fork-reachable workflow calls it with a
+local `uses:` and that calling job is itself neither fork-guarded nor
+pinned to another event. A callee reached only through guarded callers
+is not reachable, and every caller edge is recorded either way, so the
+reason is in the record. A job is fork-reachable when its workflow is,
+and the job itself is neither guarded nor pinned.
+
+The parse. Everything about a workflow is read with
+`audit.text.workflows`, the same line-based parse the criteria use, so
+a check written later can share it. Nothing here parses YAML, and
+nothing here defines a runner label set.
+
+Shape. Every record carries every key, including `error`, so a consumer
+never branches on shape. A workflow that cannot be read, or that the
+parse finds no jobs in, contributes one record carrying `error` and the
+defaults.
+
+Run with:
+
+    python3 -I tools/fork-lane-survey.py --clones DIRECTORY_OF_CHECKOUTS
+
+`-I` keeps `tools/` off `sys.path`, so a module a pull request plants
+beside this one cannot shadow the standard library; `scripts/` is put
+there explicitly instead. The checkouts hold other repositories'
+content, so nothing here runs anything out of one.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+
+TOOL_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+REPOSITORY_ROOT = os.path.dirname(TOOL_DIRECTORY)
+sys.path.insert(0, os.path.join(REPOSITORY_ROOT, 'scripts'))
+
+from audit.check import ToolFailure  # noqa: E402
+from audit.repo import REPO_OVERRIDES, Repo  # noqa: E402
+from audit.scope import MATRIX_WORKFLOW, matrix_repos  # noqa: E402
+from audit.text.workflows import (  # noqa: E402
+    EVENT_NAME_EQUALITY_RE, GITHUB_HOSTED_LABEL_RE, flow_trigger_re, indented_block,
+    is_bound_runner_value, has_workflow_dispatch, job_is_push_guarded, job_is_tag_guarded,
+    job_level_keys, parse_runner_labels, scalar_trigger_re, step_action, step_keys,
+    step_with_inputs, strip_yaml_comments, trigger_re, workflow_header, workflow_job_blocks,
+    workflow_step_blocks,
+)
+
+
+#: The two events a fork's pull request arrives on. `pull_request` runs
+#: the fork's workflow file without secrets; `pull_request_target` runs
+#: the base branch's with them, against a head the fork chose. Both put
+#: a fork in front of a runner, so both are surveyed: a tool that reads
+#: only the first says nothing about the class with the credentials.
+FORK_EVENTS = ('pull_request', 'pull_request_target')
+
+
+#: The events a job's `if:` can be confined to that a fork's pull
+#: request does not raise. A job pinned to these cannot run in a fork
+#: lane whatever its runner, so it leaves the inventory -- with the
+#: condition that pinned it, so the exclusion is auditable from the
+#: record.
+PINNING_EVENTS = frozenset({'schedule', 'merge_group', 'push', 'workflow_dispatch'})
+
+
+#: The fork guard, in both operand orders, because a contributor writes
+#: the comparison whichever way reads better and GitHub evaluates them
+#: the same. The reference implementation accepting both is ryll's
+#: tools/check-fork-guards.py.
+GUARD_RE = re.compile(
+    r'github\.event\.pull_request\.head\.repo\.full_name\s*==\s*github\.repository'
+    r'|github\.repository\s*==\s*github\.event\.pull_request\.head\.repo\.full_name'
+)
+
+
+#: A checkout written as a script rather than as an action: the two
+#: forms the fleet uses to fetch a pull request's head by hand.
+CHECKOUT_RUN_RE = re.compile(r'gh pr checkout|git fetch\b[^\n]*\bpull/|\bFETCH_HEAD\b')
+
+CHECKOUT_ACTION = 'actions/checkout'
+
+
+#: Seconds for one git plumbing invocation. The clones are another
+#: repository's content, so a read that never returns is theirs to
+#: cause and this tool's to bound.
+GIT_TIMEOUT = 60
+
+
+class SurveyError(Exception):
+    """The survey cannot be trusted, so it is not produced.
+
+    Every one of these is a question about the input rather than about
+    a workflow: a checkout that is not there, not a git repository, not
+    on its default branch, or not clean. A wrong answer about which
+    branch was read is the failure this tool exists to remove, so it is
+    raised rather than recorded.
+    """
+
+
+def full_scope_repositories(root):
+    """The repositories the audit measures against every criterion.
+
+    The matrix is read rather than listed, through the one parse of it
+    that exists, and the partially scoped repositories are the ones
+    `REPO_OVERRIDES` gives an `only_checks` list. Both readings are
+    reported with the output.
+    """
+    return [name for name in matrix_repos(root)
+            if not REPO_OVERRIDES.get(name, {}).get('only_checks')]
+
+
+def git(path, *args):
+    """Read-only git plumbing in a checkout: stdout, or None if it failed.
+
+    `--no-optional-locks` so that asking a checkout what state it is in
+    does not write its index. Nothing here may change a clone it reads.
+    """
+    try:
+        result = subprocess.run(
+            ['git', '--no-optional-locks', '-C', path] + list(args),
+            capture_output=True, text=True, timeout=GIT_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise SurveyError(f'git failed in {path}: {e}') from e
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
+def github_default_branch(repo):
+    """Ask GitHub which branch is the default, for a clone without origin/HEAD.
+
+    A clone cloned with a branch named rather than fetched from scratch
+    has no `refs/remotes/origin/HEAD` to resolve, and guessing from the
+    local refs would accept whatever branch the clone happened to be
+    on, which is the answer this tool must never give.
+    """
+    try:
+        result = repo.github.api_answer(
+            f'repos/{repo.org}/{repo.name}', 'the default branch',
+            jq='.default_branch')
+    except ToolFailure as e:
+        raise SurveyError(
+            f'{repo.name}: {repo.path} has no resolved origin/HEAD and GitHub '
+            f'could not be asked which branch is the default: {e}') from e
+    branch = result.stdout.strip()
+    if not branch:
+        raise SurveyError(
+            f'{repo.name}: GitHub named no default branch for {repo.org}/{repo.name}')
+    return branch
+
+
+def resolve_checkout(repo):
+    """The branch and commit of a checkout, refusing anything but its default branch.
+
+    Returns (branch, sha). Raises SurveyError for every state in which
+    the files on disk are not that repository's default branch as
+    `origin` has it: not a checkout, no default branch to compare
+    against, a HEAD somewhere else, or a working tree carrying changes
+    of its own.
+    """
+    head = git(repo.path, 'rev-parse', 'HEAD')
+    if head is None:
+        raise SurveyError(f'{repo.name}: {repo.path} is not a git checkout')
+
+    branch = git(repo.path, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')
+    if branch is None:
+        branch = github_default_branch(repo)
+    elif branch.startswith('origin/'):
+        branch = branch[len('origin/'):]
+
+    tip = git(repo.path, 'rev-parse', '--verify', f'refs/remotes/origin/{branch}^{{commit}}')
+    if tip is None:
+        raise SurveyError(
+            f'{repo.name}: {repo.path} has no refs/remotes/origin/{branch}, so there is '
+            f'nothing to check its HEAD against')
+    if tip != head:
+        raise SurveyError(
+            f'{repo.name}: {repo.path} is at {head}, not the tip of its default branch '
+            f'{branch} ({tip}), and the survey reads the working tree')
+
+    changes = git(repo.path, 'status', '--porcelain')
+    if changes is None:
+        raise SurveyError(f'{repo.name}: git could not report the state of {repo.path}')
+    if changes:
+        raise SurveyError(
+            f'{repo.name}: {repo.path} has {len(changes.splitlines())} uncommitted or '
+            f'untracked path(s), so its files are not {branch} at {head}')
+
+    return branch, head
+
+
+def workflow_names(repo):
+    """Every workflow file name in the checkout, readable or not.
+
+    `Repo.workflows()` lists only the ones it will read, which is right
+    for a criterion and wrong here: a workflow that is a link out of the
+    clone, a directory or an oversize file is a job set this tool cannot
+    see, and silence about it is the worst of the three answers.
+    """
+    directory = repo.join('.github', 'workflows')
+    if not (os.path.isdir(directory) and repo.contains(directory)):
+        return []
+    return sorted(name for name in os.listdir(directory)
+                  if name.endswith(('.yml', '.yaml')))
+
+
+def fork_triggers(content):
+    """The fork-driven events a workflow declares, in any of the three spellings.
+
+    All three forms for each event, separately: `trigger_re` matches
+    only the block form, and `pull_request_target` is a different key
+    from `pull_request` rather than a longer spelling of it, so a tool
+    testing one with one reader misses two classes at once.
+    """
+    header = strip_yaml_comments(workflow_header(content))
+    return [event for event in FORK_EVENTS
+            if (trigger_re(event).search(header)
+                or flow_trigger_re(event).search(header)
+                or scalar_trigger_re(event).search(header))]
+
+
+#: One item of a `runs-on:` written as a block sequence.
+RUNS_ON_ITEM_RE = re.compile(r'^\s*-\s*(.+?)\s*$')
+
+
+def runs_on_value(body):
+    """The job's `runs-on:` as one value string, or None when it has none.
+
+    The block-sequence spelling is folded into the flow form the rest of
+    `audit.text.workflows` reads, because `job_level_keys` reports a key
+    that introduces a block as the empty string -- and the fleet writes
+    its bound runners that way, so a job pinned to its own machine would
+    otherwise read as a job with no labels at all. A `runs-on:` mapping
+    (`group:`, `labels:`) folds to the empty string and stays unresolved:
+    its labels are not these lines.
+    """
+    keys = job_level_keys(body)
+    if 'runs-on' not in keys:
+        return None
+    if keys['runs-on']:
+        return keys['runs-on']
+    items = []
+    for line in (indented_block(body, 'runs-on') or '').splitlines():
+        if not line.strip():
+            continue
+        match = RUNS_ON_ITEM_RE.match(line)
+        if match is None:
+            return ''
+        items.append(match.group(1))
+    return f'[{", ".join(items)}]' if items else ''
+
+
+def runner(body):
+    """What the job's `runs-on:` says: (raw value, labels, self-hosted, form).
+
+    Self-hosted is the complement test: the labels resolved, and not one
+    of them is a GitHub-hosted image name. `fullmatch` rather than
+    `search`, because that pattern finds `ubuntu-22` inside
+    `ubuntu-22-04`, and `ubuntu-22-04` and `ubuntu-24-04` are fleet
+    self-hosted labels -- a job on one would read as GitHub-hosted and
+    leave the inventory, which is the permissive direction. Every real
+    image name still matches whole, because GitHub spells a minor
+    version with a dot and never a second hyphen.
+
+    Self-hosted is None, not False, when the value cannot be resolved:
+    an expression, a mapping, or no labels at all. Assuming either way
+    is what a survey is for and a guess is not.
+    """
+    value = runs_on_value(body)
+    if value is None:
+        return None, None, None, 'no-runner'
+    # A bound job writes 'bound-<image>', 'bound-<size>' and a
+    # 'bind-<token>' element, and that last one is always an expression,
+    # so the labels never resolve. It is a self-hosted runner by
+    # construction: the fleet has no bound GitHub-hosted pool.
+    if is_bound_runner_value(value):
+        return value, None, True, 'bound'
+    labels = parse_runner_labels(value)
+    if labels is None:
+        return value, None, None, 'expression'
+    if not labels:
+        return value, [], None, 'empty'
+    # No label set here, deliberately. Three copies of one already
+    # exist and they disagree: ryll's tools/check-fork-guards.py, ryll's
+    # .github/actionlint.yaml, which a check in that script holds the
+    # first to, and shakenfist/shakenfist's tools/fork-exposure.py.
+    # Which labels the pool really answers to is private-ci's to say and
+    # no repository here can read it, so this asks the question that
+    # needs no list. STATIC_ALLOWED_LABELS in audit.text.workflows is
+    # not a fourth: it lists only what may accompany 'static'.
+    hosted = any(GITHUB_HOSTED_LABEL_RE.fullmatch(label) for label in labels)
+    return value, labels, not hosted, 'labels'
+
+
+def event_pin(body):
+    """The events a job is confined to that a fork cannot raise: (reason, condition).
+
+    (None, '') when the job is not pinned. The condition comes back
+    verbatim as `job_level_keys` gathers it -- a folded or wrapped
+    scalar joined into one line -- so the exclusion can be read from the
+    record without opening the workflow again.
+
+    A negated test (`github.event_name != 'push'`) is not a pin and is
+    not read as one: it confines the job to everything else, which
+    includes the fork lane.
+    """
+    condition = job_level_keys(body).get('if') or ''
+    if not condition:
+        return None, ''
+    if job_is_push_guarded(body):
+        return 'tag-push', condition
+    if job_is_tag_guarded(body):
+        return 'tag', condition
+    events = set(EVENT_NAME_EQUALITY_RE.findall(condition))
+    if events and events <= PINNING_EVENTS:
+        return ','.join(sorted(events)), condition
+    return None, ''
+
+
+def job_uses(body):
+    """The reusable workflow a job calls, as written, or None."""
+    return (job_level_keys(body).get('uses') or '').strip().strip('"').strip("'") or None
+
+
+def local_callee(body):
+    """The workflow file a job's `uses:` names, when it is one in this repository.
+
+    GitHub accepts a called workflow in the same repository only as a
+    path from the repository root, so a reference that does not start
+    `./` names another repository's. Those are recorded as the `uses:`
+    they are and followed no further: their jobs are in a repository
+    this survey is not reading, and a caller's own runner labels say
+    nothing about theirs.
+    """
+    uses = job_uses(body)
+    if uses is None or not uses.startswith('./'):
+        return None
+    return os.path.basename(uses.split('@', 1)[0])
+
+
+def job_checkout(body):
+    """Whether the job checks out, and with what: (checkout, ref, step condition).
+
+    The ref and the step's own `if:` are recorded because they are what
+    separates a `pull_request_target` job reading the base branch from
+    one checking out `github.event.pull_request.head.sha`, and a
+    checkout every run from one a condition turns off. A job-level
+    `checkout: true` on its own cannot tell those apart.
+    """
+    for step in workflow_step_blocks(body):
+        if step_action(step) == CHECKOUT_ACTION:
+            return True, step_with_inputs(step).get('ref'), step_keys(step).get('if') or ''
+        if CHECKOUT_RUN_RE.search(strip_yaml_comments(step)):
+            return True, None, step_keys(step).get('if') or ''
+    return False, None, ''
+
+
+#: Every key a record carries, with the value that means "this question
+#: does not arise here". A consumer reads the same keys off a job on a
+#: GitHub-hosted runner, a job in a workflow nothing could read, and a
+#: job a fork runs code on.
+RECORD_DEFAULTS = {
+    'repository': None,
+    'ref': None,
+    'sha': None,
+    'workflow': None,
+    'job': None,
+    'runs_on': None,
+    'labels': None,
+    'self_hosted': None,
+    'runner_form': None,
+    'fork_events': [],
+    'reached_by': 'none',
+    'reached_via': [],
+    'uses': None,
+    'calls': None,
+    'guarded': False,
+    'guard_if': '',
+    'event_pinned': None,
+    'pinned_if': '',
+    'workflow_dispatch': False,
+    'checkout': False,
+    'checkout_ref': None,
+    'checkout_if': '',
+    'fork_reachable': False,
+    'error': None,
+}
+
+
+def record(**fields):
+    """One survey record, with every key present whatever the answer."""
+    unknown = set(fields) - set(RECORD_DEFAULTS)
+    if unknown:
+        raise SurveyError(f'record() given keys no consumer expects: {sorted(unknown)}')
+    row = dict(RECORD_DEFAULTS)
+    row.update(fields)
+    return row
+
+
+def read_workflows(repo, ref, sha):
+    """Every workflow's jobs, and a record for each one that yielded none.
+
+    Returns ({workflow: [(job, body)]}, {workflow: content}, [error record]).
+    """
+    jobs = {}
+    contents = {}
+    errors = []
+    for name in workflow_names(repo):
+        content = repo.workflow(name)
+        if content is None:
+            errors.append(record(
+                repository=repo.name, ref=ref, sha=sha, workflow=name,
+                error='not a readable file inside the checkout'))
+            continue
+        blocks = workflow_job_blocks(content)
+        if not blocks:
+            errors.append(record(
+                repository=repo.name, ref=ref, sha=sha, workflow=name,
+                error='no jobs could be read from this workflow'))
+            continue
+        contents[name] = content
+        jobs[name] = blocks
+    return jobs, contents, errors
+
+
+def call_edges(jobs):
+    """Every local `workflow_call` edge, with the calling job's guard state."""
+    edges = []
+    for caller, blocks in sorted(jobs.items()):
+        for job, body in blocks:
+            callee = local_callee(body)
+            if callee is None:
+                continue
+            condition = job_level_keys(body).get('if') or ''
+            pinned, _ = event_pin(body)
+            edges.append({
+                'workflow': caller,
+                'job': job,
+                'callee': callee,
+                'guarded': bool(GUARD_RE.search(condition)),
+                'if': condition,
+                'event_pinned': pinned,
+            })
+    return edges
+
+
+def reachable_workflows(jobs, contents, edges):
+    """Which workflows a fork's pull request reaches, and on which events.
+
+    Returns ({workflow: sorted events}, {callee: [caller edge]},
+    {workflow: directly declared events}). A
+    callee inherits the events of every caller that is itself reachable
+    and neither guarded nor pinned; one reached only through guarded or
+    pinned callers inherits none, and so is not fork-reachable. The
+    caller edges are returned whether they are open or shut, because
+    "reached only through a guarded caller" is the answer a reader of
+    the record most needs and cannot otherwise see.
+    """
+    direct = {name: fork_triggers(content) for name, content in contents.items()}
+    events = {name: set(found) for name, found in direct.items() if found}
+    changed = True
+    while changed:
+        changed = False
+        for edge in edges:
+            if edge['guarded'] or edge['event_pinned']:
+                continue
+            inherited = events.get(edge['workflow'])
+            if not inherited or edge['callee'] not in jobs:
+                continue
+            target = events.setdefault(edge['callee'], set())
+            if not inherited <= target:
+                target |= inherited
+                changed = True
+
+    via = {}
+    for edge in edges:
+        if edge['workflow'] in events and edge['callee'] in jobs:
+            via.setdefault(edge['callee'], []).append(
+                {key: edge[key] for key in ('workflow', 'job', 'guarded', 'if', 'event_pinned')})
+
+    return {name: sorted(found) for name, found in events.items()}, via, direct
+
+
+def survey_repository(repo, ref, sha):
+    """Every job record for one checkout, at the ref it was read at."""
+    jobs, contents, records = read_workflows(repo, ref, sha)
+    edges = call_edges(jobs)
+    events, via, direct = reachable_workflows(jobs, contents, edges)
+
+    for name in sorted(jobs):
+        dispatch = has_workflow_dispatch(contents[name])
+        for job, body in jobs[name]:
+            condition = job_level_keys(body).get('if') or ''
+            guarded = bool(GUARD_RE.search(condition))
+            pinned, pinned_if = event_pin(body)
+            value, labels, self_hosted, form = runner(body)
+            checkout, checkout_ref, checkout_if = job_checkout(body)
+            fork_events = events.get(name, [])
+            records.append(record(
+                repository=repo.name, ref=ref, sha=sha, workflow=name, job=job,
+                runs_on=value, labels=labels, self_hosted=self_hosted, runner_form=form,
+                fork_events=fork_events,
+                reached_by=('direct' if direct.get(name) else
+                            'workflow_call' if fork_events else 'none'),
+                reached_via=via.get(name, []),
+                uses=job_uses(body), calls=local_callee(body),
+                guarded=guarded,
+                guard_if=condition if guarded else '',
+                event_pinned=pinned,
+                pinned_if=pinned_if,
+                workflow_dispatch=dispatch,
+                checkout=checkout, checkout_ref=checkout_ref, checkout_if=checkout_if,
+                fork_reachable=bool(fork_events) and not guarded and not pinned,
+            ))
+    return records
+
+
+def checkouts_from_arguments(args, scope):
+    """The (repository, path) pairs to survey, or SurveyError.
+
+    `--clones` is the whole audit matrix at once and so insists on every
+    repository in scope: a missing clone there is a silently short
+    survey, and this tool's output is counted against the verdict file.
+    `--repo-path` is one checkout, named by its directory, for working
+    on a single repository.
+    """
+    pairs = []
+    if args.clones:
+        for name in scope:
+            path = os.path.join(args.clones, name)
+            if not os.path.isdir(path):
+                raise SurveyError(
+                    f'{name}: no checkout at {path}, so a survey of {args.clones} would '
+                    f'cover {len(scope) - 1} of the {len(scope)} repositories in scope')
+            pairs.append((name, path))
+    for path in args.repo_path:
+        name = os.path.basename(os.path.abspath(path))
+        if name not in scope:
+            raise SurveyError(
+                f'{path} is named for "{name}", which the audit does not measure in full; '
+                f'the survey covers {", ".join(scope)}')
+        if not os.path.isdir(path):
+            raise SurveyError(f'{name}: no checkout at {path}')
+        pairs.append((name, path))
+    if not pairs:
+        raise SurveyError('nothing to survey: give --clones or at least one --repo-path')
+    return pairs
+
+
+def survey(pairs, scope):
+    """The whole survey, as the object a run writes out."""
+    records = []
+    surveyed = []
+    for name, path in pairs:
+        repo = Repo(path, name)
+        ref, sha = resolve_checkout(repo)
+        surveyed.append({'repository': name, 'ref': ref, 'sha': sha, 'path': path})
+        records.extend(survey_repository(repo, ref, sha))
+    return {
+        'matrix_source': {
+            'workflow': MATRIX_WORKFLOW,
+            'read_by': 'audit.scope.matrix_repos',
+            'scoped_out': 'audit.repo.REPO_OVERRIDES entries carrying only_checks',
+            'repositories': scope,
+        },
+        'surveyed': surveyed,
+        'records': records,
+    }
+
+
+def summarise(output):
+    """One line per count a reader checks a run against."""
+    records = output['records']
+    reachable = [r for r in records if r['fork_reachable']]
+    unresolved = [r for r in reachable if r['runner_form'] in ('expression', 'empty')]
+    return [
+        f'{len(output["surveyed"])} checkouts, {len(records)} job records',
+        f'{len(reachable)} fork-reachable, of which '
+        f'{len([r for r in reachable if r["self_hosted"]])} self-hosted, '
+        f'{len([r for r in reachable if r["self_hosted"] is False])} GitHub-hosted, '
+        f'{len([r for r in reachable if r["runner_form"] == "no-runner"])} calling another '
+        f'workflow and {len(unresolved)} with a runs-on this cannot resolve',
+        f'{len([r for r in records if r["event_pinned"]])} pinned to another event, '
+        f'{len([r for r in records if r["guarded"]])} fork-guarded, '
+        f'{len([r for r in records if r["error"]])} workflows with no readable jobs',
+    ]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description='Survey the jobs a fork pull request reaches on a self-hosted runner.')
+    parser.add_argument(
+        '--clones', metavar='DIRECTORY',
+        help='a directory holding one checkout per repository, each named for its repository')
+    parser.add_argument(
+        '--repo-path', metavar='PATH', action='append', default=[],
+        help='one checkout, named by its directory; repeatable')
+    parser.add_argument(
+        '--output', metavar='FILE',
+        help='write the survey here rather than to standard output')
+    args = parser.parse_args(argv)
+
+    try:
+        scope = full_scope_repositories(REPOSITORY_ROOT)
+        output = survey(checkouts_from_arguments(args, scope), scope)
+    except SurveyError as e:
+        print(f'fork-lane-survey: {e}', file=sys.stderr)
+        return 1
+
+    text = json.dumps(output, indent=1, sort_keys=True)
+    if args.output:
+        with open(args.output, 'w', encoding='utf-8') as f:
+            f.write(text + '\n')
+    else:
+        print(text)
+    for line in summarise(output):
+        print(line, file=sys.stderr)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
