@@ -150,8 +150,8 @@
       "exposure": "UNREACHABLE",
       "fails": [],
       "remedy": "allowlist",
-      "remedy_in_place": true,
-      "reason": "Calls ./.github/workflows/pr-auto-review.yml, a workflow in this repository, with `needs: [lint, unit-tests, gitleaks]` and no `if:` of its own; all three needed jobs are skipped on a fork pull request by their same-repository guards, so this job is skipped and never starts the callee. The callee's review job is itself guarded on head.repo.full_name == github.repository. The survey does not evaluate the needs chain."
+      "remedy_in_place": false,
+      "reason": "Calls ./.github/workflows/pr-auto-review.yml, a workflow in this repository, with `needs: [lint, unit-tests, gitleaks]` and no `if:` of its own; all three needed jobs are skipped on a fork pull request by their same-repository guards, so this job is skipped and never starts the callee. The callee's review job is itself guarded on head.repo.full_name == github.repository. The survey does not evaluate the needs chain, and UNREACHABLE takes precedence over the local-callee reading. The workflow comment describing the lane is not an inventory entry, so the written record is still owed."
     },
     {
       "repository": "actions",
@@ -161,8 +161,8 @@
       "exposure": "NO_CHECKOUT",
       "fails": [],
       "remedy": "allowlist",
-      "remedy_in_place": true,
-      "reason": "One pinned dorny/paths-filter step that reads the changed files through pulls.listFiles on a pull request; the job has no checkout step and its own comment says that is why it carries no fork guard."
+      "remedy_in_place": false,
+      "reason": "One pinned dorny/paths-filter step that reads the changed files through pulls.listFiles on a pull request; the job has no checkout step and its own comment says that is why it carries no fork guard. That comment is not an inventory entry, so the written record an allowlist lane owes is still owed."
     },
     {
       "repository": "agent-python",
@@ -397,7 +397,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Whole body is `uses: shakenfist/actions/.github/workflows/smoke-cluster.yml@main` with `component_ref: ${{ github.sha }}`, so the runner and steps are the callee's. Re-read: that callee's smoke_cluster job has no fork guard and checks out the triggering repository at its ref to deploy a cluster, so this is likely a RUNS_PR_CODE lane held one repository away; the survey marks smoke_cluster not fork-reachable only because it sees no caller inside actions."
+      "reason": "The whole body is a `uses:` of shakenfist/actions smoke-cluster.yml@main, so the workflow that executes is that repository's and the level says only that. It is not thereby safe: the `with:` inputs name this repository and this run's commit (component: client-python, component_ref: github.sha), and smoke-cluster.yml, read in shakenfist/actions on 2026-12-17, carries no fork guard and no actions/checkout -- it passes the component and ref to shakenfist/actions/build-smoke-cluster@main, which deploys that ref into the cluster it builds on a bound runner. So a fork's code is deployed and run one repository away. The limit is recorded rather than classified past: the callee is outside this survey's scope, is pinned to @main rather than a commit, and can change with no pull request here, so nothing in this repository can assert what it does; closing the lane is shakenfist/actions' work."
     },
     {
       "repository": "client-python",
@@ -412,7 +412,7 @@
       ],
       "remedy": "guard",
       "remedy_in_place": false,
-      "reason": "Checks out and runs `tox -eflake8`, `uv pip install -r pyproject.toml` and `tox -epy3`: the branch's tox.ini chooses the dependencies and commands, its pyproject.toml chooses the install, and its test modules execute. No comment or doc in the repository accepts this lane (the fork guard on source_size_ratchet in the same file shows the repository guards the ratchet script but not these), so the remedy is a guard; the vm runner is ephemeral, which the reconciliation may judge sufficient."
+      "reason": "Checks out and runs `tox -eflake8`, `uv pip install -r pyproject.toml` and `tox -epy3`: the branch's tox.ini chooses the dependencies and commands, its pyproject.toml chooses the install, and its test modules execute. No comment or document in the repository accepts this lane -- the fork guard on source_size_ratchet in the same file shows the repository guards the ratchet script but not these -- so the remedy is a guard. The vm runner is ephemeral, which bounds what a fork reaches but is not one of the four parts and is not a remedy in this scheme."
     },
     {
       "repository": "client-python",
@@ -648,8 +648,8 @@
       "exposure": "READS_PR_CODE",
       "fails": [],
       "remedy": "allowlist",
-      "remedy_in_place": true,
-      "reason": "Checks out on pull_request and merge_group and runs a pinned dorny/paths-filter over the diff; the only other step is an `echo`. Nothing from the tree executes, and the workflow's own comment says the job checks out the tree but runs nothing from it and reads no secrets."
+      "remedy_in_place": false,
+      "reason": "Checks out on pull_request and merge_group and runs a pinned dorny/paths-filter over the diff; the only other step is an `echo`. Nothing from the tree executes, and the workflow's own comment says the job checks out the tree but runs nothing from it and reads no secrets. That comment is not an inventory entry, so the written record an allowlist lane owes is still owed."
     },
     {
       "repository": "clingwrap",
@@ -1291,7 +1291,7 @@
       ],
       "remedy": "treat",
       "remedy_in_place": false,
-      "reason": "Checks out with full history, installs a version-pinned, sha256-checked gitleaks binary, then runs tools/gitleaks-scan.sh from the checkout, which names .gitleaks.toml and .gitleaksignore in the tree. The binary is the base branch's choice but the driver script and the finding selection are the branch's, so (a) and (b); shakenfist:credential_scan records only (a) for the same shape. Restoring both from the base branch closes it."
+      "reason": "Checks out with full history, installs a version-pinned, sha256-checked gitleaks binary, then runs tools/gitleaks-scan.sh from the checkout, which names .gitleaks.toml and .gitleaksignore in the tree. The binary is the base branch's choice but the driver script (a) and the finding selection (b) are the branch's. Restoring both from the base branch closes it."
     },
     {
       "repository": "kerbside",
@@ -1480,11 +1480,11 @@
       "workflow": "functional-tests.yml",
       "job": "aggregate_results",
       "runs_on": "[self-hosted, static]",
-      "exposure": "NO_CHECKOUT",
+      "exposure": "READS_PR_CODE",
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "No checkout. Downloads the buildresult-* artifacts and cats their result.json files into a job output with find and a shell loop. Those artifacts are written by build_images, which ran branch scripts, so the content is fork-influenced data written to GITHUB_OUTPUT and later echoed in test_installs; it is read but not executed here, which is why NO_CHECKOUT holds, and a later step should re-read the injection surface."
+      "reason": "There is no actions/checkout step, but actions/download-artifact extracts the buildresult-* artifacts into buildresults/ in the working tree, so content the branch's own build produced does land on the static runner and the job is a reader rather than NO_CHECKOUT. A find and a shell loop cat each result.json into one job output; nothing from them executes here. The write is a single-line `echo \"results=${results}\" >> $GITHUB_OUTPUT` with no heredoc delimiter, and test_installs interpolates the output into a shell as `echo '${{ needs.aggregate_results.outputs.all_results }}'`, so bytes build_images wrote from the branch's build become commands there. The execution is recorded against test_installs: the four-part test is applied per job and does not model data crossing between jobs."
     },
     {
       "repository": "kerbside-patches",
@@ -1574,32 +1574,22 @@
       "workflow": "functional-tests.yml",
       "job": "local_build",
       "runs_on": null,
-      "exposure": "RUNS_PR_CODE",
-      "fails": [
-        "a",
-        "b",
-        "c",
-        "d"
-      ],
-      "remedy": "guard",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "The whole body is a uses: of ./.github/workflows/local-container-builds.yml, which is in this repository and so is not ELSEWHERE; the rubric gives no entry for a local callee's caller. The verdict mirrors the callee's local_build_matrix (scripts from the checkout, build of the branch's patched source on the vm pool). A guard on this job closes that route, but the callee is also reached by workflow_dispatch."
+      "reason": "The whole body is a `uses:` of ./.github/workflows/local-container-builds.yml, a workflow in this repository, so the caller has no steps and no runner of its own and puts no branch content on one. The executing lane is the callee's local_build_matrix, which carries its own verdict. A fork guard on this caller would close the callee's pull_request route in one place, though the callee is also reached by workflow_dispatch."
     },
     {
       "repository": "kerbside-patches",
       "workflow": "functional-tests.yml",
       "job": "patch_tests",
       "runs_on": null,
-      "exposure": "RUNS_PR_CODE",
-      "fails": [
-        "a",
-        "b",
-        "c",
-        "d"
-      ],
-      "remedy": "guard",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "The whole body is a uses: of ./.github/workflows/rebase-tests.yml and passes DAILY_REBASE_TOKEN; as with local_build the rubric has no entry for a local callee's caller, so the verdict mirrors the callee's patch_tests, which runs _build/test-apply.sh and tools/ci-install-test-deps.sh from the checkout. The callee's own jobs are classified separately."
+      "reason": "The whole body is a `uses:` of ./.github/workflows/rebase-tests.yml, a workflow in this repository, so the caller has no steps and no runner of its own and puts no branch content on one. The code runs in the callee's jobs, which carry their own verdicts here: rebase-tests.yml's patch_tests, lint_check, automated_lint_fixer and check_bot_commit. The caller passes DAILY_REBASE_TOKEN through, and a fork guard on this one job would close every one of those jobs' pull_request route at once, which is cheaper than four guards."
     },
     {
       "repository": "kerbside-patches",
@@ -1614,7 +1604,7 @@
       ],
       "remedy": "guard",
       "remedy_in_place": false,
-      "reason": "Checks out only shakenfist/actions and shakenfist/shakenfist, not this repository, but downloads the source tarballs built from the branch's patches, extracts them into kerbside-patches/src and deploys them with kolla-ansible on a bound VM, running kolla-ansible tests/check-failure.sh and the tools/check-deployer-* scripts. The executed code is the branch's through the artifact. Lower confidence than the checkout lanes: a later step should confirm how tools/ reaches the node."
+      "reason": "Checks out shakenfist/actions and shakenfist/shakenfist but not this repository, then downloads the source-<release> artifact assemble_source built from the branch's patches, extracts the tarballs into kerbside-patches/src and copies that tree to the deploy node. How tools/ reaches the node was the open question: setup-kerbside-environment@main checks out shakenfist/kerbside-patches with no ref:, so tools/ and _build/ on the node are the default branch's and not the pull request's. What the branch supplies is the tarball -- `(cd src/kolla-ansible; tests/check-failure.sh)` runs a script out of it over ssh, check-kolla-config.py reads its defaults file, and the deployed containers were built from it -- so branch content executes through the artifact rather than through a checkout (a), (c), and the deploy installs branch-built images (d)."
     },
     {
       "repository": "kerbside-patches",
@@ -1872,9 +1862,9 @@
         "b",
         "d"
       ],
-      "remedy": "documented-exposure",
-      "remedy_in_place": true,
-      "reason": "Checks out, installs pre-commit with pip into a venv and runs `pre-commit run skillsaw --all-files`, so the branch's .pre-commit-config.yaml chooses the hook's repository, rev and entry (a `repo: local`, `language: system` entry is a shell command) and pre-commit builds that hook environment from it. The workflow header and docs/development.md accept that every lane runs the pull request's own scripts, contained by the ephemeral vm and approval; that describes the lane only generally (it says \"scripts\", not a hook configuration), so the reconciliation may want it restated."
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Checks out, installs pre-commit with pip into a venv and runs `pre-commit run skillsaw --all-files`, so the branch's .pre-commit-config.yaml chooses the hook's repository, rev and entry (a `repo: local`, `language: system` entry is a shell command) and pre-commit builds that hook environment from it. The workflow header accepts that \"both jobs check out the pull request's tree and run a script from it\" and docs/development.md accepts the same for every lane; neither describes this job, which runs no script from the tree and instead installs third-party code the branch named. An acceptance of the wrong mechanism has not accepted this lane, so guard rather than documented-exposure -- one accurate sentence beside the step, as clingwrap carries, would make it documented-exposure again."
     },
     {
       "repository": "occystrap",
@@ -2138,11 +2128,12 @@
       "runs_on": "[self-hosted, static]",
       "exposure": "RUNS_PR_CODE",
       "fails": [
-        "a"
+        "a",
+        "b"
       ],
       "remedy": "treat",
       "remedy_in_place": false,
-      "reason": "Checks out with full history, installs a version-pinned and sha256-checked gitleaks binary, then runs tools/gitleaks-scan.sh from the checkout. The binary is the base branch's choice but the script driving it is the branch's, which is the (a) failure; ryll's gitleaks lane shows the treatment, which is to drive gitleaks from the workflow and take its configuration from the base branch."
+      "reason": "Checks out with full history, installs a version-pinned and sha256-checked gitleaks binary, then runs `tools/gitleaks-scan.sh --gitleaks /tmp/gitleaks` from the checkout. The binary is the workflow's own choice, but the driver script is the branch's (a) and that script passes `--config .gitleaks.toml` from the tree, so the branch also chooses which findings are reported (b). ryll's gitleaks lane shows the treatment: drive gitleaks from the workflow and restore the configuration from the base branch."
     },
     {
       "repository": "shakenfist",
@@ -2354,7 +2345,7 @@
       ],
       "remedy": "guard",
       "remedy_in_place": false,
-      "reason": "Checks out the branch and runs an explicit `github/codeql-action/autobuild` step with languages left to autodetection; with a Cargo workspace present that is a build driven by the branch's Cargo.toml and Cargo.lock, which resolves branch-chosen crates and runs build scripts and proc macros on the static pool. Doubt: exposure turns on which languages CodeQL detects, and shakenfist:analyze (no explicit build of this kind) was read as READS_PR_CODE failing (d); the reconciliation should weigh the two."
+      "reason": "Checks out the branch and runs github/codeql-action/autobuild with language selection left to autodetection; the root Cargo.toml puts a compiled language in reach, so autobuild runs cargo build, which resolves the crates Cargo.toml and Cargo.lock name and compiles the branch's build scripts and proc-macros on the static pool. Nothing has to be added to the tree for that, which is what separates it from shakenfist:codeql-analysis:analyze, where a root pyproject.toml alone gives the Python extractor no root to install from and the exposure waits on a fork adding setup.py or requirements.txt. Both lanes keep their levels, and the difference is the autobuild step's language rather than the guard."
     },
     {
       "repository": "visual-digest-rust",

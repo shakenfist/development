@@ -652,8 +652,8 @@ class NoLabelSetTest(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), '[]')
 
 
-class EndToEndTest(unittest.TestCase):
-    """One checkout through main(), as a run of the tool actually goes."""
+class OneCheckoutTestCase(unittest.TestCase):
+    """A real one-repository checkout, driven through main()."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -685,6 +685,10 @@ class EndToEndTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return survey.main(list(argv))
 
+
+class EndToEndTest(OneCheckoutTestCase):
+    """One checkout through main(), as a run of the tool actually goes."""
+
     def test_a_run_writes_a_survey_naming_its_scope_and_its_refs(self):
         output = os.path.join(self._tmp.name, 'survey.json')
         self.assertEqual(self.run_tool('--repo-path', self.root, '--output', output), 0)
@@ -707,6 +711,246 @@ class EndToEndTest(unittest.TestCase):
         absent = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, absent, ignore_errors=True)
         self.assertEqual(self.run_tool('--repo-path', os.path.join(absent, 'development')), 1)
+
+
+def verdict(repository='development', workflow_name='ci.yml', job_name='build', **overrides):
+    """One verdict, with every key the rubric's schema fixes."""
+    record = {
+        'repository': repository,
+        'workflow': workflow_name,
+        'job': job_name,
+        'runs_on': '[self-hosted, static]',
+        'exposure': 'RUNS_PR_CODE',
+        'fails': ['a'],
+        'remedy': 'guard',
+        'remedy_in_place': False,
+        'reason': 'Runs tools/build.sh from the checkout.',
+    }
+    record.update(overrides)
+    return record
+
+
+class InScopeTest(SurveyTestCase):
+    """Which jobs the reconciliation says a verdict is owed for."""
+
+    def keys(self):
+        return survey.in_scope_jobs(self.records())
+
+    def test_a_self_hosted_fork_reachable_job_is_in_scope(self):
+        self.write('ci.yml', workflow('on:\n  pull_request:', job('build')))
+        self.assertEqual(self.keys(), [('development', 'ci.yml', 'build')])
+
+    def test_an_unresolved_runner_is_in_scope_rather_than_exempt(self):
+        # The direction the whole plan takes: a runs-on the parse cannot
+        # resolve may well be one of ours, so it is classified rather
+        # than dropped for being harder to read.
+        self.write('ci.yml', workflow('on:\n  pull_request:',
+                                      job('build', runs_on='${{ inputs.runs_on }}')))
+        self.assertIsNone(self.one()['self_hosted'])
+        self.assertEqual(self.keys(), [('development', 'ci.yml', 'build')])
+
+    def test_a_job_calling_another_repository_is_in_scope(self):
+        self.write('ci.yml', workflow(
+            'on:\n  pull_request:',
+            job('review', uses='shakenfist/actions/.github/workflows/pr-auto-review.yml@main')))
+        self.assertEqual(self.keys(), [('development', 'ci.yml', 'review')])
+
+    def test_a_github_hosted_job_is_not_in_scope(self):
+        self.write('ci.yml', workflow('on:\n  pull_request:',
+                                      job('build', runs_on='ubuntu-latest')))
+        self.assertEqual(self.keys(), [])
+
+    def test_a_guarded_job_is_not_in_scope(self):
+        self.write('ci.yml', workflow('on:\n  pull_request:', job('build', condition=GUARD)))
+        self.assertEqual(self.keys(), [])
+
+    def test_an_event_pinned_job_is_not_in_scope(self):
+        self.write('ci.yml', workflow(
+            'on:\n  pull_request:\n  merge_group:',
+            job('build', condition="github.event_name == 'merge_group'")))
+        self.assertEqual(self.keys(), [])
+
+
+class VerdictValueTest(unittest.TestCase):
+    """The values every later phase reads without re-checking them."""
+
+    def problems(self, *verdicts):
+        return survey.verdict_problems(list(verdicts))
+
+    def test_a_complete_verdict_is_no_problem(self):
+        self.assertEqual(self.problems(verdict()), [])
+
+    def test_an_exposure_outside_the_five_is_reported(self):
+        found = self.problems(verdict(exposure='RUNS_FORK_CODE'))
+        self.assertEqual(len(found), 1)
+        self.assertIn('is not one of', found[0])
+
+    def test_each_of_the_five_exposures_is_accepted(self):
+        for exposure in survey.EXPOSURES:
+            fails = ['a'] if exposure == 'RUNS_PR_CODE' else []
+            self.assertEqual(self.problems(verdict(exposure=exposure, fails=fails,
+                                                   remedy='allowlist')), [])
+
+    def test_a_remedy_outside_the_four_is_reported(self):
+        found = self.problems(verdict(remedy='ignore'))
+        self.assertEqual(len(found), 1)
+        self.assertIn('remedy "ignore"', found[0])
+
+    def test_each_of_the_four_remedies_is_accepted(self):
+        for remedy in survey.REMEDIES:
+            self.assertEqual(self.problems(verdict(remedy=remedy)), [])
+
+    def test_an_empty_reason_is_reported(self):
+        self.assertIn('the reason is empty', self.problems(verdict(reason=''))[0])
+
+    def test_a_reason_of_whitespace_is_reported(self):
+        self.assertIn('the reason is empty', self.problems(verdict(reason='   \n'))[0])
+
+    def test_a_part_outside_the_four_is_reported(self):
+        self.assertIn('not one of the four parts', self.problems(verdict(fails=['e']))[0])
+
+    def test_runs_pr_code_failing_none_of_the_four_is_a_contradiction(self):
+        # A lane cannot execute branch content and fail none of the
+        # four; that is a wrong entry rather than a safe lane.
+        found = self.problems(verdict(exposure='RUNS_PR_CODE', fails=[]))
+        self.assertEqual(len(found), 1)
+        self.assertIn('empty fails', found[0])
+
+    def test_reads_pr_code_failing_none_of_the_four_is_not(self):
+        # The safest lane shape in the fleet: a reader whose tooling and
+        # configuration are all the base branch's.
+        self.assertEqual(
+            self.problems(verdict(exposure='READS_PR_CODE', fails=[], remedy='allowlist')), [])
+
+    def test_every_problem_names_the_job_it_is_about(self):
+        found = self.problems(verdict(repository='ryll', job_name='gitleaks', remedy='ignore'))
+        self.assertTrue(found[0].startswith('ryll:ci.yml:gitleaks:'), found[0])
+
+
+class ReconcileTest(unittest.TestCase):
+    """The job set and the verdicts held against each other."""
+
+    def test_a_matching_pair_is_no_problem(self):
+        key = ('development', 'ci.yml', 'build')
+        self.assertEqual(survey.reconcile([key], [verdict()]), [])
+
+    def test_a_job_with_no_verdict_is_reported(self):
+        found = survey.reconcile([('development', 'ci.yml', 'build')], [])
+        self.assertEqual(len(found), 1)
+        self.assertIn('no verdict names it', found[0])
+
+    def test_a_verdict_with_no_job_is_reported(self):
+        found = survey.reconcile([], [verdict()])
+        self.assertEqual(len(found), 1)
+        self.assertIn('finds no such in-scope job', found[0])
+
+    def test_two_verdicts_for_one_job_are_reported(self):
+        key = ('development', 'ci.yml', 'build')
+        found = survey.reconcile([key], [verdict(), verdict(reason='Again.')])
+        self.assertEqual(len(found), 1)
+        self.assertIn('2 verdicts for one job', found[0])
+
+    def test_the_committed_verdicts_reconcile_against_the_committed_snapshot(self):
+        # What the pre-commit hook runs, as a test as well, because the
+        # suite is what a contributor runs before the hook does.
+        with open(survey.VERDICTS_FILE, encoding='utf-8') as f:
+            verdicts = json.load(f)['verdicts']
+        with open(survey.SNAPSHOT_FILE, encoding='utf-8') as f:
+            keys = [tuple(entry) for entry in json.load(f)['in_scope']]
+        self.assertEqual(survey.reconcile(keys, verdicts), [])
+        self.assertEqual(survey.verdict_problems(verdicts), [])
+
+
+class CheckModeTest(OneCheckoutTestCase):
+    """Both check modes through main(), with the files they read faked.
+
+    The checkout the base class builds gives `--check` something real
+    to survey, and a path beside it something real to miss.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.verdicts_file = os.path.join(self._tmp.name, 'verdicts.json')
+        self.snapshot_file = os.path.join(self._tmp.name, 'snapshot.json')
+        for name, path in (('VERDICTS_FILE', self.verdicts_file),
+                           ('SNAPSHOT_FILE', self.snapshot_file)):
+            self.addCleanup(setattr, survey, name, getattr(survey, name))
+            setattr(survey, name, path)
+        self.key = ['development', 'ci.yml', 'build']
+        self.write_verdicts(verdict())
+        self.write_snapshot([self.key])
+
+    def write_verdicts(self, *verdicts):
+        with open(self.verdicts_file, 'w', encoding='utf-8') as f:
+            json.dump({'verdicts': list(verdicts)}, f)
+
+    def write_snapshot(self, keys):
+        with open(self.snapshot_file, 'w', encoding='utf-8') as f:
+            json.dump({'surveyed': [], 'in_scope': keys}, f)
+
+    def test_check_snapshot_passes_with_no_clones_present(self):
+        # The whole reason the snapshot form exists: ci.yml runs
+        # `pre-commit run --all-files` with this repository alone checked
+        # out, so the hook must not ask for a sibling checkout.
+        self.assertEqual(self.run_tool('--check-snapshot'), 0)
+
+    def test_check_snapshot_fails_on_a_job_with_no_verdict(self):
+        self.write_snapshot([self.key, ['development', 'ci.yml', 'other']])
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
+    def test_check_snapshot_fails_on_a_verdict_with_no_job(self):
+        self.write_snapshot([])
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
+    def test_check_snapshot_fails_on_a_verdict_value_outside_the_rubric(self):
+        self.write_verdicts(verdict(remedy='ignore'))
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
+    def test_check_snapshot_fails_when_the_snapshot_is_not_there(self):
+        os.remove(self.snapshot_file)
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
+    def test_check_passes_against_a_checkout_the_verdicts_match(self):
+        self.assertEqual(self.run_tool('--check', '--repo-path', self.root), 0)
+
+    def test_check_fails_when_a_clone_it_was_asked_to_read_is_missing(self):
+        # A gate that passes because there was nothing to read has
+        # measured nothing, so the absent checkout is the failure.
+        absent = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, absent, ignore_errors=True)
+        self.assertEqual(
+            self.run_tool('--check', '--repo-path', os.path.join(absent, 'development')), 1)
+
+    def test_check_fails_on_a_job_the_verdicts_do_not_name(self):
+        self.write_verdicts()
+        self.assertEqual(self.run_tool('--check', '--repo-path', self.root), 1)
+
+    def test_check_does_not_read_the_snapshot(self):
+        # The live-clone form must not be able to pass on a stale
+        # snapshot, which is why it re-surveys rather than reading one.
+        os.remove(self.snapshot_file)
+        self.assertEqual(self.run_tool('--check', '--repo-path', self.root), 0)
+
+    def test_asking_for_both_check_modes_is_refused(self):
+        self.assertEqual(self.run_tool('--check', '--check-snapshot', '--repo-path', self.root), 1)
+
+    def test_write_snapshot_writes_the_set_check_snapshot_then_passes_against(self):
+        os.remove(self.snapshot_file)
+        self.assertEqual(self.run_tool('--write-snapshot', '--repo-path', self.root), 0)
+        with open(self.snapshot_file, encoding='utf-8') as f:
+            written = json.load(f)
+        self.assertEqual(written['in_scope'], [self.key])
+        self.assertEqual(written['surveyed'],
+                         [{'repository': 'development', 'ref': 'main', 'sha': self.sha}])
+        self.assertEqual(self.run_tool('--check-snapshot'), 0)
+
+    def test_the_snapshot_records_no_checkout_path(self):
+        # The checkout is a throwaway directory on one machine, and a
+        # committed file dated to a directory is dated to nothing.
+        os.remove(self.snapshot_file)
+        self.assertEqual(self.run_tool('--write-snapshot', '--repo-path', self.root), 0)
+        with open(self.snapshot_file, encoding='utf-8') as f:
+            self.assertNotIn(self.root, f.read())
 
 
 if __name__ == '__main__':

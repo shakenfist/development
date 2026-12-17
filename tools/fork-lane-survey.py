@@ -50,6 +50,21 @@ Run with:
 beside this one cannot shadow the standard library; `scripts/` is put
 there explicitly instead. The checkouts hold other repositories'
 content, so nothing here runs anything out of one.
+
+Checking. `--check` re-runs the survey and holds its in-scope job set
+against `tools/fork-lane-verdicts.json`: it exits non-zero if any job
+lacks a verdict, if any verdict names a job the survey does not find,
+or if a clone it was asked to read is absent or is not at its default
+branch tip. It therefore needs the same `--clones` layout as a survey
+run: one checkout per repository in scope, each named for its
+repository, each detached at the tip of its default branch with a clean
+working tree. `--check-snapshot` makes the same comparison against
+`tools/fork-lane-snapshot.json` and reads no clone at all, which is why
+it is the only form the pre-commit hook runs. Both also refuse a
+verdict whose level or remedy is outside the rubric's classes, whose
+reason is empty, or which records executing branch content while
+failing none of the four parts. `--write-snapshot` refreshes the
+snapshot from a live survey, and wants `--check` run after it.
 """
 
 import argparse
@@ -112,6 +127,19 @@ CHECKOUT_ACTION = 'actions/checkout'
 #: repository's content, so a read that never returns is theirs to
 #: cause and this tool's to bound.
 GIT_TIMEOUT = 60
+
+
+#: The verdict file the check modes hold the survey against, and the
+#: committed job set `--check-snapshot` reads in place of the clones.
+VERDICTS_FILE = os.path.join(TOOL_DIRECTORY, 'fork-lane-verdicts.json')
+SNAPSHOT_FILE = os.path.join(TOOL_DIRECTORY, 'fork-lane-snapshot.json')
+
+
+#: The values a verdict may carry. A level or a remedy outside these is
+#: a typo that would otherwise read as a new class to every later phase.
+EXPOSURES = ('RUNS_PR_CODE', 'READS_PR_CODE', 'NO_CHECKOUT', 'ELSEWHERE', 'UNREACHABLE')
+REMEDIES = ('guard', 'treat', 'allowlist', 'documented-exposure')
+PARTS = ('a', 'b', 'c', 'd')
 
 
 class SurveyError(Exception):
@@ -614,6 +642,125 @@ def summarise(output):
     ]
 
 
+def in_scope_jobs(records):
+    """The jobs a verdict is owed for, as sorted (repository, workflow, job).
+
+    Fork-reachable and on a runner of ours *or* on one this cannot
+    resolve. An unresolved `runs-on` stays in: the survey records it as
+    unresolved because it may well be self-hosted, and dropping it
+    would exempt a lane for being harder to read. `self_hosted` is
+    `None` for both the unresolved forms and for a job whose whole body
+    calls another workflow, and both are classified.
+    """
+    return sorted(
+        (r['repository'], r['workflow'], r['job'])
+        for r in records if r['fork_reachable'] and r['self_hosted'] is not False)
+
+
+def snapshot(output):
+    """The committed job set `--check-snapshot` reads in place of the clones.
+
+    The survey itself is far too large and too volatile to commit: it
+    carries every job in the fleet and moves whenever any of them does.
+    What the reconciliation compares is the in-scope job set, so that is
+    what is frozen, with the ref and commit each repository was read at
+    so a stale snapshot can be dated. The checkout path is left out:
+    it is where one machine happened to put a throwaway checkout, and
+    committing it would date the file to a directory rather than to a
+    commit.
+    """
+    return {
+        'surveyed': [{key: entry[key] for key in ('repository', 'ref', 'sha')}
+                     for entry in output['surveyed']],
+        'in_scope': [list(key) for key in in_scope_jobs(output['records'])],
+    }
+
+
+def verdict_problems(verdicts):
+    """Every verdict value the later phases could not act on.
+
+    The level and the remedy must name one of the classes the rubric
+    defines, the reason must say what the job does with its checkout,
+    and a lane recorded as executing branch content must name a part of
+    the four-part test that it fails -- a `RUNS_PR_CODE` entry failing
+    none of the four is a contradiction rather than a finding.
+    """
+    problems = []
+    for verdict in verdicts:
+        where = f'{verdict["repository"]}:{verdict["workflow"]}:{verdict["job"]}'
+        if verdict['exposure'] not in EXPOSURES:
+            problems.append(f'{where}: exposure "{verdict["exposure"]}" is not one of '
+                            f'{", ".join(EXPOSURES)}')
+        if verdict['remedy'] not in REMEDIES:
+            problems.append(f'{where}: remedy "{verdict["remedy"]}" is not one of '
+                            f'{", ".join(REMEDIES)}')
+        if not str(verdict['reason']).strip():
+            problems.append(f'{where}: the reason is empty, and a lane with no reason cannot be '
+                            'guarded or allowlisted from this file')
+        for part in verdict['fails']:
+            if part not in PARTS:
+                problems.append(f'{where}: "{part}" is not one of the four parts')
+        if verdict['exposure'] == 'RUNS_PR_CODE' and not verdict['fails']:
+            problems.append(f'{where}: RUNS_PR_CODE with an empty fails -- a lane cannot execute '
+                            'branch content and fail none of the four parts')
+    return problems
+
+
+def reconcile(job_keys, verdicts):
+    """Every disagreement between an in-scope job set and the verdicts."""
+    problems = []
+    recorded = [(v['repository'], v['workflow'], v['job']) for v in verdicts]
+    for key in sorted(set(job_keys) - set(recorded)):
+        problems.append(f'{":".join(key)}: fork-reachable on a runner this survey counts, and no '
+                        'verdict names it')
+    for key in sorted(set(recorded) - set(job_keys)):
+        problems.append(f'{":".join(key)}: a verdict names it and the survey finds no such '
+                        'in-scope job')
+    for key in sorted({key for key in recorded if recorded.count(key) > 1}):
+        problems.append(f'{":".join(key)}: {recorded.count(key)} verdicts for one job')
+    return problems
+
+
+def read_json(path, what):
+    """One JSON file, or SurveyError naming what was wanted from it."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except OSError as e:
+        raise SurveyError(f'{what} cannot be read at {path}: {e}') from e
+    except ValueError as e:
+        raise SurveyError(f'{what} at {path} is not JSON: {e}') from e
+
+
+def check(args, scope):
+    """The job set and the verdicts, held against each other.
+
+    Two sources for the job set, and the difference is the point.
+    `--check` re-runs the survey against the clones, so it also fails
+    when one of them is missing or is not on its default branch: a gate
+    that passes because there was nothing to read has measured nothing.
+    `--check-snapshot` reads the committed snapshot instead, which is
+    the only form the pre-commit hook may run, because `ci.yml` runs
+    `pre-commit run --all-files` with this repository alone checked out
+    and a hook that failed on a missing clone would leave a required
+    check permanently red.
+    """
+    verdicts = read_json(VERDICTS_FILE, 'the verdict file')['verdicts']
+    if args.check_snapshot:
+        source = f'the snapshot at {SNAPSHOT_FILE}'
+        job_keys = [tuple(entry) for entry in read_json(SNAPSHOT_FILE, 'the snapshot')['in_scope']]
+    else:
+        source = 'a survey of the clones'
+        job_keys = in_scope_jobs(survey(checkouts_from_arguments(args, scope), scope)['records'])
+
+    problems = reconcile(job_keys, verdicts) + verdict_problems(verdicts)
+    for problem in problems:
+        print(f'fork-lane-survey: {problem}', file=sys.stderr)
+    print(f'fork-lane-survey: {len(job_keys)} in-scope jobs from {source}, {len(verdicts)} '
+          f'verdicts, {len(problems)} problems', file=sys.stderr)
+    return 1 if problems else 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description='Survey the jobs a fork pull request reaches on a self-hosted runner.')
@@ -626,11 +773,30 @@ def main(argv=None):
     parser.add_argument(
         '--output', metavar='FILE',
         help='write the survey here rather than to standard output')
+    parser.add_argument(
+        '--check', action='store_true',
+        help='re-survey the clones and exit non-zero on any disagreement with the verdict file, '
+             'or on a clone that is not there')
+    parser.add_argument(
+        '--check-snapshot', action='store_true',
+        help='hold the verdict file against tools/fork-lane-snapshot.json instead, which needs no '
+             'clones; the only form the pre-commit hook runs')
+    parser.add_argument(
+        '--write-snapshot', action='store_true',
+        help='write tools/fork-lane-snapshot.json from a survey of the clones')
     args = parser.parse_args(argv)
 
     try:
         scope = full_scope_repositories(REPOSITORY_ROOT)
+        if args.check or args.check_snapshot:
+            if args.check and args.check_snapshot:
+                raise SurveyError('--check reads the clones and --check-snapshot reads the '
+                                  'snapshot; ask for one of them')
+            return check(args, scope)
         output = survey(checkouts_from_arguments(args, scope), scope)
+        if args.write_snapshot:
+            with open(SNAPSHOT_FILE, 'w', encoding='utf-8') as f:
+                f.write(json.dumps(snapshot(output), indent=1, sort_keys=True) + '\n')
     except SurveyError as e:
         print(f'fork-lane-survey: {e}', file=sys.stderr)
         return 1
@@ -639,7 +805,7 @@ def main(argv=None):
     if args.output:
         with open(args.output, 'w', encoding='utf-8') as f:
             f.write(text + '\n')
-    else:
+    elif not args.write_snapshot:
         print(text)
     for line in summarise(output):
         print(line, file=sys.stderr)

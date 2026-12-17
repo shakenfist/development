@@ -318,6 +318,16 @@ allowlisted or counted from it.
 
 totals: build 48 scan 15 repos affected 17
 
+**Superseded on 2026-12-17 by phase 1's "What the survey found".**
+Those totals are not the figures this plan stands behind. The set they
+count is 63 hand-classified jobs; the reproducible reading is 564 job
+records over the same 23 repositories, of which 175 are fork-reachable
+on a runner of ours or on one the parse cannot resolve, each carrying a
+verdict in `tools/fork-lane-verdicts.json` and held to that job set by
+`tools/fork-lane-survey.py --check`. The table above is kept as the
+first sighting, and as the record of how a first sighting fails;
+nothing is guarded, allowlisted or counted from it.
+
 Those totals are arithmetically consistent with the rows, and the rows
 agree with the raw run: all 63 jobs named appear in it as unguarded,
 non-reusable, `pull_request`-lane jobs. What is wrong with them is what
@@ -674,6 +684,98 @@ forbids adding a sixth.
 
 #### What the survey found
 
+**The figures this plan stands behind.** These replace the 2026-12-16
+table's totals, and they come from `tools/fork-lane-survey.py` over a
+checkout of each of the 23 fully-scoped repositories at its default
+branch tip, reconciled against `tools/fork-lane-verdicts.json` by step
+1f on 2026-12-17. Both halves are reproducible:
+`python3 -I tools/fork-lane-survey.py --check` re-reads the clones and
+derives them again.
+
+| Measure | Count |
+|---|---|
+| Job records, over 23 repositories | 564 |
+| Pinned to another event | 118 |
+| Fork-guarded | 68 |
+| Fork-reachable | 175 |
+| ... on a runner of ours | 147 |
+| ... on a `runs-on` the parse cannot resolve | 28 |
+| ... on a GitHub-hosted runner | 0 |
+| **In scope, and carrying a verdict** | **175** |
+
+Every fork-reachable job in the fleet is in scope, because none of
+them is GitHub-hosted. The 28 unresolved are 27 jobs whose whole body
+calls another workflow and one whose `runs-on` is an expression; both
+forms are classified rather than dropped, which is what the
+reconciliation's job-set test enforces.
+
+| Exposure | Lanes | Remedy | Lanes |
+|---|---|---|---|
+| `RUNS_PR_CODE` | 75 | `allowlist` | 91 |
+| `NO_CHECKOUT` | 49 | `guard` | 42 |
+| `READS_PR_CODE` | 26 | `treat` | 26 |
+| `ELSEWHERE` | 24 | `documented-exposure` | 16 |
+| `UNREACHABLE` | 1 | -- | -- |
+
+28 of the 175 record `remedy_in_place: true` -- 16 `documented-exposure`
+acceptances, one treatment (`ryll:ci:gitleaks`) and the eleven
+`allowlist` lanes ryll's `ALLOWED` and shakenfist's `EXPOSURE` already
+enumerate. The other 147 are owed something, and 91 of those owe only
+the written record.
+
+**What the reconciliation moved, and the five calls it had to make.**
+1f re-read all 77 `RUNS_PR_CODE` verdicts against their workflows and
+changed thirteen entries. Every one of the 77 does execute branch
+content: no lane was at the wrong level on its own steps, and the two
+that moved out of `RUNS_PR_CODE` have no steps at all. The five
+cross-batch disagreements were rules rather than entries, and each is
+now stated in the rubric.
+
+| Disagreement | Settled as |
+|---|---|
+| A gitleaks lane driven by a script from the tree: `["a"]` or `["a","b"]` | `["a","b"]`. The script also passes `--config .gitleaks.toml` from the tree, so the finding selection is the branch's too. `fails` is the complete list of parts, not the shortest route to the remedy; the rubric's worked example was the outlier and was corrected. |
+| `remedy_in_place` on an `allowlist` lane: does a workflow comment count | No. An inventory entry is a per-lane record, enumerable and checked for staleness; ryll's `ALLOWED` and shakenfist's `EXPOSURE` are two, a comment is not. Eleven of the 91 `allowlist` lanes are `true`. |
+| A caller whose whole body is a `uses:` of a *local* workflow | `NO_CHECKOUT`, `fails` empty, `allowlist`: it has no steps and no runner. `ELSEWHERE` means another repository, and mirroring the callee's verdict describes code the entry does not name. `UNREACHABLE` still wins for `actions:ci:automated_reviewer`. The reason says a guard on the caller closes every callee job at once. |
+| `client-python:functional-tests:functional_matrix`, whose callee deploys this branch | Stays `ELSEWHERE`, with the limit recorded: the callee was read in `shakenfist/actions` on 2026-12-17, carries no fork guard and deploys the ref the caller passes, and is pinned to `@main` rather than a commit. A verdict file for one repository cannot assert a lane held one repository away. |
+| `kerbside-patches:test_installs` and `aggregate_results`, both flagged by 1d | `test_installs` confirmed: `tools/` on the deploy node comes from `setup-kerbside-environment@main`'s own default-branch checkout, so what the branch supplies is the tarball, and `tests/check-failure.sh` is run out of it. `aggregate_results` is a reader, not `NO_CHECKOUT`: `download-artifact` puts branch-built content in the tree. Its unquoted `GITHUB_OUTPUT` write and `test_installs`' interpolation of it are named in both reasons, because the four-part test is per job. |
+
+One remedy moved outside those five:
+`occystrap:supply-chain:agent-context` goes from `documented-exposure`
+to `guard`. Its acceptance says both jobs of that workflow "check out
+the pull request's tree and run a script from it", and this job runs no
+script from the tree -- it installs third-party code the branch's
+`.pre-commit-config.yaml` names. An acceptance of the wrong mechanism
+has not accepted the lane, which is the rubric's second condition. The
+fix is a sentence rather than a guard, and the reason says so.
+
+**CodeQL, measured rather than carried forward.** The "twelve
+repositories run CodeQL `analyze` unguarded" below was true when it was
+read and is not true now: counted from the survey, 22 of the 23 carry
+`codeql-analysis.yml:analyze`, **16 of them guarded and six not** --
+`divergulent`, `kerbside`, `kerbside-patches`, `sfui`, `shakenfist` and
+`visual-digest-rust`. Six of the twelve (`agent-python`,
+`client-python`, `client-python-k3s`, `clingwrap`, `library-utilities`
+and `occystrap`) have taken the template's guard since, which is the
+resync this phase deliberately left to its own pull requests.
+`cloudgood` still has no CodeQL workflow at all, so 22 + 1 = 23 and the
+third state is unchanged.
+
+**And of those six, only three run `autobuild`.** `divergulent`,
+`kerbside-patches` and `sfui` have no autobuild step, `divergulent`
+deliberately: a comment above its `init` says it was removed because
+the Python autobuild would run pyproject hooks and a pip resolve the
+branch authored, on a persistent runner. So the framing below -- a fork
+adds a root `setup.py` and autobuild installs branch-chosen
+dependencies -- describes `kerbside`, `visual-digest-rust` and
+`shakenfist`, and not the other three. It also does not describe the
+two Rust lanes at all. `kerbside` pins `languages` including `rust` and
+`visual-digest-rust` autodetects over a root `Cargo.toml`, so in both a
+Cargo build runs the branch's `build.rs` and proc-macros with nothing
+to add to the tree and no condition to flip: both are `RUNS_PR_CODE`
+failing (c) and (d), where `shakenfist`'s lane is `READS_PR_CODE`
+failing (d) and its exposure waits on the fork adding a root. That
+three-way split, and not the count, is what 1g's issue is about.
+
 Read on 2026-12-16 and 2026-12-17 against each repository's default
 branch as `origin` has it, against `shakenfist/ryll` at
 `origin/develop`, and against the raw run in
@@ -705,6 +807,10 @@ is written around. The raw
 run holds 65 further unguarded `pull_request`-lane jobs with a checkout
 that the table does not name, and no committed artefact says why they
 were dropped.
+
+The next two paragraphs are the 2026-12-16 and 2026-12-17 readings,
+superseded by the measured figures above and kept because the
+reasoning that follows them was done against them.
 
 **Twelve repositories run CodeQL `analyze` unguarded on
 `[self-hosted, static]`**, the host holding `/srv/github/id_ci` and
@@ -1027,7 +1133,10 @@ order:
   guard in a file a pull request here cannot edit is a stronger
   control than one here, but it is not readable from this repository,
   so the level says where the code comes from and the reason says what
-  guards it.
+  guards it. **A callee in *this* repository is not `ELSEWHERE`** --
+  1f settled that, because the definition says another repository and
+  a local callee's code comes out of this tree. See the local-callee
+  rule below.
 * `UNREACHABLE` -- a `pull_request` cannot start the job, and the
   survey said it could. This is a correction to the survey, not a
   restatement of it: the survey already drops event-pinned jobs and
@@ -1039,7 +1148,12 @@ order:
 * `NO_CHECKOUT` -- no step puts branch content in the working tree on
   a `pull_request`. A job whose checkout step is conditioned on
   another event is in this class, and the survey's `checkout` flag is
-  not the test: `checkout_if` is.
+  not the test: `checkout_if` is. The test is branch content in the
+  tree and not the name `actions/checkout`: 1f moved
+  `kerbside-patches:aggregate_results` out of this class because
+  `actions/download-artifact` extracts what a fork-reachable job built
+  from the branch, which is branch-derived content on the runner by
+  another route.
 * `RUNS_PR_CODE` -- some step executes something whose content or
   identity the branch supplies. A script or program invoked from the
   checkout, a test suite collected from it, a `pip`, `uv` or `tox`
@@ -1078,6 +1192,27 @@ the four, so an empty `fails` there is an error to resolve. A
 a correctly treated or intrinsically safe reader looks like, and it is
 the lane shape the fleet wants more of.
 
+**The four parts do not overlap, and the boundary 1f had to settle is
+(a) against (c).** Each part names a different thing the job pulls out
+of the tree: (a) the entry points the workflow invokes by path, (b) the
+configuration files that invocation reads, (c) branch content the tool
+then imports, collects or executes *beyond* the entry point -- test
+modules, an installed package, a hook environment, an agent acting on
+the tree -- and (d) dependency resolution an in-tree manifest drives.
+So a driver script run from the checkout is an (a) failure and not
+also a (c) one, which is what makes `treat` reachable at all: on the
+other reading every in-tree script would fail (c) and the rubric's own
+worked example, `ryll:ci:gitleaks`'s shape, could never be treated.
+
+**The test is applied per job.** It asks what one job takes from the
+tree, and it does not model data crossing from one job to another.
+`kerbside-patches:aggregate_results` is the case: it executes nothing,
+but it writes a fork-influenced artifact's bytes into `GITHUB_OUTPUT`
+with no heredoc delimiter and `test_installs` interpolates that output
+into a shell. Where that happens the execution is recorded against the
+job that executes, and the flow is named in both reasons; the parts
+are not stretched to cover it.
+
 **Choosing the remedy.** The least intervention that closes the lane,
 which is why the part it fails names it:
 
@@ -1114,6 +1249,23 @@ which is why the part it fails names it:
 remedy: the treatment, the guard, the written acceptance, or -- for an
 `allowlist` lane -- an inventory entry describing it. A `true` entry
 asks phases 5 and 6 for nothing.
+
+**On an `allowlist` lane a workflow comment is not an inventory
+entry.** The batches split on this and 1f settled it against the
+comment. An inventory entry is a per-lane record that names the job
+and says what it does with its checkout, kept where a consumer can
+enumerate it and checked for staleness; a comment beside the job is
+none of those, and a phase 4 inventory built from `true` entries would
+have holes exactly where somebody had already written a sentence.
+Two repositories do carry an inventory in all but name --
+ryll's `ALLOWED` in `check-fork-guards.py`, with `docs/ci.md` stating
+the same list in prose and `check_allowlist_rot()` holding it, and
+shakenfist's `EXPOSURE` in `tools/fork-exposure.py` with `check_rot()`
+-- so their eleven `allowlist` lanes are `true` and the other
+seventy-eight are `false`, `actions`' two and `clingwrap`'s one
+included. Where the comment does describe the lane, the reason says
+so, which is where that is worth something: it tells phase 4 the
+sentence is already written.
 
 **The hard cases, by name.**
 
@@ -1159,7 +1311,14 @@ asks phases 5 and 6 for nothing.
   comments through a textconv in `.git/info/attributes`. A scanner
   whose *driver* also comes from the tree is a different lane:
   `shakenfist`'s `credential_scan` runs `tools/gitleaks-scan.sh` from
-  the checkout, so it fails (a) and is `RUNS_PR_CODE`.
+  the checkout, so it is `RUNS_PR_CODE`, and it fails **(a) and (b)**
+  rather than (a) alone. An earlier draft of this example recorded
+  `["a"]`; 1f corrected it, because the same script passes
+  `--config .gitleaks.toml` from the tree, so the finding selection is
+  the branch's too. Both parts fall to one treatment, so the remedy is
+  unchanged -- but `fails` is a complete list of the parts, not the
+  shortest one that reaches the remedy, and the twelve other
+  gitleaks-driver lanes in the fleet already recorded both.
 * A `workflow_call` callee -- classified on its own steps and its own
   runner labels, never the caller's. A callee reached only through
   guarded or event-pinned callers is not fork-reachable and gets no
@@ -1167,6 +1326,37 @@ asks phases 5 and 6 for nothing.
   classified as if the caller were not there. A callee in another
   repository is `ELSEWHERE`, which is the whole of what this
   repository can say about it.
+* **A caller whose whole body is a `uses:` of a *local* workflow** --
+  the mirror of the rule above, and 1f's call, because the batches
+  read it three ways. Classify it on its own content, which is
+  nothing: it has no steps and no runner of its own, so it is
+  `NO_CHECKOUT`, `fails` is empty and the remedy is `allowlist`. The
+  exposure lives in the callee's jobs, which carry their own entries
+  here, and the caller's reason names them. `ELSEWHERE` is wrong by
+  the level's own definition, and mirroring the callee's verdict puts
+  a level on an entry that describes code the entry does not name.
+  `UNREACHABLE` still wins where the `needs:` chain or an `if:` makes
+  the caller dead on a fork pull request, which is
+  `actions:ci:automated_reviewer`. One thing is lost and is put back
+  in the reason: a guard on the caller is usually the cheapest way to
+  close every job of the callee at once, so the reason says so, and
+  phases 5 and 6 read it there.
+* **An `ELSEWHERE` caller that hands the callee this repository's
+  ref** -- `client-python:functional-tests:functional_matrix` is the
+  case, and what it fixes is how far a verdict may reach. The level
+  still says `ELSEWHERE`, because it records where the executing
+  workflow is defined and this file's scope is one repository's
+  workflows. But `ELSEWHERE` is not a finding of safety: the `with:`
+  inputs name this repository and this run's commit, and
+  `shakenfist/actions`' `smoke-cluster.yml`, read on 2026-12-17,
+  carries no fork guard and deploys that ref into the cluster it
+  builds. So the reason records the limit instead of classifying past
+  it -- what was read, on what date, that the callee is pinned to
+  `@main` rather than a commit, that it can change with no pull
+  request here, and that closing the lane is the other repository's
+  work. A verdict file for one repository cannot assert a lane held
+  one repository away, and saying so is more use to phase 3 than a
+  guess either way.
 
 **Where this disagrees with `tools/fork-exposure.py`.** Across the
 thirteen `shakenfist` lanes the two agree on every level but one, and
@@ -1340,8 +1530,13 @@ restatement of the exposure level.
   earlier draft of this criterion called any non-`NO_CHECKOUT` entry
   with an empty `fails` a contradiction, which would have made the
   safest lane shape in the fleet an error.
-* The twelve CodeQL repositories named in "What the survey found" each
-  have an entry, and the issue filed by 1g names all twelve.
+* The CodeQL repositories named in "What the survey found" each have an
+  entry, and 1g's issue names the ones still exposed. Written as
+  "twelve", which 1f measured and found to be six: six of the twelve
+  took the template's guard between 2026-12-16 and 2026-12-17, so all
+  twelve carry an entry -- the guarded ones for their `check_paths`
+  job -- and six have an `analyze` entry. 1g's issue names those six,
+  and the three of them that run `autobuild`.
 * Phase 1's "What the survey found" states the counts this plan now
   stands behind, and the 2026-12-16 table carries a line naming what
   supersedes it.

@@ -20,7 +20,7 @@
 18 18 .github/workflows/pr-retest.yml
 37 21 .github/workflows/prune-reviews.yml
 87 26 .github/workflows/renovate-fleet.yml
-180 67 .pre-commit-config.yaml
+201 67 .pre-commit-config.yaml
 99 75 .vscode/review-scope.toml
 65 39 scripts/audit/checks/ci_workflows.py
 41 25 scripts/audit/checks/distros.py
