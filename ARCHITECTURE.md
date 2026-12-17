@@ -34,8 +34,8 @@ projects consistent. It contains no application code.
   directly or through a local `workflow_call`, whether it is guarded,
   pinned to another event or checks out, and whether its runner is one
   of ours -- and `fork-lane-verdicts.json` carries the exposure level
-  and remedy recorded against each self-hosted fork-reachable job it
-  finds, with the reason. `survey-fork-guards-2026-12-16.json` is the
+  and remedy recorded against each fork-reachable job it finds on a
+  runner of ours, or on one it cannot resolve, with the reason. `survey-fork-guards-2026-12-16.json` is the
   superseded first sighting of the same question, kept as dated
   evidence of what was read that day;
   `docs/plans/PLAN-fork-guards.md` is the work it opened. The pull

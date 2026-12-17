@@ -961,6 +961,297 @@ claimed, including pull request #194 and the `sanity_checks` run on
    out, and every `RUNS_PR_CODE` verdict is re-read in the management
    session at reconciliation.
 
+#### The rubric
+
+A verdict is read off a job's steps. The survey says which jobs a fork
+can reach and on what runner; the workflow file says what those jobs
+do, and only the second settles a verdict. A job name never does: this
+phase exists partly because `agent-context:skillsaw` was filed as a
+scanner lane on its name.
+
+**Which jobs get an entry.** Every job the survey marks
+`fork_reachable` whose runner is self-hosted *or unresolved*. An
+unresolved `runs-on` is not an exemption -- the survey records it as
+unresolved precisely because it may be self-hosted -- so the job is
+classified rather than dropped, which is the direction this plan takes
+everywhere else. The 28 fork-reachable jobs with no runner of their
+own are almost all a `uses:` naming a workflow in another repository,
+and they are the only jobs `ELSEWHERE` can describe; dropping them
+would leave that level with nothing to classify and would hide the
+lanes whose runner is held one repository away. The reconciliation
+therefore tests the entry set against fork-reachable jobs that are
+self-hosted *or* unresolved, rather than against the self-hosted ones
+alone.
+
+A job the survey excludes for event pinning gets no entry, even where
+a reference script carries one. `ryll:ci:can_merge` is in ryll's
+`ALLOWED` and `shakenfist:functional-tests:can_merge` is in
+`EXPOSURE`, both pinned to `merge_group`; `EXPOSURE` also carries
+eight `UNREACHABLE` entries for the `functional-lanes.yml` and
+`test-drift-fix.yml` jobs. Those scripts scope by "self-hosted and
+unguarded" and describe what they scope; this file scopes by what a
+fork can reach. The difference is scope, not a disagreement, and an
+entry for a pinned job would fail the reconciliation's job-set test.
+
+**The four-part test.** A check is safe to run unattended on a fork if
+and only if:
+
+a. the tool and its entry point come from the base branch;
+b. its configuration comes from the base branch;
+c. it reads the branch as data and never imports or executes it;
+d. it installs no dependency the branch chose.
+
+Two readings make that test applicable to a `pull_request` lane. The
+workflow file counts as base-branch content, although a `pull_request`
+run takes the definition from the merge ref and a fork can edit it in
+the same pull request: that hole is closed elsewhere rather than here
+-- `.github/**` is a control path a reviewer reads before approving,
+and `shakenfist`'s `wave0-scan.sh` runs the base branch's copy of its
+inventory against the pull request's workflows. What the four parts
+measure is what a job pulls out of the *tree*: the scripts, the
+configuration files, the test modules and the dependency manifests
+that the workflow names but does not pin. Second, the test is applied
+to the tree as a fork may leave it and not only as it stands, because
+the pull request being scanned is the fork's -- which is what decides
+`codeql-analysis.yml:analyze`.
+
+**Deciding the exposure.** Read every step, and read each step's own
+`if:` before counting it: a step a condition turns off on
+`pull_request` is not part of a `pull_request` verdict. Then, in this
+order:
+
+* `ELSEWHERE` -- the job's whole body is a `uses:` naming a workflow
+  in another repository, so the code that executes is that
+  repository's. The runner the caller names in a `with:` input does
+  not change this, and neither does a guard the callee carries: a
+  guard in a file a pull request here cannot edit is a stronger
+  control than one here, but it is not readable from this repository,
+  so the level says where the code comes from and the reason says what
+  guards it.
+* `UNREACHABLE` -- a `pull_request` cannot start the job, and the
+  survey said it could. This is a correction to the survey, not a
+  restatement of it: the survey already drops event-pinned jobs and
+  callees reached only through guarded callers. Use it when the job's
+  `needs:` chain or a step condition the survey does not evaluate
+  makes the lane dead on a fork pull request, and say so in the
+  reason, because the reconciliation has to decide which of the two
+  readings is right.
+* `NO_CHECKOUT` -- no step puts branch content in the working tree on
+  a `pull_request`. A job whose checkout step is conditioned on
+  another event is in this class, and the survey's `checkout` flag is
+  not the test: `checkout_if` is.
+* `RUNS_PR_CODE` -- some step executes something whose content or
+  identity the branch supplies. A script or program invoked from the
+  checkout, a test suite collected from it, a `pip`, `uv` or `tox`
+  install that resolves a manifest in it, a hook environment built
+  from a configuration in it, or a build an in-tree manifest drives,
+  all count. One executing step decides the job.
+* `READS_PR_CODE` -- the checkout happens and everything run over it
+  comes from the base branch, from a pinned action or from a package
+  the workflow installs itself.
+
+**`flake8`, `tox -e flake8`, `mypy`.** This is the distinction the
+survey kept losing, and it is not a distinction between tools. A
+base-branch `flake8` run over the tree is `READS_PR_CODE`: it parses
+and never imports. `tox -e flake8` is `RUNS_PR_CODE`, because the
+branch's `tox.ini` chooses both the dependency set installed and the
+command run, so the name of the tool in the step says nothing about
+what runs -- failing (b) and (d) at once. `mypy` is safe only with
+base-branch configuration, because a config-declared plugin is
+imported and executed; with the branch's `mypy.ini`,
+`pyproject.toml` or `setup.cfg` in reach it fails (b) and runs code.
+The general rule the three cases share: classify the *invocation*,
+including the file it reads its own configuration from, never the
+tool.
+
+**Which part the lane fails.** `fails` names the parts the lane fails
+before its remedy, so a lane that already carries a treatment still
+records the part the treatment addresses -- `ryll:ci:gitleaks` is
+`["b"]` whether or not the configuration swap is read as closing it.
+An empty list is legitimate and common: `NO_CHECKOUT`, `ELSEWHERE`,
+`UNREACHABLE` and an intrinsically safe reader such as
+`shakenfist:functional-tests:check_paths` fail none of the four. The
+definition of done's contradiction clause is read as applying to
+`RUNS_PR_CODE`: a lane cannot execute branch content and fail none of
+the four, so an empty `fails` there is an error to resolve. A
+`READS_PR_CODE` lane failing none is not a contradiction -- it is what
+a correctly treated or intrinsically safe reader looks like, and it is
+the lane shape the fleet wants more of.
+
+**Choosing the remedy.** The least intervention that closes the lane,
+which is why the part it fails names it:
+
+* `allowlist` -- nothing about the job needs changing. Every
+  `NO_CHECKOUT`, `ELSEWHERE` and `UNREACHABLE` lane, and a
+  `READS_PR_CODE` lane that fails none of the four. What is still
+  owed is the written record, which is what `remedy_in_place`
+  distinguishes.
+* `treat` -- the lane fails (a) or (b) only. Restoring the base
+  branch's copy of the tool, the driver script or the configuration
+  closes it with no guard and no loss of coverage, which is what
+  `ryll:ci:gitleaks` does and what `shakenfist`'s `credential_scan`
+  wants.
+* `guard` -- the lane fails (c) or (d). Executing branch content or
+  installing branch-chosen dependencies is not closed by restoring a
+  file, so the job must skip for forks or move to an ephemeral
+  runner. A (d) failure whose manifest can simply be taken from the
+  base branch is the one case where `treat` may be argued instead;
+  say so in the reason and let the reconciliation decide.
+* `documented-exposure` -- the lane would be `guard`, and the
+  repository has already accepted it in writing. Three conditions,
+  all of them: the acceptance is in the repository's own files, where
+  a reader of the lane will meet it (the workflow itself, or a
+  document the workflow points to); it describes what the lane
+  actually does, because an acceptance resting on a wrong premise has
+  not accepted this lane; and it names either the compensating
+  control or the condition under which the lane would be closed. It
+  is not a finding that the lane is safe -- the exposure level still
+  says `RUNS_PR_CODE` -- and it does not close the question. It
+  records that the decision was taken by somebody who had read the
+  lane, so reopening it is a posture change rather than a drift fix.
+
+`remedy_in_place` says whether the repository already carries that
+remedy: the treatment, the guard, the written acceptance, or -- for an
+`allowlist` lane -- an inventory entry describing it. A `true` entry
+asks phases 5 and 6 for nothing.
+
+**The hard cases, by name.**
+
+* `shakenfist:functional-tests:check_paths` -- checks out on every
+  event but `workflow_dispatch` and runs two pinned
+  `dorny/paths-filter` steps over the diff. The one step that runs a
+  script from the tree is conditioned on `merge_group`.
+  `READS_PR_CODE`, fails nothing, `allowlist`. The fork's content
+  lands on the static runner and nothing in it executes, which is the
+  case the three-verdict draft had no home for.
+* `ryll:ci:check_paths` and `ryll:codeql-analysis.yml:check_paths` --
+  the same job name and a different answer, which is why the name
+  cannot decide. The first checks out only on `merge_group` and reads
+  the changed files from the API on a pull request; the second has no
+  checkout step at all. Both `NO_CHECKOUT`.
+* `shakenfist:agent-context:skillsaw` -- installs `pre-commit` from
+  the branch's `tools/ci/pre-commit-requirements.txt` and runs
+  `pre-commit run skillsaw`, so the branch's
+  `.pre-commit-config.yaml` chooses the hook's revision and
+  `pre-commit` builds that hook's environment from it.
+  `RUNS_PR_CODE`, fails (b) and (d). A lane whose hook configuration
+  the pull request chooses is never a scanner lane, whatever the tool
+  scans.
+* `shakenfist:functional-tests:sanity_checks` through `tox.ini` --
+  the broadest of these: `tox -eflake8`, `tox -emypy`,
+  `uv pip install -r pyproject.toml`, five `tools/ci-test-*.sh`
+  scripts and the unit suite, all out of the checkout.
+  `RUNS_PR_CODE`, fails all four.
+* `uncalibrated-sextant:pre-commit:pre-commit` -- runs
+  `pre-commit run --all-files` from the fork's own hook
+  configuration on the static pool, which is `RUNS_PR_CODE` failing
+  (b), (c) and (d). The comment above the job accepts it in writing,
+  describes accurately what a fork can do with a `repo: local` hook,
+  and names the condition that would close it (an ephemeral runner,
+  a fleet posture change). That meets all three conditions, so the
+  remedy is `documented-exposure` rather than `guard`.
+* A scanner reading the fork's own configuration -- `READS_PR_CODE`
+  failing (b), remedied by `treat`, because the finding selection is
+  the fork's but the code is not. `ryll:ci:gitleaks` is the worked
+  example: it deletes `.gitleaks.toml` and `.gitleaksignore`,
+  restores the base branch's copies, checks that `HEAD^2` is the head
+  it was told to scan, and neutralises inline `gitleaks:allow`
+  comments through a textconv in `.git/info/attributes`. A scanner
+  whose *driver* also comes from the tree is a different lane:
+  `shakenfist`'s `credential_scan` runs `tools/gitleaks-scan.sh` from
+  the checkout, so it fails (a) and is `RUNS_PR_CODE`.
+* A `workflow_call` callee -- classified on its own steps and its own
+  runner labels, never the caller's. A callee reached only through
+  guarded or event-pinned callers is not fork-reachable and gets no
+  entry; one reached from any unguarded fork-reachable caller is
+  classified as if the caller were not there. A callee in another
+  repository is `ELSEWHERE`, which is the whole of what this
+  repository can say about it.
+
+**Where this disagrees with `tools/fork-exposure.py`.** Across the
+thirteen `shakenfist` lanes the two agree on every level but one, and
+the disagreements worth recording are these.
+
+* `code-formatting.yml:code-formatters`. `EXPOSURE` says
+  `READS_PR_CODE`, on the ground that the formatters come from a
+  `shakenfist/actions` checkout rather than from the branch. That is
+  true of the formatters and not of the job: the step before them runs
+  `uv pip install -r pyproject.toml` against the branch's manifest, so
+  the branch chooses what is installed on the static runner and the
+  build backends that resolve it. `RUNS_PR_CODE` failing (d) is the
+  right reading, and `EXPOSURE`'s is wrong. It is also why the lane is
+  not `documented-exposure`: the written acceptance describes a
+  reader, so what has been accepted is not what the job does.
+* `codeql-analysis.yml:analyze`. The two agree on `READS_PR_CODE`;
+  what disagrees is the survey, which records `checkout: false` for a
+  job whose first step is `actions/checkout` and whose second is
+  `git checkout HEAD^2`. The cause was in the audit's step parse:
+  `workflow_step_blocks` yielded nothing when a step list is indented
+  level with its `steps:` key, which is the shape this one file uses
+  and the only job in the fleet it affected. `EXPOSURE` was right and
+  the survey record was wrong. The root cause is `indented_block`,
+  which collects only lines indented past their key; that function has
+  38 readers and keeps its meaning, so the widening is confined to step
+  parsing, where a block sequence at its key's own indentation is the
+  same YAML. It is `steps_region` in
+  `scripts/audit/text/workflows.py`. The fix was measured rather than
+  assumed safe: every criterion was run over all 23 repositories before
+  and after it, and none of the 1,771 verdicts moved. The survey now
+  records the checkout.
+
+**The record schema.** Three batches classify against this file, so
+the shape is fixed here rather than discovered per batch.
+`tools/fork-lane-verdicts.json` is one object:
+
+```json
+{
+  "classified": ["ryll"],
+  "sources": {
+    "ryll": {"ref": "develop", "sha": "71a192ca93", "read": "2026-12-17"}
+  },
+  "verdicts": [
+    {
+      "repository": "ryll",
+      "workflow": "ci.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "READS_PR_CODE",
+      "fails": ["b"],
+      "remedy": "treat",
+      "remedy_in_place": true,
+      "reason": "Checks out with full history, then runs an apt-installed gitleaks over it."
+    }
+  ]
+}
+```
+
+`classified` is the repositories a batch has finished, appended to;
+`sources` records the ref, the abbreviated commit and the date each
+repository was read at, so a verdict can be re-checked against the
+tree it was written against; `verdicts` is one object per job, sorted
+by repository, then workflow, then job.
+
+Every verdict carries all nine keys, with no optional key and no
+key only some batches write -- the same rule the survey's records
+follow, so that a consumer never branches on shape.
+
+| Key | Value |
+|-----|-------|
+| `repository` | The repository name, as the survey records it. |
+| `workflow` | The workflow file name, with its extension, as the survey records it. Not a path. |
+| `job` | The job id -- the key under `jobs:` -- not the job's `name:`. |
+| `runs_on` | The survey record's `runs_on` string, copied verbatim; `null` for a job with no runner of its own. Readability only: the survey is the evidence. |
+| `exposure` | One of `RUNS_PR_CODE`, `READS_PR_CODE`, `NO_CHECKOUT`, `ELSEWHERE`, `UNREACHABLE`. The constant's name, not `fork-exposure.py`'s prose value. |
+| `fails` | A list of `"a"`, `"b"`, `"c"`, `"d"`, in that order, naming the parts of the four-part test the lane fails before its remedy. `[]` where it fails none. Never `null`. |
+| `remedy` | One of `guard`, `treat`, `allowlist`, `documented-exposure`. |
+| `remedy_in_place` | `true` when the repository already carries that remedy, `false` when it is owed. |
+| `reason` | A non-empty string naming what the job does with its checkout: the step or command, and what in it comes from the branch. One or two sentences, and the place to record a disagreement with a reference script, a doubt, or a remedy the reconciliation should reconsider. |
+
+A reason that names no step is not a reason. "Runs the fork's code" is
+the sentence this file exists to replace: the next phase reads these
+strings to decide where a guard goes, and it cannot do that from a
+restatement of the exposure level.
+
 #### Step plan
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
@@ -1010,7 +1301,10 @@ claimed, including pull request #194 and the `sanity_checks` run on
 * `python3 -I tools/fork-lane-survey.py --check` exits zero: it re-runs
   the survey against the clones and finds exactly the job set
   `tools/fork-lane-verdicts.json` holds -- no job without an entry, no
-  entry without a job. It exits non-zero when a clone it was asked to
+  entry without a job -- counting every fork-reachable job whose runner
+  is self-hosted *or unresolved*, because an unresolved `runs-on` may
+  be self-hosted and dropping it would exempt a lane for being harder
+  to read. It exits non-zero when a clone it was asked to
   read is missing. A separate `--check-snapshot` runs the same
   comparison against a committed snapshot and needs no clones; it is the
   only form the pre-commit hook may run, and a gate that passes because
@@ -1037,9 +1331,15 @@ claimed, including pull request #194 and the `sanity_checks` run on
   `visual-digest-rust:content-scan:gitleaks`.
 * The rubric states all four parts of the fork-safety test, and every
   entry whose exposure is `RUNS_PR_CODE` or `READS_PR_CODE` names which
-  of the four the lane fails. An entry that fails none of them and is
-  still not `NO_CHECKOUT` is a contradiction the reconciliation step
-  resolves rather than records.
+  of the four the lane fails. A `RUNS_PR_CODE` entry that fails none of
+  them is a contradiction the reconciliation step resolves rather than
+  records: a lane cannot execute branch content and fail none of the
+  four. A `READS_PR_CODE` entry failing none is not a contradiction --
+  it is what an intrinsically safe or correctly treated reader looks
+  like, and `shakenfist:functional-tests:check_paths` is one. An
+  earlier draft of this criterion called any non-`NO_CHECKOUT` entry
+  with an empty `fails` a contradiction, which would have made the
+  safest lane shape in the fleet an error.
 * The twelve CodeQL repositories named in "What the survey found" each
   have an entry, and the issue filed by 1g names all twelve.
 * Phase 1's "What the survey found" states the counts this plan now
