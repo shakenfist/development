@@ -697,10 +697,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_ci_workflows.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/text/markdown.py",
       "author": "mikal"
     },
@@ -865,10 +861,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/text/workflows.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_plans.py",
       "author": "mikal"
     },
@@ -918,10 +910,6 @@
     },
     {
       "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
-      "author": "mikal"
-    },
-    {
-      "path": ".pre-commit-config.yaml",
       "author": "mikal"
     },
     {
@@ -1117,15 +1105,7 @@
       "author": "mikal"
     },
     {
-      "path": "ARCHITECTURE.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/mach33labs_links.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/survey-fork-guards.py",
       "author": "mikal"
     },
     {
@@ -1162,10 +1142,6 @@
     },
     {
       "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
-      "path": "AGENTS.md",
       "author": "mikal"
     },
     {

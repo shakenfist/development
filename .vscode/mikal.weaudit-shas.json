@@ -85,18 +85,6 @@
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
     },
-    ".pre-commit-config.yaml": {
-      "sha": "069c0be2895da163db75e458a5242082f526a653",
-      "date": "2026-12-08"
-    },
-    "AGENTS.md": {
-      "sha": "d14235629ccfb410bcabcbe15a3d5b060be83e22",
-      "date": "2026-12-18"
-    },
-    "ARCHITECTURE.md": {
-      "sha": "ab42b5b6c68151ecf1757896a9a63b6e4793762f",
-      "date": "2026-12-18"
-    },
     "PLAN-TEMPLATE.md": {
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
@@ -577,10 +565,6 @@
       "sha": "b379c2cdddfe65b8a6018e3897abd5ce3892e34b",
       "date": "2026-10-28"
     },
-    "scripts/audit/text/workflows.py": {
-      "sha": "5548a0105b491e0cb779c50cb1a23768894e3327",
-      "date": "2026-12-03"
-    },
     "scripts/audit/web.py": {
       "sha": "cb09a1e8901f5d23fd4aa1a0ad897628973c2bed",
       "date": "2026-12-18"
@@ -672,10 +656,6 @@
     "scripts/tests/test_ci_workflow_guards.py": {
       "sha": "139b40300dfb44465bfd10408f57aa378f722ed2",
       "date": "2026-11-19"
-    },
-    "scripts/tests/test_ci_workflows.py": {
-      "sha": "6c35fb117804027e791dbfe713be400ab7b63c9d",
-      "date": "2026-12-01"
     },
     "scripts/tests/test_comment_block_ratchet.py": {
       "sha": "afe878b42c4a7569549eaa88772458fe7b2d4779",
@@ -1144,10 +1124,6 @@
     "tools/source-size-ratchet.py": {
       "sha": "9418050c80fcc4f70fb90bf3fb696818a2bba178",
       "date": "2026-12-11"
-    },
-    "tools/survey-fork-guards.py": {
-      "sha": "9bb848c3a1eb90392863391497654ffaf418db34",
-      "date": "2026-12-18"
     }
   }
 }
