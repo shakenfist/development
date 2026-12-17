@@ -243,8 +243,10 @@ session checklist`, and all three carry every wave sub-section
 
 Two differences matter to the extraction.
 
-**Step 1.** ryll's copy and shakenfist's have no `## Step 1`
-section: in both, Step 1 appears only in the Mermaid diagram, as
+**Step 1.** On `develop`, ryll's copy and shakenfist's have no
+`## Step 1` section (shakenfist's `merge-template` branch at
+`5235c88323` has since gained one, which strengthens the argument
+below: a third copy prompted it): in both, Step 1 appears only in the Mermaid diagram, as
 "operator does a first-pass read (already done before invoking this
 template)". Two copies agreeing made that look deliberate.
 client-python-k3s#195 **added the section**, and gave the reason the
@@ -736,14 +738,14 @@ configuration, because plugins named in configuration execute.
 
 This wording already exists in two places -- shakenfist/shakenfist's
 `MERGE-TEMPLATE.md`, under "What a fork-safe lane may and may not
-do", and `PLAN-fork-guards.md`'s rubric section -- which is the
-fleet's own condition for extracting a block, except that only one
-is landed, and that one is a plan: `PLAN-fork-guards.md` on `main`
-states the four-part test, while shakenfist/shakenfist's copy is
-unlanded. This phase extracts ahead of any landed adopter,
+do", and the four-part test inside step 1b's brief in
+`PLAN-fork-guards.md` (`:969`; no rubric section exists there yet) --
+which is the fleet's own condition for extracting a block, except
+that only one is landed, and that one is a plan: `PLAN-fork-guards.md`
+on `main` states the four-part test, while shakenfist/shakenfist's
+copy is unlanded. This phase extracts ahead of any landed adopter,
 accepted because a rubric with no copies anywhere is cheaper to
-get right once. Pin the `PLAN-fork-guards.md` source to a commit
-on `main` before lifting wording from it. Extraction is what this phase does;
+get right once. *Decisions* 2 holds the pin. Extraction is what this phase does;
 converting those two copies to embed it is adoption work in their
 own pull requests on their own schedules, and neither is a
 prerequisite here.
@@ -810,7 +812,7 @@ not.** #575 merged at 2026-12-17T00:36:33Z, so the file is on `main`,
 but `#### The rubric` does not exist yet -- fork-guards step 1b
 creates it. The four-part test as it stands today is prose inside
 that step's own brief at `PLAN-fork-guards.md:969`, restated at
-`:1038-1040` and `:979-980`. fork-guards phase 1 is `In progress`
+`:1038-1040` and `:1278-1293` (all on `main` at `82d2220`). fork-guards phase 1 is `In progress`
 (`PLAN-fork-guards.md:603`), so the better source may appear while
 this phase is still open. See *Decisions* 2.
 
@@ -822,8 +824,8 @@ is at most six digits (`:22`). The marker regex at
 run with `finditer` over whole content (`:76`), so this phase
 inherits the rule "quote no complete marker" rather than a fix; the
 plan already records that defect under *Bugs fixed during this work*,
-and the survey verified that all twelve of this plan's real markers
-pair correctly today. The two requirement lists are
+and the survey verified that all ten of this plan's shared blocks (twenty
+markers) pair correctly today. The two requirement lists are
 `PUSH_AUDIT_BLOCKS` (`scripts/audit/checks/plans.py:268-275`) and
 `PLAN_TEMPLATE_BLOCKS` (`:1248-1258`), wired in at `:1872` and
 `:1935`; `plan-shared-blocks`
@@ -859,15 +861,16 @@ and phase 2a should read the branch rather than trust the pin.
    argument, because the plan's stated tie-break rule does not decide
    it and I am adding a rule rather than applying one: where both
    copies state a condition, prefer the portable spelling. Say so in
-   the block's provenance line so the next reader sees the choice
-   rather than inferring agreement.
+   the provenance note, which lives in step 1b's README entry and
+   never between the markers (Decision 4), so the next reader sees
+   the choice rather than inferring agreement.
 2. **Pin the fork-guards source to `PLAN-fork-guards.md:969` on
-   `main` at `82d2220`, and re-pin if `#### The rubric` lands first.**
-   A re-pin is a wording change in a block that has not shipped, which
-   is free; silently preferring whichever text is newer at
+   `main` at `82d2220`, and re-pin if the four-part test's wording
+   there has changed since, by `#### The rubric` landing or
+   otherwise.** Provenance sits outside the markers, so a re-pin is a
+   README edit and never a version bump or fleet re-copy; silently preferring whichever text is newer at
    implementation time is not, because it would make the block's
-   provenance line false. If it does land first, record both the old
-   and the new pin.
+   provenance line false. On a change, record both the old and the new pin.
 3. **The block states the rubric and says nothing about triggers.**
    `pull_request_target` versus `pull_request` is a property of a
    workflow, not of a check, and the division settled with the
@@ -896,8 +899,8 @@ and phase 2a should read the branch rather than trust the pin.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 1a | high | opus | none | Write `templates/shared-blocks/fork-safe-check.md` holding one shared block named `fork-safe-check` at v1 in the format `templates/shared-blocks/README.md` specifies (`README.md:11-24`): a begin marker naming the block and its version, the body, then the end marker that README shows, with the name matching the filename and the version at most six digits (`README.md:22`). Assemble those markers from README rather than copying one out of this plan: the marker regex at `scripts/audit/text/shared_blocks.py:26` is not line-anchored and runs over whole content (`:76`), so a complete marker quoted in a plan file is found as a real one. Content: the four conditions as a numbered list, the `flake8` / `tox -e flake8` pair and the `mypy` case as prose, and one sentence saying what the rubric is *not* -- it is read by a person against a lane, and no audit criterion asserts it. **Conditions 1 and 2 say "the base branch"**, taking `PLAN-fork-guards.md:969` pinned on `main` at `82d2220`, not `MERGE-TEMPLATE.md`'s `develop`, which is one repository's branch name (*Decisions* 1); take the worked examples from `MERGE-TEMPLATE.md:804-812` at `5235c88323`. Write nothing about `pull_request_target` or any other trigger (*Decisions* 3). Check `PLAN-fork-guards.md`'s phase 1 status before you start: if `#### The rubric` has landed it becomes the source, and both pins get recorded (*Decisions* 2). Add a provenance line naming both sources, both pins, and which wording was taken where they differ. Wrap at 70 characters like the other blocks. Do **not** add it to any requirement list -- phase 3 does that, and the README section is step 1b's. |
-| 1b | medium | sonnet | none | Add a "Blocks not yet required" section to `templates/shared-blocks/README.md`. The survey confirmed it has none and that all twenty existing blocks are required somewhere, so `fork-safe-check` is the first (*Decisions* 4); the file has exactly three `##` sections today, at `:11`, `:26` and `:87`. The entry gives where the wording came from and that no criterion requires the block until the `merge-process` criterion lands. Then run `python3 scripts/audit-check.py --repo-path . --repo-name development` and record its pass / fail / not-applicable counts beside the same run on the phase's base commit; they should be identical, because blocks are loaded only by name through `load_canonical_block()` (`scripts/audit/text/shared_blocks.py:104`) and nothing in `scripts/audit/` lists the directory. If a verdict does move, stop and say which. Note that this check cannot catch a malformed block, which is step 1c's job, so do not report it as evidence that the block is well formed. |
+| 1a | high | opus | none | Write `templates/shared-blocks/fork-safe-check.md` holding one shared block named `fork-safe-check` at v1 in the format `templates/shared-blocks/README.md` specifies (`README.md:11-24`): a begin marker naming the block and its version, the body, then the end marker that README shows, with the name matching the filename and the version at most six digits (`README.md:22`). Assemble those markers from README rather than copying one out of this plan: the marker regex at `scripts/audit/text/shared_blocks.py:26` is not line-anchored and runs over whole content (`:76`), so a complete marker quoted in a plan file is found as a real one. Content: the four conditions as a numbered list, the `flake8` / `tox -e flake8` pair and the `mypy` case as prose, and one sentence saying what the rubric is *not* -- it is read by a person against a lane, and no audit criterion asserts it. **Conditions 1 and 2 say "the base branch"**, taking `PLAN-fork-guards.md:969` pinned on `main` at `82d2220`, not `MERGE-TEMPLATE.md`'s `develop`, which is one repository's branch name (*Decisions* 1); take the worked examples from `MERGE-TEMPLATE.md:804-812` at `5235c88323`. Write nothing about `pull_request_target` or any other trigger (*Decisions* 3). Open the body with the standard header line naming the canonical copy, in the shape `templates/shared-blocks/plan-planning-effort.md:2-4` uses ("<Title> (shared block; do not edit -- the canonical copy lives in shakenfist/development at `templates/shared-blocks/fork-safe-check.md`):" then a blank line); nothing in the audit enforces it. Diff `PLAN-fork-guards.md` against `82d2220` before you start: if the four-part test's wording has changed or `#### The rubric` has landed, the new text becomes the source and both pins get recorded (*Decisions* 2). Put no provenance inside the markers -- only the header and the rubric go there; the provenance goes in 1b's README entry. Wrap at 70 characters like the other blocks. Do **not** add it to any requirement list -- phase 3 does that, and the README section is step 1b's. |
+| 1b | medium | sonnet | none | Add a "Blocks not yet required" section to `templates/shared-blocks/README.md`. The survey confirmed it has none and that all twenty existing blocks are required somewhere, so `fork-safe-check` is the first (*Decisions* 4); the file has exactly three `##` sections today, at `:11`, `:26` and `:87`. Append it after `## Updating a block` (`README.md:87`), never between the paragraph at `README.md:74-85` and the phrases `SharedBlocksReadmeExceptionTest` requires within the 800 characters after it (`test_plan_documents.py:557-570`). The entry gives the provenance -- both sources, both pins, the "base branch" over `develop` choice and which wording was taken where they differ -- and that no criterion requires the block until the `merge-process` criterion lands. Then run `python3 scripts/audit-check.py --repo-path . --repo-name development` and record its pass / fail / not-applicable counts beside the same run on the phase's base commit; they should be identical, because blocks are loaded only by name through `load_canonical_block()` (`scripts/audit/text/shared_blocks.py:104`) and nothing in `scripts/audit/` lists the directory. If a verdict does move, stop and say which. Note that this check cannot catch a malformed block, which is step 1c's job, so do not report it as evidence that the block is well formed. |
 | 1c | medium | sonnet | none | Add a test to `scripts/tests/test_plan_documents.py` asserting that `fork-safe-check` parses as exactly one block at v1 and that its body names all four conditions, including that conditions 1 and 2 say "base branch" and not `develop`. It goes in that file and no other: `scripts/tests/test_hooks.py:360-400` fails any test class that names `templates/shared-blocks` or calls `load_canonical_block` / `SHARED_BLOCKS_DIR` while reading the real repository from outside the documents suite. Confirm `CanonicalSharedBlocksTest.test_real_canonical_blocks_parse` (`test_plan_documents.py:300-318`) still passes, since it iterates the directory and is what would actually fail on a bad marker. Then mutate the block once -- drop a condition -- and confirm your test fails, before restoring it with the inverse edit. |
 
 #### Risks and mitigations
@@ -914,9 +917,8 @@ reviewed rather than discovered in phase 3.
 **fork-guards lands `#### The rubric` while this phase is open, and
 the two texts diverge.** Mitigation: *Decisions* 2 makes re-pinning
 the required action rather than a judgement call, and requires both
-pins be recorded. Whoever implements 1a checks
-`PLAN-fork-guards.md`'s phase 1 status first; it was `In progress` at
-planning time.
+pins be recorded. Whoever implements 1a diffs
+`PLAN-fork-guards.md` against `82d2220` first.
 
 **A quoted complete marker creates a phantom block.** The regex is
 not line-anchored, and this phase writes about markers more than any
@@ -924,7 +926,10 @@ other. Mitigation: 1a's brief names the parts without assembling
 them, which the survey verified is what the existing briefs already
 do; the 1c tripwire and
 `CanonicalSharedBlocksTest.test_real_canonical_blocks_parse` both
-fail on a malformed file.
+fail on a malformed file. The ban outlives phase 1: once the
+canonical file exists, `plan_blocks.py:112-114` stops skipping the
+name, so a quoted complete `fork-safe-check` marker in any plan
+becomes a `plan-shared-blocks` finding on the next version bump.
 
 **The "Blocks not yet required" section becomes a graveyard.** A
 section for things nothing requires invites a second and a third
@@ -937,11 +942,14 @@ whoever notices.
 
 1. `templates/shared-blocks/fork-safe-check.md` exists and
    `extract_shared_blocks()` over it returns exactly one block, named
-   `fork-safe-check`, at version 1, with a body that is not `None`.
+   `fork-safe-check`, at version 1, with a body that is not `None`
+   and that opens with the standard "shared block; do not edit"
+   header line.
 2. The block names all four conditions, and conditions 1 and 2 say
    "base branch" rather than `develop`.
-3. The block's provenance line names both sources, the pinned commit
-   for each, and which wording was taken where they differ.
+3. The provenance -- both sources, the pinned commit for each, and
+   which wording was taken where they differ -- is in the README
+   entry, and nothing between the block's markers carries a commit.
 4. `fork-safe-check` appears in neither `PUSH_AUDIT_BLOCKS`
    (`scripts/audit/checks/plans.py:268-275`) nor
    `PLAN_TEMPLATE_BLOCKS` (`:1248-1258`).
@@ -1454,8 +1462,9 @@ chosen to defer to here, so that we do not forget them.
   is there; the question is whether a repository that reviews
   without a state file is failing a standard or choosing a
   workflow.
-* **Back-porting Step 1 to the copies that lack it.** ryll's and
-  shakenfist's documents leave the operator's first-pass read as a
+* **Back-porting Step 1 to the copies that lack it.** On `develop`,
+  ryll's and shakenfist's documents (shakenfist's `merge-template`
+  branch at `5235c88323` now has the section) leave the operator's first-pass read as a
   box in the Mermaid diagram; client-python-k3s#195 wrote it a
   section, with the reason the others never give -- it is the only
   pass made by someone who cannot be prompt-injected by what they
