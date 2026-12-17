@@ -1408,6 +1408,34 @@ class StepKeysTest(unittest.TestCase):
         self.assertEqual("github.event_name == 'push'", keys['if'])
         self.assertNotIn('if', workflows.step_keys(steps[0]))
 
+    def test_steps_written_level_with_their_key_are_found(self):
+        # A block sequence may sit at its key's own indentation. Read
+        # only as a deeper block, such a job has no steps at all, which
+        # is indistinguishable from a job calling a reusable workflow --
+        # so the whole job reads as running nothing.
+        body = ('    runs-on: [self-hosted, static]\n'
+                '    steps:\n'
+                '    - uses: actions/checkout@v4\n'
+                '    - run: make\n')
+        steps = workflows.workflow_step_blocks(body)
+        self.assertEqual(2, len(steps))
+        self.assertEqual('actions/checkout', workflows.step_action(steps[0]))
+
+    def test_a_comment_between_level_steps_does_not_end_the_list(self):
+        body = ('    steps:\n'
+                '    - uses: actions/checkout@v4\n'
+                '    # Why the next step has to come second.\n'
+                '    - run: make\n')
+        self.assertEqual(2, len(workflows.workflow_step_blocks(body)))
+
+    def test_level_steps_stop_at_the_next_job_level_key(self):
+        body = ('    steps:\n'
+                '    - run: make\n'
+                '    timeout-minutes: 5\n')
+        steps = workflows.workflow_step_blocks(body)
+        self.assertEqual(1, len(steps))
+        self.assertNotIn('timeout-minutes', steps[0])
+
     def test_an_if_inside_the_script_is_not_a_step_key(self):
         step = ('      - name: Confirm\n'
                 '        run: |\n'

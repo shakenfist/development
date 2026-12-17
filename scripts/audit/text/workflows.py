@@ -443,6 +443,50 @@ def indented_block(body, key):
 STEP_ITEM_RE = re.compile(r'^(\s*)-(?:\s|$)')
 
 
+#: A sequence item, for finding a `steps:` list written at its key's own
+#: indentation rather than under it.
+SAME_INDENT_STEPS_RE = re.compile(r'^(\s*)steps:\s*$')
+
+
+def steps_region(body):
+    """The lines holding a job's `steps:` sequence, or None if it has none.
+
+    YAML lets a block sequence sit at its key's own indentation as well
+    as indented under it, and the two mean the same thing.
+    indented_block() collects only the deeper form, so a job whose steps
+    are level with `steps:` reads as a job with no steps -- which is
+    what a job calling a reusable workflow looks like, so the mistake is
+    silent and says "nothing runs here" about a job that runs
+    everything. The fleet has one such workflow.
+
+    Only step parsing is widened. indented_block() keeps its meaning,
+    because 38 other readers depend on it.
+    """
+    nested = indented_block(body, 'steps')
+    if nested is None or nested.strip():
+        return nested
+
+    lines = body.splitlines()
+    for position, line in enumerate(lines):
+        match = SAME_INDENT_STEPS_RE.match(line)
+        if match is None:
+            continue
+        indent = len(match.group(1))
+        region = []
+        for rest in lines[position + 1:]:
+            if not rest.strip():
+                region.append(rest)
+                continue
+            stripped = rest.lstrip()
+            depth = len(rest) - len(stripped)
+            if depth > indent or (depth == indent and stripped.startswith(('-', '#'))):
+                region.append(rest)
+                continue
+            break
+        return '\n'.join(region)
+    return nested
+
+
 def workflow_step_blocks(body):
     """Split a job body's `steps:` list into per-step text.
 
@@ -455,7 +499,7 @@ def workflow_step_blocks(body):
     Returns an empty list for a job with no `steps:`, which is what a
     job that calls a reusable workflow looks like.
     """
-    steps = indented_block(body, 'steps')
+    steps = steps_region(body)
     if steps is None:
         return []
 
