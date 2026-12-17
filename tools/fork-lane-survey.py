@@ -67,6 +67,8 @@ verdict whose level or remedy is outside the rubric's classes, whose
 reason is empty, or which records executing branch content while
 failing none of the four parts. `--write-snapshot` refreshes the
 snapshot from a live survey, and wants `--check` run after it.
+`--tally` prints the exposure and remedy counts the plan's "What the
+survey found" table states, from the verdict file alone.
 """
 
 import argparse
@@ -112,15 +114,15 @@ FORK_EVENTS = ('pull_request', 'pull_request_target')
 #: record.
 PINNING_EVENTS = frozenset({'schedule', 'merge_group', 'push', 'workflow_dispatch'})
 
+# A `!` or `!(` directly before an event-name equality negates it.
+NEGATED_EVENT_TEST_RE = re.compile(r"!\s*\(*\s*github\.event_name\s*==")
+
 # A ref or tag test the condition negates. `job_is_tag_guarded` matches
 # the test alone, so a negated one reads as a tag pin although it is
 # true on every pull request. The shared helper is left as it is: 38
 # readers depend on it and its own criteria mean the unnegated form, so
 # the negation is tested here, where the answer decides whether a lane
 # leaves the survey.
-# A `!` or `!(` directly before an event-name equality negates it.
-NEGATED_EVENT_TEST_RE = re.compile(r"!\s*\(*\s*github\.event_name\s*==")
-
 NEGATED_REF_TEST_RE = re.compile(
     r"!\s*startsWith\(\s*github\.ref\s*,\s*'refs/"
     r"|github\.ref_type\s*!=\s*'tag'"
@@ -520,7 +522,8 @@ def record(**fields):
         raise SurveyError(f'record() given keys no consumer expects: {sorted(unknown)}')
     row = {key: list(value) if isinstance(value, list) else value
            for key, value in RECORD_DEFAULTS.items()}
-    row.update(fields)
+    row.update({key: list(value) if isinstance(value, list) else value
+                for key, value in fields.items()})
     return row
 
 
@@ -781,7 +784,7 @@ VERDICT_KEYS = ('repository', 'workflow', 'job', 'runs_on', 'exposure', 'fails',
 
 def verdict_shape_problems(verdict):
     """What is wrong with one verdict's keys and value types, as messages."""
-    where = ':'.join(str(verdict.get(key, '?')) for key in ('repository', 'workflow', 'job')) \
+    where = ':'.join(shown(str(verdict.get(key, '?'))) for key in ('repository', 'workflow', 'job')) \
         if isinstance(verdict, dict) else '?'
     if not isinstance(verdict, dict):
         return [f'{where}: a verdict is {type(verdict).__name__}, not an object']
@@ -820,7 +823,7 @@ def verdict_problems(verdicts):
         if shape:
             problems.extend(shape)
             continue
-        where = f'{verdict["repository"]}:{verdict["workflow"]}:{verdict["job"]}'
+        where = ':'.join(shown(verdict[key]) for key in KEY_FIELDS)
         if verdict['exposure'] not in EXPOSURES:
             problems.append(f'{where}: exposure "{verdict["exposure"]}" is not one of '
                             f'{", ".join(EXPOSURES)}')
@@ -937,6 +940,18 @@ def check(args, scope):
         source = f'the snapshot at {SNAPSHOT_FILE}'
         snapshot_file = read_json(SNAPSHOT_FILE, 'the snapshot')
         job_keys = [tuple(entry) for entry in json_member(snapshot_file, 'in_scope', 'the snapshot', list)]
+        surveyed = {entry.get('repository') for entry in snapshot_file.get('surveyed', [])
+                    if isinstance(entry, dict)}
+        missing, extra = sorted(set(scope) - surveyed), sorted(surveyed - set(scope))
+        snapshot_problems = []
+        if missing:
+            snapshot_problems.append('the snapshot does not survey ' + ', '.join(shown(r) for r in missing)
+                                     + ', which the audit matrix puts in scope')
+        if extra:
+            snapshot_problems.append('the snapshot surveys ' + ', '.join(shown(str(r)) for r in extra)
+                                     + ', which the audit matrix no longer puts in scope')
+        if not job_keys:
+            snapshot_problems.append('the snapshot has no in-scope jobs')
         for note in provenance_notes(snapshot_file, verdict_file):
             print(f'fork-lane-survey: note: {note}', file=sys.stderr)
     else:
@@ -950,6 +965,8 @@ def check(args, scope):
         source = f'a survey of {", ".join(sorted(checked))}'
 
     problems = reconcile(job_keys, verdicts) + verdict_problems(verdicts)
+    if args.check_snapshot:
+        problems += snapshot_problems
     if not args.check_snapshot:
         problems += [f'{shown(r["repository"])}:{shown(r["workflow"])}: {r["error"]}, so its jobs are not '
                      'in the job set' for r in output['records'] if r['error']]

@@ -684,6 +684,9 @@ forbids adding a sixth.
 
 #### What the survey found
 
+`python3 -I tools/fork-lane-survey.py --tally` prints the exposure and
+remedy counts below from the verdict file.
+
 **The figures this plan stands behind.** These replace the 2026-12-16
 table's totals, and they come from `tools/fork-lane-survey.py` over a
 checkout of each of the 23 fully-scoped repositories at its default
@@ -1331,8 +1334,7 @@ sentence is already written.
   whose *driver* also comes from the tree is a different lane:
   `shakenfist`'s `credential_scan` runs `tools/gitleaks-scan.sh` from
   the checkout, so it is `RUNS_PR_CODE`, and it fails **(a) and (b)**
-  rather than (a) alone. An earlier draft of this example recorded
-  `["a"]`; 1f corrected it, because the same script passes
+  rather than (a) alone, because the same script passes
   `--config .gitleaks.toml` from the tree, so the finding selection is
   the branch's too. Both parts fall to one treatment, so the remedy is
   unchanged -- but `fails` is a complete list of the parts, not the
@@ -1551,14 +1553,10 @@ restatement of the exposure level.
   records: a lane cannot execute branch content and fail none of the
   four. A `READS_PR_CODE` entry failing none is not a contradiction --
   it is what an intrinsically safe or correctly treated reader looks
-  like, and `shakenfist:functional-tests:check_paths` is one. An
-  earlier draft of this criterion called any non-`NO_CHECKOUT` entry
-  with an empty `fails` a contradiction, which would have made the
-  safest lane shape in the fleet an error.
+  like, and `shakenfist:functional-tests:check_paths` is one.
 * The CodeQL repositories named in "What the survey found" each have an
-  entry, and 1g's issue names the ones still exposed. Written as
-  "twelve", which 1f measured and found to be six: six of the twelve
-  took the template's guard between 2026-12-16 and 2026-12-17, so all
+  entry, and 1g's issue names the ones still exposed. Six of the
+  twelve took the template's guard between 2026-12-16 and 2026-12-17, so all
   twelve carry an entry -- the guarded ones for their `check_paths`
   job -- and six have an `analyze` entry. 1g's issue names those six,
   and the three of them that run `autobuild`.
@@ -1584,6 +1582,13 @@ with full scope" -- 1a should take that list from the audit's own
 matrix rather than from this plan's table, and say where it read it.
 
 #### Execution notes
+
+Superseded readings, kept as evidence. The gitleaks example once
+recorded `["a"]` for `shakenfist`'s `credential_scan`; 1f corrected it
+to (a) and (b). The definition of done once called any non-`NO_CHECKOUT`
+entry with an empty `fails` a contradiction, which would have made the
+safest lane shape in the fleet an error. The CodeQL criterion once said
+"twelve" repositories were still exposed; 1f measured six.
 
 Implementation began 2026-12-17 (AEDT, +11) on branch
 `fork-guards-phase-01-lanes`.

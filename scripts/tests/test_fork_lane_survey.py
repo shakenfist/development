@@ -363,6 +363,12 @@ class EventPinTest(SurveyTestCase):
         first['fork_events'].append('pull_request')
         self.assertEqual(second['fork_events'], [])
 
+    def test_a_record_does_not_share_a_list_it_was_given(self):
+        events = ['pull_request']
+        row = survey.record(fork_events=events)
+        row['fork_events'].append('x')
+        self.assertEqual(events, ['pull_request'])
+
     def test_a_tag_and_push_condition_is_a_pin(self):
         record = self.pin(
             "startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'")
@@ -953,6 +959,9 @@ class CheckModeTest(OneCheckoutTestCase):
                            ('SNAPSHOT_FILE', self.snapshot_file)):
             self.addCleanup(setattr, survey, name, getattr(survey, name))
             setattr(survey, name, path)
+        patcher = mock.patch.object(survey, 'full_scope_repositories', return_value=['development'])
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.key = ['development', 'ci.yml', 'build']
         self.write_verdicts(verdict())
         self.write_snapshot([self.key])
@@ -961,15 +970,37 @@ class CheckModeTest(OneCheckoutTestCase):
         with open(self.verdicts_file, 'w', encoding='utf-8') as f:
             json.dump({'verdicts': list(verdicts)}, f)
 
-    def write_snapshot(self, keys):
+    def write_snapshot(self, keys, surveyed=None):
         with open(self.snapshot_file, 'w', encoding='utf-8') as f:
-            json.dump({'surveyed': [], 'in_scope': keys}, f)
+            json.dump({'surveyed': surveyed if surveyed is not None else [{'repository': 'development'}],
+                       'in_scope': keys}, f)
 
     def test_check_snapshot_passes_with_no_clones_present(self):
         # The whole reason the snapshot form exists: ci.yml runs
         # `pre-commit run --all-files` with this repository alone checked
         # out, so the hook must not ask for a sibling checkout.
         self.assertEqual(self.run_tool('--check-snapshot'), 0)
+
+    def test_check_snapshot_fails_when_a_repository_in_scope_is_not_surveyed(self):
+        self.write_snapshot([self.key], surveyed=[])
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
+    def test_check_snapshot_fails_when_it_surveys_a_repository_out_of_scope(self):
+        self.write_snapshot([self.key], surveyed=[{'repository': 'development'}, {'repository': 'gone'}])
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
+    def test_check_snapshot_fails_when_emptied_along_with_the_verdicts(self):
+        self.write_snapshot([])
+        self.write_verdicts()
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
+    def test_a_verdict_name_with_a_workflow_command_is_not_printed_raw(self):
+        self.write_verdicts(verdict(), verdict(job='::error::x', remedy='ignore'))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(survey.main(['--check-snapshot']), 1)
+        self.assertNotIn(':::error::x', err.getvalue())
+        self.assertIn("'::error::x'", err.getvalue())
 
     def test_check_snapshot_fails_on_a_job_with_no_verdict(self):
         self.write_snapshot([self.key, ['development', 'ci.yml', 'other']])
