@@ -301,9 +301,12 @@ def fork_triggers(content):
     as no trigger at all. A quoted `"on":` key defeats the flow and
     scalar readers, which anchor on `^on:`, but not the block reader,
     which anchors on the event line and so never reads the `on:` key at
-    all. Nothing in the fleet writes either, and the blind spots are
-    named here rather than closed, as the unresolved `runs-on:` mapping
-    is in `runs_on_value`.
+    all. Both blind spots under-report: the workflow reads as
+    unreachable and its jobs leave the inventory without a verdict.
+    Nothing in the fleet writes either, and they are named here rather
+    than closed, as the unresolved `runs-on:` mapping is in
+    `runs_on_value`. The shared readers' side of the quoted key is
+    noted on `flow_trigger_re` in scripts/audit/text/workflows.py.
     """
     header = strip_yaml_comments(workflow_header(content))
     return [event for event in FORK_EVENTS

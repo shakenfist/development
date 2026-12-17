@@ -88,7 +88,7 @@ disagree about which fork-reachable jobs exist, so it can fail a commit
 that touches neither. It reads those two files and the live scope -- the
 audit matrix less the repositories `REPO_OVERRIDES` gives an
 `only_checks` list -- and nothing else, so a change to the matrix's
-repository list or to an override fails it, because the hook compares
+repository list or to an `only_checks` override fails it, because the hook compares
 the snapshot's repository set with that scope. A fleet workflow moving
 does not fail it: that makes the snapshot stale, and nothing notices
 until somebody runs `--check` against a prepared clone set, which

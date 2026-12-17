@@ -188,6 +188,19 @@ class TriggerSpellingTest(SurveyTestCase):
         # all three spellings rather than a match for the shorter one.
         self.assert_reached('on:\n  pull_request_target:', ['pull_request_target'])
 
+    def test_a_quoted_on_key_is_still_read_in_block_form(self):
+        # The block reader anchors on the event line, never on `on:`.
+        self.assert_reached('"on":\n  pull_request:', ['pull_request'])
+
+    def test_a_quoted_on_key_hides_the_flow_form(self):
+        # Documented blind spot in fork_triggers, pinned so the docstring
+        # stays true; not desired behaviour.
+        self.assert_reached('"on": [pull_request]', [])
+
+    def test_a_flow_mapping_hides_the_trigger(self):
+        # Documented blind spot in fork_triggers, not desired behaviour.
+        self.assert_reached('on: {pull_request: null}', [])
+
     def test_a_workflow_no_fork_event_reaches_is_not_reachable(self):
         self.assert_reached('on:\n  push:\n    branches: [develop]', [])
 
