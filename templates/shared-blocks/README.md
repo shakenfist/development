@@ -87,7 +87,10 @@ second is the common ordering rather than the exception.
 ## Updating a block
 
 1. Edit the canonical file here.
-2. Bump the version number in its begin marker.
+2. Bump the version number in its begin marker -- unless the block
+   is in no requirement list and no document embeds it, in which
+   case edit it in place: there is no copy to go stale, and the
+   first bump comes when a criterion requires it.
 3. Commit. The next consistency-audit run marks every
    repository carrying the old version non-compliant and files
    issues automatically -- no per-repository chasing needed.
@@ -131,9 +134,7 @@ block is deliberately trigger-agnostic: `pull_request` versus
 `pull_request_target` is workflow-shaped material that belongs to
 the embedding document (`PLAN-merge-process.md`, *Decisions* 3).
 
-A block that nothing embeds is edited in place rather than bumped
-(`fork-safe-check` is still `v1` after its review rounds); the first
-bump comes when a criterion requires it and copies exist to go stale.
+`fork-safe-check` is such a block and is still `v1`.
 
 No criterion requires this block yet, so unlike every block above
 it appears in no requirement list and no document has to embed it.

@@ -13,9 +13,11 @@ when all four of these hold:
 
 Condition 3 splits tools that get lumped together. `flake8`
 qualifies on it: pyflakes and pycodestyle parse an AST and never
-import the module under test. It meets condition 2 only with the
-base branch's configuration (`--isolated`, or `--config` naming the
-base branch's copy), because flake8 discovers `setup.cfg`, `tox.ini`
+import the module under test. It meets condition 2 only if the branch's
+configuration is kept out: `--config` naming the base branch's copy
+lints with the base branch's settings, while `--isolated` uses
+flake8's defaults and none of the repository's own, which is safe
+but lints against different rules. Either is needed because flake8 discovers `setup.cfg`, `tox.ini`
 and `.flake8` from the tree it runs in and `[flake8:local-plugins]`
 executes code the branch supplies. `tox -e flake8` does not qualify,
 because the branch's `tox.ini` chooses both the dependency set and

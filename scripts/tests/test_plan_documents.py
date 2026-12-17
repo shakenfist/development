@@ -350,14 +350,15 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
         return text
 
     def test_parses_as_one_block_at_version_one(self):
-        self.block_text()
+        self.assertEqual(1, len(self.blocks))
         self.assertEqual('fork-safe-check', self.blocks[0][0])
         self.assertEqual(1, self.blocks[0][1])
 
-    def test_markers_carry_no_provenance(self):
+    def test_markers_carry_no_commit_hash(self):
         # The text is copied verbatim into every adopting repository.
-        # A digit is required so that words spelt from a-f ('defaced')
-        # do not match.
+        # A SHA tripwire only: prose provenance (a pull request number,
+        # a file citation) is left to review. A digit is required so
+        # that words spelt from a-f ('defaced') do not match.
         self.assertIsNone(
             re.search(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b',
                       self.block_text()),
@@ -367,9 +368,13 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
     def test_worked_pair_is_pinned(self):
         flat = ' '.join(self.block_text().split())
         for phrase in ('never import the module under test',
-                       'chooses both the dependency set and the command',
-                       '`--isolated`'):
+                       'chooses both the dependency set and the command'):
             self.assertIn(phrase, flat)
+
+    def test_the_flake8_configuration_caveat_is_pinned(self):
+        flat = ' '.join(self.block_text().split())
+        self.assertIn('`--isolated`', flat)
+        self.assertIn('`--config`', flat)
 
     def test_no_backticked_branch_name_in_the_body(self):
         self.assertNotIn('`develop`', self.block_text())
@@ -403,13 +408,17 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
         required = ('fork-safe-check' in PUSH_AUDIT_BLOCKS
                     or 'fork-safe-check' in PLAN_TEMPLATE_BLOCKS)
         readme = repo_text('templates', 'shared-blocks', 'README.md')
+        heading = 'Blocks not yet required'
         self.assertEqual(
-            required, 'Blocks not yet required' not in readme,
+            required, heading not in readme,
             'when fork-safe-check joins a requirement list, delete the '
             '"Blocks not yet required" section from the README (and '
             'while it is in neither, the section must exist)')
         if not required:
-            section = readme[readme.index('Blocks not yet required'):]
+            start = anchored(self, readme, heading,
+                             'templates/shared-blocks/README.md')
+            end = readme.find('\n## ', start)
+            section = readme[start:] if end == -1 else readme[start:end]
             self.assertIn('`fork-safe-check`', section)
             self.assertIn('merge-process', section)
 
