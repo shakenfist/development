@@ -114,4 +114,12 @@ exclude = [
     # nothing in them written here: a whole-file mark would attest to a
     # json.dumps call.
     'tools/survey-fork-guards-*.json',
+    # The in-scope job set the fork lane reconciliation holds the
+    # verdicts against, written by `fork-lane-survey.py
+    # --write-snapshot` and refreshed whenever a fleet workflow moves.
+    # Named separately because the pattern above cannot match it and
+    # `*.json` is in the include list; reviewing it would be reviewing
+    # the survey's output rather than the judgements in
+    # fork-lane-verdicts.json, which stays in scope.
+    'tools/fork-lane-snapshot.json',
 ]

@@ -27,13 +27,27 @@ projects consistent. It contains no application code.
   `templates/source-size-ratchet/`, with its `source-size-baseline` of
   the files over the size threshold and `comment-block-baseline` of
   those with oversize comment blocks, run by the `source-size-ratchet`
-  pre-commit hook; plus the fork guards survey evidence, which is not a
-  template copy: `survey-fork-guards.py` and its dated
-  `survey-fork-guards-*.json` run are frozen evidence, and
-  `docs/plans/PLAN-fork-guards.md` plans their replacement. The pull
-  request automation's helpers used to live here too; they went with
-  the retired comment addresser, and what the reviewer still needs
-  ships inside `shakenfist/actions/review-pr-with-claude`.
+  pre-commit hook; plus the fork lane tooling, which is not a
+  template copy:
+  - `fork-lane-survey.py` reads every repository the consistency audit
+    measures in full and emits one record per workflow job: the ref it
+    was read at, whether a fork's pull request reaches the job directly
+    or through a local `workflow_call`, whether it is guarded, pinned to
+    another event or checks out, and whether its runner is one of ours.
+  - `fork-lane-verdicts.json` carries the exposure level and remedy
+    recorded, with the reason, against each fork-reachable job on a
+    runner of ours or on one the survey cannot resolve.
+  - `fork-lane-snapshot.json` is the committed in-scope job set. The
+    survey's `--check` re-reads the clones; `--check-snapshot` reads the
+    snapshot instead, and is what the `fork-lane-reconciliation`
+    pre-commit hook runs because the hook also runs in CI, with no
+    sibling clone.
+  - `survey-fork-guards-2026-12-16.json` is the superseded first
+    sighting, kept as dated evidence; `docs/plans/PLAN-fork-guards.md`
+    is the work it opened.
+  The pull request automation's helpers used to live here too; they
+  went with the retired comment addresser, and what the reviewer still
+  needs ships inside `shakenfist/actions/review-pr-with-claude`.
 - `.github/workflows/consistency-audit.yml` -- the weekly audit workflow.
 - `.github/workflows/renovate-fleet.yml` and `renovate-runner.json` --
   the central Renovate runner, which runs Renovate over every

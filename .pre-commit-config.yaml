@@ -262,6 +262,14 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      # Snapshot form only: ci.yml has no sibling clones, so --check
+      # would leave a required check red. See AGENTS.md for the rest.
+      - id: fork-lane-reconciliation
+        name: fork lane reconciliation
+        entry: python3 -I tools/fork-lane-survey.py --check-snapshot
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: review-tracking-tests
         name: review tracking tests
         entry: python3 scripts/tests/test_review_tracking.py
