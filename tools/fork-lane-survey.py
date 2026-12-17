@@ -194,8 +194,10 @@ def git(path, *args):
 
     `--no-optional-locks` so that asking a checkout what state it is in
     does not write its index. Nothing here may change a clone it reads,
-    and the two `-c` options override `core.fsmonitor` and `core.pager`,
-    the clone-configured commands git would otherwise run for a read.
+    and the two `-c` options close the two commands a read would run
+    unasked, `core.fsmonitor` and `core.pager`. `filter.*.clean` still
+    runs during `status`, which is why the checkouts must be prepared
+    by the operator.
     """
     try:
         result = subprocess.run(
@@ -919,7 +921,7 @@ def provenance_notes(snapshot_file, verdict_file):
         # question about length as well as about the commit.
         shared = min(len(read), len(surveyed))
         if read[:shared] != surveyed[:shared]:
-            notes.append(f'{entry["repository"]}: the snapshot was surveyed at {surveyed[:10]} '
+            notes.append(f'{shown(str(entry["repository"]))}: the snapshot was surveyed at {surveyed[:10]} '
                          f'but its verdicts were read at {read}')
     return notes
 
@@ -1021,6 +1023,9 @@ def main(argv=None):
             if args.check and args.check_snapshot:
                 raise SurveyError('--check reads the clones and --check-snapshot reads the '
                                   'snapshot; ask for one of them')
+            if args.write_snapshot:
+                raise SurveyError('--write-snapshot replaces the file --check reads, so asking for '
+                                  'both in one run is ambiguous; run them separately')
             return check(args, scope)
         if args.write_snapshot and not args.clones:
             raise SurveyError('--write-snapshot replaces the whole committed snapshot, so it needs '

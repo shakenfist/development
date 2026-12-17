@@ -1045,6 +1045,20 @@ class CheckModeTest(OneCheckoutTestCase):
             self.assertEqual(survey.main(['--check-snapshot']), 0)
         self.assertIn('development: the snapshot was surveyed at', err.getvalue())
 
+    def test_a_snapshot_repository_name_with_a_workflow_command_is_not_printed_raw(self):
+        with open(self.snapshot_file, 'w', encoding='utf-8') as f:
+            json.dump({'surveyed': [{'repository': '::error::x', 'sha': 'a' * 40}],
+                       'in_scope': [self.key]}, f)
+        with open(self.verdicts_file, 'w', encoding='utf-8') as f:
+            json.dump({'verdicts': [verdict()],
+                       'sources': {'::error::x': {'ref': 'main', 'sha': 'b' * 10}}}, f)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            survey.main(['--check-snapshot'])
+        self.assertIn('the snapshot was surveyed at', err.getvalue())
+        self.assertNotIn(':::error::x', err.getvalue())
+        self.assertNotIn('\n::error::x', '\n' + err.getvalue())
+
     def test_a_verdict_file_without_a_verdicts_list_is_an_error_not_a_traceback(self):
         with open(self.verdicts_file, 'w', encoding='utf-8') as f:
             json.dump({}, f)
@@ -1064,6 +1078,11 @@ class CheckModeTest(OneCheckoutTestCase):
         # snapshot, which is why it re-surveys rather than reading one.
         os.remove(self.snapshot_file)
         self.assertEqual(self.run_tool('--check', '--repo-path', self.root), 0)
+
+    def test_asking_to_check_and_write_the_snapshot_together_is_refused(self):
+        before = open(self.snapshot_file, encoding='utf-8').read()
+        self.assertEqual(self.run_tool('--check', '--write-snapshot', '--repo-path', self.root), 1)
+        self.assertEqual(before, open(self.snapshot_file, encoding='utf-8').read())
 
     def test_asking_for_both_check_modes_is_refused(self):
         self.assertEqual(self.run_tool('--check', '--check-snapshot', '--repo-path', self.root), 1)

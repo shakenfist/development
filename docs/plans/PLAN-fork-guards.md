@@ -280,12 +280,12 @@ runs a content scanner the repository itself ships.
 **The table below does not actually apply those rules, and should be
 read as a first sighting rather than as data.** Three of the four
 sentences above describe something the surveying script does not do.
-`tools/survey-fork-guards.py` carried its own label set, which added `s-cluster` and `persistent` to ryll's and
-treats an unresolvable `runs-on` as self-hosted where ryll fails on
-it; it does not implement the event-pinning exclusion at all, and does
-not retain the `if:` text that would let the exclusion be checked after
-the fact; and the build/scanner split was made by hand, not by the
-script. The consequences are measured under phase 1's "What the survey found"
+`tools/survey-fork-guards.py` carried its own label set, which added
+`s-cluster` and `persistent` to ryll's and treated an unresolvable
+`runs-on` as self-hosted where ryll fails on it; it did not implement
+the event-pinning exclusion at all, and did not retain the `if:` text
+that would let the exclusion be checked after the fact; and the
+build/scanner split was made by hand, not by the script. The consequences are measured under phase 1's "What the survey found"
 below. Phase 1 replaces this table; nothing should be guarded,
 allowlisted or counted from it.
 
@@ -736,9 +736,9 @@ enumerated.
 
 **What the reconciliation moved, and the five calls it had to make.**
 1f re-read all 77 `RUNS_PR_CODE` verdicts against their workflows and
-changed thirteen entries. Every one of the 77 does execute branch
-content: no lane was at the wrong level on its own steps, and the two
-that moved out of `RUNS_PR_CODE` have no steps at all. The five
+changed thirteen entries. 75 of the 77 do execute branch content, and
+none of those was at the wrong level on its own steps; the other two
+have no steps at all, which is why they left `RUNS_PR_CODE`. The five
 cross-batch disagreements were rules rather than entries, and each is
 now stated in the rubric.
 

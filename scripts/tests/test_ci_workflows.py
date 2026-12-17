@@ -1436,6 +1436,28 @@ class StepKeysTest(unittest.TestCase):
         self.assertEqual(1, len(steps))
         self.assertNotIn('timeout-minutes', steps[0])
 
+    def test_a_trailing_comment_on_the_key_does_not_hide_the_steps(self):
+        for indent in ('    ', '      '):
+            with self.subTest(indent=len(indent)):
+                body = ('    steps:  # the steps\n'
+                        f'{indent}- uses: actions/checkout@v4\n'
+                        f'{indent}- run: make\n')
+                self.assertEqual(2, len(workflows.workflow_step_blocks(body)))
+
+    def test_the_region_holds_the_whole_list_past_a_shallow_comment(self):
+        body = ('    steps:\n'
+                '    - uses: actions/checkout@v4\n'
+                '# - run: commented out\n'
+                '    - run: make\n')
+        self.assertIn('make', workflows.steps_region(body))
+
+    def test_a_nested_steps_key_in_a_caller_job_is_not_its_step_list(self):
+        body = ('    uses: ./.github/workflows/build.yml\n'
+                '    with:\n'
+                '      steps:\n'
+                '      - run: not a step\n')
+        self.assertEqual([], workflows.workflow_step_blocks(body))
+
     def test_an_if_inside_the_script_is_not_a_step_key(self):
         step = ('      - name: Confirm\n'
                 '        run: |\n'

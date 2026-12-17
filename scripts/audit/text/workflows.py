@@ -471,9 +471,12 @@ def steps_region(body):
         return nested
 
     lines = strip_yaml_comments(body).splitlines()
+    # Only a key at the job's own depth is the job's `steps:`; a deeper
+    # one is a `with:` input or a scalar that happens to share the name.
+    job_depth = min((len(line) - len(line.lstrip()) for line in lines if line.strip()), default=0)
     for position, line in enumerate(lines):
         match = SAME_INDENT_STEPS_RE.match(line)
-        if match is None:
+        if match is None or len(match.group(1)) != job_depth:
             continue
         indent = len(match.group(1))
         region = []
