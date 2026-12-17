@@ -27,8 +27,8 @@ Reachability. A workflow is fork-reachable when it declares
 `pull_request` or `pull_request_target` as a block key, a flow sequence
 or a bare scalar, or when a job in a fork-reachable workflow calls it
 with a local `uses:` and that calling job is itself neither fork-guarded
-nor pinned to another event. A callee reached only through guarded callers
-is not reachable, and every caller edge is recorded either way, so the
+nor pinned to another event. A callee reached only through guarded
+callers is not reachable, and every caller edge is recorded either way, so the
 reason is in the record. A job is fork-reachable when its workflow is,
 and the job itself is neither guarded nor pinned.
 
@@ -298,8 +298,9 @@ def fork_triggers(content):
     than a longer spelling of it, so a tool testing one with one reader
     misses two classes at once. A flow mapping -- `pull_request: {}`, or
     `on: {pull_request: null}` -- matches none of the three and so reads
-    as no trigger at all. Nothing in the fleet writes one, and the blind
-    spot is named here rather than closed, as the unresolved `runs-on:`
+    as no trigger at all, as does a quoted `"on":` key, since the flow
+    and scalar readers anchor on `^on:`. Nothing in the fleet writes
+    either, and the blind spots are named here rather than closed, as the unresolved `runs-on:`
     mapping is in `runs_on_value`.
     """
     header = strip_yaml_comments(workflow_header(content))
