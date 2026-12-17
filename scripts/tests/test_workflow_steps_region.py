@@ -35,6 +35,7 @@ class LevelStepsTest(unittest.TestCase):
                 '# - run: commented out\n'
                 '    - run: make\n')
         self.assertEqual(2, len(self.blocks(body)))
+
     def test_the_region_itself_holds_the_whole_list_past_a_shallow_comment(self):
         body = ('    steps:\n'
                 '    - uses: actions/checkout@v4\n'
