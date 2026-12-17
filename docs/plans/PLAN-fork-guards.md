@@ -632,9 +632,11 @@ repository that has written nothing, which is five repositories on the
 day it lands. An earlier draft called that milder than the lane case,
 because the remedy is a paragraph each repository can write
 immediately rather than work it cannot do. That was written before the
-lane case had been counted: one of the 23 fully-scoped repositories has
-a `MERGE-TEMPLATE.md` today -- `ryll`, 27,586 bytes -- so an
-absence-shaped lane criterion fails 22 of 23 on the day it lands.
+lane case had been counted: two of the 23 fully-scoped repositories
+have a `MERGE-TEMPLATE.md` today -- `ryll` at 27,586 bytes, and
+`client-python-k3s` at 32,176, which landed as `fbaf39edc` on
+2026-12-16 while this plan was being written -- so an absence-shaped
+lane criterion fails 21 of 23 on the day it lands.
 Five is milder than that in volume, but it is the same failure shape,
 which is why the sequencing rule above is a rule rather than a
 preference. The shape is the same either
@@ -1136,8 +1138,9 @@ signal at all. A criterion that forbids the trigger forbids the lane,
 and the lane is what the fleet is short of. This rule was settled with
 the session writing that repository's MERGE-TEMPLATE process, so that
 the two criteria cannot disagree about the same job; it is stated here
-because phase 3 is where it gets implemented, and it has landed there
-as `f01a470e46` on `merge-template`.
+because phase 3 is where it gets implemented, and it is proposed there
+as `f01a470e46` on the unmerged `merge-template` branch in
+shakenfist/shakenfist#5311.
 
 The matcher is theirs, and this criterion should be identical to it
 rather than merely compatible. A `pull_request_target` job checks out
