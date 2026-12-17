@@ -120,15 +120,24 @@ from the base branch" in `PLAN-fork-guards.md`. The block takes
 "the base branch", on the rule *prefer the portable spelling
 where both copies state a condition*. That rule is new: the phase
 that wrote this block added it rather than applying an existing
-one. Conditions 3 and 4 are identical in both copies. The
+one. Conditions 3 and 4 are identical in both copies except that
+`MERGE-TEMPLATE.md` emphasises *data* in condition 3 and
+`PLAN-fork-guards.md` does not; the block takes the emphasised
+form. The
 `MERGE-TEMPLATE.md` sentences about `skillsaw` and Wave 0 are
-one repository's and are left out.
+one repository's and are left out. The block is deliberately
+trigger-agnostic: `pull_request` versus `pull_request_target` is
+workflow-shaped material that belongs to the embedding document
+(`PLAN-merge-process.md`, *Decisions* 3).
 
 No criterion requires this block yet, so unlike every block
 above it appears in no requirement list and no document has to
-embed it. A document that embeds it anyway is still checked:
-`plan-shared-blocks` byte-compares every block a live plan
-carries against its canonical file, without consulting a
-requirement list. The block becomes required when the
-`merge-process` criterion lands (phase 3 of
-`PLAN-merge-process.md`), and that change deletes this section.
+embed it. A plan that embeds it anyway has its *version* checked:
+`plan-shared-blocks` compares the version in every marker a live
+plan carries against the canonical file, without consulting a
+requirement list. The body is never compared (see
+`docs/audits/plan-shared-blocks.md`), so until the `merge-process`
+criterion lands nothing reports drifted wording in an embedded
+copy. The block becomes required when that criterion lands (phase
+3 of `PLAN-merge-process.md`), and that change deletes this
+section.

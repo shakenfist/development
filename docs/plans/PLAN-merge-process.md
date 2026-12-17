@@ -1027,8 +1027,9 @@ so the portable spelling is agreed rather than assumed.
   test runner, and it answers the question a reader most often
   arrives with. `MERGE-TEMPLATE.md`'s `skillsaw` and Wave 0 sentences
   beside it stayed out as one repository's.
-- Condition 3 keeps the `*data*` emphasis both sources carry. The
-  draft had dropped it so that 1c's pinned phrase would match without
+- Condition 3 keeps the `*data*` emphasis `MERGE-TEMPLATE.md` carries;
+  `PLAN-fork-guards.md:969` writes it unemphasised. The draft had
+  dropped it so that 1c's pinned phrase would match without
   stripping asterisks; the test pins the asterisked form instead,
   which is what `test_the_condition_is_the_one_the_block_states`
   already does.
@@ -1037,11 +1038,11 @@ so the portable spelling is agreed rather than assumed.
   quoted phrase that occurs nowhere in `PLAN-fork-guards.md`, which is
   worse than a bare line number because it reads as checkable; the
   anchor is now "Byte-identity carries only half". And it said the
-  audit does not look for an unrequired block, where
-  `plan-shared-blocks` in fact byte-compares every block a live plan
-  carries against its canonical file without consulting a requirement
-  list -- the difference between "unprotected" and "protected as soon
-  as anyone embeds it".
+  audit does not look for an unrequired block, where `plan-shared-blocks`
+  does check the *version* of every block a live plan carries without
+  consulting a requirement list. It never compares the body, so the
+  block is protected against a stale version and not against drifted
+  wording until phase 3.
 - `scripts/audit-check.py`: 46 pass, 1 fail, 30 not-applicable both on
   this branch and on `main` at `7cc7a8d`, `review-coverage` the only
   failure in each, nothing in error. Run twice, once by the step and

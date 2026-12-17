@@ -3,8 +3,8 @@ Fork-safe check (shared block; do not edit -- the canonical copy
 lives in shakenfist/development at
 `templates/shared-blocks/fork-safe-check.md`):
 
-A check can run on a fork pull request with no approval at all when
-four things hold:
+A check can run on a fork pull request with no approval at all only
+when all four of these hold:
 
 1. the tool and its entry point come from the base branch;
 2. its configuration comes from the base branch;
