@@ -2,10 +2,15 @@
   "classified": [
     "actions",
     "agent-python",
+    "andris",
     "client-python",
     "client-python-k3s",
     "client-python-ova",
     "clingwrap",
+    "cloudgood",
+    "development",
+    "divergulent",
+    "hunkydory",
     "instar",
     "kerbside",
     "kerbside-client",
@@ -13,7 +18,11 @@
     "library-utilities",
     "occystrap",
     "ryll",
-    "shakenfist"
+    "sfui",
+    "shakenfist",
+    "teneral",
+    "uncalibrated-sextant",
+    "visual-digest-rust"
   ],
   "sources": {
     "ryll": {
@@ -84,6 +93,51 @@
     "library-utilities": {
       "ref": "develop",
       "sha": "fd4dc768f5",
+      "read": "2026-12-17"
+    },
+    "andris": {
+      "ref": "develop",
+      "sha": "1c4c8188fe",
+      "read": "2026-12-17"
+    },
+    "cloudgood": {
+      "ref": "main",
+      "sha": "5538216f7a",
+      "read": "2026-12-17"
+    },
+    "development": {
+      "ref": "main",
+      "sha": "486471d88f",
+      "read": "2026-12-17"
+    },
+    "divergulent": {
+      "ref": "develop",
+      "sha": "5cc67922f4",
+      "read": "2026-12-17"
+    },
+    "hunkydory": {
+      "ref": "develop",
+      "sha": "ecaf0d6d87",
+      "read": "2026-12-17"
+    },
+    "sfui": {
+      "ref": "develop",
+      "sha": "10f61a6412",
+      "read": "2026-12-17"
+    },
+    "teneral": {
+      "ref": "develop",
+      "sha": "8ea87cc6a4",
+      "read": "2026-12-17"
+    },
+    "uncalibrated-sextant": {
+      "ref": "develop",
+      "sha": "85e032cc0f",
+      "read": "2026-12-17"
+    },
+    "visual-digest-rust": {
+      "ref": "develop",
+      "sha": "146bf69c64",
       "read": "2026-12-17"
     }
   },
@@ -208,6 +262,74 @@
       "remedy": "treat",
       "remedy_in_place": false,
       "reason": "Checks out with full history, apt-installs gitleaks and runs `tools/gitleaks-scan.sh` from the checkout. The driver script is the branch's (a), and with it the choice of whether the scan honours a .gitleaks.toml, .gitleaksignore or inline `gitleaks:allow` the branch adds (b). Nothing in the script refuses a configuration file. The shakenfist credential_scan shape: run gitleaks from the workflow with the base branch's configuration."
+    },
+    {
+      "repository": "andris",
+      "workflow": "ci.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "andris",
+      "workflow": "ci.yml",
+      "job": "can_enqueue",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Two steps, a jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "andris",
+      "workflow": "ci.yml",
+      "job": "can_see_status",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its steps only evaluate toJSON(needs) results; no checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "andris",
+      "workflow": "ci.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "The actions/checkout step carries `if: github.event_name == 'merge_group'`, so on a pull request it is skipped and the pinned dorny/paths-filter step reads the changed file list from the API. The branch is never written to the runner."
+    },
+    {
+      "repository": "andris",
+      "workflow": "codeql-analysis.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "andris",
+      "workflow": "secret-scan.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "READS_PR_CODE",
+      "fails": [
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out with fetch-depth 0, apt-installs gitleaks and runs `gitleaks detect --source . --log-opts=\"HEAD\"` inline, so the binary and entry point are the runner's and nothing from the tree executes. gitleaks reads .gitleaks.toml and .gitleaksignore from the working tree, and inline gitleaks:allow comments are honoured, so the branch chooses which findings are reported; unlike ryll:ci:gitleaks the job restores no base-branch copy, checks no HEAD^2 and neutralises no allow comment. Recorded elsewhere as carrying guards, but nothing here is a fork treatment."
     },
     {
       "repository": "client-python",
@@ -572,6 +694,241 @@
       "remedy": "treat",
       "remedy_in_place": false,
       "reason": "Checks out with full history, apt-installs gitleaks and runs `tools/gitleaks-scan.sh` from the checkout. The driver script is the branch's (a), and with it the choice of whether the scan honours a .gitleaks.toml, .gitleaksignore or inline `gitleaks:allow` the branch adds (b). The script refuses to run when .gitleaks.toml, gitleaks.toml or .gitleaksignore exists, but that refusal lives in the same branch-editable script, so it closes nothing against a fork. The shakenfist credential_scan shape: run gitleaks from the workflow with the base branch's configuration."
+    },
+    {
+      "repository": "cloudgood",
+      "workflow": "mermaid-lint.yml",
+      "job": "mermaid-lint",
+      "runs_on": "[self-hosted, vm, debian-13-docker, s]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "a",
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out and runs `./tools/mermaid-lint.sh` from the tree; the script, its pinned container image reference and its tools/mermaid-lint-exclude list are all the branch's, and the pull_request paths filter names the script itself. A VM runner, but the level is about what the step runs; restoring both files from the base branch closes it without a guard."
+    },
+    {
+      "repository": "development",
+      "workflow": "ci.yml",
+      "job": "audit-smoke",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "a",
+        "b",
+        "c"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Checks out with full history, installs a version-pinned skillsaw, then runs `python3 scripts/audit-check.py --repo-path .` and `scripts/check-audit-smoke.py` from the checkout on the static pool: the audit driver, its criteria modules and the skillsaw configuration it reads are all the branch's, and the audit executes them, so a pull request editing scripts/ runs its own code. The skillsaw install itself is the workflow's, so (d) is not failed. The comments call the job hermetic but do not accept the exposure; no fork condition."
+    },
+    {
+      "repository": "development",
+      "workflow": "ci.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "development",
+      "workflow": "ci.yml",
+      "job": "ci_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step, so no branch content reaches the static pool. A comment in the job says the omission is deliberate and why, but no inventory entry exists, so the written record is still owed."
+    },
+    {
+      "repository": "development",
+      "workflow": "ci.yml",
+      "job": "lint-and-test",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "b",
+        "c",
+        "d"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Installs pre-commit and runs `pre-commit run --all-files` over the checkout: the branch's .pre-commit-config.yaml chooses hook repositories, revs and repo: local entries, and the hooks include the repository's own test suites, all run on the static pool with no fork condition on the job. Its only job-level `if` is the path filter, and the comments describe the lane as \"the whole gate\" without recording the exposure, so this is not documented-exposure."
+    },
+    {
+      "repository": "development",
+      "workflow": "codeql-analysis.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "development",
+      "workflow": "issue-link-check.yml",
+      "job": "issue-link-check",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions issue-link-check.yml@main, passing runs_on [\"self-hosted\",\"static\"]; no steps of its own. The callee is in another repository, and the template note explains the runner choice but no inventory entry records the exposure."
+    },
+    {
+      "repository": "development",
+      "workflow": "secret-scan.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "READS_PR_CODE",
+      "fails": [
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out with fetch-depth 0, apt-installs gitleaks and runs `gitleaks detect --source . --log-opts=\"HEAD\"` inline, so the binary and entry point are the runner's and nothing from the tree executes. gitleaks reads .gitleaks.toml and .gitleaksignore from the working tree, and inline gitleaks:allow comments are honoured, so the branch chooses which findings are reported; unlike ryll:ci:gitleaks the job restores no base-branch copy, checks no HEAD^2 and neutralises no allow comment. Recorded elsewhere as carrying guards, but nothing here is a fork treatment."
+    },
+    {
+      "repository": "divergulent",
+      "workflow": "codeql-analysis.yml",
+      "job": "analyze",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "READS_PR_CODE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Checks out the branch, then CodeQL init pinned to languages: python, then analyze. There is no autobuild step, deliberately: a comment above init says it was left out because the Python autobuild would run pyproject hooks and a pip resolve authored by the branch on a persistent runner. Extraction reads the tree as data and nothing from the branch is installed or executed, so adding a root setup.py would not reach a build here. Unguarded, and structurally a reader."
+    },
+    {
+      "repository": "divergulent",
+      "workflow": "sample-output.yml",
+      "job": "sample",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "a",
+        "c",
+        "d"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Runs `tools/generate-sample-output.sh` from the checkout, which creates a venv, runs `pip install .` against the branch's pyproject.toml (running its build backend and resolving its dependencies) and then executes the installed divergulent. Script, build and dependencies are all branch-supplied on the static pool, and the job restores a shared actions/cache directory."
+    },
+    {
+      "repository": "divergulent",
+      "workflow": "secret-scan.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, debian-13, s]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "a",
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out with full history, apt-installs gitleaks, then runs `tools/gitleaks-scan.sh` from the checkout. The driver script is the branch's (the (a) failure, as in shakenfist:credential_scan) and it reads the branch's .gitleaks.toml and .gitleaksignore (b). Fixable by driving gitleaks inline and restoring base-branch config, as ryll does."
+    },
+    {
+      "repository": "divergulent",
+      "workflow": "unit-tests.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "divergulent",
+      "workflow": "unit-tests.yml",
+      "job": "can-enqueue",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Two steps, a jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "divergulent",
+      "workflow": "unit-tests.yml",
+      "job": "checks",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "b",
+        "c",
+        "d"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Installs tox and pre-commit into a venv and runs `pre-commit run --all-files`, so the branch's .pre-commit-config.yaml chooses hook repos and revs, and its `repo: local` hooks (tox-flake8 among them) run branch-chosen commands on the static pool. No fork condition and no written acceptance in the workflow; docs claim self-hosted runners are ephemeral and fork PRs need approval, which does not describe a static runner."
+    },
+    {
+      "repository": "hunkydory",
+      "workflow": "ci.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "hunkydory",
+      "workflow": "ci.yml",
+      "job": "can-enqueue",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Two steps, a jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "hunkydory",
+      "workflow": "ci.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "hunkydory",
+      "workflow": "codeql-analysis.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "hunkydory",
+      "workflow": "secret-scan.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "READS_PR_CODE",
+      "fails": [
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out with fetch-depth 0, apt-installs gitleaks and runs `gitleaks detect --source . --log-opts=\"HEAD\"` inline, so the binary and entry point are the runner's and nothing from the tree executes. gitleaks reads .gitleaks.toml and .gitleaksignore from the working tree, and inline gitleaks:allow comments are honoured, so the branch chooses which findings are reported; unlike ryll:ci:gitleaks the job restores no base-branch copy, checks no HEAD^2 and neutralises no allow comment. Recorded elsewhere as carrying guards, but nothing here is a fork treatment."
     },
     {
       "repository": "instar",
@@ -1602,6 +1959,70 @@
       "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step at all, which is a different route to the same answer as ci.yml's job of the same name."
     },
     {
+      "repository": "sfui",
+      "workflow": "codeql-analysis.yml",
+      "job": "analyze",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "READS_PR_CODE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Checks out the branch, then CodeQL init with languages: javascript-typescript and an inline `config` naming only paths-ignore entries, and analyze. No build step and no install: the JavaScript extractor reads the source as data and the configuration is the workflow's. Differs from the Python and Rust CodeQL lanes, which have an install or build to drive. The repository has no package manifest."
+    },
+    {
+      "repository": "sfui",
+      "workflow": "functional-tests.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "sfui",
+      "workflow": "functional-tests.yml",
+      "job": "sanity_checks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "b",
+        "c",
+        "d"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Installs pre-commit into a venv and runs `pre-commit run --all-files` on a debian-13 VM runner; the branch's .pre-commit-config.yaml, which has three repo: local hook blocks, chooses what is built and executed. The job has no fork condition; the runner being a VM does not change the level."
+    },
+    {
+      "repository": "sfui",
+      "workflow": "functional-tests.yml",
+      "job": "unit_tests",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "b",
+        "c"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Installs pytest and playwright by name, then runs `pytest tests/ -v` from the checkout, so the branch's test modules and tests/conftest.py execute (and choose collection). The installed packages are the workflow's own, so (d) is not failed; no fork condition on the job."
+    },
+    {
+      "repository": "sfui",
+      "workflow": "gitleaks.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "READS_PR_CODE",
+      "fails": [
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out with fetch-depth 0, apt-installs gitleaks and runs `gitleaks detect --source . --log-opts=\"HEAD\"` inline, so the binary and entry point are the runner's and nothing from the tree executes. gitleaks reads .gitleaks.toml and .gitleaksignore from the working tree, and inline gitleaks:allow comments are honoured, so the branch chooses which findings are reported; unlike ryll:ci:gitleaks the job restores no base-branch copy, checks no HEAD^2 and neutralises no allow comment. Recorded elsewhere as carrying guards, but nothing here is a fork treatment."
+    },
+    {
       "repository": "shakenfist",
       "workflow": "agent-context.yml",
       "job": "skillsaw",
@@ -1764,6 +2185,204 @@
       "remedy": "documented-exposure",
       "remedy_in_place": true,
       "reason": "Checks out, runs `sudo bash tools/ci-install-mariadb.sh` from the checkout as root to apt-install a real MariaDB on the vm runner, then `bash tools/ci-enum-widening-test.sh`, which runs the branch's live test modules against that server. Reached on a pull request only when the diff touches what those modules cover, and that filter is in check_paths, which the branch can edit."
+    },
+    {
+      "repository": "teneral",
+      "workflow": "ci.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "teneral",
+      "workflow": "ci.yml",
+      "job": "can_enqueue",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Two steps, a jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "teneral",
+      "workflow": "ci.yml",
+      "job": "can_see_status",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "One step, `run: true`. No checkout step."
+    },
+    {
+      "repository": "teneral",
+      "workflow": "ci.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "The actions/checkout step carries `if: github.event_name == 'merge_group'`, so on a pull request it is skipped and the pinned dorny/paths-filter step reads the changed file list from the API. The branch is never written to the runner."
+    },
+    {
+      "repository": "teneral",
+      "workflow": "codeql-analysis.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step, so no branch content reaches the static pool."
+    },
+    {
+      "repository": "teneral",
+      "workflow": "secret-scan.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "READS_PR_CODE",
+      "fails": [
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out with fetch-depth 0, apt-installs gitleaks and runs `gitleaks detect --source . --log-opts=\"HEAD\"` inline, so the binary and entry point are the runner's and nothing from the tree executes. gitleaks reads .gitleaks.toml and .gitleaksignore from the working tree, and inline gitleaks:allow comments are honoured, so the branch chooses which findings are reported; unlike ryll:ci:gitleaks the job restores no base-branch copy, checks no HEAD^2 and neutralises no allow comment. Recorded elsewhere as carrying guards, but nothing here is a fork treatment."
+    },
+    {
+      "repository": "uncalibrated-sextant",
+      "workflow": "pre-commit.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "uncalibrated-sextant",
+      "workflow": "pre-commit.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "NO_CHECKOUT",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Its only step is a pinned dorny/paths-filter reading the changed file list from the API. There is no checkout step, so no branch content reaches the static pool. A comment in the job says the omission is deliberate."
+    },
+    {
+      "repository": "uncalibrated-sextant",
+      "workflow": "pre-commit.yml",
+      "job": "pre-commit",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "b",
+        "c",
+        "d"
+      ],
+      "remedy": "documented-exposure",
+      "remedy_in_place": true,
+      "reason": "Installs pre-commit from PyPI and runs `pre-commit run --all-files`, so the branch's own .pre-commit-config.yaml chooses hook repositories, revs and `repo: local` entries that execute on the static pool. The comment above the job accepts this in writing, describes the repo: local risk accurately and names the closing condition (an ephemeral runner, a fleet posture change), meeting all three conditions."
+    },
+    {
+      "repository": "uncalibrated-sextant",
+      "workflow": "secret-scan.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "READS_PR_CODE",
+      "fails": [
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Checks out with fetch-depth 0, apt-installs gitleaks and runs `gitleaks detect --source . --log-opts=\"HEAD\"` inline, so the binary and entry point are the runner's and nothing from the tree executes. gitleaks reads .gitleaks.toml and .gitleaksignore from the working tree, and inline gitleaks:allow comments are honoured, so the branch chooses which findings are reported; unlike ryll:ci:gitleaks the job restores no base-branch copy, checks no HEAD^2 and neutralises no allow comment. Recorded elsewhere as carrying guards, but nothing here is a fork treatment."
+    },
+    {
+      "repository": "visual-digest-rust",
+      "workflow": "ci.yml",
+      "job": "automated_reviewer",
+      "runs_on": null,
+      "exposure": "ELSEWHERE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+    },
+    {
+      "repository": "visual-digest-rust",
+      "workflow": "ci.yml",
+      "job": "check",
+      "runs_on": "[self-hosted, vm, debian-13-docker, m]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "On a VM runner, `docker build` of the branch's .devcontainer/, `./scripts/check-rust.sh check` from the tree, and `cargo test --workspace --all-features` over the branch's Cargo.toml and Cargo.lock, so build scripts, tests, dependencies and the image come from the branch. Job conditions are only the path filter."
+    },
+    {
+      "repository": "visual-digest-rust",
+      "workflow": "ci.yml",
+      "job": "check_paths",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "READS_PR_CODE",
+      "fails": [],
+      "remedy": "allowlist",
+      "remedy_in_place": false,
+      "reason": "Checks out on every event but workflow_dispatch (the step is not conditioned on merge_group, unlike the same job in ryll) and runs one pinned dorny/paths-filter over the diff. Nothing from the tree is executed, so the fork content lands on the static runner and is only read."
+    },
+    {
+      "repository": "visual-digest-rust",
+      "workflow": "codeql-analysis.yml",
+      "job": "analyze",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "c",
+        "d"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Checks out the branch and runs an explicit `github/codeql-action/autobuild` step with languages left to autodetection; with a Cargo workspace present that is a build driven by the branch's Cargo.toml and Cargo.lock, which resolves branch-chosen crates and runs build scripts and proc macros on the static pool. Doubt: exposure turns on which languages CodeQL detects, and shakenfist:analyze (no explicit build of this kind) was read as READS_PR_CODE failing (d); the reconciliation should weigh the two."
+    },
+    {
+      "repository": "visual-digest-rust",
+      "workflow": "content-scan.yml",
+      "job": "gitleaks",
+      "runs_on": "[self-hosted, static]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "a",
+        "b"
+      ],
+      "remedy": "treat",
+      "remedy_in_place": false,
+      "reason": "Installs a version-pinned, sha256-checked gitleaks binary, then runs `tools/gitleaks-scan.sh --gitleaks \"${RUNNER_TEMP}/gitleaks\"` from the fork's checkout on the static pool; the script and the .gitleaks.toml it reads are the branch's, so (a) and (b) fail. This is the lane ryll's treatment was written for; the binary is already safe."
+    },
+    {
+      "repository": "visual-digest-rust",
+      "workflow": "content-scan.yml",
+      "job": "skillsaw",
+      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "exposure": "RUNS_PR_CODE",
+      "fails": [
+        "b",
+        "d"
+      ],
+      "remedy": "guard",
+      "remedy_in_place": false,
+      "reason": "Installs pre-commit and runs `pre-commit run skillsaw --all-files`, so the branch's .pre-commit-config.yaml chooses the skillsaw hook's repo and rev and pre-commit builds that environment from it, as in shakenfist:agent-context:skillsaw. A scanner lane in name only; no fork condition."
     }
   ]
 }
