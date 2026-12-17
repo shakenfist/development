@@ -469,7 +469,7 @@ repository.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. The fork-safety rubric | In progress | |
+| 1. The fork-safety rubric | Complete | `486471d` (#582), `7cc7a8d` (#584), `3fe0a2c` (#588), `dd99f65` (#591) |
 | 2. Extract the merge-process blocks | Not started | |
 | 3. The merge-process criterion | Not started | |
 | 4. The Step 7 coupling and the fleet sweep | Not started | |
@@ -1012,10 +1012,12 @@ so the portable spelling is agreed rather than assumed.
 - Steps ran 1a, then 1b, then 1c, strictly in sequence: all three
   write to one worktree, and two of them run `pre-commit` over it.
 - The branch is `merge-process-phase-01-fork-safe-check` rather than
-  the `-rubric` the planning pull requests used. That worktree was
-  removed once #584 merged, and the remote `-rubric` branch still
-  points at `0936bc6`, which is not an ancestor of `main`, so reusing
-  the name would have been refused as a non-fast-forward.
+  the `-rubric` the planning pull requests used. The reason recorded
+  here at the time -- that reusing the name would have been refused as
+  a non-fast-forward -- was wrong. `0936bc6`, where the remote
+  `-rubric` branch still points, is the first commit of #584 and so an
+  ancestor of `main`; a branch of that name cut from `main` would have
+  pushed as a fast-forward. The rename was harmless and unnecessary.
 - Step 1c's row originally said to restore the mutated block with
   `git checkout -- <file>`; the project requires a saved copy for any
   test mutation, so the row now says that and the restore was proven
