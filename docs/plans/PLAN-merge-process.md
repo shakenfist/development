@@ -351,8 +351,8 @@ the one assertion that Step 7 names an existing lane.
 
 What is still open is `development#574`'s own body, which was
 written before the division was settled and still assigns "the
-lane's existence" here. It should be amended to match, and until it
-is, the issue and the two plans disagree in public. **Default if
+lane's existence" here. Amending it is the operator's to do outside this plan, and
+until it is, the issue and the two plans disagree in public. **Default if
 nobody answers:** as recorded here; this plan does not build a lane.
 
 **2. Which repositories the criterion applies to.** Three candidate
@@ -362,10 +362,13 @@ answers, and the volume differs by a factor of three.
   can receive a fork pull request tomorrow. Fails 21 of 23 on the
   day it lands.
 - *Repositories that have received at least one fork pull
-  request*, measured from provenance. Eight have history today and
-  two of those eight already comply, so it fails six, and a
-  repository's first outside contribution files the issue the same
-  morning.
+  request*, measured from provenance. Eight have history today. The
+  two that already carry a `MERGE-TEMPLATE.md` (ryll and
+  client-python-k3s) predate the shared blocks, so they fail the
+  block checks like the other six: all eight fail on the day it
+  lands (seven if `shakenfist/shakenfist#5311` lands and is
+  converted first). A repository's first outside contribution files
+  the issue the same morning.
 - *Repositories with a fork-reachable self-hosted job*, which is the
   fork-guards criterion's own applicability test and would make the
   two criteria apply to the same set.
@@ -402,7 +405,9 @@ is the condition this fleet uses for extracting a template, and
 this plan would be asserting that condition of other people's
 documents while exempting its own. **Default: extract it in phase
 3**, as a shared block required in `PLAN-TEMPLATE.md`, once this
-plan and `PLAN-fork-guards.md` have both landed. If the operator
+plan and `PLAN-fork-guards.md` have both landed. Two plans in one repository is weaker evidence than the
+cross-repository condition phase 2 argues for, which is why step 3e is
+skippable and fenced from the rest of phase 3. If the operator
 would rather it stayed prose until a third plan needs it, that is a
 one-line change to phase 3 and no change to anything else.
 
@@ -782,7 +787,7 @@ asserted as a skeleton than frozen as a block.
 |------|--------|-------|-----------|---------------------|
 | 2a | high | opus | none | Read all three landed `MERGE-TEMPLATE.md` copies -- shakenfist/ryll, shakenfist/shakenfist and shakenfist/client-python-k3s, each on its default branch -- and produce a table, in this plan, with one row per passage that two or more copies share: the passage, which copies carry it, and whether the differences between them are deliberate (a repository's language, toolchain or CI posture) or accidental (one copy improved and the others not told). Judge "accidental" by whether a maintainer would want both copies changed together; do not guess from wording alone, and where you cannot tell, say so in the row rather than picking. The known-deliberate differences are shakenfist's four extra `###` sub-sections and its Step 7 title; everything else being additive rather than divergent is a claim from 2026-12-17 that this step re-measures. |
 | 2b | high | opus | none | From 2a's table write one shared block per shared passage into `templates/shared-blocks/`, following the format in that directory's README and the wording rules the three copies agree on. Each block is v1. Add each to the README's inventory with the same paragraph shape 1b used. Do not change any adopter's copy in this step -- extraction and adoption are separate, and an adopter's conversion is a pull request in that repository. |
-| 2c | medium | sonnet | none | Write `templates/merge-process/README.md`. It ships no file of its own: it names the blocks 2b wrote, the `##` skeleton the criterion asserts, and -- as `docs/templates.md` requires of any template that stays a template -- the answer to how drift in its copies is caught, which is "the blocks are byte-compared and the skeleton is asserted; everything else is the repository's own". Say plainly that there is no byte-identical document template and why, citing the measured difference between the copies. |
+| 2c | medium | sonnet | none | Write `templates/merge-process/README.md`. It ships no file of its own: it names the blocks 2b wrote, the `##` skeleton the criterion asserts, and -- as `docs/templates.md` requires of any template that stays a template -- the answer to how drift in its copies is caught, which is "the blocks are byte-compared and the skeleton is asserted; everything else is the repository's own". Add a `templates/merge-process/` bullet to the `## Templates` list in `README.md`, in the shape of the `templates/shared-blocks/` entry. Say plainly that there is no byte-identical document template and why, citing the measured difference between the copies. |
 
 
 ### Phase 3: the merge-process criterion
@@ -805,9 +810,9 @@ to assume.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 3a | medium | sonnet | none | Measure, for each of the 23 in-scope repositories, how many pull requests have a head repository different from their base repository, using the `GitHubClient` seam in `scripts/audit/github.py` rather than raw `gh` calls. Record the count beside the author-exclusion count from *Situation* in a table in this plan, and say where they disagree and why. Do not change any check in this step. The question it answers is whether provenance alone selects the eight repositories the author-list measurement found, or a different set. |
-| 3b | high | opus | none | Add `scripts/audit/checks/contribution.py` with a `MergeProcess` check: id `merge-process`, `spec` `docs/audits/merge-process.md`, `issue_title` chosen once and never renamed (it is the fleet-wide idempotency key). `applies()` returns a reason string for a repository with no fork-provenance pull request and `None` otherwise -- the scheduler builds the `not_applicable` result from the reason, so never `return self.skip(...)` there (contract: `scripts/audit/check.py:132`). The query is expensive for an `applies()`, against the convention in `docs/consistency-audits.md`, because `run()` would need the same query: it is a `BypassActorIdentity`-shaped case, and the docstring must say so. A pull request whose `head.repo` is null (its fork was deleted, which is common for self-closed contributions) counts as fork provenance, since a base-repository branch always has a head repository; comparing `full_name` without that case would report `not_applicable` and close the open issue. A failed provenance query (API error, timeout) must raise `ToolFailure` or equivalent so the scheduler reports `error`: swallowing it into "no fork pull request" would close every open `merge-process` issue in the fleet. Query cost matters, since this runs weekly for 23 repositories and shakenfist alone has over 5,300 pull requests: 3a measures it (API calls, pages and wall time per repository, worst case first) and the brief takes a bounded form on that evidence -- an early exit on the first fork-provenance pull request, plus a capped page count reported in the details for the repositories with none, so that the `not_applicable` majority does not pay for a full-history enumeration. Wave 0 paths are recognised by a named constant for the anchor plus a guard that raises when the anchor no longer delimits a list (as `audit/scope.py` does); each candidate is read through `repo.read_blob()` / `path_is_within` before any `os.stat`, mirroring `scripts/audit/checks/release_rust.py:850-858`. Every named path must exist; only a path the step invokes as a command must carry the executable bit, and the adopter's document has to make the two distinguishable (a `.gitleaks.toml` or baseline is correctly non-executable). `run()` fails when `MERGE-TEMPLATE.md` is absent, when a block from `templates/merge-process/README.md`'s list is missing, carries a stale version or does not match canonically, when the `##` skeleton phase 2c names is incomplete, or when a path the adopter's own Wave 0 step names is missing or not executable. Each failure names the file here to copy from. Register the instance in `CHECKS` in `scripts/audit/registry.py` as a new family group, appended rather than inserted, because the results JSON ordering is part of its bytes. |
-| 3c | high | opus | none | Write `scripts/tests/test_contribution.py` covering: a repository with no fork-provenance pull request (`not_applicable`, with the reason asserted); one with a null `head.repo` pull request (fail or applicable, never `not_applicable`); one whose provenance query raises (`error`, not `not_applicable`; prime `FakeGitHub` to raise); one with history and no `MERGE-TEMPLATE.md` (fail); one with the file and a missing block (fail, naming the block and the file to copy); one with a block at the wrong version (fail); one with the current version and altered wording (fail, naming drift); one missing a required `##` heading (fail, naming it); one with a complete document (pass); one whose Wave 0 step names a path that does not exist (fail); and one whose Wave 0 step invokes a path that exists but is not executable (fail); and one that names a non-executable data file (pass). Use `FakeGitHub` from `scripts/audit/github.py` for provenance, not network. Then add the frozen lines: `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and `FROZEN_CHECK_ORDER` in `scripts/tests/test_metadata.py`. The frozen tables are the file most often left out of a brief; this brief names all six. |
+| 3a | medium | sonnet | none | Measure, for each of the 23 in-scope repositories, how many pull requests have a head repository different from their base repository, using the `GitHubClient` seam in `scripts/audit/github.py` rather than raw `gh` calls. Record the count beside the author-exclusion count from *Situation* in a table in this plan, and say where they disagree and why. Do not change any check in this step. Also record, per repository, the API calls, pages fetched and wall time the provenance query takes, `shakenfist` first as the worst case, in the same table. The question it answers is whether provenance alone selects the eight repositories the author-list measurement found, or a different set; if provenance selects more than twelve repositories, narrow the applicability test to fork-provenance pull requests whose author was not an organisation member at measurement time, or fall back to an explicit scoping list with a stated reason, and record which in this plan before 3b starts. |
+| 3b | high | opus | none | Add `scripts/audit/checks/contribution.py` with a `MergeProcess` check: id `merge-process`, `spec` `docs/audits/merge-process.md`, `issue_title` chosen once and never renamed (it is the fleet-wide idempotency key). `applies()` returns a reason string for a repository with no fork-provenance pull request and `None` otherwise -- the scheduler builds the `not_applicable` result from the reason, so never `return self.skip(...)` there (contract: `scripts/audit/check.py:132`). The query is expensive for an `applies()`, against the convention in `docs/consistency-audits.md`, because `run()` would need the same query: it is a `BypassActorIdentity`-shaped case, and the docstring must say so. A pull request whose `head.repo` is null (its fork was deleted, which is common for self-closed contributions) counts as fork provenance, since a base-repository branch always has a head repository; comparing `full_name` without that case would report `not_applicable` and close the open issue. A failed provenance query (API error, timeout) must raise `ToolFailure` or equivalent so the scheduler reports `error`: swallowing it into "no fork pull request" would close every open `merge-process` issue in the fleet. Query cost matters, since this runs weekly for 23 repositories and shakenfist alone has over 5,300 pull requests: 3a measures it (API calls, pages and wall time per repository, worst case first) and the brief takes a bounded form on that evidence -- an early exit on the first fork-provenance pull request, and a scan that exhausts its page cap without finding one raises `ToolFailure` so the leg reports `error`, never `not_applicable` (an incomplete read is not a negative, and nothing reads the details back before the issue is closed). Query oldest-first, or use a bounded search (`gh search prs`) that answers the provenance question in one call, so that the `not_applicable` majority gets a complete negative without a full-history enumeration. Wave 0 paths are recognised by a named constant for the anchor plus a guard that raises when the anchor no longer delimits a list (as `audit/scope.py` does); each candidate is read through `repo.read_blob()` / `path_is_within` before any `os.stat`, mirroring `scripts/audit/checks/release_rust.py:850-858`. Every named path must exist; only a path the step invokes as a command must carry the executable bit, and the adopter's document has to make the two distinguishable (a `.gitleaks.toml` or baseline is correctly non-executable). `run()` fails when `MERGE-TEMPLATE.md` is absent, when a block from the required-block list is missing (a module constant in `scripts/audit/checks/contribution.py`, mirroring `REVIEW_TRACKING_TEMPLATE_COPIES` in `review.py`, with `templates/merge-process/README.md` as its prose description and a test that the two agree), carries a stale version or does not match canonically, when the `##` skeleton phase 2c names is incomplete, or when a path the adopter's own Wave 0 step names is missing or not executable. Each failure names the file here to copy from. Register the instance in `CHECKS` in `scripts/audit/registry.py` as a new family group, appended rather than inserted, because the results JSON ordering is part of its bytes. Add `merge-process` to `NETWORK_CHECKS` in `scripts/audit_snapshot.py`, because the criterion reaches the network (`docs/consistency-audits.md`; `NetworkCheckListTest` fails the suite without the line). The check is a third consumer of `validate_shared_blocks`, so it inherits the unanchored marker regex recorded under *Bugs fixed*: accept the exposure, and have `docs/audits/merge-process.md`'s *How to fix it* tell adopters not to quote a marker outside a fence. |
+| 3c | high | opus | none | Write `scripts/tests/test_contribution.py`, following the `CheckTestCase` convention in `docs/consistency-audits.md` (*Testing a change*), covering: a repository with no fork-provenance pull request (`not_applicable`, with the reason asserted); one with a null `head.repo` pull request (applicable: `applies()` returns `None` and the verdict comes from `run()`; assert both); one whose provenance query raises (`error`, not `not_applicable`; prime `FakeGitHub` to raise); one with history and no `MERGE-TEMPLATE.md` (fail); one with the file and a missing block (fail, naming the block and the file to copy); one with a block at the wrong version (fail); one with the current version and altered wording (fail, naming drift); one missing a required `##` heading (fail, naming it); one with a complete document (pass); one whose Wave 0 step names a path that does not exist (fail); one whose Wave 0 step invokes a path that exists but is not executable (fail); and one that names a non-executable data file (pass). Use `FakeGitHub` from `scripts/audit/github.py` for provenance, not network. Then add the frozen lines: `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and `FROZEN_CHECK_ORDER` in `scripts/tests/test_metadata.py`. The frozen tables are the file most often left out of a brief; this brief names all six, and 3b adds the `NETWORK_CHECKS` line. |
 | 3d | medium | sonnet | none | Write `docs/audits/merge-process.md` following the structure in `docs/audits/README.md`, linking to `compliance.md#merge-process`, with no `consistency-audit` marker block. Add its row to `docs/audits/README.md`. The *How to fix it* section names the blocks and the file to copy each from. Also edit `templates/shared-blocks/README.md`: move `fork-safe-check` and the merge-process blocks out of "Blocks not yet required" into the requirement list as required in `MERGE-TEMPLATE.md`, naming `merge-process` as the criterion that enforces them. |
 | 3e | medium | sonnet | none | Extract the sequencing rule as `templates/shared-blocks/audit-sequencing.md` v1 -- a criterion fires on non-adoption, never on the absence of something to adopt -- and add it to the required list for `PLAN-TEMPLATE.md` in `templates/shared-blocks/README.md` and to `PLAN-TEMPLATE.md` itself. Take the wording from this plan's Execution preamble and `PLAN-fork-guards.md`'s, which are the two adopters. This is non-adoption of an existing block, so it satisfies the sequencing rule, but it newly fails `plan-template` in every repository carrying a `PLAN-TEMPLATE.md` until it copies the block: the 2026-12-17 reading of `docs/audits/compliance.md#plan-template` has 13 repositories other than this one, 4 of which already carry stale blocks; re-read that page at execution time and put the count in the pull request. Skip this step entirely if *Open questions* 4 was answered the other way; it touches nothing else in the phase. |
 
@@ -856,10 +861,13 @@ not check a repository's intent. Say so in the plan and close the
 phase with the sweep alone.
 
 **The sweep.** Drive the issues the criterion files to closure in
-the repositories that fail it -- six on the default answer to
-*Open questions* 2 (eight with history, less the two that comply, as of
-2026-12-17; a third landed adopter makes it five) -- one pull request per repository, each
-adopting the blocks. Count them: the first run after a criterion
+the repositories that fail it -- eight on the default answer to
+*Open questions* 2, as of 2026-12-17 (seven if
+`shakenfist/shakenfist#5311` is converted first). The two existing
+adopters are in that set on purpose: their copies predate the
+blocks, converting them is the sweep's work and not a separate
+schedule, and the issue is how the conversion gets owned. One pull
+request per repository, each adopting the blocks. Count them: the first run after a criterion
 lands is the only chance to measure what it cost, and this plan's
 whole argument is about that number.
 
@@ -1117,7 +1125,8 @@ because the following statements will be true:
 * `pre-commit run --all-files` passes.
 * `scripts/audit-check.py` run against this repository reports no
   new failures, or the plan states which verdicts moved and why.
-* Any new or changed criterion has all six of its files in step,
+* Any new or changed criterion has all six of its files in step
+  (plus the `NETWORK_CHECKS` line where it reaches the network),
   in the order *Adding a criterion* in
   `docs/consistency-audits.md` lists them -- that page is the one
   list, and this is a restatement of it: the `Check` subclass in
@@ -1243,16 +1252,17 @@ where one exists, for directly related issues that we should
 either resolve as part of this master plan or at least be aware of
 while planning it.
 
-None found here yet. Four defects from the same incident are filed
+None found here yet. Three defects from the same incident are filed
 and belong to the repositories that own them rather than to this
-plan: shakenfist/shakenfist#5313 (`transition_permitted()` raising
+plan, and a fourth is owned by `PLAN-fork-guards.md` phase 6:
+shakenfist/shakenfist#5313 (`transition_permitted()` raising
 `TypeError` on a `None` entry, which is the defect the external
 contribution was reporting and which the automated fix for the same
 function did not address), #5314 (the issue-fix lane standing down
 per issue rather than per file, which is why two pull requests
-collided on one function), #5315 (the unattended scanner lane) and
-shakenfist/private-ci#351 (the dashboard not distinguishing an
-external contribution from an automated one).
+collided on one function) and shakenfist/private-ci#351 (the
+dashboard not distinguishing an external contribution from an
+automated one). The fourth is #5315, the unattended scanner lane.
 
 One defect in this repository's own tooling, found while writing
 this plan and not yet fixed: the shared-block marker regex in
