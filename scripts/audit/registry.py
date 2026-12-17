@@ -23,8 +23,8 @@ import traceback
 
 from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
-    ci_workflows, distros, docs_content, github_config, llm_docs, mermaid_lint, npm_dependencies, packaging,
-    plan_blocks, plans, release, review, runners, source_size,
+    ci_workflows, distros, docs_content, github_config, llm_docs, mach33labs_links, mermaid_lint, npm_dependencies,
+    packaging, plan_blocks, plans, release, review, runners, source_size,
 )
 
 
@@ -104,6 +104,8 @@ CHECKS = [
     github_config.BypassActorIdentity(),
     github_config.MovingRefSourceProtection(),
     github_config.ScopeCoverage(),
+    mach33labs_links.Mach33labsHomepage(),
+    mach33labs_links.Mach33labsPackageUrls(),
     source_size.SourceSizeRatchet(),
     source_size.RustFunctionLengthLint(),
 ]

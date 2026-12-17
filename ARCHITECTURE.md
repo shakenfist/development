@@ -122,6 +122,9 @@ beside it:
   in the matrix means every criterion applies.
 - `audit/github.py` -- the seam in front of `gh`, with a fake for the
   tests and a recorder that captures and replays its responses.
+- `audit/web.py` -- the seam in front of plain HTTP, with `HttpWeb`,
+  `FakeWeb` and an `answer()` that is a 200 or a transient
+  `ToolFailure`. No recorder yet.
 - `audit/registry.py` -- `CHECKS`: what runs, in the sequence the
   results are reported in.
 - `audit/scope.py` -- the one parse of the three places that state
@@ -140,7 +143,8 @@ rather than tables kept in step by hand.
 
 All the scripts are stdlib-only Python; the only external dependencies
 are the `git` and `gh` CLIs on the self-hosted runners, plus a pinned
-`skillsaw` for one check.
+`skillsaw` for one check. The runners also need HTTPS egress to
+mach33labs.com, which one criterion reads directly.
 
 `docs/consistency-audits.md` documents all of this in working detail --
 adding a criterion, bringing a repository into scope, and testing a
