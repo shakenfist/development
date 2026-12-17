@@ -695,7 +695,7 @@ derives them again.
 | Measure | Count |
 |---|---|
 | Job records, over 23 repositories | 564 |
-| Pinned to another event | 118 |
+| Pinned to another event | 107 |
 | Fork-guarded | 68 |
 | Fork-reachable | 175 |
 | ... on a runner of ours | 147 |
@@ -726,8 +726,9 @@ reconciliation's job-set test enforces.
 28 of the 175 record `remedy_in_place: true` -- 16 `documented-exposure`
 acceptances, one treatment (`ryll:ci:gitleaks`) and the eleven
 `allowlist` lanes ryll's `ALLOWED` and shakenfist's `EXPOSURE` already
-enumerate. The other 147 are owed something, and 91 of those owe only
-the written record.
+enumerate. The other 147 are owed something, and 80 of those owe only
+the written record -- the 91 `allowlist` lanes less the eleven already
+enumerated.
 
 **What the reconciliation moved, and the five calls it had to make.**
 1f re-read all 77 `RUNS_PR_CODE` verdicts against their workflows and
@@ -1127,6 +1128,19 @@ to the tree as a fork may leave it and not only as it stands, because
 the pull request being scanned is the fork's -- which is what decides
 `codeql-analysis.yml:analyze`.
 
+Third, a part a lane fails only in a tree a fork would have to arrange
+is recorded as failed, with the arrangement named in the reason, and
+does not by itself move the lane to `RUNS_PR_CODE`. The level says what
+a job does with the tree it is given; `fails` says which parts the
+design does not satisfy. `shakenfist:codeql-analysis.yml:analyze` is
+the case: it is `READS_PR_CODE` failing (d), because autobuild installs
+nothing against the tree as it stands and would install branch-chosen
+dependencies against a tree carrying a root `setup.py`. Where the
+failure is unconditional, as in `kerbside` and `visual-digest-rust`
+where a Cargo build runs the branch's `build.rs` whatever the fork
+does, the lane is `RUNS_PR_CODE`. The distinction is the condition, and
+the condition belongs in the reason.
+
 **Deciding the exposure.** Read every step, and read each step's own
 `if:` before counting it: a step a condition turns off on
 `pull_request` is not part of a `pull_request` verdict. Then, in this
@@ -1267,9 +1281,8 @@ Two repositories do carry an inventory in all but name --
 ryll's `ALLOWED` in `check-fork-guards.py`, with `docs/ci.md` stating
 the same list in prose and `check_allowlist_rot()` holding it, and
 shakenfist's `EXPOSURE` in `tools/fork-exposure.py` with `check_rot()`
--- so their eleven `allowlist` lanes are `true` and the other
-seventy-eight are `false`, `actions`' two and `clingwrap`'s one
-included. Where the comment does describe the lane, the reason says
+-- so their eleven `allowlist` lanes are `true` and the other eighty
+are `false`, `actions`' two and `clingwrap`'s one included. Where the comment does describe the lane, the reason says
 so, which is where that is worth something: it tells phase 4 the
 sentence is already written.
 
@@ -1600,6 +1613,22 @@ repositories left after the seven `REPO_OVERRIDES` reduce
 `reproducables`, `sonobouy` and `uefi-latency-guest` are out. Step 1g
 files its two issues. This session may open the pull request when the
 phase is done.
+
+The review's own control is discharged here rather than left implicit.
+`review-coverage` reports 32 files needing review against the 27 main
+reports at the merge base, which is the five files this branch adds and
+keeps in scope deliberately. The plan's risk section quotes 11 from
+`93de975`; main itself no longer meets that, so the figure to compare
+against is main's, not the plan's.
+
+Four repositories -- `andris`, `development`, `instar` and `shakenfist`
+-- carry a different sha in the verdict file's `sources` than the
+snapshot records, because the fleet checkouts moved while 1f was
+working. The verdicts stand: each move was checked to touch no
+`.github/workflows` file before the checkout was advanced. The tool
+reports the disagreement rather than failing on it, and the comparison
+now holds on the prefix the two shas share instead of asking one to
+start with the other.
 
 The survey reads a purpose-built checkout set, not the working clones.
 `Repo.read()` reads the working tree (`scripts/audit/repo.py:329`), and
@@ -2399,6 +2428,24 @@ chosen to defer to here, so that we do not forget them.
   that honours the branch's own configuration and allow comments, which
   `ryll:ci:gitleaks` does not; `uncalibrated-sextant:pre-commit:pre-commit`
   is a written acceptance that should itself be reviewed.
+* The `kerbside-patches` output injection is filed, not carried:
+  kerbside-patches issue #2208. `functional-tests.yml`'s
+  `aggregate_results` writes concatenated artifact content into
+  `GITHUB_OUTPUT` in the single-line form, and `test_installs`
+  interpolates that output into a shell word on a bound runner. The
+  survey's per-job model does not reach it -- `aggregate_results` has
+  no checkout and the guard `test_installs` is owed does not close it,
+  because the path runs for a pull request from this repository just as
+  it does for a fork. It is a property of how two jobs pass data, which
+  is why no verdict's remedy names it.
+* Nothing notices when the snapshot goes stale. `--check-snapshot` is
+  the only form that runs unattended and it compares two committed
+  files, so a workflow added or a job renamed anywhere in the fleet
+  invalidates the snapshot silently until somebody runs `--check`
+  against a prepared checkout set by hand. The weekly consistency audit
+  already clones every repository in the matrix, so the phase that owns
+  steady state should consider running `--check` there and reporting
+  the drift weekly.
 
 ### Bugs fixed during this work
 

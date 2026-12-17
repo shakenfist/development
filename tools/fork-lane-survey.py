@@ -110,6 +110,17 @@ FORK_EVENTS = ('pull_request', 'pull_request_target')
 #: record.
 PINNING_EVENTS = frozenset({'schedule', 'merge_group', 'push', 'workflow_dispatch'})
 
+# A ref or tag test the condition negates. `job_is_tag_guarded` matches
+# the test alone, so a negated one reads as a tag pin although it is
+# true on every pull request. The shared helper is left as it is: 38
+# readers depend on it and its own criteria mean the unnegated form, so
+# the negation is tested here, where the answer decides whether a lane
+# leaves the survey.
+NEGATED_REF_TEST_RE = re.compile(
+    r"!\s*startsWith\(\s*github\.ref\s*,\s*'refs/"
+    r"|github\.ref_type\s*!=\s*'tag'"
+)
+
 
 #: The fork guard, in both operand orders, because a contributor writes
 #: the comparison whichever way reads better and GitHub evaluates them
@@ -356,6 +367,34 @@ def runner(body):
     return value, labels, not hosted, 'labels'
 
 
+def disjunction_is_confined(condition):
+    """Does every `||` alternative of a condition name an event?
+
+    A pin is only a pin when no alternative can hold on a fork's pull
+    request. `github.event_name == 'push' || inputs.dry_run == false`
+    names one pinning event and nothing a reader would call a second
+    trigger, yet the other alternative holds whenever `inputs` is unset,
+    a pull request included: an absent input compares equal to false.
+    Reading that as a pin drops the lane from the survey, and a lane
+    dropped is the one direction a fork survey must never fail in.
+
+    A condition with no `||` is left to the tag and push tests below,
+    which confine a job by its ref rather than by an event name.
+
+    Alternatives are split on `||` without parsing the parentheses,
+    which is sound for the purpose: a group that still holds an event
+    test keeps its alternative confined, and one that does not leaves
+    the whole condition unpinned. That answer is conservative by
+    choice -- `github.ref` never matches a branch on a pull request, so
+    a ref alternative does confine the job in fact -- because the cost
+    of the two mistakes is not symmetric. An unpinned lane is read by a
+    human; a pinned one is not read at all.
+    """
+    if '||' not in condition:
+        return True
+    return all(EVENT_NAME_EQUALITY_RE.search(part) for part in condition.split('||'))
+
+
 def event_pin(body):
     """The events a job is confined to that a fork cannot raise: (reason, condition).
 
@@ -376,9 +415,12 @@ def event_pin(body):
         # A tag test beside a fork event does not confine the job: the
         # other arm of the `||` is the fork lane.
         return None, ''
-    if job_is_push_guarded(body):
+    if not disjunction_is_confined(condition):
+        return None, ''
+    negated = NEGATED_REF_TEST_RE.search(condition)
+    if job_is_push_guarded(body) and not negated:
         return 'tag-push', condition
-    if job_is_tag_guarded(body):
+    if job_is_tag_guarded(body) and not negated:
         return 'tag', condition
     if events:
         return ','.join(sorted(events)), condition
@@ -469,7 +511,8 @@ def record(**fields):
     unknown = set(fields) - set(RECORD_DEFAULTS)
     if unknown:
         raise SurveyError(f'record() given keys no consumer expects: {sorted(unknown)}')
-    row = dict(RECORD_DEFAULTS)
+    row = {key: list(value) if isinstance(value, list) else value
+           for key, value in RECORD_DEFAULTS.items()}
     row.update(fields)
     return row
 
@@ -663,6 +706,32 @@ def summarise(output):
     ]
 
 
+def tally_verdicts(verdict_file):
+    """One line per count the plan's table states, read from the verdict file.
+
+    The plan quoted two figures derived by hand from these and got a
+    different wrong answer each time. A count worth stating in prose is
+    worth printing from the data it describes.
+    """
+    verdicts = verdict_file.get('verdicts') or []
+
+    def by(key):
+        counts = {}
+        for entry in verdicts:
+            counts[entry.get(key)] = counts.get(entry.get(key), 0) + 1
+        return ', '.join(f'{name} {count}' for name, count in sorted(counts.items()))
+    in_place = [e for e in verdicts if e.get('remedy_in_place')]
+    allowed = [e for e in verdicts if e.get('remedy') == 'allowlist']
+    allowed_in_place = [e for e in allowed if e.get('remedy_in_place')]
+    return [
+        f'{len(verdicts)} verdicts over {len(verdict_file.get("classified") or [])} repositories',
+        f'exposure: {by("exposure")}',
+        f'remedy: {by("remedy")}',
+        f'{len(in_place)} carry the remedy already; {len(verdicts) - len(in_place)} are owed '
+        f'something, of which {len(allowed) - len(allowed_in_place)} owe only the written record',
+    ]
+
+
 def in_scope_jobs(records):
     """The jobs a verdict is owed for, as sorted (repository, workflow, job).
 
@@ -811,8 +880,15 @@ def provenance_notes(snapshot_file, verdict_file):
     notes = []
     for entry in snapshot_file.get('surveyed', []):
         read = (sources.get(entry.get('repository')) or {}).get('sha')
-        if read and not str(entry.get('sha', '')).startswith(read):
-            notes.append(f'{entry["repository"]}: the snapshot was surveyed at {entry["sha"][:10]} '
+        surveyed = str(entry.get('sha') or '')
+        if not read or not surveyed:
+            continue
+        # The two are abbreviated to different lengths, so compare the
+        # prefix they share. startswith() one way round answers a
+        # question about length as well as about the commit.
+        shared = min(len(read), len(surveyed))
+        if read[:shared] != surveyed[:shared]:
+            notes.append(f'{entry["repository"]}: the snapshot was surveyed at {surveyed[:10]} '
                          f'but its verdicts were read at {read}')
     return notes
 
@@ -879,10 +955,17 @@ def main(argv=None):
     parser.add_argument(
         '--write-snapshot', action='store_true',
         help='write tools/fork-lane-snapshot.json from a survey of the clones')
+    parser.add_argument(
+        '--tally', action='store_true',
+        help='print the verdict counts the plan states, and read no clones')
     args = parser.parse_args(argv)
 
     try:
         scope = full_scope_repositories(REPOSITORY_ROOT)
+        if args.tally:
+            for line in tally_verdicts(read_json(VERDICTS_FILE, 'the verdict file')):
+                print(line)
+            return 0
         if args.check or args.check_snapshot:
             if args.check and args.check_snapshot:
                 raise SurveyError('--check reads the clones and --check-snapshot reads the '

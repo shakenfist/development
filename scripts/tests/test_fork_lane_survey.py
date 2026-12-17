@@ -322,6 +322,40 @@ class EventPinTest(SurveyTestCase):
         self.assertIsNone(record['event_pinned'])
         self.assertTrue(record['fork_reachable'])
 
+    def test_a_pinning_event_ored_with_a_non_event_test_is_not_a_pin(self):
+        # An absent input compares equal to false, so the second
+        # alternative holds on a pull request and the job is not
+        # confined to the push.
+        record = self.pin("github.event_name == 'push' || inputs.dry_run == false")
+        self.assertIsNone(record['event_pinned'])
+        self.assertTrue(record['fork_reachable'])
+
+    def test_a_pinning_event_ored_with_a_ref_test_is_not_a_pin(self):
+        record = self.pin(
+            "github.event_name == 'schedule'"
+            " || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)")
+        self.assertIsNone(record['event_pinned'])
+        self.assertTrue(record['fork_reachable'])
+
+    def test_several_pinning_events_ored_together_still_pin(self):
+        record = self.pin(
+            "github.event_name == 'merge_group' || github.event_name == 'workflow_dispatch'")
+        self.assertEqual(record['event_pinned'], 'merge_group,workflow_dispatch')
+        self.assertFalse(record['fork_reachable'])
+
+    def test_a_negated_tag_test_is_not_a_tag_pin(self):
+        # TAG_GUARD_RE matches the test alone, so the negation has to be
+        # read here: it is true on every pull request.
+        record = self.pin("!startsWith(github.ref, 'refs/tags/')")
+        self.assertIsNone(record['event_pinned'])
+        self.assertTrue(record['fork_reachable'])
+
+    def test_a_record_does_not_share_its_list_values_with_the_next(self):
+        first = survey.record(repository='one')
+        second = survey.record(repository='two')
+        first['fork_events'].append('pull_request')
+        self.assertEqual(second['fork_events'], [])
+
     def test_a_tag_and_push_condition_is_a_pin(self):
         record = self.pin(
             "startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'")

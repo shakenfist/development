@@ -184,7 +184,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. "
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
     },
     {
       "repository": "agent-python",
@@ -364,7 +364,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. "
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
     },
     {
       "repository": "client-python",
@@ -462,7 +462,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. "
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
     },
     {
       "repository": "client-python-k3s",
@@ -627,7 +627,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. "
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
     },
     {
       "repository": "clingwrap",
@@ -1775,7 +1775,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. "
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
     },
     {
       "repository": "occystrap",
