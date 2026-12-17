@@ -5,6 +5,10 @@
       "sha": "228ab060e9aa58a8a526ef848a3c0c66599540ca",
       "date": "2026-12-02"
     },
+    ".claude/skills/review-tracking-adoption/SKILL.md": {
+      "sha": "39934496e5fd5898e3baf7eb730d80e652c9e84c",
+      "date": "2026-12-18"
+    },
     ".claude/skills/standards-alignment/SKILL.md": {
       "sha": "3eb61107b6d97f32b6a51d55d9f2bcdb6b18e05e",
       "date": "2026-10-05"
@@ -28,6 +32,10 @@
     ".github/exported-config/rulesets-summary.json": {
       "sha": "63b5043da65a8228e4c56540364b6a253ef14cbe",
       "date": "2026-09-01"
+    },
+    ".github/workflows/check-responder-environment.yml": {
+      "sha": "51e83b611ebf07c01607761df62764167c89788e",
+      "date": "2026-12-18"
     },
     ".github/workflows/ci.yml": {
       "sha": "9ab6e13ac54ca2113b44483d0932d176e328d895",
@@ -81,9 +89,21 @@
       "sha": "069c0be2895da163db75e458a5242082f526a653",
       "date": "2026-12-08"
     },
+    "AGENTS.md": {
+      "sha": "d14235629ccfb410bcabcbe15a3d5b060be83e22",
+      "date": "2026-12-18"
+    },
+    "ARCHITECTURE.md": {
+      "sha": "ab42b5b6c68151ecf1757896a9a63b6e4793762f",
+      "date": "2026-12-18"
+    },
     "PLAN-TEMPLATE.md": {
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
+    },
+    "PUSH-AUDIT.md": {
+      "sha": "4b4894d16b611023e42f686aa9469eb19780eafe",
+      "date": "2026-12-18"
     },
     "README.md": {
       "sha": "6e7458c713b92349ecbaba84ea5dd9a80d3d957b",
@@ -92,6 +112,14 @@
     "SECURITY.md": {
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
+    },
+    "docs/audits/README.md": {
+      "sha": "cf96b7511fe0479c798cf258e633768c4edcfacf",
+      "date": "2026-12-18"
+    },
+    "docs/audits/bypass-actor-identity.md": {
+      "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
+      "date": "2026-12-18"
     },
     "docs/audits/ci-review-automation.md": {
       "sha": "ceb7b6ba2ae57439dc519581f22e8e98530816a8",
@@ -172,6 +200,10 @@
     "docs/audits/llm-tooling.md": {
       "sha": "3dd0b2fb0bab55ab115518573b7bf82fea04e768",
       "date": "2026-10-18"
+    },
+    "docs/audits/mach33labs-links.md": {
+      "sha": "f47282853b47c3fa2e1d77e351d8b57302b7926b",
+      "date": "2026-12-18"
     },
     "docs/audits/merge-group-cancellation.md": {
       "sha": "74565f8a7c16bd136b4835057bf418367b3ad5f4",
@@ -256,6 +288,10 @@
     "docs/audits/readme-absolute-links.md": {
       "sha": "72b2a747da85384df8cb79445d289d25a6d06cbf",
       "date": "2026-10-05"
+    },
+    "docs/audits/readme-structure.md": {
+      "sha": "93cbc40e48ceb27aa7ab86cb74ed231dde03baef",
+      "date": "2026-12-18"
     },
     "docs/audits/release-artifacts-exclude-plans.md": {
       "sha": "6e621917aa19f71bf65987b990becf9fa0f9d53e",
@@ -353,9 +389,21 @@
       "sha": "de5111b2455b538d03f1ec7fccbb86c1669e492a",
       "date": "2026-12-01"
     },
+    "docs/automated-pr-review.md": {
+      "sha": "8816324e047237bb4e6dc3583b9ba0af75cca661",
+      "date": "2026-12-18"
+    },
     "docs/ci-review-automation.md": {
       "sha": "2e1d83cb3523df735fb92e24200923afab65ad4f",
       "date": "2026-10-19"
+    },
+    "docs/code-review-tracking.md": {
+      "sha": "1570d3de012bb3f70dd2a1b4c0b10ad22f20918b",
+      "date": "2026-12-18"
+    },
+    "docs/consistency-audits.md": {
+      "sha": "17983e908ed947da853ad69ce83668126917d505",
+      "date": "2026-12-18"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
@@ -384,6 +432,10 @@
     "renovate.json": {
       "sha": "3da6c2c9dc5c4ad30d4dbb9b35819d4ae5a7fb0c",
       "date": "2026-11-26"
+    },
+    "scripts/audit-check.py": {
+      "sha": "6153b1563add775b6b70ef2fb800504a91a55db4",
+      "date": "2026-12-18"
     },
     "scripts/audit-manage-issues.py": {
       "sha": "72daf57dae5fe26a914ecd75b1f345badd68a002",
@@ -421,9 +473,17 @@
       "sha": "02082e60aae1ca03db283cac3429b198c1212902",
       "date": "2026-12-01"
     },
+    "scripts/audit/checks/github_config.py": {
+      "sha": "45f8133cb233374d6f1c3d3b1982935f3c1ff4bd",
+      "date": "2026-12-18"
+    },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
+    },
+    "scripts/audit/checks/mach33labs_links.py": {
+      "sha": "d2ce6e8f928dd8c9322521436c30cc7a2143e308",
+      "date": "2026-12-18"
     },
     "scripts/audit/checks/mermaid_lint.py": {
       "sha": "4c6bf07eeb4bcd5c1042550aa9cd335228f01233",
@@ -477,6 +537,14 @@
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
     },
+    "scripts/audit/registry.py": {
+      "sha": "526ac73ccb20c64bbc9872ef69861af0e87a40cf",
+      "date": "2026-12-18"
+    },
+    "scripts/audit/repo.py": {
+      "sha": "98ee63b61f345f18ffad29b814901bbdcc9cedce",
+      "date": "2026-12-18"
+    },
     "scripts/audit/scope.py": {
       "sha": "8963b56866f597ff5c8c10ef91b274b766643e42",
       "date": "2026-10-21"
@@ -513,9 +581,17 @@
       "sha": "5548a0105b491e0cb779c50cb1a23768894e3327",
       "date": "2026-12-03"
     },
+    "scripts/audit/web.py": {
+      "sha": "cb09a1e8901f5d23fd4aa1a0ad897628973c2bed",
+      "date": "2026-12-18"
+    },
     "scripts/audit_common.py": {
       "sha": "46e35a9bc799f7b392ca9394edcc266a4bdb5b35",
       "date": "2026-10-18"
+    },
+    "scripts/audit_snapshot.py": {
+      "sha": "f361c2fade3b5a100cf768df1414486563eaf749",
+      "date": "2026-12-18"
     },
     "scripts/check-audit-smoke.py": {
       "sha": "016f302a2d95f8b6a35e50b677ca86429711886a",
@@ -564,6 +640,10 @@
     "scripts/tests/test_audit_seams.py": {
       "sha": "e0b7885d05aeecc8af360b72ba9c75eedf7789b0",
       "date": "2026-12-03"
+    },
+    "scripts/tests/test_audit_snapshot.py": {
+      "sha": "d788c3ae861d9af82140fd0c092d96b05ac914e7",
+      "date": "2026-12-18"
     },
     "scripts/tests/test_audit_update_docs.py": {
       "sha": "0419d4a8d18b67b54dc834a7387eccbb956489eb",
@@ -625,6 +705,10 @@
       "sha": "af15bc6bb215f29424aae01aa851386956a63768",
       "date": "2026-11-30"
     },
+    "scripts/tests/test_github_config_moving_ref.py": {
+      "sha": "f21ebe69de1d802e5d9aca62bc91b2fa4fbf808a",
+      "date": "2026-12-18"
+    },
     "scripts/tests/test_github_config_security_policy.py": {
       "sha": "99a28b0a0cb8cbdc4f124290f5c9aef3d996d906",
       "date": "2026-12-11"
@@ -649,6 +733,10 @@
       "sha": "25371b66c0cefc2ab495e451022839bca1746d8d",
       "date": "2026-10-21"
     },
+    "scripts/tests/test_mach33labs_links.py": {
+      "sha": "3ff23b8e3eb61b7aef5141f98a46b0717a6f9856",
+      "date": "2026-12-18"
+    },
     "scripts/tests/test_manage_issues.py": {
       "sha": "a95f13092003fb574e8d8a84d2ec91c378d22220",
       "date": "2026-11-15"
@@ -660,6 +748,10 @@
     "scripts/tests/test_mermaid_lint.py": {
       "sha": "3daea1489d6ecd83f7110743a09f75a4655ca1c2",
       "date": "2026-12-10"
+    },
+    "scripts/tests/test_metadata.py": {
+      "sha": "64c55d016a8befedd8aa0edff4152ab000e3b0b5",
+      "date": "2026-12-18"
     },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
@@ -985,6 +1077,10 @@
       "sha": "6040dde51ad3873970e95b34bb1a9e3280bc661e",
       "date": "2026-09-04"
     },
+    "templates/shared-blocks/readme-discipline.md": {
+      "sha": "d1ef94db6916da4cafa038dfc9d7f649f7c891d9",
+      "date": "2026-12-18"
+    },
     "templates/shared-blocks/source-file-size.md": {
       "sha": "ec6cdfae29fd58fa6fe672ae9309550070dc4522",
       "date": "2026-11-17"
@@ -1000,6 +1096,14 @@
     "templates/shared-blocks/subagent-step-guidance.md": {
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
+    },
+    "templates/source-size-ratchet/README.md": {
+      "sha": "86a3c6083ddcd3773dfae251f343e205a278e490",
+      "date": "2026-12-18"
+    },
+    "templates/source-size-ratchet/ci-job.yaml": {
+      "sha": "b329b72c55dbf11da7a11d23f39e06ae083d0eef",
+      "date": "2026-12-18"
     },
     "templates/source-size-ratchet/pre-commit-hook.yaml": {
       "sha": "a3a1bc4126f1f646d51aff7b7f865ca87a1c34e0",
@@ -1048,6 +1152,10 @@
     "tools/source-size-ratchet.py": {
       "sha": "9418050c80fcc4f70fb90bf3fb696818a2bba178",
       "date": "2026-12-11"
+    },
+    "tools/survey-fork-guards.py": {
+      "sha": "9bb848c3a1eb90392863391497654ffaf418db34",
+      "date": "2026-12-18"
     }
   }
 }

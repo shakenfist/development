@@ -1115,6 +1115,142 @@
     {
       "path": "docs/audits/scope-coverage.md",
       "author": "mikal"
+    },
+    {
+      "path": "docs/audits/readme-structure.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit-check.py",
+      "author": "mikal"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/mach33labs_links.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/survey-fork-guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/github_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_config_moving_ref.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/repo.py",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/check-responder-environment.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows",
+      "author": "mikal"
+    },
+    {
+      "path": ".github",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "AGENTS.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/bypass-actor-identity.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/readme-discipline.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/automated-pr-review.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit_snapshot.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_mach33labs_links.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/code-review-tracking.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_metadata.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/ci-job.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/mach33labs-links.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/review-tracking-adoption/SKILL.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/review-tracking-adoption",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/web.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_audit_snapshot.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
