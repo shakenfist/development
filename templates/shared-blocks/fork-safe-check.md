@@ -12,15 +12,15 @@ when all four of these hold:
 4. it installs no dependency the branch chose.
 
 Condition 3 splits tools that get lumped together. `flake8`
-qualifies: pyflakes and pycodestyle parse an AST and never import
-the module under test, but only with the base branch's
-configuration (`--isolated`, or `--config` naming the base branch's
-copy), because it discovers `setup.cfg`, `tox.ini` and `.flake8`
-from the tree it runs in and `[flake8:local-plugins]` executes code
-the branch supplies. `tox -e flake8` does not qualify, because the
-branch's `tox.ini` chooses both the dependency set and the command
--- same tool, opposite verdict. `mypy` likewise qualifies only with
-the base branch's configuration, because plugins named in
+qualifies on it: pyflakes and pycodestyle parse an AST and never
+import the module under test. It meets condition 2 only with the
+base branch's configuration (`--isolated`, or `--config` naming the
+base branch's copy), because flake8 discovers `setup.cfg`, `tox.ini`
+and `.flake8` from the tree it runs in and `[flake8:local-plugins]`
+executes code the branch supplies. `tox -e flake8` does not qualify,
+because the branch's `tox.ini` chooses both the dependency set and
+the command -- same tool, opposite verdict. `mypy` likewise qualifies
+only with the base branch's configuration, because plugins named in
 configuration execute. `stestr` and `pytest` never qualify at all,
 whatever they are pointed at, because running a test suite
 executes the branch.

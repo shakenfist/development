@@ -1026,6 +1026,12 @@ so the portable spelling is agreed rather than assumed.
   test runner, and it answers the question a reader most often
   arrives with. `MERGE-TEMPLATE.md`'s `skillsaw` and Wave 0 sentences
   beside it stayed out as one repository's.
+- The block's flake8 sentence is this phase's own wording, added in
+  review: it says `flake8` meets condition 2 only with the base
+  branch's configuration (`--isolated` or `--config`), because
+  `[flake8:local-plugins]` executes branch code. Neither source says
+  so. The block stays at `v1`, since nothing embeds it yet, and its
+  test still pins version 1.
 - Condition 3 keeps the `*data*` emphasis `MERGE-TEMPLATE.md` carries;
   `PLAN-fork-guards.md:969` writes it unemphasised. The draft had
   dropped it so that 1c's pinned phrase would match without

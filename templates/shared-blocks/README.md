@@ -114,7 +114,9 @@ The lead-in, the `flake8` / `tox -e flake8` / `mypy` prose and the
 `stestr` / `pytest` sentence come from `MERGE-TEMPLATE.md` in
 shakenfist/shakenfist, section "What a fork-safe lane may and may
 not do" (landed by #5311 as merge commit `baaa74206f`, content at
-`5235c88323`; lines 798-822).
+`5235c88323`; lines 798-822). The `flake8` configuration caveat
+(`--isolated` or `--config`, and why) is in neither source: it is
+wording this phase wrote, as is the rule below.
 
 Where the copies differ the block takes the portable form. They
 differ in three places: conditions 1 and 2 say "come from
@@ -128,6 +130,10 @@ emphasised *data*. The `MERGE-TEMPLATE.md` sentences about
 block is deliberately trigger-agnostic: `pull_request` versus
 `pull_request_target` is workflow-shaped material that belongs to
 the embedding document (`PLAN-merge-process.md`, *Decisions* 3).
+
+A block that nothing embeds is edited in place rather than bumped
+(`fork-safe-check` is still `v1` after its review rounds); the first
+bump comes when a criterion requires it and copies exist to go stale.
 
 No criterion requires this block yet, so unlike every block above
 it appears in no requirement list and no document has to embed it.

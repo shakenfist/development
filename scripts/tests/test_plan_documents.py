@@ -349,15 +349,20 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
         self.assertIsNotNone(text)
         return text
 
-    def test_parses_as_one_block(self):
+    def test_parses_as_one_block_at_version_one(self):
         self.block_text()
         self.assertEqual('fork-safe-check', self.blocks[0][0])
-        self.assertIsInstance(self.blocks[0][1], int)
-        self.assertGreaterEqual(self.blocks[0][1], 1)
+        self.assertEqual(1, self.blocks[0][1])
 
     def test_markers_carry_no_provenance(self):
         # The text is copied verbatim into every adopting repository.
-        self.assertIsNone(re.search(r'\b[0-9a-f]{7,}\b', self.block_text()))
+        # A digit is required so that words spelt from a-f ('defaced')
+        # do not match.
+        self.assertIsNone(
+            re.search(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b',
+                      self.block_text()),
+            'provenance (commits, pins) belongs in the README entry, '
+            'not between the block markers')
 
     def test_worked_pair_is_pinned(self):
         flat = ' '.join(self.block_text().split())
@@ -366,7 +371,7 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
                        '`--isolated`'):
             self.assertIn(phrase, flat)
 
-    def test_no_branch_name_anywhere_in_the_body(self):
+    def test_no_backticked_branch_name_in_the_body(self):
         self.assertNotIn('`develop`', self.block_text())
 
     def test_opens_with_the_do_not_edit_header(self):
