@@ -833,10 +833,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_plan_documents.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/plan-shared-blocks.md",
       "author": "mikal"
     },
@@ -862,10 +858,6 @@
     },
     {
       "path": "templates/shared-blocks/plan-push-audit-phase.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/shared-blocks/README.md",
       "author": "mikal"
     },
     {
@@ -1189,10 +1181,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks",
-      "author": "mikal"
-    },
-    {
       "path": "docs/automated-pr-review.md",
       "author": "mikal"
     },
@@ -1218,10 +1206,6 @@
     },
     {
       "path": "templates/source-size-ratchet",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {

@@ -781,10 +781,6 @@
       "sha": "1d04c0a7dba6599bb673106ef72b9dfa6660d511",
       "date": "2026-12-03"
     },
-    "scripts/tests/test_plan_documents.py": {
-      "sha": "88bf36f9b4d9d5beb0e758c03c97195f5d14fb08",
-      "date": "2026-12-03"
-    },
     "scripts/tests/test_plans.py": {
       "sha": "f4eff7eb1b460f30da0623595649393b1e43f012",
       "date": "2026-12-03"
@@ -1012,10 +1008,6 @@
     "templates/security-policy/SECURITY.md": {
       "sha": "e3c8a9248dd797a020555aa71c9d528ff2b60243",
       "date": "2026-12-09"
-    },
-    "templates/shared-blocks/README.md": {
-      "sha": "9a47b58ce7e5a9c531de5cac2bb357ae5d0c5927",
-      "date": "2026-12-03"
     },
     "templates/shared-blocks/comment-proportion.md": {
       "sha": "a0414b6960766e6f3e6a6a1166088e1921f14d0a",
