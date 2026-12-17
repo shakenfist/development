@@ -94,3 +94,41 @@ second is the common ordering rather than the exception.
 
 Never edit an embedded copy directly; fix the canonical file and
 re-copy it.
+
+## Blocks not yet required
+
+`fork-safe-check` is canonical wording for the four-part test of
+whether a check is safe to run unattended on a fork: the tool and
+its entry point, and its configuration, come from the base branch;
+it reads the branch as data and never imports or executes it; and
+it installs no dependency the branch chose. It has two sources,
+both pinned. The four conditions and the "base branch" spelling
+come from the step 1b brief in phase 1's step plan in
+`docs/plans/PLAN-fork-guards.md` (the passage opening "(a) the
+tool and its entry point come from the base branch"; line 969 in
+this repository on `main` at `82d2220`), and so does the closing
+sentence separating a tool's existence from its safety (the
+passage opening "Byte-identity carries only half"; lines
+1278-1289 there). The lead-in, the `flake8` /
+`tox -e flake8` / `mypy` prose and the `stestr` / `pytest`
+sentence come from `MERGE-TEMPLATE.md` in shakenfist/shakenfist,
+section "What a fork-safe lane may and may not do" (landed by
+#5311 as merge commit `baaa74206f`, content at `5235c88323`;
+lines 798-822). The two copies differ in two words: conditions 1
+and 2 say "come from `develop`" in `MERGE-TEMPLATE.md` and "come
+from the base branch" in `PLAN-fork-guards.md`. The block takes
+"the base branch", on the rule *prefer the portable spelling
+where both copies state a condition*. That rule is new: the phase
+that wrote this block added it rather than applying an existing
+one. Conditions 3 and 4 are identical in both copies. The
+`MERGE-TEMPLATE.md` sentences about `skillsaw` and Wave 0 are
+one repository's and are left out.
+
+No criterion requires this block yet, so unlike every block
+above it appears in no requirement list and no document has to
+embed it. A document that embeds it anyway is still checked:
+`plan-shared-blocks` byte-compares every block a live plan
+carries against its canonical file, without consulting a
+requirement list. The block becomes required when the
+`merge-process` criterion lands (phase 3 of
+`PLAN-merge-process.md`), and that change deletes this section.
