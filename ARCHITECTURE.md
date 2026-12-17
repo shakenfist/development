@@ -45,6 +45,7 @@ projects consistent. It contains no application code.
   - `survey-fork-guards-2026-12-16.json` is the superseded first
     sighting, kept as dated evidence; `docs/plans/PLAN-fork-guards.md`
     is the work it opened.
+
   The pull request automation's helpers used to live here too; they
   went with the retired comment addresser, and what the reviewer still
   needs ships inside `shakenfist/actions/review-pr-with-claude`.
