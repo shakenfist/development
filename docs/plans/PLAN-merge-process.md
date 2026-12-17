@@ -470,7 +470,7 @@ repository.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. The fork-safety rubric | Complete | `486471d` (#582), `7cc7a8d` (#584), `3fe0a2c` (#588), `dd99f65` (#591) |
-| 2. Extract the merge-process blocks | Not started | |
+| 2. Extract the merge-process blocks | In progress | |
 | 3. The merge-process criterion | Not started | |
 | 4. The Step 7 coupling and the fleet sweep | Not started | |
 | 5. Push audit | Not started | |
@@ -1078,8 +1078,7 @@ template to answer one question in its README -- how is drift in
 its copies caught -- and ranks the answers: byte comparison is
 strongest, comparison outside a delimited customisation region is
 next. Neither fits a document whose three copies legitimately
-differ by hundreds of lines, and where the *shared* part is the
-minority rather than the majority. So the relationship is inverted:
+differ by hundreds of lines. So the relationship is inverted:
 the canonical wording lives in shared blocks embedded in each
 repository's own `MERGE-TEMPLATE.md`, and everything outside the
 blocks is that repository's own. That is also the thing
@@ -1087,19 +1086,222 @@ blocks is that repository's own. That is also the thing
 differences are deliberate -- because a block is exactly a
 statement that a passage is shared on purpose.
 
-Candidate blocks, to be confirmed against the three copies rather
-than assumed: the philosophy principles; the wave model (0, 1a to
-1c, 2a to 2d) and what each wave is for; the triage categories
-(blocking, follow-up, teach, ignore); and the `REVIEW-STATE.md`
-discipline. The `##` heading skeleton is shared too, and is better
-asserted as a skeleton than frozen as a block.
+Planning effort: high. The phase turns on which passages are shared
+on purpose, which is a judgement about three maintainers' intent
+rather than a measurement, and on what a block's byte-identity
+requirement costs the adopters.
+
+#### Scope
+
+In scope: measuring what the three copies actually share; writing one
+shared block per shared passage into `templates/shared-blocks/` at
+v1; extending the README's *Blocks not yet required* section to cover
+them; and `templates/merge-process/README.md`, a template directory
+that ships no file of its own.
+
+Out of scope, and each for a stated reason:
+
+* **Changing any adopter's copy.** Extraction and adoption are
+  separate. An adopter's conversion is a pull request in that
+  repository, and the fleet sweep is phase 4.
+* **The `merge-process` criterion.** Phase 3. Nothing this phase
+  writes is required by anything, exactly as `fork-safe-check` is
+  not.
+* **Asserting the `##` heading skeleton.** See *Decisions* 1. The
+  survey withdrew the premise that there is a shared skeleton, and
+  asserting one is a criterion's job.
+* **ryll's missing `## Step 1`.** 2a judges whether it is deliberate
+  and records the judgement; it does not fix it. If the verdict is
+  accidental, that is an issue and a phase 4 item.
+
+#### What the survey found
+
+The survey read the Phase 2 section against the tree and the three
+default branches. The previous text of this section was wrong in
+three places, each corrected here rather than left for a reader to
+trip over.
+
+1. **There is no README inventory.** 2b's brief said to add each
+   block to "the README's inventory".
+   `templates/shared-blocks/README.md` has four sections -- Format,
+   How the audit uses these, Updating a block, and *Blocks not yet
+   required* at `:101` -- and no inventory. The new blocks belong in
+   *Blocks not yet required*, because like `fork-safe-check` they
+   will be in no requirement list.
+2. **There are no "wording rules the three copies agree on".** 2b's
+   brief invoked them. The only wording rule in the tree is the one
+   phase 1 wrote: *prefer the portable spelling where both copies
+   state a condition* (`templates/shared-blocks/README.md:~128`).
+   It is this repository's rule, not an agreement between copies.
+3. **The `##` heading skeleton is not shared.** This section claimed
+   it was. Two independent divergences, both on the default branches:
+
+   | Copy | Pin | `## Step 1` | Wave headings |
+   |---|---|---|---|
+   | shakenfist/ryll | `71a192ca` | absent (Step 0 then Step 2) | em dash |
+   | shakenfist/client-python-k3s | `523dbcc` | present | `--` |
+   | shakenfist/shakenfist | `baaa74206f`, content `5235c88323` | present | em dash |
+
+   So ryll is the outlier on Step 1 and client-python-k3s is the
+   outlier on punctuation, and no two copies are outliers together.
+
+The survey confirmed the rest, and that is worth saying plainly: the
+line and byte counts (ryll 655 lines / 27,586 bytes;
+client-python-k3s 714 / 32,176; shakenfist 971 / 43,624), the 66
+added and 35 removed lines between `dabd7acb59` and `5235c88323`,
+the 23-repository and 20-of-23 figures at `:211-223`, shakenfist's
+four extra `###` sub-sections and its Step 7 title, and that all
+four candidate passages exist as headings in all three copies. It
+also confirmed `templates/merge-process/` does not exist and that
+`docs/templates.md:82-87` ranks the drift answers as this section
+describes.
+
+Two claims this section makes are measurements for 2a rather than
+facts, and are labelled as such below: that the shared part is the
+minority rather than the majority, and that everything beyond the
+known-deliberate differences is additive rather than divergent.
+Ryll's missing Step 1 is already a counter-example to the second.
+
+#### Decisions
+
+1. **The heading skeleton is 2a's finding, not this phase's
+   premise, and asserting it moves to phase 3.** The survey
+   disproved the claim that it is shared. Two of the three copies
+   would have to change before a skeleton could be asserted at all,
+   and which of them changes depends on whether ryll's missing Step
+   1 is deliberate -- precisely the judgement 2a exists to make.
+   Asserting a skeleton is also a criterion's job, and the criterion
+   is phase 3. So 2c describes the skeleton question and cites 2a's
+   measurement; it asserts nothing.
+
+2. **A block's wording wins, and the adopters change to match.** A
+   block is byte-compared: `normalize_block`
+   (`scripts/audit/text/shared_blocks.py:46-55`) strips trailing
+   whitespace and normalises line endings and nothing else, so an em
+   dash where another copy writes `--` is drift. The alternative was
+   to choose block boundaries that dodge each disagreement, and that
+   is the tail wagging the dog -- it would carve a shared passage
+   into fragments to avoid a dash. The cost lands on the adopters,
+   so **2a's table carries a column naming what each adopter would
+   have to change to match**, and phase 4 inherits a list rather
+   than discovering one. This is the decision a reviewer is most
+   likely to argue with, and the argument against it is real: it
+   makes adoption a wording change in three repositories rather than
+   a wrapping of text already there.
+
+3. **The new blocks go in *Blocks not yet required*, and 2b
+   generalises that section's prose.** Phase 1 wrote it about one
+   block: it says "`fork-safe-check` is such a block" and its
+   opening sentence is singular.
+   `ForkSafeCheckBlockTest.test_not_yet_required_section_tracks_the_requirement_lists`
+   (`scripts/tests/test_plan_documents.py`) asserts the section
+   names both `fork-safe-check` and `merge-process`, so 2b keeps
+   both named while making the prose plural. The section is deleted
+   wholesale when phase 3's criterion lands, which is why it is
+   worth no more effort than that.
+
+4. **Every block is v1 and is required by nothing.** Same shape as
+   `fork-safe-check`. `plan-shared-blocks` compares the version only
+   (`scripts/audit/checks/plan_blocks.py:115`), while `push-audit`
+   (`scripts/audit/checks/plans.py:1870`) and `plan-template`
+   (`:1933`) compare version and body through
+   `validate_shared_blocks`. So a copy embedded in a plan is
+   version-checked and a copy in `PUSH-AUDIT.md` or
+   `PLAN-TEMPLATE.md` is body-checked, and neither of those is where
+   these blocks go.
+
+5. **Any test these steps add lives in the documents suite.**
+   `scripts/tests/test_hooks.py:360-400` fails a test class that
+   names `templates/shared-blocks` or calls `load_canonical_block`
+   or `SHARED_BLOCKS_DIR` while reading the real repository from
+   outside `scripts/tests/test_plan_documents.py`. A test written
+   anywhere else passes by hand and fails in `pre-commit`.
+
+6. **No table in this plan writes a complete begin marker outside a
+   code fence.** `extract_shared_blocks` runs an unanchored regex
+   over whole content and would find it as a real block
+   (`development#583`, open). Refer to a block by name, or fence the
+   example.
+
+#### Step plan
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 2a | high | opus | none | Read all three `MERGE-TEMPLATE.md` copies -- shakenfist/ryll and shakenfist/client-python-k3s on their default branches at a commit you record, and shakenfist/shakenfist on its default branch, where #5311 landed the copy as merge commit `baaa74206f` on 2026-12-17 with its content at `5235c88323` (the earlier pin `dabd7acb59` is stale by 66 added and 35 removed lines, and the copy reached 971 lines over its review rounds, so measure it rather than trusting either figure; phase 1's survey records the delta; never record 'no MERGE-TEMPLATE.md' from an unqualified read of shakenfist's default branch, which is a read this plan has already got wrong once) -- and produce a table, in this plan, with one row per passage that two or more copies share: the passage, which copies carry it, and whether the differences between them are deliberate (a repository's language, toolchain or CI posture) or accidental (one copy improved and the others not told). Judge "accidental" by whether a maintainer would want both copies changed together; do not guess from wording alone, and where you cannot tell, say so in the row rather than picking. The known-deliberate differences are shakenfist's four extra `###` sub-sections and its Step 7 title; everything else being additive rather than divergent is a claim from 2026-12-17 that this step re-measures. |
-| 2b | high | opus | none | From 2a's table write one shared block per shared passage into `templates/shared-blocks/`, following the format in that directory's README and the wording rules the three copies agree on. Each block is v1. Add each to the README's inventory with the same paragraph shape 1b used. Do not change any adopter's copy in this step -- extraction and adoption are separate, and an adopter's conversion is a pull request in that repository. |
-| 2c | medium | sonnet | none | Write `templates/merge-process/README.md`. It ships no file of its own: it names the blocks 2b wrote, the `##` skeleton the criterion asserts, and -- as `docs/templates.md` requires of any template that stays a template -- the answer to how drift in its copies is caught, which is "the blocks are byte-compared and the skeleton is asserted; everything else is the repository's own". Add a `templates/merge-process/` bullet to the `## Templates` list in `README.md`, in the shape of the `templates/shared-blocks/` entry. Say plainly that there is no byte-identical document template and why, citing the measured difference between the copies. |
+| 2a | high | opus | none | Read all three `MERGE-TEMPLATE.md` copies on their default branches and produce a table, in this plan, with one row per passage that two or more copies share: the passage, which copies carry it, whether the differences between them are deliberate (a repository's language, toolchain or CI posture) or accidental (one copy improved and the others not told), and **what each adopter would have to change for a block of that passage to match byte for byte** (see *Decisions* 2 -- phase 4 inherits this column). Record the pin you read: ryll `71a192ca`, client-python-k3s `523dbcc`, shakenfist content `5235c88323` behind merge commit `baaa74206f`. Those pins and the counts in *What the survey found* are from 2026-12-18 and are yours to re-measure, not to trust; never record "no `MERGE-TEMPLATE.md`" from an unqualified read of shakenfist's default branch, a read this plan has already got wrong once. Judge "accidental" by whether a maintainer would want both copies changed together; where you cannot tell, say so in the row rather than picking. Known deliberate: shakenfist's four extra `###` sub-sections and its Step 7 title ("Operator approves and runs CI" against the others' "Operator runs CI"). Known divergences you must account for: ryll has no `## Step 1: Operator's first-pass read`, and client-python-k3s writes `--` where the other two write an em dash in the wave headings. Judge ryll's missing Step 1 explicitly -- it is the counter-example to this plan's "additive rather than divergent" claim -- and if you find it accidental, say so and leave it to phase 4. Candidate passages, to confirm rather than assume: the philosophy principles; the wave model (0, 1a to 1c, 2a to 2d) and what each wave is for; the triage categories; and the `REVIEW-STATE.md` discipline. |
+| 2b | high | opus | none | From 2a's table write one shared block per shared passage into `templates/shared-blocks/`, following the format in that directory's README. Each block is v1 and is required by nothing. Where the copies disagree on wording, apply the rule phase 1 wrote -- *prefer the portable spelling where both copies state a condition* (`templates/shared-blocks/README.md:~128`) -- and record in the README which spelling you took and why, as the `fork-safe-check` provenance prose does. Then extend the *Blocks not yet required* section at `templates/shared-blocks/README.md:101` to cover the new blocks: it is currently written about one block, so make its prose plural while keeping both `fork-safe-check` and `merge-process` named, because `ForkSafeCheckBlockTest.test_not_yet_required_section_tracks_the_requirement_lists` asserts both. Do not change any adopter's copy. Any test you add goes in `scripts/tests/test_plan_documents.py` and nowhere else (*Decisions* 5). |
+| 2c | medium | sonnet | none | Write `templates/merge-process/README.md`. It ships no file of its own: it names the blocks 2b wrote and, as `docs/templates.md:62` requires of any template that stays a template, answers how drift in its copies is caught -- "the blocks are byte-compared; everything else is the repository's own". Say plainly that there is no byte-identical document template and why, citing 2a's measured difference between the copies. On the `##` heading skeleton, state the question and cite 2a's table; assert nothing (*Decisions* 1), and say that phase 3 decides whether the criterion asserts a skeleton. Add a `templates/merge-process/` bullet to the `## Templates` list in `README.md`, in the shape of the `templates/shared-blocks/` entry at `README.md:98` (the `## Templates` heading itself is at `:52`); the entries are full GitHub URLs, not relative links. |
 
+#### Risks and mitigations
+
+* **2a judges "deliberate" from wording alone.** The row is then a
+  guess wearing a verdict's clothes. Mitigation: the brief requires
+  "cannot tell" as an answer, and the management session rejects any
+  row whose evidence is only that the wording differs.
+* **The adopter column makes phase 4 look larger than it is.** It
+  will list a dash in three places as readily as a reworded
+  paragraph. Mitigation: the column records the change, and phase 4
+  decides what is worth a pull request; the management session
+  checks that trivial and substantive edits are distinguishable in
+  the table.
+* **2b writes a block the copies cannot adopt**, because the passage
+  it covers is only shared in outline. Mitigation: every block must
+  trace to a 2a row whose adopter column is filled in; a block whose
+  row says "cannot tell" is not written.
+* **The README section is edited twice**, once here and once when
+  phase 3 deletes it. Mitigation: accepted, and the reason is in
+  *Decisions* 3. The cheaper alternative -- leaving the prose
+  singular and wrong -- fails the test phase 1 wrote.
+* **A new test lands outside the documents suite** and passes by
+  hand. Mitigation: *Decisions* 5, and `pre-commit run --all-files`
+  catches it before the commit.
+
+#### Definition of done
+
+1. `templates/merge-process/README.md` exists, names every block 2b
+   wrote, and contains the drift answer required by
+   `docs/templates.md:62`.
+2. `README.md`'s `## Templates` list has a `templates/merge-process/`
+   bullet.
+3. Every block 2b wrote parses as exactly one block at v1:
+   `extract_shared_blocks` over each file returns a single
+   `(name, 1, text)` tuple whose name equals the filename stem.
+4. Every block file's lines are 70 characters or fewer, as the
+   existing blocks are: `awk 'length > 70' templates/shared-blocks/*.md`
+   prints nothing.
+5. No block 2b wrote appears in any requirement list:
+   `grep -n '<block name>' scripts/audit/checks/plans.py` returns
+   nothing for each.
+6. The *Blocks not yet required* section names every new block as
+   well as `fork-safe-check`, and its prose is plural.
+7. Each new block traces to a row in 2a's table, and no row whose
+   deliberate-or-accidental verdict is "cannot tell" has a block.
+8. 2a's table has a filled adopter column for every row that a block
+   was written from.
+9. `python3 -B -m unittest tests.test_plan_documents tests.test_plans
+   tests.test_hooks` from `scripts/` reports OK.
+10. `pre-commit run --all-files` exits 0.
+11. `python3 scripts/audit-check.py --repo-path . --repo-name
+    development` reports the same pass, fail and not-applicable
+    counts as it did before the phase, or this section says which
+    verdict moved and why.
+
+#### Back brief
+
+Before any step runs, the management session puts these to Michael:
+
+1. **Decisions 2, the adopter cost.** A block's wording wins and the
+   three copies change to match, including for a dash. The
+   alternative is to choose block boundaries that avoid every
+   disagreement. Confirm the direction before 2b writes anything,
+   because it is cheap to decide now and expensive to redo.
+2. **Whether ryll's missing `## Step 1` is in scope at all.** This
+   plan says 2a judges it and phase 4 fixes it if accidental. The
+   other reading is that it is ryll's business and this plan should
+   not have an opinion.
+3. **Whether the blocks should be written to adopt in one pull
+   request per repository, or one per block across repositories.**
+   Phase 4 executes it either way, but 2a's adopter column is
+   organised by whichever answer holds.
 
 ### Phase 3: the merge-process criterion
 
