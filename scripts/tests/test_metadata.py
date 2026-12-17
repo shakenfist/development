@@ -307,6 +307,14 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/github-security.md',
         'template': 'templates/codeql/',
     },
+    'mach33labs-homepage': {
+        'spec': 'docs/audits/mach33labs-links.md',
+        'template': None,
+    },
+    'mach33labs-package-urls': {
+        'spec': 'docs/audits/mach33labs-links.md',
+        'template': None,
+    },
     'security-policy': {
         'spec': 'docs/audits/security-policy.md',
         'template': 'templates/security-policy/',
@@ -426,6 +434,8 @@ FROZEN_ISSUE_TITLES = {
     'review-tracking-templates': 'Review tracking templates',
     'sfui-vendor': 'sfui vendored copy',
     'scope-coverage': 'Audit scope against the organisation',
+    'mach33labs-homepage': 'Website links to mach33labs',
+    'mach33labs-package-urls': 'Package metadata links to mach33labs',
     'eol-distro': 'End-of-life distributions',
     'eol-producers': 'End-of-life runner labels offered',
     'source-size-ratchet': 'Source size ratchet',
@@ -513,6 +523,8 @@ FROZEN_CHECK_ORDER = [
     'bypass-actor-identity',
     'moving-ref-source-protection',
     'scope-coverage',
+    'mach33labs-homepage',
+    'mach33labs-package-urls',
     'source-size-ratchet',
     'rust-function-length-lint',
 ]
@@ -528,6 +540,8 @@ FROZEN_COLUMN_NAMES = {
     'vm-runner-size': 'VM size',
     'devpi-fallback': 'devpi fallback',
     'devpi-stale-ip': 'devpi IP',
+    'mach33labs-homepage': 'GitHub Website',
+    'mach33labs-package-urls': 'Package URLs',
 }
 
 
@@ -847,7 +861,7 @@ class ContractTest(unittest.TestCase):
             'bypass-actor-identity',
             'default-branch-naming', 'delete-branch-on-merge',
             'github-security', 'header-sanitization', 'llm-doc-naming',
-            'merge-queue-config', 'mermaid-lint-ci',
+            'mach33labs-homepage', 'merge-queue-config', 'mermaid-lint-ci',
             'plan-history-in-source', 'plan-source-references',
             'pyproject-usage', 'security-policy', 'source-size-ratchet',
         ], failed)

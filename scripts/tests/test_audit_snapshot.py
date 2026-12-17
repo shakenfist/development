@@ -312,7 +312,7 @@ class NetworkCheckListTest(unittest.TestCase):
             return False
         seen.add(name)
         body = bodies.get(name, '')
-        if re.search(r"_github\(|repo\.github|GhCli\(|'clone'", body):
+        if re.search(r"_github\(|repo\.github|repo\.web|GhCli\(|'clone'", body):
             return True
         for other in bases.get(name, []):
             if self._reaches_network(bodies, bases, other, seen):

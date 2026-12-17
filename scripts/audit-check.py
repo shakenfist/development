@@ -27,13 +27,13 @@ from audit.repo import REPO_OVERRIDES, Repo, detect_repo_properties
 __all__ = ['REPO_OVERRIDES', 'detect_repo_properties', 'run_all_checks']
 
 
-def run_all_checks(repo_path, repo_name, org, github=None):
+def run_all_checks(repo_path, repo_name, org, github=None, web=None):
     """Run every check against a clone and return the results document.
 
     Keeps its name and signature because check-audit-smoke.py, ci.yml
     and the tests all drive it.
     """
-    return registry.run_all(Repo(repo_path, repo_name, org, github=github))
+    return registry.run_all(Repo(repo_path, repo_name, org, github=github, web=web))
 
 
 def main():

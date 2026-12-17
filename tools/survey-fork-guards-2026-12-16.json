@@ -1,0 +1,4967 @@
+[
+ {
+  "repo": "actions",
+  "workflow": "ci.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "actions",
+  "workflow": "ci.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv /tmp/venv-lint . /tmp/venv-lint/bin/activate pip install --quiet pre-commit",
+   ". /tmp/venv-lint/bin/activate pre-commit run --all-files --show-diff-on-failure"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "ci.yml",
+  "job": "unit-tests",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y python3-yaml python3-jinja2 python3-jsonschema",
+   "python3 -m unittest discover -s tests -t . --verbose"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "ci.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "./.github/workflows/pr-auto-review.yml",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "actions",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "actions",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "tools/ci-check-mermaid-lint-fail.sh",
+   "tools/ci-check-mermaid-pin.sh"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "pr-auto-review.yml",
+  "job": "review",
+  "lane": "pull_request",
+  "labels": "self-hosted,claude-code",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "# Read the head commit over the API rather than from a # checkout, so this runs before the repository is fetched and # a"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "actions",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "actions",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "proxmox-substrate.yml",
+  "job": "substrate",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s-cloud",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "out=\"$(mktemp -d)/second.vv\" # Holds a live SPICE password, same as the .vv files # proxmox-self-check.sh and proxmox-pu"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "proxmox-substrate.yml",
+  "job": "report-failure",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/report-proxmox-substrate-outage.sh failed"
+  ]
+ },
+ {
+  "repo": "actions",
+  "workflow": "proxmox-substrate.yml",
+  "job": "report-recovery",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/report-proxmox-substrate-outage.sh recovered"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git checkout HEAD^2"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "functional-tests.yml",
+  "job": "sanity_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py",
+   "python3 -mvenv /tmp/venv-test . /tmp/venv-test/bin/activate pip3 install uv uv pip install tox tox-uv",
+   ". /tmp/venv-test/bin/activate tox -eflake8",
+   "python3 -mvenv /tmp/venv-reqs . /tmp/venv-reqs/bin/activate pip3 install uv uv pip install -r pyproject.toml",
+   ". /tmp/venv-test/bin/activate tox -epy3",
+   ". /tmp/venv-test/bin/activate tox -ecover zip -r cover.zip cover"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "functional-tests.yml",
+  "job": "can_see_status",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "True"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "functional-tests.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq '(.check_paths.outputs.code_changed == \"false\") as $docs_only | to_entries",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "functional-tests.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq '(.check_paths.outputs.code_changed == \"false\") as $docs_only | to_entries",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "supply-chain.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks openssh-client",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "agent-python",
+  "workflow": "supply-chain.yml",
+  "job": "agent-context",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,xs",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-skillsaw . /tmp/venv-skillsaw/bin/activate pip3 install uv uv pip install pre-commit pre-commit"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-lint\" \"${RUNNER_TEMP}/venv-lint/bin/pip\" install --quiet \\ --disable-pip-version-ch",
+   "pre-commit run --all-files --show-diff-on-failure"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "build-test",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make build test",
+   "scripts/wheel-smoke.sh --binary",
+   "make test FEATURES=qemu"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "cargo-audit",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "cargo install --locked cargo-audit",
+   "cargo audit"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "cargo-deny",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "merge-build",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "make release test",
+   "make test FEATURES=qemu"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "e2e",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "make e2e"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "e2e-kerbside",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "scripts/install-compose.sh",
+   "make e2e-kerbside"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "wheel",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "make wheel ARCH=x86_64",
+   "scripts/wheel-smoke.sh"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "can_see_status",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "True"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ \"$ALL_SUCCESS\" == true ]"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "ci.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ \"$ALL_SUCCESS\" == true ]"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "codeql-analysis.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "andris",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "andris",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "andris",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "code-formatting.yml",
+  "job": "code-formatters",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"SHAKENFIST_NAMESPACE=$(hostname)\" >> $GITHUB_ENV",
+   "bash ${GITHUB_WORKSPACE}/client-python/tools/install-gh-cli.sh",
+   "sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=-1 -o Dpkg::Options::=\"--force-confold\" -y \\ install ",
+   "cd ${GITHUB_WORKSPACE}/client-python . ${RUNNER_TEMP}/venv/bin/activate ./tools/ci_code_formatting.sh 37"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git checkout HEAD^2"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "functional-tests.yml",
+  "job": "sanity_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-test . /tmp/venv-test/bin/activate pip3 install uv uv pip install tox tox-uv",
+   ". /tmp/venv-test/bin/activate tox -eflake8",
+   "python3 -mvenv /tmp/venv-reqs . /tmp/venv-reqs/bin/activate pip3 install uv uv pip install -r pyproject.toml",
+   ". /tmp/venv-test/bin/activate tox -epy3"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "functional-tests.yml",
+  "job": "functional_matrix",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "client-python",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "client-python",
+  "workflow": "functional-tests.yml",
+  "job": "source_size_ratchet",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "functional-tests.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq --arg code_changed \"${CODE_CHANGED}\" 'to_entries | map(.value.result == \"s",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "functional-tests.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq --arg code_changed \"${CODE_CHANGED}\" 'to_entries | map(.value.result == \"s",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "client-python",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "client-python",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "supply-chain.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks openssh-client",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "client-python",
+  "workflow": "supply-chain.yml",
+  "job": "agent-context",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-skillsaw . /tmp/venv-skillsaw/bin/activate pip3 install uv uv pip install pre-commit pre-commit"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "functional-tests.yml",
+  "job": "sanity_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,xs",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-test . /tmp/venv-test/bin/activate pip3 install uv uv pip install tox tox-uv",
+   ". /tmp/venv-test/bin/activate tox -eflake8",
+   ". /tmp/venv-test/bin/activate tox -epy3",
+   ". /tmp/venv-test/bin/activate uv pip install pre-commit pre-commit run --all-files",
+   "python3 -mvenv /tmp/venv-reqs . /tmp/venv-reqs/bin/activate pip3 install uv uv pip install -r pyproject.toml",
+   ". /tmp/venv-reqs/bin/activate uv pip install . python3 -c 'import shakenfist_client_k3s'",
+   "tools/check-wheel-build.sh"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "functional-tests.yml",
+  "job": "cluster_deploy",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s-cluster",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci_deploy_test.sh"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "functional-tests.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "functional-tests.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "supply-chain.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "client-python-k3s",
+  "workflow": "supply-chain.yml",
+  "job": "agent-context",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-skillsaw . /tmp/venv-skillsaw/bin/activate pip3 install uv uv pip install pre-commit pre-commit"
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "ci.yml",
+  "job": "lint-and-build",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-ci\" \"${RUNNER_TEMP}/venv-ci/bin/pip\" install --quiet \\ --disable-pip-version-check ",
+   "echo \"${RUNNER_TEMP}/venv-ci/bin\" >> \"${GITHUB_PATH}\"",
+   "pre-commit run --all-files --show-diff-on-failure",
+   "tox -epy3",
+   "tools/ci/test-fetch-appliance-corpus.sh",
+   "python3 -m build --outdir \"${RUNNER_TEMP}/dist\" .",
+   "rm -rf \"${RUNNER_TEMP}/venv-ci\" \"${RUNNER_TEMP}/dist\""
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "ci.yml",
+  "job": "descriptor-corpus",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-corpus\" \"${RUNNER_TEMP}/venv-corpus/bin/pip\" install --quiet \\ --disable-pip-versio",
+   "echo \"${RUNNER_TEMP}/venv-corpus/bin\" >> \"${GITHUB_PATH}\"",
+   "tox -edescriptor-corpus",
+   "rm -rf \"${RUNNER_TEMP}/venv-corpus\""
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "ci.yml",
+  "job": "appliance-corpus",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,m,instar",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "tools/ci/fetch-appliance-corpus.sh",
+   "python3 -m venv \"${RUNNER_TEMP}/venv-appliance\" \"${RUNNER_TEMP}/venv-appliance/bin/pip\" install --quiet \\ --disable-pip-",
+   "echo \"${RUNNER_TEMP}/venv-appliance/bin\" >> \"${GITHUB_PATH}\"",
+   "tox -eappliance-corpus",
+   "rm -rf \"${RUNNER_TEMP}/venv-appliance\""
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "ci.yml",
+  "job": "can-enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\" or (.key == \"appliance-corpus",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "ci.yml",
+  "job": "can-merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq '. | to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_EN",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "codeql-analysis.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "client-python-ova",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git checkout HEAD^2"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${CODE_CHANGED}\""
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "functional-tests.yml",
+  "job": "sanity_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py",
+   "python3 -mvenv /tmp/venv-test . /tmp/venv-test/bin/activate pip3 install uv uv pip install tox tox-uv",
+   ". /tmp/venv-test/bin/activate tox -eflake8",
+   ". /tmp/venv-test/bin/activate tox -epy3",
+   "python3 -mvenv /tmp/venv-reqs . /tmp/venv-reqs/bin/activate pip3 install uv uv pip install -r pyproject.toml"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "functional-tests.yml",
+  "job": "can-enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq --arg code \"${CODE_CHANGED}\" ' (.check_paths.result == \"success\") and ([to",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "functional-tests.yml",
+  "job": "can-merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq --arg code \"${CODE_CHANGED}\" ' (.check_paths.result == \"success\") and ([to",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "supply-chain.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks openssh-client",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "clingwrap",
+  "workflow": "supply-chain.yml",
+  "job": "agent-context",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv --clear /tmp/venv-skillsaw . /tmp/venv-skillsaw/bin/activate pip3 install uv uv pip install pre-commit pr"
+  ]
+ },
+ {
+  "repo": "cloudgood",
+  "workflow": "lint.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-lint\" \"${RUNNER_TEMP}/venv-lint/bin/pip\" install --quiet pre-commit",
+   "\"${RUNNER_TEMP}/venv-lint/bin/pre-commit\" run --all-files --show-diff-on-failure"
+  ]
+ },
+ {
+  "repo": "cloudgood",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "./tools/mermaid-lint.sh"
+  ]
+ },
+ {
+  "repo": "cloudgood",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "cloudgood",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "development",
+  "workflow": "ci.yml",
+  "job": "ci_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "ci.yml",
+  "job": "lint-and-test",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv --clear \"${RUNNER_TEMP}/venv-lint\" \"${RUNNER_TEMP}/venv-lint/bin/pip\" install --quiet --disable-pip-vers",
+   "\"${RUNNER_TEMP}/venv-lint/bin/pre-commit\" run --all-files \\ --show-diff-on-failure",
+   "rm -rf \"${RUNNER_TEMP}/venv-lint\""
+  ]
+ },
+ {
+  "repo": "development",
+  "workflow": "ci.yml",
+  "job": "audit-smoke",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -c 'import sys; sys.exit(sys.version_info < (3, 11) and f\"python3 is {sys.version.split()[0]}; the audit needs 3",
+   "python3 -m venv --clear \"${RUNNER_TEMP}/skillsaw-venv\" \"${RUNNER_TEMP}/skillsaw-venv/bin/pip\" install --disable-pip-vers",
+   "python3 scripts/audit-check.py \\ --repo-path . \\ --repo-name development \\ --github-org shakenfist \\ > \"${RUNNER_TEMP}/a",
+   "python3 scripts/check-audit-smoke.py \"${RUNNER_TEMP}/audit-smoke.json\"",
+   "rm -rf \"${RUNNER_TEMP}/skillsaw-venv\" \"${RUNNER_TEMP}/audit-smoke.json\""
+  ]
+ },
+ {
+  "repo": "development",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "codeql-analysis.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "issue-link-check.yml",
+  "job": "issue-link-check",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/issue-link-check.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "development",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "development",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "development",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "sample-output.yml",
+  "job": "sample",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/generate-sample-output.sh sample-output"
+  ]
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "unit-tests.yml",
+  "job": "checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "rm -rf test-venv python3 -m venv test-venv test-venv/bin/pip install --upgrade pip test-venv/bin/pip install tox pre-com",
+   "pre-commit run --all-files --show-diff-on-failure"
+  ]
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "unit-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "unit-tests.yml",
+  "job": "can-enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq '. | to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_EN",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "divergulent",
+  "workflow": "unit-tests.yml",
+  "job": "can-merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq '. | to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_EN",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "ci.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "ci.yml",
+  "job": "build-test-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "echo \"npm_config_cache=${{ runner.temp }}/npm-cache\" >> \"$GITHUB_ENV\"",
+   "npm ci",
+   "tools/check-node.sh check",
+   "tools/check-package-contents.sh"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "ci.yml",
+  "job": "pre-commit",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "echo \"npm_config_cache=${{ runner.temp }}/npm-cache\" >> \"$GITHUB_ENV\"",
+   "npm ci",
+   "python3 -m venv \"${{ runner.temp }}/venv-lint\" \"${{ runner.temp }}/venv-lint/bin/pip\" install --quiet \\ --disable-pip-ve",
+   "export PATH=\"${{ runner.temp }}/venv-lint/bin:$PATH\" pre-commit run --all-files --show-diff-on-failure"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "ci.yml",
+  "job": "editor-tests",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "tools/editor-test-docker.sh"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "ci.yml",
+  "job": "can-enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\" or (.key != \"check_paths\" and",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "ci.yml",
+  "job": "can-merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_ENV}\"",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "codeql-analysis.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "hunkydory",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "agent-context.yml",
+  "job": "skillsaw",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-skillsaw\" \"${RUNNER_TEMP}/venv-skillsaw/bin/pip\" install --quiet \\ --disable-pip-ve",
+   "pre-commit run skillsaw --all-files"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "instar",
+  "workflow": "coverage-fuzz.yml",
+  "job": "coverage-fuzz",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl,instar",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"FUZZ_DEADLINE=$(( $(date +%s) + 480 * 60 ))\" >> \"$GITHUB_ENV\"",
+   "${GITHUB_WORKSPACE}/tools/ci/prepare-testdata.sh",
+   "tools/ci/verify-corpus-push-token.sh",
+   "tools/ci/install-docker.sh",
+   "docker image rm -f instar-build 2>/dev/null || true",
+   "make instar-devcontainer",
+   "tools/ci/install-gh-cli.sh",
+   "gh label create \"security-audit\" \\ --description \"Findings from security audit and fuzzing\" \\ --color \"D93F0B\" \\ 2>/dev/",
+   "if [ \"$EVENT_NAME\" = \"workflow_dispatch\" ]; then DURATION=${INPUT_DURATION} TARGETS=${INPUT_TARGETS} # Capped to what fi",
+   "python3 scripts/extract-fuzz-corpus.py \\ --testdata \"${TESTDATA_PATH}\"",
+   "mkdir -p coverage-fuzz-logs .cargo-cache/registry .cargo-cache/git # Build fuzz targets inside container docker run --rm",
+   "tools/ci/push-fuzz-corpus.sh",
+   "STATUS=0 if [ \"${report_failures:-0}\" -ne 0 ]; then echo \"::error::${report_failures} crash(es) could not be\" \\ \"reporte"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "differential-fuzz.yml",
+  "job": "differential-fuzz",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "# The differential harness runs in the dev/test image # (instar-build) via a raw docker run below, so build it here # al",
+   "tools/ci/install-gh-cli.sh",
+   "gh label create \"security-audit\" \\ --description \"Findings from security audit and fuzzing\" \\ --color \"D93F0B\" \\ 2>/dev/",
+   "if [ \"$EVENT_NAME\" = \"workflow_dispatch\" ]; then echo \"iterations=${INPUT_ITERATIONS}\" >> $GITHUB_OUTPUT echo \"timeout=$",
+   "SEED_ARG=\"\" if [ -n \"$FUZZ_SEED\" ]; then SEED_ARG=\"--seed $FUZZ_SEED\" fi FAIL_FAST_ARG=\"\" if [ \"$FUZZ_FAIL_FAST\" = \"true"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/check-no-changelog.sh",
+   "command -v python3 && exit 0 tools/ci/apt-get.sh update tools/ci/apt-get.sh install -y python3",
+   "python3 -I tools/source-size-ratchet.py",
+   "python3 -I tools/ci/check-doc-links.py",
+   "python3 -I tools/ci/check-install-versions.py",
+   "python3 -I tools/ci/check-doc-order.py",
+   "python3 -I tools/ci/check-test-modules.py",
+   "tools/ci/check-fuzz-targets.sh"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "ci-tooling",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/apt-get.sh update tools/ci/apt-get.sh install -y python3 python3-venv python3-pip",
+   "command -v jq || tools/ci/apt-get.sh install -y jq",
+   "tools/ci/check-test-partition.sh",
+   "python3 tools/ci/check-vcpu-cpuid.py",
+   "tools/ci/test-check-vcpu-cpuid.sh",
+   "tools/ci/test-report-fuzz-crash.sh",
+   "tools/ci/test-pick-fuzz-artifact.sh",
+   "tools/ci/test-fuzz-tier.sh",
+   "tools/ci/test-push-fuzz-corpus.sh",
+   "tools/ci/test-check-glibc-floor.sh",
+   "tools/ci/test-check-devcontainer-pins.sh",
+   "tools/ci/test-claude-result.sh",
+   "tools/mutate-differencing.sh --self-test",
+   "tools/mutate-differencing.sh --check-patterns",
+   "tools/mutate/output-integrity.sh --check-patterns",
+   "tools/mutate/address-policy.sh --check-patterns",
+   "tools/ci/test-replace-once.sh",
+   "tools/ci/test-apt-get.sh",
+   "tools/ci/test-dnf.sh",
+   "tools/ci/test-resparsify-testdata.sh",
+   "tools/ci/test-prepare-testdata.sh",
+   "tools/ci/test-testdata-changed-files.sh",
+   "tools/ci/test-resparsify-prepared-testdata.sh",
+   "tools/ci/test-seed-stestr-timing.sh",
+   "tools/ci/test-generate-stestr-timing.sh",
+   "tools/ci/test-publish-stestr-timing.sh",
+   "tools/ci/test-fetch-previous-stestr-timing.sh",
+   "tools/ci/test-report-nightly-matrix-failure.sh",
+   "tools/ci/test-check-fuzz-targets.sh",
+   "python3 tools/check-no-capability-claims.py",
+   "python3 tools/check-no-capability-claims.py --self-test",
+   "python3 -I tools/ci/check-rust-feature-tests.py",
+   "python3 -I tools/ci/check-rust-feature-tests.py --self-test",
+   "tools/ci/test-check-stestr-run.sh",
+   "tools/ci/check-doc-phrases.sh",
+   "tools/ci/test-check-doc-phrases.sh",
+   "python3 -m unittest discover -s tools/ci -t tools/ci -v",
+   "tools/audit/test-inline-script-check.sh",
+   "tools/audit/test-audit-scope.sh",
+   "tools/audit/test-diff-added-lines.sh",
+   "tools/audit/test-source-size.sh",
+   "tools/ci/check-no-runtime-luks-create.sh",
+   "tools/ci/test-check-no-runtime-luks-create.sh",
+   "tools/ci/test-check-no-changelog.sh",
+   "tools/ci/check-no-named-temporary-file.sh",
+   "tools/ci/test-check-no-named-temporary-file.sh",
+   "tools/ci/check-tests-relocatable.sh",
+   "tools/ci/test-check-tests-relocatable.sh",
+   "python3 -I tools/ci/check-function-length-lint.py",
+   "tools/ci/check-vmdk-split-pins.py --no-fixture",
+   "tools/ci/test-check-vmdk-split-pins.sh",
+   "python3 -I tools/ci/check-vmdk-sparse-geometry.py",
+   "tools/ci/test-check-vmdk-sparse-geometry.sh",
+   "tools/ci/test-check-testdata-fixtures.sh",
+   "tools/ci/check-ci-guard-steps.py"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "build-and-test",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "# Build the dev/test image (the cargo test steps below run in # it) and the release binary. make instar builds the relea",
+   "tools/ci/check-devcontainer-pins.sh",
+   "tools/ci/rust-feature-tests.sh",
+   "# Run all config tests inside the container to avoid glibc mismatch docker run --rm \\ -v \"$(pwd):/workspace\" \\ -w \"/work"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "package-smoke",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/install-docker.sh qemu-utils",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "make instar make package",
+   "tools/test-package-install.sh \\ src/target/debian/instar_*.deb \\ ubuntu:22.04",
+   "tools/test-package-install.sh \\ src/target/generate-rpm/instar-*.rpm \\ rockylinux:9"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "package-build",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "make instar make package",
+   "mkdir -p dist cp \"$(tools/ci/resolve-package.sh deb)\" dist/ cp \"$(tools/ci/resolve-package.sh rpm)\" dist/ ls -la dist/"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "package-matrix",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl,instar",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "${GITHUB_WORKSPACE}/instar/tools/ci/prepare-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/resparsify-prepared-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/install-docker.sh",
+   "cd ${GITHUB_WORKSPACE}/instar tools/ci/run-matrix-entry.sh \\ \"${{ matrix.distro.name }}\" \\ \"${{ matrix.distro.image }}\" "
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "integration-core",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl,instar",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "${GITHUB_WORKSPACE}/instar/tools/ci/prepare-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/resparsify-prepared-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "cd ${GITHUB_WORKSPACE}/instar set +e make instar 2>&1 | tee ${GITHUB_WORKSPACE}/build-log.txt build_exit_code=${PIPESTAT",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/check-vmdk-split-pins.py --testdata \"${TESTDATA_PATH}\"",
+   "cd ${GITHUB_WORKSPACE}/instar set +e make test-container-core TESTDATA_PATH=${TESTDATA_PATH} 2>&1 | tee ${GITHUB_WORKSPA",
+   "cd ${GITHUB_WORKSPACE}/instar tools/ci/check-stestr-run.sh ${GITHUB_WORKSPACE}/test-output.txt in-output",
+   "cd ${GITHUB_WORKSPACE}/instar TESTDATA=${TESTDATA_PATH} # Helper function to run instar and capture output regardless of"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "integration-convert-qcow2",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl,instar",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "${GITHUB_WORKSPACE}/instar/tools/ci/prepare-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/resparsify-prepared-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "cd ${GITHUB_WORKSPACE}/instar set +e make instar 2>&1 | tee ${GITHUB_WORKSPACE}/build-log.txt build_exit_code=${PIPESTAT",
+   "cd ${GITHUB_WORKSPACE}/instar set +e make test-container-convert-qcow2 TESTDATA_PATH=${TESTDATA_PATH} 2>&1 | tee ${GITHU",
+   "cd ${GITHUB_WORKSPACE}/instar tools/ci/check-stestr-run.sh ${GITHUB_WORKSPACE}/test-output.txt in-output"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "integration-convert-vhd",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl,instar",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "${GITHUB_WORKSPACE}/instar/tools/ci/prepare-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/resparsify-prepared-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "cd ${GITHUB_WORKSPACE}/instar set +e make instar 2>&1 | tee ${GITHUB_WORKSPACE}/build-log.txt build_exit_code=${PIPESTAT",
+   "cd ${GITHUB_WORKSPACE}/instar set +e make test-container-convert-vhd TESTDATA_PATH=${TESTDATA_PATH} 2>&1 | tee ${GITHUB_",
+   "cd ${GITHUB_WORKSPACE}/instar tools/ci/check-stestr-run.sh ${GITHUB_WORKSPACE}/test-output.txt in-output"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "snapshot-harnesses",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "make instar",
+   "set +e make snapshot-harnesses 2>&1 | tee harness-output.txt harness_exit_code=${PIPESTATUS[0]} set -e exit ${harness_ex"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "oslo-crossval-master",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,xl,instar",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "${GITHUB_WORKSPACE}/instar/tools/ci/prepare-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/resparsify-prepared-testdata.sh",
+   "${GITHUB_WORKSPACE}/instar/tools/ci/install-docker.sh",
+   "docker image rm -f instar-build instar-release 2>/dev/null || true",
+   "cd ${GITHUB_WORKSPACE}/instar # The crossval step runs in the dev/test image (instar-build) # via a raw docker run, so b",
+   "cd ${GITHUB_WORKSPACE}/instar docker run --rm \\ --device=/dev/kvm \\ -u \"$(id -u):$(id -g)\" \\ --group-add \"$(stat -c '%g'"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "functional-tests.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "lint.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/install-docker.sh",
+   "docker image rm -f instar-rust-lint 2>/dev/null || true",
+   "make lint"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "instar",
+  "workflow": "pr-fix-tests.yml",
+  "job": "trigger-fix",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "instar",
+  "workflow": "pr-fix-tests.yml",
+  "job": "fix-tests",
+  "lane": "issue_comment",
+  "labels": "reusable-call",
+  "uses": "./.github/workflows/test-drift-fix.yml",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "instar",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "instar",
+  "workflow": "supply-chain.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci/apt-get.sh update tools/ci/apt-get.sh install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git checkout HEAD^2"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "demo-compose.yml",
+  "job": "demo",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/demo/install-docker.sh",
+   "tools/demo/probe-runner.sh",
+   "sudo apt-get update sudo apt-get install -y --no-install-recommends \\ build-essential cmake pkg-config libssl-dev \\ libx",
+   "if cargo --version > /dev/null 2>&1; then echo \"cargo already available: $(cargo --version)\" else curl --proto '=https' ",
+   "git clone --depth 1 \\ https://github.com/shakenfist/ryll.git /tmp/ryll-src cd /tmp/ryll-src cargo build --release --no-d",
+   "tools/demo/pair-proxy.sh",
+   "tools/demo/lane-up.sh",
+   "tools/demo/lane-assert.sh",
+   "mkdir -p /tmp/kerbside-demo-lane/logs cd demo for svc in db spice-target kerbside; do docker compose logs --no-color \"${",
+   "tools/demo/redact-artifacts.sh /tmp/kerbside-demo-lane",
+   "cd demo && docker compose down -v --remove-orphans || true"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "demo-compose.yml",
+  "job": "nightly_failure_issue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/file-nightly-failure-issue.sh demo-compose \"$RUN_URL\""
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "direct-qemu-functional.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "direct-qemu-functional.yml",
+  "job": "direct-qemu-lane",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "bash tools/direct-qemu/probe-runner.sh",
+   "sudo chmod a+rw /dev/kvm",
+   "sudo apt-get update sudo apt-get install -y \\ qemu-system-x86 qemu-system-modules-spice ovmf openssl curl jq \\ mariadb-s",
+   "if cargo --version > /dev/null 2>&1; then echo \"cargo already available: $(cargo --version)\" else curl --proto '=https' ",
+   "git clone --depth 1 \\ https://github.com/shakenfist/ryll.git /tmp/ryll-src cd /tmp/ryll-src cargo build --release --no-d",
+   "python3 -m venv /tmp/kerbside-venv /tmp/kerbside-venv/bin/pip install --quiet . echo \"/tmp/kerbside-venv/bin\" >> \"$GITHU",
+   "python3 -m venv \"${RUNNER_TEMP}/maturin-venv\" \"${RUNNER_TEMP}/maturin-venv/bin/pip\" install --quiet maturin setuptools_s",
+   "tools/direct-qemu/setup-mariadb.sh",
+   "tools/direct-qemu/run-ticket-lock-test.sh",
+   "tools/direct-qemu/verify-terminate-live.sh",
+   "tools/direct-qemu/verify-ticket-rotation.sh",
+   "tools/direct-qemu/run-loadtest.sh",
+   "tools/direct-qemu/lane-up.sh",
+   "set -o pipefail python3 tools/direct-qemu/smoke-client.py \\ /tmp/kerbside-ci/ryll-ci.sock \\ 2>&1 | tee /tmp/kerbside-ci/",
+   "tools/direct-qemu/wait-for-banner.sh /tmp/kerbside-ci/sextant-serial.log 30",
+   "set -o pipefail tools/direct-qemu/run-scenario.sh \\ 2>&1 | tee /tmp/kerbside-ci/tempest.log",
+   "tools/direct-qemu/lane-down.sh",
+   "tools/direct-qemu/run-host-subject-checks.sh",
+   "tools/direct-qemu/run-tunnel-checks.sh"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "direct-qemu-functional.yml",
+  "job": "can_enqueue_direct_qemu",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "direct-qemu-functional.yml",
+  "job": "nightly_failure_issue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/file-nightly-failure-issue.sh direct-qemu \\ \"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ gi"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "credential_scan",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "curl -sSLo /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.16.0/gitleaks_8.16.0_linux_x64",
+   "tools/gitleaks-scan.sh --gitleaks /tmp/gitleaks"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "docs_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/check-backend-tls-claims.py"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "source_size_ratchet",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "sanity_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,m",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/check-required-checks.sh",
+   "sudo apt-get install -y python3-venv python3 -mvenv /tmp/bindep-venv /tmp/bindep-venv/bin/pip3 install bindep echo /tmp/",
+   "python3 -mvenv /tmp/venv-test . /tmp/venv-test/bin/activate pip3 install uv uv pip install tox tox-uv",
+   ". /tmp/venv-test/bin/activate tox -eflake8",
+   ". /tmp/venv-test/bin/activate tox -eshellcheck",
+   ". /tmp/venv-test/bin/activate uv pip install skillsaw==0.23.0 skillsaw --no-custom-rules .",
+   "python3 -mvenv /tmp/venv-reqs . /tmp/venv-reqs/bin/activate pip3 install uv uv pip install -r pyproject.toml",
+   ". /tmp/venv-test/bin/activate tox -epy3",
+   ". /tmp/venv-test/bin/activate uv pip install build python3 tools/check-wheel.py",
+   ". /tmp/venv-test/bin/activate python3 -m build --outdir \"${RUNNER_TEMP}/dist\" .",
+   "python3 -mvenv /tmp/venv-ansible /tmp/venv-ansible/bin/pip3 install uv /tmp/venv-ansible/bin/uv pip install --python /tm",
+   ". /tmp/venv-ansible/bin/activate tools/ci-test-ansible-role.sh",
+   ". /tmp/venv-ansible/bin/activate tools/ci-check-ansible-collection.sh",
+   "echo \"Gathering list of failed tests...\" touch /srv/ci/failed . /tmp/venv-test/bin/activate tox -efailing || true > /srv",
+   ". /tmp/venv-test/bin/activate tox -ecover zip -r cover.zip cover"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "ovirt_matrix",
+  "lane": "pull_request",
+  "labels": "self-hosted,bound-debian-13,bound-l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"SF_HEAD_SHA=${{ github.event.pull_request.head.sha || github.sha }}\" >> $GITHUB_ENV echo \"SHAKENFIST_NAMESPACE=$(h",
+   ". $GITHUB_ENV /usr/bin/python3 ${GITHUB_WORKSPACE}/kerbside/tools/ovirt-e2e/precache-image.py \\ ${{ matrix.test.base }} ",
+   ". $GITHUB_ENV ${GITHUB_WORKSPACE}/actions/tools/install-collection.sh \\ ${GITHUB_WORKSPACE}/shakenfist ansible-playbook ",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   "sed 's|{{ ovirt_fqdn }}|ovirt.local|g' \\ ${GITHUB_WORKSPACE}/actions/etc/${{ matrix.test.name }}-answers.conf.j2 \\ > /tm",
+   ". $GITHUB_ENV scp -rp -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${GITHUB_WORK",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV # Use the pre-cached desktop image (with qemu-guest-agent and # spice-vdagent pre-installed) from the CI r",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   "echo '10.0.2.2 ovirt.local' | sudo tee -a /etc/hosts",
+   "for port in 5900 5901; do if ! timeout 5 bash -c \"</dev/tcp/10.0.2.2/${port}\" 2>/dev/null; then echo \"The hypervisor SPI",
+   "sudo apt-get update sudo apt-get install -y --no-install-recommends \\ build-essential cmake pkg-config \\ libasound2-dev ",
+   "python3 -m venv \"${RUNNER_TEMP}/wheelvenv\" \"${RUNNER_TEMP}/wheelvenv/bin/pip\" install --quiet --upgrade pip maturin zigl",
+   "WHEEL_OUT=\"${GITHUB_WORKSPACE}/kerbside/dist/proxy-wheels\" \\ \"${GITHUB_WORKSPACE}/kerbside/tools/build-proxy-wheel.sh\" \"",
+   "git clone --depth 1 \\ https://github.com/shakenfist/ryll.git /tmp/ryll-src cd /tmp/ryll-src cargo build --release --no-d",
+   "# NOTE: no /api suffix here, unlike the target-side test-script # steps above -- kerbside's oVirt source appends /api it",
+   "${WORKDIR}/venv/bin/python3 \\ ${GITHUB_WORKSPACE}/kerbside/tools/ovirt-e2e/drive-console.py",
+   ". $GITHUB_ENV ${GITHUB_WORKSPACE}/kerbside/tools/ovirt-e2e/gather-diagnostics.sh \\ ${{ matrix.test.baseuser }}@10.0.2.2 ",
+   "sleep $(( $MINUTES * 60 ))"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "openstack_matrix",
+  "lane": "pull_request",
+  "labels": "self-hosted,bound-debian-13,bound-m",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   "sudo apt-get update sudo apt-get install -y --no-install-recommends build-essential pkg-config",
+   "python3 -m venv \"${RUNNER_TEMP}/wheelvenv\" \"${RUNNER_TEMP}/wheelvenv/bin/pip\" install --quiet --upgrade pip maturin zigl",
+   "WHEEL_OUT=\"${GITHUB_WORKSPACE}/kerbside/dist/proxy-wheels\" \\ \"${GITHUB_WORKSPACE}/kerbside/tools/build-proxy-wheel.sh\" \"",
+   "ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.baseuser }}@10.",
+   ". $GITHUB_ENV script=\"cd /srv/shakenfist/kerbside-patches;\" script=\"${script} sudo ./tools/bootstrap-kolla-ansible\" scri",
+   ". $GITHUB_ENV scp -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${GITHUB_WORKSPAC",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   "${GITHUB_WORKSPACE}/kerbside/tools/gather-kolla-logs.sh \\ ${{ matrix.test.baseuser }}@10.0.2.2 \\ /tmp/kolla-logs",
+   "sleep $(( $MINUTES * 60 ))"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "nightly_failure_issue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/file-nightly-failure-issue.sh check-paths \"$RUN_URL\"",
+   "tools/file-nightly-failure-issue.sh sanity-checks \"$RUN_URL\"",
+   "tools/file-nightly-failure-issue.sh oVirt \"$RUN_URL\"",
+   "tools/file-nightly-failure-issue.sh OpenStack \"$RUN_URL\""
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "can_see_status",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "True"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "functional-tests.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "pin-indirect-dependencies.yml",
+  "job": "indirect-dependencies",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,m",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "echo \"SHAKENFIST_NAMESPACE=$(hostname)\" >> $GITHUB_ENV",
+   "sudo apt update sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=-1 -o Dpkg::Options::=\"--force-confol",
+   "curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-arch",
+   "tools/pin-indirect-dependencies-apt.sh",
+   "tools/pin-indirect-dependencies.sh"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "proxmox-functional.yml",
+  "job": "proxmox",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libssl-dev \\ libaso",
+   "python3 -m venv \"${RUNNER_TEMP}/wheelvenv\" \"${RUNNER_TEMP}/wheelvenv/bin/pip\" install --quiet --upgrade pip maturin zigl",
+   "PATH=\"${RUNNER_TEMP}/wheelvenv/bin:${PATH}\" WHEEL_OUT=\"${GITHUB_WORKSPACE}/kerbside/dist/proxy-wheels\" \\ \"${GITHUB_WORKS",
+   "git clone --depth 1 https://github.com/shakenfist/ryll.git /tmp/ryll-src cd /tmp/ryll-src cargo build --release --no-def",
+   "tools/proxmox-e2e/prepare-node.sh --node-address \"$NODE_ADDRESS\" --vmid \"$VMID\" --workdir \"$PROXMOX_LANE_WORKDIR\"",
+   "tools/proxmox-e2e/deploy-kerbside.sh --api-url \"$API_URL\" --node-name \"$NODE_NAME\" --node-fqdn \"$NODE_FQDN\" \\ --node-add",
+   "\"$WORKDIR/venv/bin/python3\" tools/proxmox-e2e/check-privileges.py --api-url \"$API_URL\" --node \"$NODE_NAME\" \\ --vmid \"$VM",
+   "\"$WORKDIR/venv/bin/python3\" tools/proxmox-e2e/drive-console.py",
+   "python3 tools/proxmox-e2e/drive-console.py --scan-only"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "proxmox-functional.yml",
+  "job": "nightly_failure_issue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/file-nightly-failure-issue.sh proxmox \"$RUN_URL\""
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "rust.yml",
+  "job": "rust",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,m",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update sudo apt-get install -y --no-install-recommends build-essential pkg-config git python3-venv",
+   "cargo fmt --all --check",
+   "cargo clippy --all-targets -- -D warnings",
+   "cargo test",
+   "cargo clippy --all-targets --features transcode -- -D warnings",
+   "cargo test --features transcode",
+   "cargo build --release",
+   "python3 -m venv \"${RUNNER_TEMP}/wheelvenv\" \"${RUNNER_TEMP}/wheelvenv/bin/pip\" install --quiet --upgrade pip maturin setu",
+   "tools/verify-wheel-stamping.sh"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "rust.yml",
+  "job": "quic-bench",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update sudo apt-get install -y --no-install-recommends build-essential",
+   "cargo fmt --all --check",
+   "cargo clippy --all-targets -- -D warnings",
+   "cargo test"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "sf-e2e-functional.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "sf-e2e-functional.yml",
+  "job": "sf-e2e",
+  "lane": "pull_request",
+  "labels": "self-hosted,bound-debian-13,bound-l",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update sudo apt-get install -y --no-install-recommends build-essential pkg-config",
+   "\"${GITHUB_WORKSPACE}/kerbside/tools/sf-e2e/build-wheels.sh\" \\ \"${GITHUB_WORKSPACE}/kerbside/dist/sf-e2e-wheels\"",
+   "ssh_opts=(-i /srv/github/id_ci -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null) ssh \"${ssh_opts[@]}\" \"debian",
+   "ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ debian@${{ steps.cluster.output",
+   "ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ debian@${{ steps.cluster.output",
+   "ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ debian@${{ steps.cluster.output",
+   "\"${GITHUB_WORKSPACE}/kerbside/tools/sf-e2e/gather-artifacts.sh\" \\ debian ${{ steps.cluster.outputs.primary }} /tmp/sf-e2",
+   "sleep $(( $MINUTES * 60 ))"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "sf-e2e-functional.yml",
+  "job": "can_enqueue_sf_e2e",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside",
+  "workflow": "sf-e2e-functional.yml",
+  "job": "nightly_failure_issue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/file-nightly-failure-issue.sh sf-e2e \\ \"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github."
+  ]
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "ci.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "ci.yml",
+  "job": "check",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-ci\" \"${RUNNER_TEMP}/venv-ci/bin/pip\" install --quiet \\ --disable-pip-version-check ",
+   "echo \"${RUNNER_TEMP}/venv-ci/bin\" >> \"${GITHUB_PATH}\"",
+   "pre-commit run --all-files --show-diff-on-failure",
+   "tox -eflake8",
+   "tox -epy3",
+   "rm -rf \"${RUNNER_TEMP}/venv-ci\""
+  ]
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "ci.yml",
+  "job": "can-enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map([.value.result == \"success\", .value.result == \"skipped\"]",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "ci.yml",
+  "job": "can-merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_ENV}\"",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "codeql-analysis.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "kerbside-client",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\"",
+   "git fetch --no-tags --depth=1 origin \"${BASE_SHA}\" tools/ci-detect-sha-bump.py --base \"${BASE_SHA}\" | tee -a \"$GITHUB_OU",
+   "tools/ci-select-lanes.py --lanes .github/ci-lanes.json \\ --event \"${EVENT_NAME}\" --tier \"${TIER}\" \\ --code-changed \"${CO",
+   "tools/ci-merge-group-current.sh"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "mkdir -p ~/.config/pip cat > ~/.config/pip/pip.conf <<'PIPCONF' [global] index-url = https://devpi.home.stillhq.com/root",
+   "python3 -mvenv pre-commit pre-commit/bin/pip3 install pre-commit sudo apt-get update sudo apt-get install -y shellcheck",
+   "pre-commit/bin/pre-commit run --all-files"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "assemble_source",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,xl",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   ". $GITHUB_ENV cd kerbside-patches ./_build/install-build-dependencies.sh ./_build/setup-local-build-environment.sh",
+   ". $GITHUB_ENV cd kerbside-patches ./_build/assemble-source.sh --use-ci-patches ${{ matrix.test.release }} # We need a su"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "build_images",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,xl",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   ". $GITHUB_ENV cd kerbside-patches ./_build/install-build-dependencies.sh ./_build/setup-local-build-environment.sh ./_bu",
+   "cat /etc/docker/daemon.json",
+   ". $GITHUB_ENV echo \"Make test image...\" identifier=$(hostname | sed 's/\\..*//') echo ${identifier} > identifier cat - > ",
+   ". $GITHUB_ENV echo \"Contents of ${GITHUB_WORKSPACE}\" ls -lrt mkdir -p ${GITHUB_WORKSPACE}/kerbside-patches/src for item ",
+   ". $GITHUB_ENV cd kerbside-patches hash=$(./_build/calculate-container-hash.sh \\ kolla kolla-ansible ansible-collection-k",
+   ". $GITHUB_ENV if [ -e kerbside-patches/archive/build.json ]; then python3 -m json.tool < kerbside-patches/archive/build.",
+   ". $GITHUB_ENV if [ -d kerbside-patches/archive/layers ]; then echo \"Layer data files:\" ls -lh kerbside-patches/archive/l",
+   ". $GITHUB_ENV clingwrap gather \\ --target openstack-kolla-ansible \\ --output /tmp/clingwrap-bundle.zip",
+   ". $GITHUB_ENV # Not all these files will exist if the build above was skipped because the images # already exist archive",
+   "echo \"{\" \\ \"\\\"release\\\": \\\"${{ matrix.test.release }}\\\",\" \\ \"\\\"image_tag\\\": \\\"${{ steps.build_images.outputs.image_tag }"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "aggregate_results",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "# Collect all results into a JSON array results=\"[\" while read -r file; do value=$(cat \"${file}\") results=\"${results}${v"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "test_installs",
+  "lane": "pull_request",
+  "labels": "self-hosted,bound-s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo mkdir /srv/shakenfist sudo chown debian:debian /srv/shakenfist",
+   "echo \"State of workspace:\" ls -lrt echo echo \"Results from image build step:\" echo '${{ needs.aggregate_results.outputs.",
+   "# The kerbside playbooks run by setup-kerbside-environment resolve # their sf_* modules from the shakenfist.shakenfist c",
+   "cat ci-environment.sh",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV echo \"Contents of ${GITHUB_WORKSPACE}\" ls -lrt mkdir -p ${GITHUB_WORKSPACE}/kerbside-patches/src for item ",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile=/dev/null \\ ${{ matrix.test.b",
+   ". $GITHUB_ENV echo \"Make a copy of the CA certificate available for scp\" script=\"sudo cp /etc/kolla/certificates/ca/root",
+   ". $GITHUB_ENV . ci-environment.sh # The nova_libvirt container is what ends up running qemu for # guests. When SPICE doe",
+   ". $GITHUB_ENV mkdir -p /srv/shakenfist ln -s ${GITHUB_WORKSPACE}/actions /srv/shakenfist/ echo \"Make a copy of admin-ope",
+   ". $GITHUB_ENV . ci-environment.sh failed=0 for node in ${nodes}; do node_address=${!node} echo echo \"Check docker images",
+   ". $GITHUB_ENV . ci-environment.sh mkdir -p /tmp/bundle/consoledata # NOTE: Console data collection via sf-client has bee"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "patch_tests",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "./.github/workflows/rebase-tests.yml",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "local_build",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "./.github/workflows/local-container-builds.yml",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "collect_layer_data",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "cp tools/collect-layer-data-pr.sh tools/collect-layer-data.py \\ tools/create-data-pr.sh tools/data-pr-auto-merge.sh \\ \"$"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "report_weekly",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci-weekly-report.sh"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "local-container-builds.yml",
+  "job": "local_build_matrix",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,xl",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"SF_HEAD_SHA=${{ github.event.pull_request.head.sha || github.sha }}\" >> $GITHUB_ENV echo \"SHAKENFIST_NAMESPACE=$(h",
+   ". $GITHUB_ENV cd kerbside-patches ./_build/setup-local-build-environment.sh # Now that we're building on the runner, we ",
+   ". $GITHUB_ENV cd kerbside-patches ./_build/assemble-source.sh --use-ci-patches --no-tarball ${{ matrix.test.release }}",
+   ". $GITHUB_ENV cd kerbside-patches ./_build/build-containers.sh \\ --build-targets ${{ matrix.test.release }} \\ --build-im"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Triggering functional tests on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fork ",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered functional tes"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "rebase-tests.yml",
+  "job": "check_bot_commit",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "LAST_AUTHOR_EMAIL=$(git log -1 --format='%ae') echo \"Last commit author: $LAST_AUTHOR_EMAIL\" if [ \"$LAST_AUTHOR_EMAIL\" ="
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "rebase-tests.yml",
+  "job": "lint_check",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,m",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "mkdir -p ~/.config/pip cat > ~/.config/pip/pip.conf <<'PIPCONF' [global] index-url = https://devpi.home.stillhq.com/root",
+   "cd ${GITHUB_WORKSPACE}/kerbside-patches tools/ci-install-test-deps.sh",
+   "cd ${GITHUB_WORKSPACE}/kerbside-patches tools/check-kolla-ansible-lint.sh"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "rebase-tests.yml",
+  "job": "automated_lint_fixer",
+  "lane": "pull_request",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config user.name \"Claude Code run by Shakenfist Bot\" git config user.email \"bot@shakenfist.com\"",
+   "tools/fix-lint-with-claude.sh --ci"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "rebase-tests.yml",
+  "job": "patch_tests",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,xl",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "mkdir -p ~/.config/pip cat > ~/.config/pip/pip.conf <<'PIPCONF' [global] index-url = https://devpi.home.stillhq.com/root",
+   "cd ${GITHUB_WORKSPACE}/kerbside-patches tools/ci-install-test-deps.sh",
+   "cd ${GITHUB_WORKSPACE}/kerbside-patches ./_build/test-apply.sh kolla",
+   "cd ${GITHUB_WORKSPACE}/kerbside-patches ./_build/test-apply.sh kolla-ansible",
+   "cd ${GITHUB_WORKSPACE}/kerbside-patches ./_build/test-apply.sh kolla-deployer",
+   "cd ${GITHUB_WORKSPACE}/kerbside-patches ./_build/test-apply.sh kolla-ansible-deployer"
+  ]
+ },
+ {
+  "repo": "kerbside-patches",
+  "workflow": "secret-scanning.yml",
+  "job": "credential_scan",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "curl -sSLo /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.16.0/gitleaks_8.16.0_linux_x64",
+   "tools/gitleaks-scan.sh --gitleaks /tmp/gitleaks ${SCAN_RANGE:+--range \"$SCAN_RANGE\"}"
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "ci.yml",
+  "job": "lint-and-test",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-ci\" \"${RUNNER_TEMP}/venv-ci/bin/pip\" install --quiet \\ --disable-pip-version-check ",
+   "echo \"${RUNNER_TEMP}/venv-ci/bin\" >> \"${GITHUB_PATH}\"",
+   "pre-commit run --all-files --show-diff-on-failure",
+   "tox -eflake8",
+   "tox -epy3",
+   "rm -rf \"${RUNNER_TEMP}/venv-ci\""
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "ci.yml",
+  "job": "can-enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_ENV}\"",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "ci.yml",
+  "job": "can-merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_ENV}\"",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "library-utilities",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git checkout HEAD^2"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "functional-tests.yml",
+  "job": "functional",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,m",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "hostname=$(cat /etc/hostname) sudo chmod ugo+rw /etc/hosts echo \"127.0.1.1 $hostname\" >> /etc/hosts",
+   "sudo apt-get update sudo apt-get dist-upgrade -y sudo apt-get install -y python3 python3-dev python3-pip python3-wheel a",
+   "sudo chown debian.debian /var/run/docker.sock echo \"/var/run/docker.sock:\" sudo ls -l /var/run/docker.sock",
+   "python3 -mvenv ~/occystrap-venv ~/occystrap-venv/bin/pip3 install build ~/occystrap-venv/bin/python3 -m build ~/occystra",
+   "docker run -d -p 5000:5000 --restart=always --name registry mirror.gcr.io/registry:2 docker run -d -p 5001:5000 --restar",
+   "cd deploy . ~/occystrap-venv/bin/activate pip3 install -r requirements.txt pip3 install -r test-requirements.txt # This "
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "functional-tests.yml",
+  "job": "can-enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\" or (.key == \"functional\" and ",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "functional-tests.yml",
+  "job": "can-merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq '. | to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_EN",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "./tools/mermaid-lint.sh"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "pr-fix-tests.yml",
+  "job": "trigger-fix",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "pr-fix-tests.yml",
+  "job": "fix-tests",
+  "lane": "issue_comment",
+  "labels": "reusable-call",
+  "uses": "./.github/workflows/test-drift-fix.yml",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "python-unit-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}\""
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "python-unit-tests.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update sudo apt-get dist-upgrade -y sudo apt-get install -y -q tox python3 python3-venv python3-wheel",
+   "tox -eflake8",
+   "tox -epy3"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "python-unit-tests.yml",
+  "job": "source-size-ratchet",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "python-unit-tests.yml",
+  "job": "can-enqueue-unit",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq 'to_entries | map(.value.result == \"success\" or ((.key == \"lint\" or .key =",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "python-unit-tests.yml",
+  "job": "can-merge-unit",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"${NEEDS_JSON}\" | jq '. | to_entries | map(.value.result == \"success\") | all')\" >> \"${GITHUB_EN",
+   "[ \"${ALL_SUCCESS}\" == true ]"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "supply-chain.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update sudo apt-get install -y -q gitleaks openssh-client python3",
+   "tools/gitleaks-scan.sh"
+  ]
+ },
+ {
+  "repo": "occystrap",
+  "workflow": "supply-chain.yml",
+  "job": "agent-context",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-skillsaw . /tmp/venv-skillsaw/bin/activate pip3 install pre-commit pre-commit run skillsaw --al"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make lint",
+   "make package-check"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "check-windows",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make check-windows"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "build-linux",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make release",
+   "make web-smoke",
+   "make web-smoke-tls",
+   "make test",
+   "make test-crates",
+   "make deb",
+   "make rpm"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "cargo-audit",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "cargo install --locked cargo-audit",
+   "cargo audit"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "cargo-deny",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "if [ \"$(git rev-parse --verify --quiet HEAD^2)\" != \"${HEAD_SHA}\" ]; then echo \"::error::HEAD is not the merge of the pul",
+   "for f in .gitleaks.toml .gitleaksignore; do rm -f \"$f\" if git cat-file -e \"HEAD^1:${f}\" 2>/dev/null; then git show \"HEAD",
+   "status=0 if [ \"${IS_FORK}\" = 'true' ]; then mkdir -p .git/info && echo '* diff=neutralise-allow' > .git/info/attributes ",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "shellcheck",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y shellcheck jq python3-yaml",
+   "./tools/run-shellcheck.sh",
+   "python3 -m venv \"${RUNNER_TEMP}/venv-actionlint\" \"${RUNNER_TEMP}/venv-actionlint/bin/pip\" install --quiet \\ --disable-pi",
+   "pre-commit run actionlint --all-files",
+   "python3 -I tools/check-fork-guards.py",
+   "./tools/test-check-fork-guards.sh",
+   "python3 -I tools/check-ci-gates.py",
+   "python3 -I tools/test-check-ci-gates.py",
+   "python3 -I tools/check-lockfile-versions.py",
+   "python3 -I tools/test-check-lockfile-versions.py",
+   "./tools/audit/test-audit-range.sh",
+   "./tools/test-report-fuzz-failure.sh",
+   "./tools/test-report-fuzz-run.sh",
+   "./tools/test-fuzz-targets.sh",
+   "./tools/test-docker-pull-retry.sh"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "bidi-check",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "./tools/check-bidi.sh"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "source-size-ratchet",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "runner-labels",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/check-runner-labels.py",
+   "python3 -I tools/test-check-runner-labels.py"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "offline-mount",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make offline-mount-check"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "skillsaw",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y python3-yaml",
+   "python3 -m venv \"${RUNNER_TEMP}/venv-skillsaw\" \"${RUNNER_TEMP}/venv-skillsaw/bin/pip\" install --quiet \\ --disable-pip-ve",
+   "pre-commit run skillsaw --all-files",
+   "./tools/test-wave0-scan.sh"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "can_see_status",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "True"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "ci.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "codeql-analysis.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "ryll",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "ryll",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "ryll",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "proxmox-functional.yml",
+  "job": "proxmox-functional",
+  "lane": "pull_request",
+  "labels": "self-hosted,bound-debian-13-docker,bound-l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make release",
+   "mkdir -p \"${RUNNER_TEMP}/proxmox-smoke\" python3 tools/proxmox-smoke.py --ryll target/release/ryll \\ --mint-script \"$MINT"
+  ]
+ },
+ {
+  "repo": "ryll",
+  "workflow": "rdp-smoke.yml",
+  "job": "rdp-smoke",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,l",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make release-rdp",
+   "make rdp-smoke RDP_SMOKE_LOGS=\"${RUNNER_TEMP}/rdp-smoke\" \\ 2>&1 | tee \"${RUNNER_TEMP}/rdp-smoke.log\""
+  ]
+ },
+ {
+  "repo": "sfui",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "sfui",
+  "workflow": "functional-tests.yml",
+  "job": "sanity_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-lint . /tmp/venv-lint/bin/activate pip3 install pre-commit",
+   ". /tmp/venv-lint/bin/activate pre-commit run --all-files --show-diff-on-failure"
+  ]
+ },
+ {
+  "repo": "sfui",
+  "workflow": "functional-tests.yml",
+  "job": "unit_tests",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -mvenv /tmp/venv-test . /tmp/venv-test/bin/activate pip3 install pytest playwright playwright install --with-dep",
+   ". /tmp/venv-test/bin/activate pytest tests/ -v"
+  ]
+ },
+ {
+  "repo": "sfui",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "sfui",
+  "workflow": "gitleaks.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "sfui",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "sfui",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "sfui",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "sfui",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "agent-context.yml",
+  "job": "skillsaw",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-skillsaw\" \"${RUNNER_TEMP}/venv-skillsaw/bin/pip\" install --quiet \\ --disable-pip-ve",
+   "pre-commit run skillsaw --all-files --show-diff-on-failure"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "code-formatting.yml",
+  "job": "code-formatters",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "echo \"SHAKENFIST_NAMESPACE=$(hostname)\" >> $GITHUB_ENV",
+   "rm -rf ${GITHUB_WORKSPACE}/ci-venv python3 -m venv --system-site-packages ${GITHUB_WORKSPACE}/ci-venv . ${GITHUB_WORKSPA",
+   "cd ${GITHUB_WORKSPACE}/shakenfist . ${GITHUB_WORKSPACE}/ci-venv/bin/activate ${GITHUB_WORKSPACE}/actions/tools/ci_code_f"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git checkout HEAD^2"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "docs-tests.yml",
+  "job": "build-docs",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "cd ${GITHUB_WORKSPACE}/shakenfist rm -rf ${GITHUB_WORKSPACE}/artifacts/site mkdir -p ${GITHUB_WORKSPACE}/artifacts/site "
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-lanes.yml",
+  "job": "debian_13_cluster",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-lanes.yml",
+  "job": "ubuntu_2404_cluster",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-lanes.yml",
+  "job": "guests",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-lanes.yml",
+  "job": "debian_13_tier",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-lanes.yml",
+  "job": "debian_13_single_machine",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-lanes.yml",
+  "job": "ansible_modules_collection",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-lanes.yml",
+  "job": "node_lifecycle_collection",
+  "lane": "pull_request",
+  "labels": "self-hosted,bound-debian-13,bound-s",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "set -e -o pipefail . ${GITHUB_WORKSPACE}/ci-environment.sh node_list=$(bash ${GITHUB_WORKSPACE}/shakenfist/tools/ci-clus",
+   "set -e . ${GITHUB_WORKSPACE}/ci-environment.sh setup=\"export PATH=$PATH:/srv/shakenfist/venv/bin;\" setup=\"${setup} . /et",
+   ". ${GITHUB_WORKSPACE}/ci-environment.sh scp -rp -i /srv/github/id_ci -o StrictHostKeyChecking=no \\ -o UserKnownHostsFile",
+   ". ${GITHUB_WORKSPACE}/ci-environment.sh cd ${GITHUB_WORKSPACE}/actions tools/run_remote ${primary} \"sudo bash tools/ci_l",
+   ". ${GITHUB_WORKSPACE}/ci-environment.sh cd ${GITHUB_WORKSPACE}/actions tools/run_remote ${primary} 'echo \"=== systemctl ",
+   ". ${GITHUB_WORKSPACE}/ci-environment.sh bash ${GITHUB_WORKSPACE}/shakenfist/tools/ci-restart-cluster-nodes.sh debian",
+   ". ${GITHUB_WORKSPACE}/ci-environment.sh cp /srv/github/id_ci /home/debian/.ssh/id_rsa cp /srv/github/id_ci.pub /home/deb",
+   "# We need the ssh key in the place ansible expects it to be, which isn't # true on the CI worker node. cp /srv/github/id",
+   "ansible-playbook -i /srv/github/ci-inventory.yaml \\ --extra-vars \"ansible_ssh_common_args='-o StrictHostKeyChecking=no'\"",
+   "cd /srv/github sudo chown -R debian:debian /srv/github sudo find . -ls echo mkdir -p /srv/github/artifacts /srv/github/b"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "check_bot_commit",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "LAST_AUTHOR_EMAIL=$(git log -1 --format='%ae') echo \"Last commit author: $LAST_AUTHOR_EMAIL\" if [ \"$LAST_AUTHOR_EMAIL\" ="
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "tools/ci-merge-group-current.sh"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "credential_scan",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "curl -sSLo /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.16.0/gitleaks_8.16.0_linux_x64",
+   "tools/gitleaks-scan.sh --gitleaks /tmp/gitleaks"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "source_size_ratchet",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "sanity_checks",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "rm -rf /tmp/venv-test python3 -mvenv /tmp/venv-test . /tmp/venv-test/bin/activate pip3 install uv uv pip install tox 'to",
+   ". /tmp/venv-test/bin/activate tox -eflake8",
+   ". /tmp/venv-test/bin/activate tox -emypy",
+   ". /tmp/venv-test/bin/activate uv pip install ansible-lint==26.11.1 ansible-core==2.22.1 ansible-lint --config-file shake",
+   ". /tmp/venv-test/bin/activate tools/ci-test-internal-ca.sh",
+   ". /tmp/venv-test/bin/activate tools/ci-test-kerbside-cluster-config.sh",
+   ". /tmp/venv-test/bin/activate tools/ci-test-cross-node-reductions.sh",
+   ". /tmp/venv-test/bin/activate tools/ci-test-kerbside-wiring.sh",
+   "tools/ci-test-collection-import.sh",
+   "rm -rf /tmp/venv-reqs python3 -mvenv /tmp/venv-reqs . /tmp/venv-reqs/bin/activate pip3 install uv uv pip install -r pypr",
+   "tools/ci-install-promtool.sh >> \"$GITHUB_PATH\"",
+   "rm -f \"${SF_TEST_COST_RECORD}\" . /tmp/venv-test/bin/activate tox -ecover zip -r cover.zip cover",
+   "python3 -I tools/unit-suite-cost-ratchet.py --check",
+   "echo \"Gathering list of failed tests...\" touch /tmp/failed . /tmp/venv-test/bin/activate tox -efailing > /tmp/failed || ",
+   "# Build the comment body cat > /tmp/pr-comment.md << 'COMMENT_EOF' ## Unit Test Failures The following unit tests failed"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "automated_delinter",
+  "lane": "pull_request",
+  "labels": "self-hosted,claude-code",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "git config user.name \"Claude Code run by Shakenfist Bot\" git config user.email \"bot@shakenfist.com\"",
+   "tools/fix-lint-with-claude.sh --ci"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "smoke_collection",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/smoke-cluster.yml@main",
+  "guarded": true,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "functional_lanes",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "./.github/workflows/functional-lanes.yml",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "schema_enum_widening",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo bash tools/ci-install-mariadb.sh \\ tools/bootstrap-mariadb.sql '' ci-test-password",
+   "bash tools/ci-enum-widening-test.sh ci-test-password 25"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "can_see_status",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "True"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "issue_link_check",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/issue-link-check.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "functional-tests.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq --arg code_changed \"$CODE_CHANGED\" 'to_entries | map(.value.result == \"succe",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "mermaid-lint.yml",
+  "job": "mermaid-lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "pin-indirect-dependencies.yml",
+  "job": "indirect-dependencies",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "echo \"SHAKENFIST_NAMESPACE=$(hostname)\" >> $GITHUB_ENV",
+   "sudo apt update sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=-1 -o Dpkg::Options::=\"--force-confol",
+   "sudo apt install -y curl curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/shar",
+   "cd ${GITHUB_WORKSPACE}/shakenfist tools/pin-indirect-dependencies.sh"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "pr-fix-tests.yml",
+  "job": "trigger-fix",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "pr-fix-tests.yml",
+  "job": "fix-tests",
+  "lane": "issue_comment",
+  "labels": "reusable-call",
+  "uses": "./.github/workflows/test-drift-fix.yml",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f"
+  ]
+ },
+ {
+  "repo": "shakenfist",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Triggering functional tests on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fork ",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered functional tes"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "lint",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv --clear \"${RUNNER_TEMP}/venv-lint\" \"${RUNNER_TEMP}/venv-lint/bin/pip\" install --quiet --disable-pip-vers",
+   "\"${RUNNER_TEMP}/venv-lint/bin/pre-commit\" run --all-files \\ --show-diff-on-failure",
+   "rm -rf \"${RUNNER_TEMP}/venv-lint\""
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "build",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make build"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "test",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make test"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "can_see_status",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "True"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "can_enqueue",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "ci.yml",
+  "job": "can_merge",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"ALL_SUCCESS=$(echo \"$NEEDS_JSON\" | jq '. | to_entries | map([.value.result == \"success\", .value.result == \"skipped",
+   "[ $ALL_SUCCESS == true ]"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "codeql-analysis.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "teneral",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "teneral",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "teneral",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "teneral",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "teneral",
+  "workflow": "supply-chain.yml",
+  "job": "cargo-deny",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "make deny"
+  ]
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "git config core.hooksPath /dev/null",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CAUSE}\" = \"moved\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while the re"
+  ]
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pre-commit.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": []
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pre-commit.yml",
+  "job": "pre-commit",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv --clear \"${RUNNER_TEMP}/venv-pre-commit\" \"${RUNNER_TEMP}/venv-pre-commit/bin/pip\" install --quiet \\ --di",
+   "\"${RUNNER_TEMP}/venv-pre-commit/bin/pre-commit\" run --all-files --show-diff-on-failure",
+   "rm -rf \"${RUNNER_TEMP}/venv-pre-commit\""
+  ]
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pre-commit.yml",
+  "job": "rust-check",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "./scripts/check-rust.sh check"
+  ]
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "pre-commit.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "secret-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "sudo apt-get update && sudo apt-get install -y gitleaks",
+   "gitleaks detect --source . --log-opts=\"HEAD\" --redact --verbose --no-banner"
+  ]
+ },
+ {
+  "repo": "uncalibrated-sextant",
+  "workflow": "supply-chain.yml",
+  "job": "cargo-deny",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,s",
+  "guarded": true,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "ci.yml",
+  "job": "check_paths",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "ci.yml",
+  "job": "check",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13-docker,m",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "docker build -t visual-digest-rust-dev .devcontainer/",
+   "./scripts/check-rust.sh check",
+   "docker run --rm \\ -v \"$PWD\":/workspace \\ -v \"$PWD/.cargo-cache/registry\":/build/.cargo/registry \\ -v \"$PWD/.cargo-cache/",
+   "docker run --rm \\ -v \"$PWD\":/workspace \\ -v \"$PWD/.cargo-cache/registry\":/build/.cargo/registry \\ -v \"$PWD/.cargo-cache/",
+   "docker run --rm \\ -v \"$PWD\":/workspace \\ -v \"$PWD/.cargo-cache/registry\":/build/.cargo/registry \\ -v \"$PWD/.cargo-cache/"
+  ]
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "ci.yml",
+  "job": "source-size-ratchet",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": true,
+  "checkout": true,
+  "runs": [
+   "python3 -I tools/source-size-ratchet.py"
+  ]
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "ci.yml",
+  "job": "automated_reviewer",
+  "lane": "pull_request",
+  "labels": "reusable-call",
+  "uses": "shakenfist/actions/.github/workflows/pr-auto-review.yml@main",
+  "guarded": false,
+  "checkout": null,
+  "runs": []
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "codeql-analysis.yml",
+  "job": "analyze",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": []
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "content-scan.yml",
+  "job": "skillsaw",
+  "lane": "pull_request",
+  "labels": "self-hosted,vm,debian-13,s",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "python3 -m venv \"${RUNNER_TEMP}/venv-skillsaw\" \"${RUNNER_TEMP}/venv-skillsaw/bin/pip\" install --quiet \\ --disable-pip-ve",
+   "pre-commit run skillsaw --all-files"
+  ]
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "content-scan.yml",
+  "job": "gitleaks",
+  "lane": "pull_request",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "base=https://github.com/gitleaks/gitleaks/releases/download curl -sSLo \"${RUNNER_TEMP}/gitleaks.tar.gz\" \\ \"${base}/v${GI",
+   "tools/gitleaks-scan.sh --gitleaks \"${RUNNER_TEMP}/gitleaks\""
+  ]
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "pr-re-review.yml",
+  "job": "trigger-re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This re-review request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-b"
+  ]
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "pr-re-review.yml",
+  "job": "re-review",
+  "lane": "issue_comment",
+  "labels": "self-hosted,claude-code",
+  "guarded": false,
+  "checkout": true,
+  "runs": [
+   "# gh api rather than git ls-remote: this runs before the # checkout, and ls-remote against a private repository would # ",
+   "git config core.hooksPath /dev/null",
+   "case \"${MERGED}\" in true) # Explicit rather than left to `bash -e`, which would # abort the step on a non-merge HEAD wit",
+   "# Assembled by appending rather than written across source # lines: a literal newline inside cause survives into the # c",
+   "if [ \"${CONFIRM}\" = \"failure\" ]; then body=\"No review was posted: this pull request's head moved\" body=\"${body} while th"
+  ]
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "pr-retest.yml",
+  "job": "trigger-retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "fail() { echo \"$1\" echo \"Either the output was renamed or dropped in\" echo \"shakenfist/actions, or the action and this f",
+   "body=\"This retest request was acknowledged but will not run:\" body=\"${body} this workflow could not confirm what pr-bot-"
+  ]
+ },
+ {
+  "repo": "visual-digest-rust",
+  "workflow": "pr-retest.yml",
+  "job": "retest",
+  "lane": "issue_comment",
+  "labels": "self-hosted,static",
+  "guarded": false,
+  "checkout": false,
+  "runs": [
+   "echo \"Dispatching ${RETEST_WORKFLOW} on branch: ${PR_REF}\" # Report a failed dispatch rather than claiming success. # Fo",
+   "if [ \"${DISPATCHED}\" = \"true\" ]; then gh pr comment \"${PR_NUMBER}\" \\ --repo \"${REPO}\" \\ --body \"Triggered \\`${RETEST_WOR"
+  ]
+ }
+]

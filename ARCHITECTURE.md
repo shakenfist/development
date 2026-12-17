@@ -27,10 +27,13 @@ projects consistent. It contains no application code.
   `templates/source-size-ratchet/`, with its `source-size-baseline` of
   the files over the size threshold and `comment-block-baseline` of
   those with oversize comment blocks, run by the `source-size-ratchet`
-  pre-commit hook. The pull request automation's helpers used to live
-  here too; they went with the retired comment addresser, and what the
-  reviewer still needs ships inside
-  `shakenfist/actions/review-pr-with-claude`.
+  pre-commit hook; plus the fork guards survey evidence, which is not a
+  template copy: `survey-fork-guards.py` and its dated
+  `survey-fork-guards-*.json` run are frozen evidence, and
+  `docs/plans/PLAN-fork-guards.md` plans their replacement. The pull
+  request automation's helpers used to live here too; they went with
+  the retired comment addresser, and what the reviewer still needs
+  ships inside `shakenfist/actions/review-pr-with-claude`.
 - `.github/workflows/consistency-audit.yml` -- the weekly audit workflow.
 - `.github/workflows/renovate-fleet.yml` and `renovate-runner.json` --
   the central Renovate runner, which runs Renovate over every
@@ -119,6 +122,9 @@ beside it:
   in the matrix means every criterion applies.
 - `audit/github.py` -- the seam in front of `gh`, with a fake for the
   tests and a recorder that captures and replays its responses.
+- `audit/web.py` -- the seam in front of plain HTTP, with `HttpWeb`,
+  `FakeWeb` and an `answer()` that is a 200 or a transient
+  `ToolFailure`. No recorder yet.
 - `audit/registry.py` -- `CHECKS`: what runs, in the sequence the
   results are reported in.
 - `audit/scope.py` -- the one parse of the three places that state
@@ -137,7 +143,8 @@ rather than tables kept in step by hand.
 
 All the scripts are stdlib-only Python; the only external dependencies
 are the `git` and `gh` CLIs on the self-hosted runners, plus a pinned
-`skillsaw` for one check.
+`skillsaw` for one check. The runners also need HTTPS egress to
+mach33labs.com, which one criterion reads directly.
 
 `docs/consistency-audits.md` documents all of this in working detail --
 adding a criterion, bringing a repository into scope, and testing a
