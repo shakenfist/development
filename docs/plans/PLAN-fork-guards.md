@@ -610,7 +610,7 @@ verdicts (and phase 5 on phase 4's template), and are planned then.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. Per-lane verdicts | In progress | |
+| 1. Per-lane verdicts | Complete | 1c34745 |
 | 2. Export and assert the approval policy | Blocked | |
 | 3. The posture criterion | Not started | |
 | 4. The inventory template | Not started | |
@@ -1567,7 +1567,9 @@ restatement of the exposure level.
 * `pre-commit run --all-files` passes, and
   `python3 scripts/audit-check.py --repo-path . --repo-name development`
   reports what it reported before the change, with `review-coverage` no
-  worse than the 11 files it reported at `93de975`.
+  worse than what main reports at the merge base. The 11 files quoted
+  from `93de975` while this phase was planned are not that figure: main
+  had already moved past them, which the execution notes record.
 
 #### Back brief
 
@@ -1626,6 +1628,22 @@ reports at the merge base, which is the five files this branch adds and
 keeps in scope deliberately. The plan's risk section quotes 11 from
 `93de975`; main itself no longer meets that, so the figure to compare
 against is main's, not the plan's.
+
+The `pull_request_target` acceptance bullet was met by fixtures alone,
+because the fleet has no such job. Measured on 2026-12-18 across the 23
+fully-scoped repositories at their default-branch tips: 0 of 228
+workflow files declare `pull_request_target` in any of the three
+spellings `fork_triggers()` reads, and none carries the string
+anywhere, against a control of 96 of those same 228 declaring
+`pull_request`. So the survey detects the class and
+`scripts/tests/test_fork_lane_survey.py` exercises it, but no fleet job
+does, and 1f's reconciliation was never held to it. Repeating the
+measurement means running `fork_triggers()` over a purpose-built
+checkout set: neither `tools/fork-lane-verdicts.json` nor
+`tools/fork-lane-snapshot.json` records a trigger, so grepping either
+for the string returns zero whatever the fleet contains, and two
+readings of this plan have already mistaken that zero for the
+measurement.
 
 Four repositories -- `andris`, `development`, `instar` and `shakenfist`
 -- carry a different sha in the verdict file's `sources` than the
