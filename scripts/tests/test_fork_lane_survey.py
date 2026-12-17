@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -321,6 +322,12 @@ class EventPinTest(SurveyTestCase):
         record = self.pin("github.event_name != 'push'")
         self.assertIsNone(record['event_pinned'])
         self.assertTrue(record['fork_reachable'])
+
+    def test_a_parenthesised_negated_event_test_is_not_a_pin(self):
+        for condition in ("!(github.event_name == 'push')", "! github.event_name == 'push'"):
+            record = self.pin(condition)
+            self.assertIsNone(record['event_pinned'], condition)
+            self.assertTrue(record['fork_reachable'], condition)
 
     def test_a_pinning_event_ored_with_a_non_event_test_is_not_a_pin(self):
         # An absent input compares equal to false, so the second
@@ -1016,6 +1023,11 @@ class CheckModeTest(OneCheckoutTestCase):
         self.write_verdicts()
         self.assertEqual(self.run_tool('--check', '--repo-path', self.root), 1)
 
+    def test_check_fails_on_an_unreadable_workflow(self):
+        with open(os.path.join(self.root, '.github', 'workflows', 'broken.yml'), 'w', encoding='utf-8') as f:
+            f.write('# no jobs here\n')
+        self.assertEqual(self.run_tool('--check', '--repo-path', self.root), 1)
+
     def test_check_does_not_read_the_snapshot(self):
         # The live-clone form must not be able to pass on a stale
         # snapshot, which is why it re-surveys rather than reading one.
@@ -1027,7 +1039,7 @@ class CheckModeTest(OneCheckoutTestCase):
 
     def test_write_snapshot_writes_the_set_check_snapshot_then_passes_against(self):
         os.remove(self.snapshot_file)
-        self.assertEqual(self.run_tool('--write-snapshot', '--repo-path', self.root), 0)
+        self.write_whole_scope_snapshot()
         with open(self.snapshot_file, encoding='utf-8') as f:
             written = json.load(f)
         self.assertEqual(written['in_scope'], [self.key])
@@ -1035,11 +1047,31 @@ class CheckModeTest(OneCheckoutTestCase):
                          [{'repository': 'development', 'ref': 'main', 'sha': self.sha}])
         self.assertEqual(self.run_tool('--check-snapshot'), 0)
 
+    def write_whole_scope_snapshot(self):
+        # The scope is this one repository, so its parent is the whole clone set.
+        with mock.patch.object(survey, 'full_scope_repositories', return_value=['development']):
+            self.assertEqual(self.run_tool('--write-snapshot', '--clones', os.path.dirname(self.root)), 0)
+
+    def test_write_snapshot_refuses_a_single_repository(self):
+        with open(self.snapshot_file, encoding='utf-8') as f:
+            before = f.read()
+        self.assertEqual(self.run_tool('--write-snapshot', '--repo-path', self.root), 1)
+        with open(self.snapshot_file, encoding='utf-8') as f:
+            self.assertEqual(f.read(), before)
+
+    def test_check_snapshot_fails_on_a_recorded_workflow_error(self):
+        with open(self.snapshot_file, encoding='utf-8') as f:
+            data = json.load(f)
+        data['errors'] = ['development:ci.yml: no jobs could be read from this workflow']
+        with open(self.snapshot_file, 'w', encoding='utf-8') as f:
+            json.dump(data, f)
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
+
     def test_the_snapshot_records_no_checkout_path(self):
         # The checkout is a throwaway directory on one machine, and a
         # committed file dated to a directory is dated to nothing.
         os.remove(self.snapshot_file)
-        self.assertEqual(self.run_tool('--write-snapshot', '--repo-path', self.root), 0)
+        self.write_whole_scope_snapshot()
         with open(self.snapshot_file, encoding='utf-8') as f:
             self.assertNotIn(self.root, f.read())
 

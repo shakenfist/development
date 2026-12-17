@@ -262,27 +262,8 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-      # The fork lane reconciliation, in its snapshot form only.
-      # tools/fork-lane-verdicts.json has to name every fork-reachable
-      # job in the fleet on a runner of ours, or on one the parse cannot
-      # resolve, and nothing else; this fails the commit that adds a
-      # verdict for a job that is not there or drops one for a job that
-      # is, and rejects a level, a remedy or an empty reason the later
-      # phases could not act on.
-      #
-      # --check-snapshot and never --check. The live-clone form
-      # re-surveys one checkout per repository in the audit matrix and
-      # exits non-zero when one is missing, which is right for a
-      # by-hand run against a prepared checkout set and wrong here:
-      # ci.yml runs `pre-commit run --all-files` with this repository
-      # alone checked out, so --check would leave a required check
-      # permanently red. That is what the committed snapshot is for;
-      # --write-snapshot refreshes it when the fleet moves.
-      #
-      # pass_filenames is off and always_run is on because the
-      # comparison is between two whole files, and a commit touching
-      # neither can still be the commit that invalidates it. -I for the
-      # same reason as the ratchet above.
+      # Snapshot form only: ci.yml has no sibling clones, so --check
+      # would leave a required check red. See AGENTS.md for the rest.
       - id: fork-lane-reconciliation
         name: fork lane reconciliation
         entry: python3 -I tools/fork-lane-survey.py --check-snapshot

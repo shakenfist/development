@@ -46,10 +46,12 @@ Run with:
 
     python3 -I tools/fork-lane-survey.py --clones DIRECTORY_OF_CHECKOUTS
 
-`-I` keeps `tools/` off `sys.path`, so a module a pull request plants
-beside this one cannot shadow the standard library; `scripts/` is put
-there explicitly instead. The checkouts hold other repositories'
-content, so nothing here runs a script out of one.
+`-I` keeps the interpreter's implicit paths, `tools/` included, off
+`sys.path`, so a module planted beside this one cannot shadow the
+standard library. `scripts/` is added explicitly and is trusted
+repository content like any other import in this tree. The checkouts
+hold other repositories' content, so nothing here runs a script out of
+one.
 
 Checking. `--check` re-runs the survey and holds its in-scope job set
 against `tools/fork-lane-verdicts.json`: it exits non-zero if any job
@@ -116,6 +118,9 @@ PINNING_EVENTS = frozenset({'schedule', 'merge_group', 'push', 'workflow_dispatc
 # readers depend on it and its own criteria mean the unnegated form, so
 # the negation is tested here, where the answer decides whether a lane
 # leaves the survey.
+# A `!` or `!(` directly before an event-name equality negates it.
+NEGATED_EVENT_TEST_RE = re.compile(r"!\s*\(*\s*github\.event_name\s*==")
+
 NEGATED_REF_TEST_RE = re.compile(
     r"!\s*startsWith\(\s*github\.ref\s*,\s*'refs/"
     r"|github\.ref_type\s*!=\s*'tag'"
@@ -186,8 +191,8 @@ def git(path, *args):
 
     `--no-optional-locks` so that asking a checkout what state it is in
     does not write its index. Nothing here may change a clone it reads,
-    and the `-c` options keep a clone's own configuration from naming a
-    command for git to run.
+    and the two `-c` options override `core.fsmonitor` and `core.pager`,
+    the clone-configured commands git would otherwise run for a read.
     """
     try:
         result = subprocess.run(
@@ -403,14 +408,16 @@ def event_pin(body):
     scalar joined into one line -- so the exclusion can be read from the
     record without opening the workflow again.
 
-    A negated test (`github.event_name != 'push'`) is not a pin and is
-    not read as one: it confines the job to everything else, which
+    A negated test (`github.event_name != 'push'`, `!(github.event_name
+    == 'push')`) is not a pin and is not read as one: it confines the job to everything else, which
     includes the fork lane.
     """
     condition = job_level_keys(body).get('if') or ''
     if not condition:
         return None, ''
     events = set(EVENT_NAME_EQUALITY_RE.findall(condition))
+    if NEGATED_EVENT_TEST_RE.search(condition):
+        return None, ''
     if events - PINNING_EVENTS or 'pull_request' in condition:
         # A tag test beside a fork event does not confine the job: the
         # other arm of the `||` is the fork lane.
@@ -763,6 +770,8 @@ def snapshot(output):
         'surveyed': [{key: entry[key] for key in ('repository', 'ref', 'sha')}
                      for entry in output['surveyed']],
         'in_scope': [list(key) for key in in_scope_jobs(output['records'])],
+        'errors': sorted(f'{r["repository"]}:{r["workflow"]}: {r["error"]}'
+                         for r in output['records'] if r['error']),
     }
 
 
@@ -833,19 +842,35 @@ def verdict_problems(verdicts):
 KEY_FIELDS = ('repository', 'workflow', 'job')
 
 
+def shown(text):
+    """Text safe to print: as it is if printable, else escaped with ascii().
+
+    Workflow and job names come from other repositories' checkouts. A
+    control character or a leading `::` (a workflow command in a CI log)
+    is shown as a quoted escape, as tools/source-size-ratchet.py does.
+    """
+    if text.isprintable() and not text.lstrip().startswith('::'):
+        return text
+    return ascii(text)
+
+
+def shown_key(key):
+    return ':'.join(shown(part) for part in key)
+
+
 def reconcile(job_keys, verdicts):
     """Every disagreement between an in-scope job set and the verdicts."""
     problems = []
     recorded = [(v['repository'], v['workflow'], v['job']) for v in verdicts
                 if isinstance(v, dict) and all(isinstance(v.get(k), str) for k in KEY_FIELDS)]
     for key in sorted(set(job_keys) - set(recorded)):
-        problems.append(f'{":".join(key)}: fork-reachable on a runner this survey counts, and no '
+        problems.append(f'{shown_key(key)}: fork-reachable on a runner this survey counts, and no '
                         'verdict names it')
     for key in sorted(set(recorded) - set(job_keys)):
-        problems.append(f'{":".join(key)}: a verdict names it and the survey finds no such '
+        problems.append(f'{shown_key(key)}: a verdict names it and the survey finds no such '
                         'in-scope job')
     for key in sorted({key for key in recorded if recorded.count(key) > 1}):
-        problems.append(f'{":".join(key)}: {recorded.count(key)} verdicts for one job')
+        problems.append(f'{shown_key(key)}: {recorded.count(key)} verdicts for one job')
     return problems
 
 
@@ -925,6 +950,12 @@ def check(args, scope):
         source = f'a survey of {", ".join(sorted(checked))}'
 
     problems = reconcile(job_keys, verdicts) + verdict_problems(verdicts)
+    if not args.check_snapshot:
+        problems += [f'{shown(r["repository"])}:{shown(r["workflow"])}: {r["error"]}, so its jobs are not '
+                     'in the job set' for r in output['records'] if r['error']]
+    elif snapshot_file.get('errors'):
+        problems += [f'{shown(str(e))}: unreadable when the snapshot was written'
+                     for e in snapshot_file['errors']]
     for problem in problems:
         print(f'fork-lane-survey: {problem}', file=sys.stderr)
     print(f'fork-lane-survey: {len(job_keys)} in-scope jobs from {source}, {len(verdicts)} '
@@ -971,6 +1002,9 @@ def main(argv=None):
                 raise SurveyError('--check reads the clones and --check-snapshot reads the '
                                   'snapshot; ask for one of them')
             return check(args, scope)
+        if args.write_snapshot and not args.clones:
+            raise SurveyError('--write-snapshot replaces the whole committed snapshot, so it needs '
+                              '--clones DIRECTORY covering every repository in scope')
         output = survey(checkouts_from_arguments(args, scope), scope)
         if args.write_snapshot:
             with open(SNAPSHOT_FILE, 'w', encoding='utf-8') as f:
