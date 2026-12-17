@@ -85,10 +85,11 @@ hand edit with the reason in the pull request description; see
 The `fork-lane-reconciliation` hook runs on every commit and fails
 when `tools/fork-lane-verdicts.json` and `tools/fork-lane-snapshot.json`
 disagree about which fork-reachable jobs exist, so it can fail a commit
-that touches neither. It reads those two files and the audit matrix and
-nothing else, so a change to the matrix or to a repository's
-`only_checks` override fails it, because the hook compares the
-snapshot's repository set with the live scope. A fleet workflow moving
+that touches neither. It reads those two files and the live scope -- the
+audit matrix less the repositories `REPO_OVERRIDES` gives an
+`only_checks` list -- and nothing else, so a change to the matrix's
+repository list or to an `only_checks` override fails it, because the hook compares
+the snapshot's repository set with that scope. A fleet workflow moving
 does not fail it: that makes the snapshot stale, and nothing notices
 until somebody runs `--check` against a prepared clone set, which
 `docs/plans/PLAN-fork-guards.md` records under Future work as open.

@@ -905,7 +905,13 @@ def trigger_re(name):
 
 
 def flow_trigger_re(name):
-    """The same trigger written in flow style, `on: [a, b]`."""
+    """The same trigger written in flow style, `on: [a, b]`.
+
+    Anchored on a bare `^on:`, so a quoted `"on":` header reads as no
+    trigger at all; `scalar_trigger_re` shares that blind spot. The
+    consequence is worked through in `fork_triggers`
+    (tools/fork-lane-survey.py).
+    """
     return re.compile(
         r'^on:[ \t]*\[[^\]]*\b' + re.escape(name) + r'\b', re.MULTILINE)
 
@@ -914,7 +920,8 @@ def scalar_trigger_re(name):
     """The same trigger written as a bare scalar, `on: name`.
 
     The one event the workflow runs on, with no filter of any kind,
-    since a scalar has nowhere to put one.
+    since a scalar has nowhere to put one. Anchored on a bare `^on:`
+    like `flow_trigger_re`, so a quoted `"on":` reads as no trigger.
     """
     return re.compile(
         r'^on:[ \t]*' + re.escape(name) + r'[ \t]*(?:#.*)?$', re.MULTILINE)
