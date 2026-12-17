@@ -82,6 +82,16 @@ its entry in `tools/comment-block-baseline`. Raising an entry is a
 hand edit with the reason in the pull request description; see
 `templates/source-size-ratchet/README.md`.
 
+The `fork-lane-reconciliation` hook runs on every commit and fails
+when `tools/fork-lane-verdicts.json` and `tools/fork-lane-snapshot.json`
+disagree about which fork-reachable jobs exist, so it can fail a commit
+that touches neither. A fleet workflow moving is what invalidates it:
+refresh the snapshot with `tools/fork-lane-survey.py --write-snapshot`
+and add or remove the matching verdicts. The live-clone form,
+`--check`, is by hand only and wants one detached default-branch
+checkout per repository (`--clones DIRECTORY`); see
+`docs/plans/PLAN-fork-guards.md`.
+
 `pre-commit` does not look at diagrams. Mermaid fails at render time,
 so a broken diagram commits cleanly and breaks a page instead: run
 `tools/mermaid-lint.sh` after editing one. It needs docker, which is

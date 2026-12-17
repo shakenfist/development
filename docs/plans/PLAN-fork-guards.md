@@ -703,8 +703,14 @@ derives them again.
 | ... on a GitHub-hosted runner | 0 |
 | **In scope, and carrying a verdict** | **175** |
 
-Every fork-reachable job in the fleet is in scope, because none of
-them is GitHub-hosted. The 28 unresolved are 27 jobs whose whole body
+Every job a fork's `pull_request` or `pull_request_target` reaches is
+in scope, because none of them is GitHub-hosted. The `issue_comment`
+and `workflow_run` lanes are out of this survey on purpose: they run
+the base branch's workflow and the control is the commenter's
+permission, which `pr-bot-trigger`'s `authorized` and `same-repo`
+outputs enforce, so a fork guard is not what measures them. The
+2026-12-16 survey counted `issue_comment` lanes and this one does not;
+they stay a separate reading. The 28 unresolved are 27 jobs whose whole body
 calls another workflow and one whose `runs-on` is an expression; both
 forms are classified rather than dropped, which is what the
 reconciliation's job-set test enforces.
@@ -1418,7 +1424,13 @@ the shape is fixed here rather than discovered per batch.
 `classified` is the repositories a batch has finished, appended to;
 `sources` records the ref, the abbreviated commit and the date each
 repository was read at, so a verdict can be re-checked against the
-tree it was written against; `verdicts` is one object per job, sorted
+tree it was written against (`--check-snapshot` prints a note for
+each repository whose snapshot sha differs from its `sources` sha;
+four did at phase 1's end, `andris`, `development`, `instar` and
+`shakenfist`, the snapshot having been written after the batches read
+them and the default branches having moved in between, so their job
+sets reconcile but were derived from a later tree than the one the
+verdicts were read at); `verdicts` is one object per job, sorted
 by repository, then workflow, then job.
 
 Every verdict carries all nine keys, with no optional key and no

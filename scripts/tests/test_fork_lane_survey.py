@@ -328,6 +328,14 @@ class EventPinTest(SurveyTestCase):
         self.assertEqual(record['event_pinned'], 'tag-push')
         self.assertFalse(record['fork_reachable'])
 
+    def test_a_tag_guard_beside_a_fork_event_is_not_a_pin(self):
+        # The other arm of the `||` is the fork lane.
+        record = self.pin(
+            "github.event_name == 'pull_request' || "
+            "(startsWith(github.ref, 'refs/tags/') && github.event_name == 'push')")
+        self.assertIsNone(record['event_pinned'])
+        self.assertTrue(record['fork_reachable'])
+
     def test_a_tag_condition_alone_is_a_pin(self):
         record = self.pin("startsWith(github.ref, 'refs/tags/')")
         self.assertEqual(record['event_pinned'], 'tag')
@@ -370,6 +378,15 @@ class CheckoutTest(SurveyTestCase):
         record = self.one()
         self.assertTrue(record['checkout'])
         self.assertEqual(record['checkout_if'], "github.event_name == 'pull_request'")
+
+    def test_an_unconditional_checkout_is_not_hidden_by_a_conditional_one_before_it(self):
+        steps = ['      - uses: actions/checkout@v5',
+                 "        if: github.event_name == 'merge_group'",
+                 '      - run: gh pr checkout "$NUMBER"']
+        self.write('ci.yml', workflow('on:\n  pull_request:', job('build', steps=steps)))
+        record = self.one()
+        self.assertTrue(record['checkout'])
+        self.assertEqual(record['checkout_if'], '')
 
     def test_a_checkout_written_as_a_script_counts(self):
         for script in ('gh pr checkout "$NUMBER"', 'git fetch origin pull/1/head'):
@@ -822,6 +839,25 @@ class VerdictValueTest(unittest.TestCase):
         self.assertEqual(
             self.problems(verdict(exposure='READS_PR_CODE', fails=[], remedy='allowlist')), [])
 
+    def test_a_verdict_missing_a_key_is_a_problem_not_a_traceback(self):
+        short = verdict()
+        del short['fails']
+        found = self.problems(short)
+        self.assertEqual(len(found), 1)
+        self.assertIn('missing key(s) fails', found[0])
+
+    def test_an_unexpected_key_is_reported(self):
+        self.assertIn('unexpected key(s) extra', self.problems(verdict(extra=1))[0])
+
+    def test_fails_written_as_a_string_is_reported(self):
+        self.assertIn('fails is not a list', self.problems(verdict(fails='ab'))[0])
+
+    def test_remedy_in_place_must_be_a_boolean(self):
+        self.assertIn('not a boolean', self.problems(verdict(remedy_in_place='yes'))[0])
+
+    def test_a_verdict_that_is_not_an_object_is_reported(self):
+        self.assertIn('not an object', self.problems('ci.yml')[0])
+
     def test_every_problem_names_the_job_it_is_about(self):
         found = self.problems(verdict(repository='ryll', job_name='gitleaks', remedy='ignore'))
         self.assertTrue(found[0].startswith('ryll:ci.yml:gitleaks:'), found[0])
@@ -920,6 +956,27 @@ class CheckModeTest(OneCheckoutTestCase):
         self.addCleanup(shutil.rmtree, absent, ignore_errors=True)
         self.assertEqual(
             self.run_tool('--check', '--repo-path', os.path.join(absent, 'development')), 1)
+
+    def test_check_of_one_repository_ignores_the_verdicts_of_the_others(self):
+        self.write_verdicts(verdict(), verdict(repository='kerbside'))
+        self.assertEqual(self.run_tool('--check', '--repo-path', self.root), 0)
+
+    def test_check_snapshot_notes_a_snapshot_read_at_another_commit_than_its_verdicts(self):
+        with open(self.snapshot_file, 'w', encoding='utf-8') as f:
+            json.dump({'surveyed': [{'repository': 'development', 'ref': 'main', 'sha': 'a' * 40}],
+                       'in_scope': [self.key]}, f)
+        with open(self.verdicts_file, 'w', encoding='utf-8') as f:
+            json.dump({'verdicts': [verdict()],
+                       'sources': {'development': {'ref': 'main', 'sha': 'b' * 10}}}, f)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(survey.main(['--check-snapshot']), 0)
+        self.assertIn('development: the snapshot was surveyed at', err.getvalue())
+
+    def test_a_verdict_file_without_a_verdicts_list_is_an_error_not_a_traceback(self):
+        with open(self.verdicts_file, 'w', encoding='utf-8') as f:
+            json.dump({}, f)
+        self.assertEqual(self.run_tool('--check-snapshot'), 1)
 
     def test_check_fails_on_a_job_the_verdicts_do_not_name(self):
         self.write_verdicts()

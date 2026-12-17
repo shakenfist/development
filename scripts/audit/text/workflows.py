@@ -445,7 +445,7 @@ STEP_ITEM_RE = re.compile(r'^(\s*)-(?:\s|$)')
 
 #: A sequence item, for finding a `steps:` list written at its key's own
 #: indentation rather than under it.
-SAME_INDENT_STEPS_RE = re.compile(r'^(\s*)steps:\s*$')
+SAME_INDENT_STEPS_RE = re.compile(r'^(\s*)steps:\s*(?:#.*)?$')
 
 
 def steps_region(body):
@@ -463,10 +463,10 @@ def steps_region(body):
     because 38 other readers depend on it.
     """
     nested = indented_block(body, 'steps')
-    if nested is None or nested.strip():
+    if nested is not None and nested.strip():
         return nested
 
-    lines = body.splitlines()
+    lines = strip_yaml_comments(body).splitlines()
     for position, line in enumerate(lines):
         match = SAME_INDENT_STEPS_RE.match(line)
         if match is None:
@@ -479,7 +479,7 @@ def steps_region(body):
                 continue
             stripped = rest.lstrip()
             depth = len(rest) - len(stripped)
-            if depth > indent or (depth == indent and stripped.startswith(('-', '#'))):
+            if depth > indent or (depth == indent and stripped.startswith('-')):
                 region.append(rest)
                 continue
             break

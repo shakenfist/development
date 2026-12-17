@@ -49,7 +49,7 @@ Run with:
 `-I` keeps `tools/` off `sys.path`, so a module a pull request plants
 beside this one cannot shadow the standard library; `scripts/` is put
 there explicitly instead. The checkouts hold other repositories'
-content, so nothing here runs anything out of one.
+content, so nothing here runs a script out of one.
 
 Checking. `--check` re-runs the survey and holds its in-scope job set
 against `tools/fork-lane-verdicts.json`: it exits non-zero if any job
@@ -90,7 +90,12 @@ from audit.text.workflows import (  # noqa: E402
 )
 
 
-#: The two events a fork's pull request arrives on. `pull_request` runs
+#: The two events a fork's pull request arrives on. `issue_comment`
+#: and `workflow_run` lanes are out of scope on purpose: they run the
+#: base branch's workflow and the control is the commenter's or the
+#: triggering run's standing, not a fork guard. The superseded
+#: 2026-12-16 survey counted them; the plan records where they are
+#: measured instead. `pull_request` runs
 #: the fork's workflow file without secrets; `pull_request_target` runs
 #: the base branch's with them, against a head the fork chose. Both put
 #: a fork in front of a runner, so both are surveyed: a tool that reads
@@ -169,11 +174,14 @@ def git(path, *args):
     """Read-only git plumbing in a checkout: stdout, or None if it failed.
 
     `--no-optional-locks` so that asking a checkout what state it is in
-    does not write its index. Nothing here may change a clone it reads.
+    does not write its index. Nothing here may change a clone it reads,
+    and the `-c` options keep a clone's own configuration from naming a
+    command for git to run.
     """
     try:
         result = subprocess.run(
-            ['git', '--no-optional-locks', '-C', path] + list(args),
+            ['git', '--no-optional-locks', '-c', 'core.fsmonitor=', '-c', 'core.pager=cat', '-C', path]
+            + list(args),
             capture_output=True, text=True, timeout=GIT_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise SurveyError(f'git failed in {path}: {e}') from e
@@ -363,12 +371,16 @@ def event_pin(body):
     condition = job_level_keys(body).get('if') or ''
     if not condition:
         return None, ''
+    events = set(EVENT_NAME_EQUALITY_RE.findall(condition))
+    if events - PINNING_EVENTS or 'pull_request' in condition:
+        # A tag test beside a fork event does not confine the job: the
+        # other arm of the `||` is the fork lane.
+        return None, ''
     if job_is_push_guarded(body):
         return 'tag-push', condition
     if job_is_tag_guarded(body):
         return 'tag', condition
-    events = set(EVENT_NAME_EQUALITY_RE.findall(condition))
-    if events and events <= PINNING_EVENTS:
+    if events:
         return ','.join(sorted(events)), condition
     return None, ''
 
@@ -401,14 +413,23 @@ def job_checkout(body):
     separates a `pull_request_target` job reading the base branch from
     one checking out `github.event.pull_request.head.sha`, and a
     checkout every run from one a condition turns off. A job-level
-    `checkout: true` on its own cannot tell those apart.
+    `checkout: true` on its own cannot tell those apart. A job with
+    several checkouts reports the first unconditional one, or else the
+    first.
     """
+    found = []
     for step in workflow_step_blocks(body):
+        condition = step_keys(step).get('if') or ''
         if step_action(step) == CHECKOUT_ACTION:
-            return True, step_with_inputs(step).get('ref'), step_keys(step).get('if') or ''
-        if CHECKOUT_RUN_RE.search(strip_yaml_comments(step)):
-            return True, None, step_keys(step).get('if') or ''
-    return False, None, ''
+            found.append((True, step_with_inputs(step).get('ref'), condition))
+        elif CHECKOUT_RUN_RE.search(strip_yaml_comments(step)):
+            found.append((True, None, condition))
+    # An unconditional checkout is the one that always happens, so it
+    # is the record; a conditioned one earlier does not hide it.
+    for entry in found:
+        if not entry[2]:
+            return entry
+    return found[0] if found else (False, None, '')
 
 
 #: Every key a record carries, with the value that means "this question
@@ -676,6 +697,36 @@ def snapshot(output):
     }
 
 
+VERDICT_KEYS = ('repository', 'workflow', 'job', 'runs_on', 'exposure', 'fails', 'remedy',
+                'remedy_in_place', 'reason')
+
+
+def verdict_shape_problems(verdict):
+    """What is wrong with one verdict's keys and value types, as messages."""
+    where = ':'.join(str(verdict.get(key, '?')) for key in ('repository', 'workflow', 'job')) \
+        if isinstance(verdict, dict) else '?'
+    if not isinstance(verdict, dict):
+        return [f'{where}: a verdict is {type(verdict).__name__}, not an object']
+    problems = []
+    missing = [key for key in VERDICT_KEYS if key not in verdict]
+    extra = sorted(set(verdict) - set(VERDICT_KEYS))
+    if missing:
+        problems.append(f'{where}: missing key(s) {", ".join(missing)}')
+    if extra:
+        problems.append(f'{where}: unexpected key(s) {", ".join(extra)}')
+    for key in ('repository', 'workflow', 'job', 'exposure', 'remedy', 'reason'):
+        if key in verdict and not isinstance(verdict[key], str):
+            problems.append(f'{where}: {key} is not a string')
+    if verdict.get('runs_on') is not None and not isinstance(verdict['runs_on'], str):
+        problems.append(f'{where}: runs_on is neither a string nor null')
+    if 'fails' in verdict and not (isinstance(verdict['fails'], list)
+                                   and all(isinstance(part, str) for part in verdict['fails'])):
+        problems.append(f'{where}: fails is not a list of parts')
+    if 'remedy_in_place' in verdict and not isinstance(verdict['remedy_in_place'], bool):
+        problems.append(f'{where}: remedy_in_place is not a boolean')
+    return problems
+
+
 def verdict_problems(verdicts):
     """Every verdict value the later phases could not act on.
 
@@ -687,6 +738,10 @@ def verdict_problems(verdicts):
     """
     problems = []
     for verdict in verdicts:
+        shape = verdict_shape_problems(verdict)
+        if shape:
+            problems.extend(shape)
+            continue
         where = f'{verdict["repository"]}:{verdict["workflow"]}:{verdict["job"]}'
         if verdict['exposure'] not in EXPOSURES:
             problems.append(f'{where}: exposure "{verdict["exposure"]}" is not one of '
@@ -706,10 +761,14 @@ def verdict_problems(verdicts):
     return problems
 
 
+KEY_FIELDS = ('repository', 'workflow', 'job')
+
+
 def reconcile(job_keys, verdicts):
     """Every disagreement between an in-scope job set and the verdicts."""
     problems = []
-    recorded = [(v['repository'], v['workflow'], v['job']) for v in verdicts]
+    recorded = [(v['repository'], v['workflow'], v['job']) for v in verdicts
+                if isinstance(v, dict) and all(isinstance(v.get(k), str) for k in KEY_FIELDS)]
     for key in sorted(set(job_keys) - set(recorded)):
         problems.append(f'{":".join(key)}: fork-reachable on a runner this survey counts, and no '
                         'verdict names it')
@@ -732,6 +791,32 @@ def read_json(path, what):
         raise SurveyError(f'{what} at {path} is not JSON: {e}') from e
 
 
+def json_member(document, key, what, kind):
+    """One top-level member of a JSON document, or SurveyError naming what is wrong."""
+    if not isinstance(document, dict) or not isinstance(document.get(key), kind):
+        raise SurveyError(f'{what} has no {key} {kind.__name__}')
+    return document[key]
+
+
+def provenance_notes(snapshot_file, verdict_file):
+    """Repositories whose snapshot was surveyed at a different commit than their verdicts were read at.
+
+    Informational, not a failure: the job sets still reconcile, but the
+    verdicts were written against a different tree than the one the
+    snapshot froze.
+    """
+    sources = verdict_file.get('sources') if isinstance(verdict_file, dict) else None
+    if not isinstance(sources, dict):
+        return []
+    notes = []
+    for entry in snapshot_file.get('surveyed', []):
+        read = (sources.get(entry.get('repository')) or {}).get('sha')
+        if read and not str(entry.get('sha', '')).startswith(read):
+            notes.append(f'{entry["repository"]}: the snapshot was surveyed at {entry["sha"][:10]} '
+                         f'but its verdicts were read at {read}')
+    return notes
+
+
 def check(args, scope):
     """The job set and the verdicts, held against each other.
 
@@ -745,13 +830,23 @@ def check(args, scope):
     and a hook that failed on a missing clone would leave a required
     check permanently red.
     """
-    verdicts = read_json(VERDICTS_FILE, 'the verdict file')['verdicts']
+    verdict_file = read_json(VERDICTS_FILE, 'the verdict file')
+    verdicts = json_member(verdict_file, 'verdicts', 'the verdict file', list)
     if args.check_snapshot:
         source = f'the snapshot at {SNAPSHOT_FILE}'
-        job_keys = [tuple(entry) for entry in read_json(SNAPSHOT_FILE, 'the snapshot')['in_scope']]
+        snapshot_file = read_json(SNAPSHOT_FILE, 'the snapshot')
+        job_keys = [tuple(entry) for entry in json_member(snapshot_file, 'in_scope', 'the snapshot', list)]
+        for note in provenance_notes(snapshot_file, verdict_file):
+            print(f'fork-lane-survey: note: {note}', file=sys.stderr)
     else:
-        source = 'a survey of the clones'
-        job_keys = in_scope_jobs(survey(checkouts_from_arguments(args, scope), scope)['records'])
+        output = survey(checkouts_from_arguments(args, scope), scope)
+        job_keys = in_scope_jobs(output['records'])
+        # Only what was surveyed can be reconciled: held against the
+        # whole verdict file, a one-repository run reports every other
+        # repository's verdicts as stale.
+        checked = {entry['repository'] for entry in output['surveyed']}
+        verdicts = [v for v in verdicts if not isinstance(v, dict) or v.get('repository') in checked]
+        source = f'a survey of {", ".join(sorted(checked))}'
 
     problems = reconcile(job_keys, verdicts) + verdict_problems(verdicts)
     for problem in problems:
