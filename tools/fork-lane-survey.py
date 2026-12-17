@@ -24,10 +24,10 @@ branch>` and its working tree is clean. The default branch comes from
 does not.
 
 Reachability. A workflow is fork-reachable when it declares
-`pull_request` or `pull_request_target`, in any of the three spellings
-YAML allows, or when a job in a fork-reachable workflow calls it with a
-local `uses:` and that calling job is itself neither fork-guarded nor
-pinned to another event. A callee reached only through guarded callers
+`pull_request` or `pull_request_target` as a block key, a flow sequence
+or a bare scalar, or when a job in a fork-reachable workflow calls it
+with a local `uses:` and that calling job is itself neither fork-guarded
+nor pinned to another event. A callee reached only through guarded callers
 is not reachable, and every caller edge is recorded either way, so the
 reason is in the record. A job is fork-reachable when its workflow is,
 and the job itself is neither guarded nor pinned.
@@ -290,12 +290,17 @@ def workflow_names(repo):
 
 
 def fork_triggers(content):
-    """The fork-driven events a workflow declares, in any of the three spellings.
+    """The fork-driven events a workflow declares, in three spellings.
 
-    All three forms for each event, separately: `trigger_re` matches
-    only the block form, and `pull_request_target` is a different key
-    from `pull_request` rather than a longer spelling of it, so a tool
-    testing one with one reader misses two classes at once.
+    Block key, flow sequence and bare scalar, each event read with all
+    three: `trigger_re` matches only the block form, and
+    `pull_request_target` is a different key from `pull_request` rather
+    than a longer spelling of it, so a tool testing one with one reader
+    misses two classes at once. A flow mapping -- `pull_request: {}`, or
+    `on: {pull_request: null}` -- matches none of the three and so reads
+    as no trigger at all. Nothing in the fleet writes one, and the blind
+    spot is named here rather than closed, as the unresolved `runs-on:`
+    mapping is in `runs_on_value`.
     """
     header = strip_yaml_comments(workflow_header(content))
     return [event for event in FORK_EVENTS

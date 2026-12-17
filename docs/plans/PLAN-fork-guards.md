@@ -285,7 +285,8 @@ sentences above describe something the surveying script does not do.
 `runs-on` as self-hosted where ryll fails on it; it did not implement
 the event-pinning exclusion at all, and did not retain the `if:` text
 that would let the exclusion be checked after the fact; and the
-build/scanner split was made by hand, not by the script. The consequences are measured under phase 1's "What the survey found"
+build/scanner split was made by hand, not by the script. The
+consequences are measured under phase 1's "What the survey found"
 below. Phase 1 replaces this table; nothing should be guarded,
 allowlisted or counted from it.
 
@@ -1285,9 +1286,9 @@ ryll's `ALLOWED` in `check-fork-guards.py`, with `docs/ci.md` stating
 the same list in prose and `check_allowlist_rot()` holding it, and
 shakenfist's `EXPOSURE` in `tools/fork-exposure.py` with `check_rot()`
 -- so their eleven `allowlist` lanes are `true` and the other eighty
-are `false`, `actions`' two and `clingwrap`'s one included. Where the comment does describe the lane, the reason says
-so, which is where that is worth something: it tells phase 4 the
-sentence is already written.
+are `false`, `actions`' two and `clingwrap`'s one included. Where the
+comment does describe the lane, the reason says so, which is where that
+is worth something: it tells phase 4 the sentence is already written.
 
 **The hard cases, by name.**
 
