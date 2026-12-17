@@ -318,6 +318,76 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
             )
 
 
+class ForkSafeCheckBlockTest(unittest.TestCase):
+    """The block's four conditions, and that the first two name the base branch.
+
+    The block is a rubric a reader applies, so what a test can pin is
+    that each condition is present and that conditions 1 and 2 do not
+    say `develop`: a repository's default branch is not always that.
+    The block must also stay out of every requirement list while the
+    README says it is not yet required.
+    """
+
+    CONDITIONS = (
+        'the tool and its entry point come from the base branch',
+        'its configuration comes from the base branch',
+        'reads the branch as *data*',
+        'installs no dependency',
+    )
+
+    def setUp(self):
+        content = repo_text('templates', 'shared-blocks',
+                            'fork-safe-check.md')
+        self.blocks = shared_blocks.extract_shared_blocks(content)
+
+    def block_text(self):
+        self.assertEqual(1, len(self.blocks))
+        text = self.blocks[0][2]
+        self.assertIsNotNone(text)
+        return text
+
+    def test_parses_as_one_block_at_version_one(self):
+        text = self.block_text()
+        self.assertEqual('fork-safe-check', self.blocks[0][0])
+        self.assertEqual(1, self.blocks[0][1])
+        self.assertIsNotNone(text)
+
+    def test_opens_with_the_do_not_edit_header(self):
+        lines = self.block_text().splitlines()[1:]
+        self.assertTrue(
+            lines[0].startswith('Fork-safe check (shared block; '
+                                'do not edit'), lines[0])
+        self.assertIn('', lines, 'header must end with a blank line')
+        blank = lines.index('')
+        header = ' '.join(' '.join(lines[:blank]).split())
+        self.assertTrue(
+            header.endswith('`templates/shared-blocks/'
+                            'fork-safe-check.md`):'), header)
+
+    def test_names_all_four_conditions(self):
+        flat = ' '.join(self.block_text().split())
+        for phrase in self.CONDITIONS:
+            self.assertIn(phrase, flat)
+
+    def test_first_two_conditions_say_base_branch_not_develop(self):
+        numbered = re.findall(r'^(\d+)\. (.*)$', self.block_text(),
+                              re.MULTILINE)
+        self.assertEqual(['1', '2', '3', '4'], [n for n, _ in numbered])
+        for number, condition in numbered[:2]:
+            self.assertIn('base branch', condition, number)
+            self.assertNotIn('develop', condition, number)
+
+    def test_not_yet_required_section_tracks_the_requirement_lists(self):
+        required = ('fork-safe-check' in plans.PUSH_AUDIT_BLOCKS
+                    or 'fork-safe-check' in PLAN_TEMPLATE_BLOCKS)
+        readme = repo_text('templates', 'shared-blocks', 'README.md')
+        self.assertEqual(
+            required, 'Blocks not yet required' not in readme,
+            'when fork-safe-check joins a requirement list, delete the '
+            '"Blocks not yet required" section from the README (and '
+            'while it is in neither, the section must exist)')
+
+
 class PlanStatusVocabularyBlockTest(unittest.TestCase):
     def test_canonical_block_lists_exactly_the_enforced_statuses(self):
         # The block is the wording repositories are handed and

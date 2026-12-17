@@ -1001,6 +1001,57 @@ front of the operator is the *Decisions* 1 choice -- "base branch"
 over `develop` -- together with the two source wordings side by side,
 so the portable spelling is agreed rather than assumed.
 
+**Execution notes** (2026-12-18, AEDT).
+
+- Back brief answered: conditions 1 and 2 say "the base branch", with
+  both source wordings put side by side; and this session may push and
+  open the pull request.
+- *Decisions* 2's re-pin did not fire. `PLAN-fork-guards.md` is
+  byte-unchanged since `82d2220` and `#### The rubric` has not landed,
+  so there is one pin to record rather than two.
+- Steps ran 1a, then 1b, then 1c, strictly in sequence: all three
+  write to one worktree, and two of them run `pre-commit` over it.
+- The branch is `merge-process-phase-01-fork-safe-check` rather than
+  the `-rubric` the planning pull requests used. That worktree was
+  removed once #584 merged, and the remote `-rubric` branch still
+  points at `0936bc6`, which is not an ancestor of `main`, so reusing
+  the name would have been refused as a non-fast-forward.
+- Step 1c's row says to restore the mutated block with
+  `git checkout -- <file>`. It was restored from a saved copy instead,
+  which this project requires of any test mutation, and the restore
+  was proven with `git diff --exit-code`. The row's intent, proving
+  the restore, is kept.
+- The block carries one sentence beyond what step 1a's row specified:
+  `stestr` and `pytest` never qualify, because running a test suite
+  executes the branch. It is `MERGE-TEMPLATE.md`'s, it is true of any
+  test runner, and it answers the question a reader most often
+  arrives with. `MERGE-TEMPLATE.md`'s `skillsaw` and Wave 0 sentences
+  beside it stayed out as one repository's.
+- Condition 3 keeps the `*data*` emphasis `MERGE-TEMPLATE.md` carries;
+  `PLAN-fork-guards.md:969` writes it unemphasised. The draft had
+  dropped it so that 1c's pinned phrase would match without
+  stripping asterisks; the test pins the asterisked form instead,
+  which is what `test_the_condition_is_the_one_the_block_states`
+  already does.
+- Two claims in step 1b's draft were wrong and were corrected before
+  committing. It cited the existence-versus-safety sentence by a
+  quoted phrase that occurs nowhere in `PLAN-fork-guards.md`, which is
+  worse than a bare line number because it reads as checkable; the
+  anchor is now "Byte-identity carries only half". And it said the
+  audit does not look for an unrequired block, where `plan-shared-blocks`
+  does check the *version* of every block a live plan carries without
+  consulting a requirement list. It never compares the body, so the
+  block is protected against a stale version and not against drifted
+  wording until phase 3.
+- `scripts/audit-check.py`: 46 pass, 1 fail, 30 not-applicable both on
+  this branch and on `main` at `7cc7a8d`, `review-coverage` the only
+  failure in each, nothing in error. Run twice, once by the step and
+  once in the management session after the README changed.
+- Mutation checks, both restored from a copy: dropping condition 4
+  fails `test_names_all_four_conditions` and the ordered-numbering
+  assertion; rewriting condition 1 to say `develop` fails two
+  assertions.
+
 ### Phase 2: extract the merge-process blocks
 
 Unblocked. shakenfist/ryll, shakenfist/client-python-k3s and
