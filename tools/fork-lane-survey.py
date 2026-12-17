@@ -28,9 +28,9 @@ Reachability. A workflow is fork-reachable when it declares
 or a bare scalar, or when a job in a fork-reachable workflow calls it
 with a local `uses:` and that calling job is itself neither fork-guarded
 nor pinned to another event. A callee reached only through guarded
-callers is not reachable, and every caller edge is recorded either way, so the
-reason is in the record. A job is fork-reachable when its workflow is,
-and the job itself is neither guarded nor pinned.
+callers is not reachable, and every caller edge is recorded either way,
+so the reason is in the record. A job is fork-reachable when its
+workflow is, and the job itself is neither guarded nor pinned.
 
 The parse. Everything about a workflow is read with
 `audit.text.workflows`, the same line-based parse the criteria use, so
@@ -298,10 +298,12 @@ def fork_triggers(content):
     than a longer spelling of it, so a tool testing one with one reader
     misses two classes at once. A flow mapping -- `pull_request: {}`, or
     `on: {pull_request: null}` -- matches none of the three and so reads
-    as no trigger at all, as does a quoted `"on":` key, since the flow
-    and scalar readers anchor on `^on:`. Nothing in the fleet writes
-    either, and the blind spots are named here rather than closed, as the unresolved `runs-on:`
-    mapping is in `runs_on_value`.
+    as no trigger at all. A quoted `"on":` key defeats the flow and
+    scalar readers, which anchor on `^on:`, but not the block reader,
+    which anchors on the event line and so never reads the `on:` key at
+    all. Nothing in the fleet writes either, and the blind spots are
+    named here rather than closed, as the unresolved `runs-on:` mapping
+    is in `runs_on_value`.
     """
     header = strip_yaml_comments(workflow_header(content))
     return [event for event in FORK_EVENTS
