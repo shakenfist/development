@@ -60,6 +60,8 @@ PLAN_STATUSES = plans.PLAN_STATUSES
 PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
 PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
 SHARED_BLOCKS_DIR = shared_blocks.SHARED_BLOCKS_DIR
+# A digit is required so that words spelt from a-f ('defaced') do not match.
+COMMIT_SHA_RE = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
 load_canonical_block = shared_blocks.load_canonical_block
 
 
@@ -318,6 +320,124 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                 f'shared-block marker matching its filename',
             )
 
+    def test_canonical_blocks_wrap_at_seventy_columns(self):
+        # Prose in a block wraps at 70, because the block is pasted
+        # into documents this repository does not control and a long
+        # line is a diff nobody can read. Nothing else enforces it:
+        # fork-safe-check reached 99 columns in a review round and no
+        # check noticed. A table row is exempt -- GFM gives it no
+        # continuation, so it is as wide as its cells.
+        names = sorted(n for n in os.listdir(SHARED_BLOCKS_DIR)
+                       if n.endswith('.md') and n != 'README.md')
+        self.assertTrue(names)
+        for name in names:
+            path = os.path.join(SHARED_BLOCKS_DIR, name)
+            with open(path, encoding='utf-8') as f:
+                lines = f.read().splitlines()
+            for number, line in enumerate(lines, start=1):
+                if line.lstrip().startswith('|'):
+                    continue
+                with self.subTest(block=name, line=number):
+                    self.assertLessEqual(
+                        len(line), 70,
+                        f'templates/shared-blocks/{name}:{number} is '
+                        f'{len(line)} columns; rewrap it at 70')
+
+    def test_canonical_blocks_use_no_em_dash(self):
+        # The README's normalisation rule: blocks use ' -- '.
+        names = sorted(n for n in os.listdir(SHARED_BLOCKS_DIR)
+                       if n.endswith('.md') and n != 'README.md')
+        self.assertTrue(names)
+        for name in names:
+            with self.subTest(block=name):
+                with open(os.path.join(SHARED_BLOCKS_DIR, name),
+                          encoding='utf-8') as f:
+                    self.assertNotIn(
+                        '\u2014', f.read(),
+                        f'{name} has an em dash; use " -- "')
+
+    def test_merge_process_template_is_documented(self):
+        self.assertIn('templates/merge-process/', repo_text('README.md'))
+        self.assertIn('## How drift is caught',
+                      repo_text('templates', 'merge-process', 'README.md'))
+
+    def _merge_process_names(self):
+        names = sorted(n[:-3] for n in os.listdir(SHARED_BLOCKS_DIR)
+                       if n.startswith('merge-process-') and n.endswith('.md'))
+        self.assertTrue(names)
+        return names
+
+    def test_merge_process_blocks_are_structurally_sound(self):
+        # Exactly one block at v1, named for its file, headed by the
+        # do-not-edit notice naming its own path, and free of commit
+        # SHAs: these files are pasted into repositories this one does
+        # not control.
+        for name in self._merge_process_names():
+            with self.subTest(block=name):
+                blocks = shared_blocks.extract_shared_blocks(
+                    repo_text('templates', 'shared-blocks', f'{name}.md'))
+                self.assertEqual(1, len(blocks))
+                self.assertEqual((name, 1), blocks[0][:2])
+                body = blocks[0][2]
+                self.assertIsNotNone(body)
+                flat = ' '.join(body.split())
+                self.assertIn('(shared block; do not edit', flat)
+                self.assertIn(f'`templates/shared-blocks/{name}.md`):', flat)
+                self.assertIsNone(COMMIT_SHA_RE.search(body))
+                lines = body.splitlines()
+                self.assertTrue(lines[0].startswith('Why ')
+                                or '(shared block; do not edit' in
+                                ' '.join(lines[:3]))
+                notice_end = next(i for i, line in enumerate(lines)
+                                  if line.endswith('):'))
+                self.assertEqual(
+                    '', lines[notice_end + 1],
+                    f'{name}: blank line must follow the notice')
+
+    def test_base_branch_wording_decisions_are_pinned(self):
+        # Wave 0 says 'the base branch' whatever the repository calls
+        # it; the injection brief deliberately keeps one literal
+        # `git diff develop...HEAD`. The word is matched whole so that
+        # 'shakenfist/development' does not count.
+        wave0 = repo_text('templates', 'shared-blocks',
+                          'merge-process-wave0-tooling.md')
+        self.assertIn('the base branch', wave0)
+        self.assertIsNone(re.search(r'\bdevelop\b', wave0))
+        found = {}
+        for name in self._merge_process_names():
+            text = repo_text('templates', 'shared-blocks', f'{name}.md')
+            hits = re.findall(r'.*\bdevelop\b.*', text)
+            if hits:
+                found[name] = hits
+        self.assertEqual(['merge-process-injection-brief'], list(found))
+        self.assertEqual(1, len(found['merge-process-injection-brief']))
+        self.assertIn('git diff develop...HEAD',
+                      found['merge-process-injection-brief'][0])
+
+    def test_merge_process_blocks_are_required_by_nothing(self):
+        # Both READMEs say so; when a later phase changes it, the
+        # 'not yet required' sections in both are the text to delete.
+        for name in self._merge_process_names():
+            self.assertNotIn(name, PUSH_AUDIT_BLOCKS)
+            self.assertNotIn(name, PLAN_TEMPLATE_BLOCKS)
+
+    def test_merge_process_blocks_are_listed_and_counted_in_both_readmes(self):
+        names = self._merge_process_names()
+        words = {12: 'twelve'}
+        for readme in (('templates', 'merge-process', 'README.md'),
+                       ('templates', 'shared-blocks', 'README.md')):
+            text = repo_text(*readme)
+            with self.subTest(readme='/'.join(readme)):
+                for name in names:
+                    self.assertIn(f'`{name}`', text)
+                word = words.get(len(names))
+                if word is None:
+                    self.fail(f'{len(names)} blocks: add the spelled-out '
+                              f'count to words and to both READMEs')
+                self.assertIn(
+                    word, text.lower(),
+                    f'{"/".join(readme)} does not say "{word}" blocks')
+
 
 class ForkSafeCheckBlockTest(unittest.TestCase):
     """The block's four conditions, and that the first two name the base branch.
@@ -357,11 +477,9 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
     def test_markers_carry_no_commit_hash(self):
         # The text is copied verbatim into every adopting repository.
         # A SHA tripwire only: prose provenance (a pull request number,
-        # a file citation) is left to review. A digit is required so
-        # that words spelt from a-f ('defaced') do not match.
+        # a file citation) is left to review.
         self.assertIsNone(
-            re.search(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b',
-                      self.block_text()),
+            COMMIT_SHA_RE.search(self.block_text()),
             'provenance (commits, pins) belongs in the README entry, '
             'not between the block markers')
 

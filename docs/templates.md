@@ -86,7 +86,12 @@ criterion that compares everything outside a delimited
 per-repository customisation region is the next best, and is the shape
 `release-process` uses for its Rust half. "It is reviewed when someone
 notices" is not an answer, and a template whose README says nothing is
-the state this convention exists to end.
+the state this convention exists to end. A third shape exists for a
+template that ships no document: a criterion comparing inside
+delimited shared-wording regions. It is weaker than both, because it
+says nothing about text no block covers;
+`templates/merge-process/README.md` describes it, and until that
+template's phase 3 criterion exists the README says so.
 
 ## How the convention is held
 
