@@ -10,9 +10,9 @@ copies have in common.
 
 There is no byte-identical `MERGE-TEMPLATE.md` here, and none could
 be kept honest. Three repositories carry a copy, and they share most
-of their text: between 62 and 64 per cent of the paragraphs, list
-items and table rows of the two smaller copies appear in all three,
-and 52 per cent of the largest. But the differences are interleaved
+of their text: 64 per cent of the paragraphs, list items and table
+rows of each of the two smaller copies appear in all three, and 52
+per cent of the largest. But the differences are interleaved
 through that shared text instead of gathered anywhere a
 per-repository customisation region could follow a boundary. And one
 copy, `shakenfist/client-python-k3s`, is wrapped to a different
@@ -50,10 +50,13 @@ from.
 
 ## How drift is caught
 
-A copy's blocks are byte-compared against the canonical files in
+Nothing compares these blocks today. When the `merge-process`
+criterion lands (phase 3 of `PLAN-merge-process.md`), a copy's blocks
+will be byte-compared against the canonical files in
 `templates/shared-blocks/`: any difference inside a block, or a
-block that is missing or at an old version, is a finding. Everything
-outside the blocks is the repository's own and is not compared.
+block that is missing or at an old version, will be a finding.
+Everything outside the blocks is the repository's own and will not
+be compared.
 
 This is a third shape, not one of the two `docs/templates.md` ranks.
 The strongest answer that page accepts is a criterion byte-comparing
@@ -66,10 +69,9 @@ rather than outside one that holds the local wording -- is the
 strongest guarantee this document's shape allows, and it is weaker:
 it says nothing about text no block covers.
 
-No criterion requires these blocks yet, so nothing compares them
-today. Until one does, a copy can drift without anything noticing,
-and the blocks are canonical wording that adopters may copy rather
-than a convention anything holds. The blocks are listed with
+Until then a copy can drift without anything noticing, and the
+blocks are canonical wording that adopters may copy rather than a
+convention anything holds. The blocks are listed with
 `fork-safe-check` in the shared-blocks README under *Blocks not yet
 required*, and move out of it when a criterion starts requiring
 them.

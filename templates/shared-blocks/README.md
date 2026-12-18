@@ -244,7 +244,10 @@ Three kinds of shared passage were deliberately left out.
   value is the sort of thing one repository may legitimately tune.
   The management session checklist is left out because every copy
   interleaves its own items with the shared ones, leaving no
-  contiguous shared run.
+  contiguous shared run. The unclear-new-files bullet of the
+  injection brief's "Look at:" list is shared, but it follows the
+  bullet each copy wrote for itself, so no contiguous block reaches
+  it.
 - **Passages nobody can yet judge.** Which skill Step 8's
   CI-babysitting item means, the "stop and escalate to the operator"
   sentence that only two copies carry, the diagram node that tracks
@@ -258,8 +261,18 @@ one copy wrote for itself sits in the middle of bullets all three
 share: `merge-process-injection-brief` stops before it, and
 `merge-process-state-file-moments` and `-habits` sit either side of
 it. An embedding document should expect a marker at column 0
-between two items to end one list and start another. The
-alternative was no block for either passage.
+between two items to end one list and start another. A copy with
+nothing to insert between the two state-file blocks still gains an
+end marker, a begin marker and a header paragraph mid-list, so the
+adopter column understates those two. The alternative was no block
+for either passage.
+
+These blocks presuppose their embedding document: a
+`MERGE-TEMPLATE.md` with a process overview and a
+`tools/wave0-scan.sh`. "This file" in
+`merge-process-scanner-self-match` and "Throughout" in
+`merge-process-state-file-setup` mean that document, so a repository
+without those cannot adopt them unchanged.
 
 All twelve are `v1`.
 

@@ -325,9 +325,10 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
         # fork-safe-check reached 99 columns in a review round and no
         # check noticed. A table row is exempt -- GFM gives it no
         # continuation, so it is as wide as its cells.
-        for name in sorted(os.listdir(SHARED_BLOCKS_DIR)):
-            if not name.endswith('.md'):
-                continue
+        names = sorted(n for n in os.listdir(SHARED_BLOCKS_DIR)
+                       if n.endswith('.md') and n != 'README.md')
+        self.assertTrue(names)
+        for name in names:
             path = os.path.join(SHARED_BLOCKS_DIR, name)
             with open(path, encoding='utf-8') as f:
                 lines = f.read().splitlines()
@@ -339,6 +340,42 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                         len(line), 70,
                         f'templates/shared-blocks/{name}:{number} is '
                         f'{len(line)} columns; rewrap it at 70')
+
+    def merge_process_names(self):
+        names = sorted(n[:-3] for n in os.listdir(SHARED_BLOCKS_DIR)
+                       if n.startswith('merge-process-') and n.endswith('.md'))
+        self.assertTrue(names)
+        return names
+
+    def test_merge_process_blocks_are_structurally_sound(self):
+        # Exactly one block at v1, named for its file, headed by the
+        # do-not-edit notice naming its own path, and free of commit
+        # SHAs: these files are pasted into repositories this one does
+        # not control.
+        sha = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
+        for name in self.merge_process_names():
+            with self.subTest(block=name):
+                blocks = shared_blocks.extract_shared_blocks(
+                    repo_text('templates', 'shared-blocks', f'{name}.md'))
+                self.assertEqual(1, len(blocks))
+                self.assertEqual((name, 1), blocks[0][:2])
+                body = blocks[0][2]
+                self.assertIsNotNone(body)
+                flat = ' '.join(body.split())
+                self.assertIn('(shared block; do not edit', flat)
+                self.assertIn(f'`templates/shared-blocks/{name}.md`):', flat)
+                self.assertIsNone(sha.search(body))
+
+    def test_merge_process_blocks_are_listed_and_counted_in_both_readmes(self):
+        names = self.merge_process_names()
+        words = {12: 'twelve'}
+        for readme in (('templates', 'merge-process', 'README.md'),
+                       ('templates', 'shared-blocks', 'README.md')):
+            text = repo_text(*readme)
+            with self.subTest(readme='/'.join(readme)):
+                for name in names:
+                    self.assertIn(f'`{name}`', text)
+                self.assertIn(words.get(len(names), '?'), text.lower())
 
 
 class ForkSafeCheckBlockTest(unittest.TestCase):
