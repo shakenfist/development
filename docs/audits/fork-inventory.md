@@ -87,10 +87,11 @@ A repository that has declared nothing already fails `fork-guards`. A
 second finding here would add nothing a maintainer can act on
 separately, and the remedy is the same first step. That also means the
 criterion turns on one repository at a time, as each declares a
-posture, and reports nothing on the day it lands in a fleet where no
-one has: a criterion that fires on non-adoption rather than on the
+posture: a criterion that fires on non-adoption rather than on the
 absence of something to adopt would file an issue in every repository
-for a convention nobody has yet had the chance to follow.
+for a convention nobody has yet had the chance to follow. What it asks
+of a repository that has declared is real work, and the `## Template`
+section below is what there is to copy.
 
 The population within a measured repository is the one `fork-guards`
 reads, and its rules are inherited rather than restated: a job counts

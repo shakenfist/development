@@ -2331,14 +2331,25 @@ settled here, because it is the neighbouring session's seam too.
    maintainer can act on separately.
 
    This is also what keeps the criterion inside the plan's own
-   sequencing rule. No repository has a `fork-posture.json` yet --
-   phase 3 landed two days ago and this repository is itself failing
-   for the lack of one -- so on the day this lands the criterion is
-   `not_applicable` everywhere, with a reason, and it turns on one
-   repository at a time as each declares. A criterion that fires on
-   non-adoption rather than on the absence of something to adopt is
-   the whole of that rule, and here it falls out of the posture gate
-   rather than having to be arranged.
+   sequencing rule: it fires on non-adoption rather than on the
+   absence of something to adopt, and that falls out of the posture
+   gate rather than having to be arranged.
+
+   **The day-one count this decision predicted was wrong, and step 4d
+   measured it.** The prediction was `not_applicable` everywhere and
+   zero failures, on the premise that no repository carried a
+   `fork-posture.json`. That premise was true when this phase was
+   planned and false by the time it was built: `instar` declared
+   `approval` in `a4d9cb6` on 2026-12-18, the day between, and it has
+   no inventory, so it fails with 17 jobs listed. The 22 others are
+   `not_applicable`. The design is unaffected -- `instar` opted in,
+   the finding is true of it, and the specification carries a worked
+   example to copy -- but the phase lands filing one issue rather than
+   none, which is not what was approved on the understanding that it
+   would report nothing. The lesson is narrower than the design: a
+   day-one count measured at planning time is a fact about a fleet
+   that moves, and this plan has now been overtaken by its own fleet
+   twice.
 
 3. **An entry is keyed by workflow file and job id, and carries an
    exposure level and a reason.** The five levels are phase 1's --
@@ -2446,9 +2457,13 @@ command printed:
 - [ ] `scripts/audit-check.py --repo-path . --repo-name development`
       reports `fork-inventory` as `not_applicable`, and the reason
       names the absent declaration rather than being empty.
-- [ ] Across the 23 fully-scoped repositories, `fork-inventory`
-      reports zero `fail`. A non-zero count is reported as a finding
-      against decision 2, not quietly accepted.
+- [ ] Across the 23 fully-scoped repositories, every `fork-inventory`
+      verdict is one the gate explains: `not_applicable` where no
+      posture is declared, and a `fail` only where one is declared and
+      no inventory answers it. **Measured 2026-12-19: 22
+      `not_applicable`, 1 `fail` (`instar`).** This criterion as first
+      written asked for zero failures, which was a prediction rather
+      than a property and is recorded in decision 2 as overtaken.
 - [ ] Every mutation in 4d's script is killed, each run under
       `timeout`, and the mutated file is byte-identical to its
       original afterwards.
@@ -2490,6 +2505,94 @@ number and went on to say the issue was *not* resolved there.
 GitHub's close-keyword matcher reads the keyword and the number and
 ignores the sentence. The defect it tracks is unfixed, so the Future
 work entry below stands as written; only the tracker had drifted.
+
+**Execution, 2026-12-19 (AEDT).** The back brief was answered before
+any step ran: the posture gate kept, `.github/fork-exposure.json`
+confirmed as the path, and this session given leave to open the pull
+request.
+
+Steps 4a and 4b landed as one commit. A specification page that links
+a compliance section while its check is unregistered fails
+`test_unmeasured_specs_link_no_section` and
+`test_the_documented_list_is_the_real_one` by design, so the page
+cannot land before the code; 4a established that against a brief that
+claimed both would pass. The `docs/audits/README.md` row moved from
+4b to 4a for the same reason, so the index is never inconsistent
+between two commits. Phase 3 combined three steps on the same
+argument.
+
+Three corrections the steps made to their own briefs, each verified
+here before being accepted. 4a's, above. 4c was told that every
+`pull_request_target` test in this repository supplies an entry --
+true of the reference implementation, false here. 4c was also told
+that the fork lane reader resolves a matrix the way the reference
+does; it does not, and `fork_lane_self_hosted` returns `None` for any
+expression so the job stays in scope unjudged. The sibling
+scarce-runner reader in the same file does resolve one, so the two
+answer adjacent questions differently on purpose. The consequence --
+a matrix resolving only to GitHub-hosted images is asked for an entry
+it does not need -- was measured rather than argued: no lane among
+the 148 the verdict file records is affected, because all three with
+an expression in `runs-on` carry a literal `self-hosted` label or are
+bound runners.
+
+One design change was kept. 4b split `fork_posture_value()` out of
+`fork_posture_declaration()` so a criterion gated on the posture can
+read it without also requiring the documentation pointer. Every
+message and behaviour of the original is unchanged and it now
+delegates. Reusing it whole would have made a repository with a valid
+posture and a broken pointer `not_applicable` here, suppressing this
+question for a defect that belongs to `fork-guards`.
+
+Two corrections were the management session's own. The specification
+said an entry naming no job is ignored, flat, while the code
+shape-checks every entry; the code is right, because a malformed
+entry is a malformed file whether or not its key resolves, so the
+page now says so. And a comment on 4c's matrix test claimed the test
+shows the matrix is not read, which it cannot, since the assertion
+holds either way.
+
+**Mutation testing: eleven mutants, all killed, the file restored
+byte-identical after each.** The running total for this plan goes
+from twelve to twenty-three. The script is
+`scratchpad/step-4d/mutate.py` under this session's scratchpad. The
+mutants covered the posture gate, each field rule, both findings,
+both halves of the population filter, the `guards` exclusion, the
+unresolvable-runner case and the `fullmatch` trap.
+
+**Mutation 6 found a test that could not fail.**
+`test_the_hosted_label_pattern_is_matched_whole` asserted that
+`GITHUB_HOSTED_LABEL_RE.search` matches `ubuntu-22-04` and
+`fullmatch` does not -- both true whatever the reader calls, so
+changing the reader from `fullmatch` to `search` left the test green
+while other tests caught it. It now goes through
+`fork_lane_self_hosted`, where the mutation lives, and was confirmed
+to fail against that mutant and to pass once restored. A test named
+for a trap that cannot catch it is worse than no test, because the
+name is what a later reader trusts.
+
+**The day-one measurement was taken from the gate rather than from a
+fleet sweep.** `applies()` reads the posture declaration first and
+returns a reason when it is absent, so absence implies
+`not_applicable` with nothing else run, and
+`test_no_posture_declaration_is_not_applicable_and_names_fork_guards`
+asserts that link. Checking the file's presence across the 23 by API
+therefore settles the fleet verdict without 23 clones, which is how
+phases 1 and 3 answered the same question. One repository was then
+cloned shallow and run end to end, because the API check alone cannot
+show what a real tree reports.
+
+That measurement falsified this phase's own prediction, and decision
+2 and the definition of done both record it rather than being
+quietly adjusted: `instar` declared `approval` in `a4d9cb6` on
+2026-12-18, between this phase being planned and being built, so the
+criterion lands failing one repository with 17 jobs listed, not zero.
+
+`tools/source-size-baseline` rose by hand in two entries, each to
+exactly the new line count: `scripts/audit/checks/ci_workflows.py`
+3160 to 3312, and `scripts/tests/test_ci_workflows.py` 4805 to 5174.
+Both files grow rather than split because the criterion lives beside
+its sibling and shares that family's fixtures.
 
 ### Phase 7: the inventory template
 

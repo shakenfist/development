@@ -4880,9 +4880,17 @@ class ForkInventoryTest(CheckTestCase):
                                                             'ci.yml:hosted': self.ENTRY}))
 
     def test_the_hosted_label_pattern_is_matched_whole(self):
-        # `search` finds `ubuntu-22` in `ubuntu-22-04` and would drop the job from the population.
+        """The reader, not the pattern: `search` would drop the job from the population.
+
+        Asserting the pattern's own behaviour here proves nothing about
+        the criterion, because a reader that calls `search` leaves those
+        assertions true. So this goes through the reader, which is where
+        the mutation lives.
+        """
         self.assertTrue(workflows.GITHUB_HOSTED_LABEL_RE.search('ubuntu-22-04'))
         self.assertIsNone(workflows.GITHUB_HOSTED_LABEL_RE.fullmatch('ubuntu-22-04'))
+        body = '    runs-on: [self-hosted, ubuntu-22-04]\n    steps:\n      - run: make test\n'
+        self.assertEqual((True), ci_workflows.fork_lane_self_hosted(body)[1])
 
     def test_a_guarded_job_still_needs_an_entry(self):
         # A guard is matched and not evaluated, so it is not a reason to leave a job undescribed.
