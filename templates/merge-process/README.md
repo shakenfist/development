@@ -54,15 +54,31 @@ and `merge-process-state-file-habits` interrupt a bulleted list, so
 an adopter gets an end marker, a begin marker and a header paragraph
 mid-list. The shared-blocks README says why.
 
+The criterion requires a thirteenth block with these:
+`fork-safe-check`, the four-part test of whether a check is safe to
+run unattended on a fork. It is not in the table because it is not
+merge-process wording -- it is the fork-safety rubric, and the
+shared-blocks README describes it -- but the process tells an
+operator to read it before approving CI on a fork's pull request, so
+a copy that leaves it out has adopted the step without the test the
+step turns on.
+
 ## How drift is caught
 
-Nothing compares these blocks today. When the `merge-process`
-criterion lands (phase 3 of `PLAN-merge-process.md`), a copy's blocks
-will be byte-compared against the canonical files in
-`templates/shared-blocks/`: any difference inside a block, or a
-block that is missing or at an old version, will be a finding.
-Everything outside the blocks is the repository's own and will not
-be compared.
+The `merge-process` criterion byte-compares a copy's blocks against
+the canonical files in `templates/shared-blocks/`: any difference
+inside a block, or a block that is missing or at an old version, is
+a finding. Everything outside the blocks is the repository's own and
+is not compared.
+
+The criterion applies where the repository has received a pull
+request from a fork, because that is what says there is an external
+contribution process to measure. A copy in a repository with no fork
+history is compared by nothing -- the criterion is `not_applicable`
+there, and the document is that repository's own until its first
+outside contribution arrives. `docs/audits/merge-process.md` in the
+development repository is the spec page, and says what each finding
+names.
 
 This is a third shape, not one of the two `docs/templates.md` ranks.
 The strongest answer that page accepts is a criterion byte-comparing
@@ -75,20 +91,19 @@ rather than outside one that holds the local wording -- is the
 strongest guarantee this document's shape allows, and it is weaker:
 it says nothing about text no block covers.
 
-Until then a copy can drift without anything noticing, and the
-blocks are canonical wording that adopters may copy rather than a
-convention anything holds. The blocks are listed with
-`fork-safe-check` in the shared-blocks README under *Blocks not yet
-required*, and move out of it when a criterion starts requiring
-them.
-
 ## The heading skeleton
 
-Whether a copy's `##` headings should be asserted, as well as its
-blocks, is open. The copies do not share a skeleton to assert:
-`shakenfist/ryll` has no `## Step 1: Operator's first-pass read` at
-all, which the measurement judged accidental and left for the
-adopters' sweep to fix, and `shakenfist/client-python-k3s` writes its
-wave headings with `--` where the other two use an em dash. The
-criterion that requires the blocks decides whether it also asserts a
-skeleton. Until it does, nothing here does.
+A copy's `##` headings are not asserted; only its blocks are. The
+copies do not share a skeleton to assert: `shakenfist/ryll` has no
+`## Step 1: Operator's first-pass read` at all, which the measurement
+judged accidental and left for the adopters' sweep to fix, and
+`shakenfist/client-python-k3s` writes its wave headings with `--`
+where the other two use an em dash. So any skeleton written today is
+wrong for at least one copy on the day it lands, and what it would
+report is typography and a missing back-port rather than anything
+about the merge process -- which the blocks already carry. An
+intersection of the three copies' headings escapes that only by
+asserting so little that it is not worth a criterion. The sweep that
+makes the copies agree is what would make a skeleton assertable;
+whether one should then be asserted is left to
+[the merge process plan](https://github.com/shakenfist/development/blob/main/docs/plans/PLAN-merge-process.md).
