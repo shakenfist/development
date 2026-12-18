@@ -282,11 +282,22 @@ In summary, and not as the specification: a job runs the fork's own
 commit if an `actions/checkout` step carries
 `github.event.pull_request.head.`, `...merge_commit_sha`,
 `...number`, `github.head_ref`, `refs/pull/` or `FETCH_HEAD`, or a
-`run:` step contains one of those tokens **and** a checkout verb (`gh
-pr checkout`, `git checkout|switch|merge|rebase|cherry-pick|reset`,
-`git stash pop`). A bare `git fetch` is deliberately excluded:
-fetch-then-`git log`, `git diff` or `gitleaks detect --log-opts` is
-the data-only shape, and it is what a fork-safe lane is made of.
+`run:` step contains one of those tokens **and** a verb that moves the
+working tree onto a ref: `git checkout`, `switch`, `merge`, `rebase`,
+`cherry-pick`, `reset`, `git stash pop`, `git worktree add`,
+`git read-tree`, `git restore`, `git am` and `git apply`.
+`gh pr checkout` counts on its own, with no token beside it,
+because the pull request it names *is* the reference. A
+bare `git fetch` is deliberately excluded: fetch-then-`git log`,
+`git diff` or `gitleaks detect --log-opts` is the data-only shape, and
+it is what a fork-safe lane is made of.
+
+The last five of those verbs were missing when this criterion was
+first written, and the fixture corpus is what found them. Each reaches
+the working tree without the word "checkout" in it, so a lane using
+one read as the data-only shape and passed -- a false pass, in the one
+direction this criterion cannot afford, on the one trigger that runs
+with the base repository's secrets.
 
 That list is a summary and not the rule. `shakenfist/shakenfist`'s
 `tools/fork-exposure.py` holds the matcher this criterion is held to,
@@ -304,6 +315,21 @@ repositories, 0 of 228 workflow files declared `pull_request_target`
 in any of its spellings when it was measured on 2026-12-18, against 96
 declaring `pull_request`. The rule exists so that the first such lane
 anybody writes is not refused, not to police lanes that exist.
+
+**A guard is matched, not evaluated.** The criterion looks for the
+guard expression in a job's `if:`; it does not parse the condition
+around it. A job whose `if:` reads `inputs.force || <guard>` is
+credited with a guard, and it has one -- except when `force` is set,
+which is the case worth knowing about. The same goes for
+`github.event_name != 'pull_request' || <guard>` on a job reached by
+`pull_request_target`. `tools/fork-exposure.py` evaluates the boolean
+tree and calls both of these unguarded, so the two readings differ
+here, and the honest summary is that this criterion over-credits
+guards in a disjunction. It is recorded rather than fixed because the
+survey this criterion is held in step with matches the same way:
+changing one reader alone would trade a known over-credit for a
+disagreement the corpus would then fail on. The fix is an expression
+parser in both, which is its own change.
 
 ### Required, but confirmed by a reviewer
 

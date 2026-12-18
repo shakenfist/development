@@ -2694,11 +2694,24 @@ FORK_HEAD_REFERENCE_RE = re.compile(
 #: action. A bare `git fetch` is excluded on purpose: fetch-then-`git
 #: log`, `git diff` or a scanner reading `--log-opts` is the data-only
 #: shape a fork-safe lane is made of, and refusing it refuses the lane.
+#: Everything here puts the ref's content somewhere the job will run it
+#: -- including the four that reach the tree without the word
+#: "checkout" in them, which is what makes them easy to leave out.
 FORK_CHECKOUT_VERB_RE = re.compile(
-    r'gh pr checkout'
-    r'|git\s+(?:checkout|switch|merge|rebase|cherry-pick|reset)\b'
+    r'git\s+(?:checkout|switch|merge|rebase|cherry-pick|reset)\b'
     r'|git\s+stash\s+pop'
+    r'|git\s+worktree\s+add\b'
+    r'|git\s+read-tree\b'
+    r'|git\s+restore\b'
+    r'|git\s+(?:am|apply)\b'
 )
+
+
+#: A command that names the pull request itself, so the head reference
+#: a script would otherwise have to carry is the command's own
+#: argument: `gh pr checkout 123` checks out a fork's head without any
+#: of the spellings in FORK_HEAD_REFERENCE_RE appearing beside it.
+FORK_HEAD_COMMAND_RE = re.compile(r'gh\s+pr\s+checkout\b')
 
 
 CHECKOUT_ACTION = 'actions/checkout'
@@ -2860,8 +2873,9 @@ def job_runs_head_content(body):
             values += list(mapping_entries(indented_block(step, 'env')).values())
             if any(FORK_HEAD_REFERENCE_RE.search(value) for value in values):
                 return True
-        elif (FORK_HEAD_REFERENCE_RE.search(code)
-              and FORK_CHECKOUT_VERB_RE.search(code)):
+        elif FORK_HEAD_COMMAND_RE.search(code) or (
+                FORK_HEAD_REFERENCE_RE.search(code)
+                and FORK_CHECKOUT_VERB_RE.search(code)):
             return True
     return False
 

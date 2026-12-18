@@ -2095,13 +2095,41 @@ criterion's logic across two files to keep a ratchet quiet.
 `scripts/tests/test_ci_workflows.py` rises the same way, 3918 to
 4463, for the 27 test methods and the shared corpus.
 
-Ten mutations now stand behind this plan: phase 1's six, and four
+Step 3e earned its place in the step table. Reading
+`tools/fork-exposure.py` at `5235c88323` against the corpus found 36
+accepted shapes the corpus did not cover, and two divergences in the
+permissive direction that the parity test could not see, because
+parity holds two local readers against each other and both were wrong
+the same way.
+
+The first was fixed here, as a defect in what this phase shipped: the
+head-content verb list stopped at `git checkout` and its siblings, so
+`git worktree add`, `git read-tree`, `git restore`, `git am` and
+`git apply` all read as the data-only shape, and `gh pr checkout 123`
+read that way too because the matcher wanted a head token beside the
+verb when the command's own argument is the reference. Each is a
+`pull_request_target` job running a fork's code with this
+repository's secrets, passing as a fork-safe lane. Four verbs and the
+standalone command rule were added, with tests and two mutations.
+
+The second is recorded and not fixed. Both local readers credit a
+guard by finding the expression in the `if:`, where
+`tools/fork-exposure.py` evaluates the boolean tree, so
+`inputs.force || <guard>` and, under `pull_request_target`,
+`github.event_name != 'pull_request' || <guard>` are credited with
+guards they do not have. Fixing one reader alone would turn a known
+over-credit into a corpus failure, so the fix is an expression parser
+in both, which is its own change: development#594.
+
+Twelve mutations now stand behind this plan: phase 1's six, and six
 here, each breaking one property these tests claim to enforce -- the
 self-hosted complement testing `fullmatch` rather than `search`, the
 bare-scalar trigger reader, a `posture` outside the vocabulary being
-a finding, and a dangling `documented` path being a finding. All four
-were killed and the file restored byte-identical. The script is
-carried between rounds rather than re-improvised.
+a finding, and a dangling `documented` path being a finding. Two
+more came with 3e's fix, removing the four new verbs and the
+standalone `gh pr checkout` rule. All six were killed and the file
+restored byte-identical each time. The script is carried between
+rounds rather than re-improvised.
 
 Back briefed on 2026-12-18 (AEDT) before any step ran, and all three
 gates were answered as the plan proposed. Decision 1 stands: the
@@ -2752,6 +2780,17 @@ canonical copy lives in shakenfist/development at
 `templates/shared-blocks/plan-closeout-sections.md`):
 
 ### Future work
+
+**A fork guard inside a disjunction is over-credited**
+(development#594). Both readers match the guard expression in a job's
+`if:` rather than evaluating the condition around it, so
+`inputs.force || <guard>` and, under `pull_request_target`,
+`github.event_name != 'pull_request' || <guard>` count as guarded.
+`tools/fork-exposure.py` evaluates the tree and disagrees. The
+direction is the permissive one, so a job that can run a fork's code
+on a self-hosted runner reads as guarded. Both readers need the same
+change, or one shared implementation, which is why it is not folded
+into this phase.
 
 We should list obvious extensions, known issues, unrelated bugs we
 encountered, and anything else we should one day do but have

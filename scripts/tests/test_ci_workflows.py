@@ -3996,6 +3996,20 @@ def fork_workflow(triggers=ON_PULL_REQUEST, jobs=None):
     return f'name: Fixture\n\n{triggers}\njobs:\n{fork_job() if jobs is None else jobs}'
 
 
+def raw_job(*lines, name='build'):
+    """A job block written line by line, for the shapes `fork_job` cannot spell."""
+    return '\n'.join([f'  {name}:'] + list(lines)) + '\n'
+
+
+def head_job(*step_lines):
+    """A self-hosted job whose steps are the lines given."""
+    return raw_job('    runs-on: [self-hosted, static]', '    steps:', *step_lines)
+
+
+PRT_CALL = ('    uses: org/shared/.github/workflows/lane.yml@main\n'
+            '    with:\n'
+            '      ref: ${{ github.event.pull_request.head.sha }}')
+
 #: The corpus both readings of reachability are held to. A repository is
 #: a mapping of workflow name to content, and each entry is a shape that
 #: changes a verdict: a trigger spelling, a label that reads as a GitHub
@@ -4066,6 +4080,138 @@ FORK_LANE_CORPUS = {
     },
     'an allowlisted unguarded lane': {
         'ci.yml': fork_workflow(jobs=fork_job(allowlisted=True)),
+    },
+    # The shapes below are the ones a stricter reader of the same workflows
+    # accepts, one per construct: each `runs-on:` form, each way an `if:`
+    # can carry the fork guard without deciding anything, and each way a
+    # `pull_request_target` job can put the head in its tree.
+    'a runs-on written as a block sequence': {
+        'ci.yml': fork_workflow(jobs=raw_job(
+            '    runs-on:', '      - self-hosted', '      - static',
+            '    steps:', '      - run: make test')),
+    },
+    'a runs-on written as one comma-separated string': {
+        'ci.yml': fork_workflow(jobs=fork_job(runs_on='self-hosted, static')),
+    },
+    'a runs-on resolved through a matrix list': {
+        'ci.yml': fork_workflow(jobs=raw_job(
+            '    runs-on: ${{ matrix.runner }}', '    strategy:', '      matrix:',
+            '        runner: [self-hosted, ubuntu-latest]', '    steps:', '      - run: make test')),
+    },
+    'a runs-on resolved through a matrix include': {
+        'ci.yml': fork_workflow(jobs=raw_job(
+            '    runs-on: ${{ matrix.runner }}', '    strategy:', '      matrix:', '        include:',
+            '          - runner: [self-hosted, static]', '    steps:', '      - run: make test')),
+    },
+    'a runs-on written as a group and labels mapping': {
+        'ci.yml': fork_workflow(jobs=raw_job(
+            '    runs-on:', '      group: fleet', '      labels: [self-hosted, static]',
+            '    steps:', '      - run: make test')),
+    },
+    'a runs-on written as a group with no labels': {
+        'ci.yml': fork_workflow(jobs=raw_job(
+            '    runs-on:', '      group: fleet', '    steps:', '      - run: make test')),
+    },
+    'a runs-on that is an empty list': {
+        'ci.yml': fork_workflow(jobs=fork_job(runs_on='[]')),
+    },
+    'a runs-on that is an expression nothing resolves': {
+        'ci.yml': fork_workflow(jobs=fork_job(runs_on='${{ inputs.runner }}')),
+    },
+    'a pull_request written as a flow mapping': {
+        'ci.yml': fork_workflow(triggers='on: {pull_request: {}}\n'),
+    },
+    'a pull_request among other events in a flow sequence': {
+        'ci.yml': fork_workflow(triggers='on: [push, pull_request]\n'),
+    },
+    'a guard reached only through an event-name arm under pull_request': {
+        'ci.yml': fork_workflow(jobs=fork_job(
+            condition=f"github.event_name != 'pull_request' || {FORK_GUARD}")),
+    },
+    'a guard reached only through an event-name arm under pull_request_target': {
+        'ci.yml': fork_workflow(
+            triggers=ON_PULL_REQUEST_TARGET,
+            jobs=fork_job(condition=f"github.event_name != 'pull_request' || {FORK_GUARD}")),
+    },
+    'a guard that is one arm of an or with an unrelated test': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition=f"inputs.force || {FORK_GUARD}")),
+    },
+    'a guard anded with another test': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition=f"{FORK_GUARD} && !cancelled()")),
+    },
+    'a guard inside brackets after a function call': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition=f"always() && ({FORK_GUARD})")),
+    },
+    'a guard written inside an expression wrapper': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition='${{ ' + FORK_GUARD + ' }}')),
+    },
+    'a guard split across lines by a folded scalar': {
+        'ci.yml': fork_workflow(jobs=raw_job(
+            '    if: >-', '      github.event.pull_request.head.repo.full_name', '      == github.repository',
+            '    runs-on: [self-hosted, static]', '    steps:', '      - run: make test')),
+    },
+    'a job pinned to several events a fork cannot raise': {
+        'ci.yml': fork_workflow(jobs=fork_job(
+            condition="github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'")),
+    },
+    'a job whose event test is negated': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition="github.event_name != 'push'")),
+    },
+    'a job pinned to an event beside a test that is not an event': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition="github.event_name == 'push' || inputs.dry_run == false")),
+    },
+    'a workflow_call callee named with a ref': {
+        'ci.yml': fork_workflow(jobs=fork_job(name='call', uses='./.github/workflows/tests.yml@main')),
+        'tests.yml': fork_workflow(triggers=ON_WORKFLOW_CALL),
+    },
+    'a workflow_call callee in another repository': {
+        'ci.yml': fork_workflow(jobs=fork_job(name='call', uses='org/shared/.github/workflows/tests.yml@main')),
+    },
+    'a pull_request_target lane that checks out the fork repository by name': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - uses: actions/checkout@v5', '        with:',
+            '          repository: ${{ github.event.pull_request.head.repo.full_name }}')),
+    },
+    'a pull_request_target lane that hands the head to a checkout through env': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - uses: actions/checkout@v5', '        env:', '          TARGET: ${{ github.head_ref }}')),
+    },
+    'a pull_request_target lane that checks out the merge commit': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - uses: actions/checkout@v5', '        with:',
+            '          ref: ${{ github.event.pull_request.merge_commit_sha }}')),
+    },
+    'a pull_request_target lane that checks out refs/pull': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - uses: actions/checkout@v5', '        with:',
+            '          ref: refs/pull/${{ github.event.number }}/merge')),
+    },
+    'a pull_request_target lane that hands the head to a reusable workflow': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=raw_job(PRT_CALL)),
+    },
+    'a pull_request_target lane that runs gh pr checkout with the number': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - run: gh pr checkout ${{ github.event.pull_request.number }}')),
+    },
+    'a pull_request_target lane that runs gh pr checkout with no head reference': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - run: gh pr checkout 123')),
+    },
+    'a pull_request_target lane that checks out the head ref in a script': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - run: git checkout ${{ github.head_ref }}')),
+    },
+    'a pull_request_target lane that adds a worktree at FETCH_HEAD': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - run: git worktree add ../head FETCH_HEAD')),
+    },
+    'a pull_request_target lane that applies the fetched head': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - run: git diff HEAD..FETCH_HEAD | git apply')),
+    },
+    'a pull_request_target lane that restores files from the fetched head': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=head_job(
+            '      - run: git restore --source=FETCH_HEAD .')),
     },
 }
 
@@ -4293,6 +4439,54 @@ class ForkGuardsTest(CheckTestCase):
              "request's own head, so a fork's code runs on [self-hosted, static] with "
              "this repository's secrets and nothing holds it"],
             result['findings'])
+
+    def test_every_verb_that_moves_the_tree_is_a_finding(self):
+        # The verb is what separates a fork-safe lane from a job that
+        # runs fork code, so the list has to hold every way a script
+        # puts a ref in the tree -- including the four that do it
+        # without the word "checkout" in them, which is exactly why
+        # they were missing when this criterion was first written.
+        verbs = {
+            'worktree add': 'git worktree add /tmp/w FETCH_HEAD',
+            'read-tree': 'git read-tree -u FETCH_HEAD',
+            'restore': 'git restore --source=FETCH_HEAD .',
+            'apply': 'git diff HEAD..FETCH_HEAD | git apply',
+            'am': 'git am < patches/FETCH_HEAD.patch',
+        }
+        for label, line in verbs.items():
+            with self.subTest(verb=label):
+                self.fresh_fixture()
+                self.assert_finding(self.run_check(
+                    self.lanes(triggers=ON_PULL_REQUEST_TARGET,
+                               steps=['      - run: |',
+                                      '          git fetch origin "+refs/pull/1/head"',
+                                      '          ' + line]),
+                    self.declare('guards')), "checks out the pull request's own head")
+
+    def test_a_pull_request_checked_out_by_number_is_a_finding(self):
+        # `gh pr checkout 123` carries none of the head spellings: the
+        # command names the pull request, so the reference a script
+        # would otherwise have to quote is its own argument. Requiring
+        # a head token beside the verb reads this lane as data-only.
+        self.assert_finding(self.run_check(
+            self.lanes(triggers=ON_PULL_REQUEST_TARGET,
+                       steps=['      - run: gh pr checkout 123']),
+            self.declare('guards')), "checks out the pull request's own head")
+
+    def test_reading_a_fetched_ref_is_still_not_a_finding(self):
+        # The counterpart to the two above: widening the verb list
+        # must not swallow the lane it exists to permit.
+        for label, line in {'log': 'git log --oneline HEAD..FETCH_HEAD',
+                            'diff': 'git diff --name-only HEAD..FETCH_HEAD',
+                            'show': 'git show FETCH_HEAD:setup.py'}.items():
+            with self.subTest(reader=label):
+                self.fresh_fixture()
+                self.assert_pass(self.run_check(
+                    self.lanes(triggers=ON_PULL_REQUEST_TARGET,
+                               steps=['      - run: |',
+                                      '          git fetch origin "+refs/pull/1/head"',
+                                      '          ' + line]),
+                    self.declare('guards')))
 
     def test_a_pull_request_target_lane_is_never_asked_for_a_guard(self):
         # Under any posture, the guards one included. A guard is not
