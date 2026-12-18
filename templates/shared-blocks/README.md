@@ -275,13 +275,21 @@ These blocks presuppose their embedding document: a
 `merge-process-scanner-self-match` and "Throughout" in
 `merge-process-state-file-setup` mean that document, so a repository
 without those cannot adopt them unchanged. They also presuppose its
-step numbering: `merge-process-state-file-setup` says "Also at Step
-0", `merge-process-teachy-level` routes findings "in Step 5" and
-cites "(see Step 0)", and `merge-process-state-file-moments` names
-Step 0 and the triage decision in Step 5. A runbook that numbers or
-orders its steps differently cannot adopt them unchanged either.
-In `merge-process-fork-ci-approval`, "this" means the fork section
-the block is embedded in, not the block.
+step numbering: `merge-process-philosophy` cites "(see Step 0)",
+`merge-process-state-file-setup` says "Also at Step 0",
+`merge-process-teachy-level` routes findings "in Step 5" and cites
+"(see Step 0)", and `merge-process-state-file-moments` names Step 0
+and the triage decision in Step 5. A runbook that numbers or orders
+its steps differently cannot adopt them unchanged either. Finally,
+`merge-process-philosophy`, `merge-process-state-file-setup` and
+`merge-process-triage` presuppose a `REVIEW-STATE-TEMPLATE.md` at
+the repository root and a `docs/plans/` directory, and
+`merge-process-philosophy` also names `REVIEW-STATE.md`.
+`merge-process-fork-ci-approval` is two lines, which the omission
+rule above would leave out; it is a block because its content is a
+gate on a privileged act, not prose, and a copy that drifts is one
+that stops saying so. "This" in it means the fork section the block
+is embedded in, not the block.
 
 All twelve are `v1`.
 

@@ -60,6 +60,8 @@ PLAN_STATUSES = plans.PLAN_STATUSES
 PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
 PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
 SHARED_BLOCKS_DIR = shared_blocks.SHARED_BLOCKS_DIR
+# A digit is required so that words spelt from a-f ('defaced') do not match.
+COMMIT_SHA_RE = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
 load_canonical_block = shared_blocks.load_canonical_block
 
 
@@ -345,6 +347,7 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
         # The README's normalisation rule: blocks use ' -- '.
         names = sorted(n for n in os.listdir(SHARED_BLOCKS_DIR)
                        if n.endswith('.md') and n != 'README.md')
+        self.assertTrue(names)
         for name in names:
             with self.subTest(block=name):
                 with open(os.path.join(SHARED_BLOCKS_DIR, name),
@@ -369,7 +372,6 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
         # do-not-edit notice naming its own path, and free of commit
         # SHAs: these files are pasted into repositories this one does
         # not control.
-        sha = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
         for name in self._merge_process_names():
             with self.subTest(block=name):
                 blocks = shared_blocks.extract_shared_blocks(
@@ -381,7 +383,43 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                 flat = ' '.join(body.split())
                 self.assertIn('(shared block; do not edit', flat)
                 self.assertIn(f'`templates/shared-blocks/{name}.md`):', flat)
-                self.assertIsNone(sha.search(body))
+                self.assertIsNone(COMMIT_SHA_RE.search(body))
+                lines = body.splitlines()
+                self.assertTrue(lines[0].startswith('Why ')
+                                or '(shared block; do not edit' in
+                                ' '.join(lines[:3]))
+                notice_end = next(i for i, line in enumerate(lines)
+                                  if line.endswith('):'))
+                self.assertEqual(
+                    '', lines[notice_end + 1],
+                    f'{name}: blank line must follow the notice')
+
+    def test_base_branch_wording_decisions_are_pinned(self):
+        # Wave 0 says 'the base branch' whatever the repository calls
+        # it; the injection brief deliberately keeps one literal
+        # `git diff develop...HEAD`. The word is matched whole so that
+        # 'shakenfist/development' does not count.
+        wave0 = repo_text('templates', 'shared-blocks',
+                          'merge-process-wave0-tooling.md')
+        self.assertIn('the base branch', wave0)
+        self.assertIsNone(re.search(r'\bdevelop\b', wave0))
+        found = {}
+        for name in self._merge_process_names():
+            text = repo_text('templates', 'shared-blocks', f'{name}.md')
+            hits = re.findall(r'.*\bdevelop\b.*', text)
+            if hits:
+                found[name] = hits
+        self.assertEqual(['merge-process-injection-brief'], list(found))
+        self.assertEqual(1, len(found['merge-process-injection-brief']))
+        self.assertIn('git diff develop...HEAD',
+                      found['merge-process-injection-brief'][0])
+
+    def test_merge_process_blocks_are_required_by_nothing(self):
+        # Both READMEs say so; when a later phase changes it, the
+        # 'not yet required' sections in both are the text to delete.
+        for name in self._merge_process_names():
+            self.assertNotIn(name, PUSH_AUDIT_BLOCKS)
+            self.assertNotIn(name, PLAN_TEMPLATE_BLOCKS)
 
     def test_merge_process_blocks_are_listed_and_counted_in_both_readmes(self):
         names = self._merge_process_names()
@@ -439,11 +477,9 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
     def test_markers_carry_no_commit_hash(self):
         # The text is copied verbatim into every adopting repository.
         # A SHA tripwire only: prose provenance (a pull request number,
-        # a file citation) is left to review. A digit is required so
-        # that words spelt from a-f ('defaced') do not match.
+        # a file citation) is left to review.
         self.assertIsNone(
-            re.search(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b',
-                      self.block_text()),
+            COMMIT_SHA_RE.search(self.block_text()),
             'provenance (commits, pins) belongs in the README entry, '
             'not between the block markers')
 

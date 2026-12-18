@@ -1079,7 +1079,7 @@ its copies caught -- and ranks the answers: byte comparison is
 strongest, comparison outside a delimited customisation region is
 next. Neither fits these three copies, and 2a measured why. The
 shared part is not the minority this section first guessed at but
-the majority, 62 to 64 per cent; what defeats a customisation
+the majority, 52 to 64 per cent of each copy; what defeats a customisation
 region is that the differences are interleaved through the shared
 text rather than gathered anywhere a boundary could follow, and
 one copy is wrapped to a different width throughout. So the

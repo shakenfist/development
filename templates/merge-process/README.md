@@ -48,6 +48,12 @@ from.
 | `merge-process-state-file-moments` | When the review state file must be updated |
 | `merge-process-state-file-habits` | The habits that keep it useful, and the resume section at its top |
 
+Three of these cost more to embed than the table suggests:
+`merge-process-injection-brief`, `merge-process-state-file-moments`
+and `merge-process-state-file-habits` interrupt a bulleted list, so
+an adopter gets an end marker, a begin marker and a header paragraph
+mid-list. The shared-blocks README says why.
+
 ## How drift is caught
 
 Nothing compares these blocks today. When the `merge-process`
