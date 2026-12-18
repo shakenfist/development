@@ -90,8 +90,9 @@ the state this convention exists to end. A third shape exists for a
 template that ships no document: a criterion comparing inside
 delimited shared-wording regions. It is weaker than both, because it
 says nothing about text no block covers;
-`templates/merge-process/README.md` describes it, and until that
-template's phase 3 criterion exists the README says so.
+`templates/merge-process/README.md` describes it, and no criterion
+enforces it yet, so for that template the README is the whole of the
+answer.
 
 ## How the convention is held
 
