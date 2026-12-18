@@ -400,22 +400,12 @@ fleet inventory, which is the same shape as the rest of this plan.
 
 **4. Settled: the sequencing rule stays prose.** "A criterion
 fires on non-adoption, never on the absence of something to adopt"
-was derived independently by three sessions in two days and is now
-written into two plans in this repository. Two adopters is the
-condition this fleet uses for extracting a template, and this plan
-would be asserting that condition of other people's documents while
-exempting its own. The default recorded here was to extract it in
-phase 3, as a shared block required in `PLAN-TEMPLATE.md`, once this
-plan and `PLAN-fork-guards.md` had both landed. **Answered the other
-way on 2026-12-18**, when phase 3 was planned, for two reasons. That
-condition cannot be met inside this plan's own phase 3, and
-`PLAN-fork-guards.md` is four phases from landing. And two plans in
-one repository is weaker evidence than the cross-repository condition
-phase 2 argues for, while requiring the block would newly fail
-`plan-template` in 13 repositories whose documents have nothing to do
-with the merge process. The extraction is recorded in *Future work*
-for the day a third plan needs it; reinstating it is a one-line change
-to phase 3 and no change to anything else.
+is written into two plans in this repository and is not extracted as
+a shared block. Two plans in one repository is weaker evidence than
+the cross-repository two-adopter condition this fleet uses for
+extracting a template, and requiring the block would newly fail
+`plan-template` in 13 repositories. Decision 3 of phase 3 holds the
+argument; *Future work* holds the trigger for revisiting it.
 
 **5. Settled: `teneral` and the partial-scope repositories.**
 `teneral` is one of the 23 in-scope repositories and follows
@@ -475,7 +465,7 @@ repository.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. The fork-safety rubric | Complete | `486471d` (#582), `7cc7a8d` (#584), `3fe0a2c` (#588), `dd99f65` (#591) |
-| 2. Extract the merge-process blocks | Complete | `9e204e1` (#593) |
+| 2. Extract the merge-process blocks | Complete | `9e204e1` (#593), `7171c05` (#596) |
 | 3. The merge-process criterion | In progress | |
 | 4. The Step 7 coupling and the fleet sweep | Not started | |
 | 5. Push audit | Not started | |
@@ -1741,7 +1731,11 @@ records that page as generated 2026-12-14.
    `contribution.py` is what the check enforces. That test does not
    exist to be copied -- the survey found that
    `REVIEW_TRACKING_TEMPLATE_COPIES` has no such test -- so 3c
-   writes it new. Without it the table and
+   writes it new, in `scripts/tests/test_plan_documents.py` beside
+   `PlanStatusVocabularyBlockTest` and the other merge-process
+   tripwires, because a test whose subject is a shipped document
+   goes there (`docs/consistency-audits.md:851-858`). Without it the
+   table and
    the check drift and adopters are told one thing and measured
    against another, which is the failure
    `PlanStatusVocabularyBlockTest` already guards against elsewhere.
@@ -1761,7 +1755,11 @@ records that page as generated 2026-12-14.
    contribution, with the margin stated, and 3b's docstring names
    any repository the cap can reach today -- those report `error` by
    design, which is the honest verdict for a read that did not
-   finish.
+   finish. Because `merge-process` is in `NETWORK_CHECKS`,
+   `transient_tool_failure()` (`scripts/audit_snapshot.py:94-126`)
+   excuses that `error` from failing the audit leg: a capped read
+   shows as an `error` cell on the compliance page and files no
+   `audit-failure` issue.
 8. **3d rewrites the `docs/templates.md` passage that says nothing
    enforces the third drift shape.** The bare phase number phase 2
    left there was fixed by `7171c05` (#596). What remains is
@@ -1774,15 +1772,45 @@ records that page as generated 2026-12-14.
    check declares no column and the fourth frozen table
    (`scripts/tests/test_metadata.py:538`) needs no entry. Three
    frozen tables change, not four.
+10. **A Wave 0 anchor that stops delimiting a list is a `fail`, not
+    an `error`.** The malformed document belongs to the audited
+    repository, so the finding is about that repository: `fail`,
+    naming the anchor and the file. `scope.py` raises
+    `ScopeParseError` and its check turns it into `fail()`
+    (`scripts/audit/scope.py:41-43`); this check does the same. `error`
+    is reserved for the audit's own tooling failing, per
+    `docs/consistency-audits.md`'s *What each status means*. It
+    matters here because `error` touches no issue and
+    `NETWORK_CHECKS` membership excuses it from failing the leg, so
+    an `error` would let an adopter suppress the criterion by
+    breaking its own anchor.
+11. **Existence and command-ness are decided separately, by
+    position.** Existence of a named path is answered by
+    `repo.exists()` (`scripts/audit/repo.py:310`), which refuses a
+    link out of the clone and has no size cap; `read_blob()` is
+    used only where the bytes are compared, because a file over
+    `READ_MAX_BYTES` (2 MiB) reads as `None` and would otherwise be
+    reported missing. A path is *invoked as a command* only when it
+    is the command word of a line in a fenced `sh` block of the
+    Wave 0 section, or the script argument to `bash`, `sh` or
+    `python3` there, including through `git show <ref>:<path>` as
+    in `bash <(git show origin/develop:tools/wave0-scan.sh)`, which
+    is the form ryll's and shakenfist's copies use. Such a path
+    must exist and carry the executable bit. A path named in
+    prose or in a table cell, such as `.gitleaks.toml` or
+    `tools/check-bidi.sh`, is data: existence only. A path inside a
+    fenced block that fits neither shape is reported as a `fail`
+    saying the check cannot classify it, never passed silently,
+    which is the same answer as a path it cannot read.
 
 #### Step plan
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 3a | medium | sonnet | none | Measure, for each of the 23 in-scope repositories (the list under `## In-scope projects` in `docs/audits/README.md`), how many pull requests have a head repository different from their base repository, using the `GitHubClient` seam at `scripts/audit/github.py:67` rather than raw `gh` calls. Note before you start that the seam has no paging helper and no pull-request listing method: `--paginate` appears nowhere under `scripts/audit/`, and the only existing GraphQL use is a bare `repo.github.answer(['api', 'graphql', '-f', ...])` at `scripts/audit/checks/github_config.py:379`. So part of what you are measuring is what 3b will have to add. Record the provenance count beside the author-exclusion count from *Situation* (`docs/plans/PLAN-merge-process.md:178-189`, which sums to eight) in a table in this plan, and say where they disagree and why. Record, per repository, the API calls, pages fetched and wall time the provenance query takes, shakenfist first as the worst case -- it has 3,662 pull requests, not the "over 5,300" an earlier draft of this section claimed, which was the highest issue-or-pull-request number rather than a count. Report the largest pull-request history among the repositories with no fork contribution, since that number sets 3b's page cap. Report whether any single search or GraphQL query answers provenance without enumerating history; `gh search prs` has no qualifier for head repository, so do not propose it. Change no check in this step and add no files outside this plan and your scratch directory. The question this answers is whether provenance alone selects the eight repositories the author-list measurement found or a different set: if provenance selects more than twelve, narrow the applicability test to fork-provenance pull requests whose author was not an organisation member at measurement time, or fall back to an explicit scoping list with a stated reason, and record which in this plan before 3b starts. |
-| 3b | high | opus | none | Add `scripts/audit/checks/contribution.py` with a `MergeProcess` check: id `merge-process`, `spec` `docs/audits/merge-process.md`, `issue_title` `External contribution merge process`, which is never renamed -- it is the fleet-wide idempotency key, and 3c freezes it in `FROZEN_ISSUE_TITLES` (`scripts/tests/test_metadata.py:368`). Declare no `column`: the spec page carries one criterion, so `FROZEN_COLUMN_NAMES` (`:538`) stays untouched. Define no `applies()`; decide applicability in `run()` with `return self.skip(reason)` (`scripts/audit/check.py:164`, which returns `NOT_APPLICABLE`), exactly as `BypassActorIdentity` does at `scripts/audit/checks/github_config.py:615`, whose docstring at `:637-666` and skip at `:691` are the model. The convention in `docs/consistency-audits.md` keeps `applies()` for cheap questions and this one is not cheap, so the docstring must say why the test is in `run()`. Decision 2 fixes two behaviours you must implement exactly: a pull request whose `head.repo` is null counts as fork provenance, because a base-repository branch always has a head repository and comparing `full_name` without that case reports `not_applicable` and closes the open issue; and any incomplete read -- API error, timeout, or a scan that exhausts its page cap -- raises `ToolFailure` (`scripts/audit/check.py:38`), which `registry.run_check()` reports as `error` and which touches no issue. `GitHubClient.answer()` already raises `ToolFailure` on a non-zero exit or a timeout (`scripts/audit/github.py:80-109`), so the error path for a failed query is partly free; the page-cap case is yours to add. Any paging or GraphQL helper goes in `GitHubClient` (`scripts/audit/github.py`), not in `contribution.py`, so the check has one way to talk to `gh`: add cases for it to `scripts/tests/test_github.py`, and keep its `FakeGitHub` key greppable. Take the query shape and the page cap from what 3a recorded, set the cap above the largest pull-request history among the repositories with no fork contribution with the margin stated in this plan, and name in the docstring any repository the cap can reach today. `run()` fails when `MERGE-TEMPLATE.md` is absent; when a block from the required-block list is missing, carries a stale version, or does not match canonically; or when a path the adopter's own Wave 0 step names is missing, or is not executable where the step invokes it as a command. The required-block list is a module constant in `contribution.py` whose prose description is `templates/merge-process/README.md`'s table; 3c writes the test that holds the two together, and note that `REVIEW_TRACKING_TEMPLATE_COPIES` (`scripts/audit/checks/review.py:107`) has no such test to copy. Every named path must exist; only a path invoked as a command carries the executable bit, and the adopter's document has to make the two distinguishable, since a `.gitleaks.toml` or a baseline is correctly non-executable. Wave 0 paths are recognised by a named constant for the anchor plus a guard that raises when the anchor no longer delimits a list, as `scripts/audit/scope.py:38,47-53,175-226` does with `ScopeParseError`. Read each candidate with `repo.read_blob()` (`scripts/audit/repo.py:352`) before any `os.stat`: containment lives inside `read_blob`, so do not reach for `path_is_within` (`scripts/audit/repo.py:202`) directly -- `scripts/audit/checks/release_rust.py:849-858` is the shape, and it calls `read_blob` then `os.stat` and nothing else. Each failure names the file here to copy from. Register the instance in `CHECKS` (`scripts/audit/registry.py:33`) as a new family group appended at the end, per Decision 6. Add `merge-process` to `NETWORK_CHECKS` (`scripts/audit_snapshot.py:42`), because the criterion reaches the network; `NetworkCheckListTest` (`scripts/tests/test_audit_snapshot.py:232`) re-derives network use from source and fails the suite in both directions without the line. The check is a third consumer of `validate_shared_blocks` (`scripts/audit/text/shared_blocks.py:123`), so it inherits the unanchored marker regex recorded under *Bugs fixed*: that is shakenfist/development#583, not something to work around in adopters' documents. Before the check is registered anywhere a scheduler will reach it, run it with `scripts/audit-check.py` against each selected repository locally and rehearse the filing with `scripts/audit-manage-issues.py --dry-run` (`:599`), and record the predicted issue list in this plan. |
-| 3c | high | opus | none | Write `scripts/tests/test_contribution.py`, following the `CheckTestCase` convention in `docs/consistency-audits.md:826` and `:897-916`, using `FakeGitHub` (`scripts/audit/github.py:129`) for provenance and never the network -- note it keys on the argument list joined with spaces, returns returncode 1 with "no response for <key>" for an unscripted call, and raises a scripted exception instance. Cover: a repository with no fork-provenance pull request (`not_applicable`, with the reason asserted); one with a null `head.repo` pull request (applicable -- assert both that `applies()` returns `None` and that the verdict comes from `run()`); one whose provenance query raises (`error`, not `not_applicable`); one whose provenance scan exhausts the page cap (`error`, and assert it is distinguishable from the query-raises case); one with history and no `MERGE-TEMPLATE.md` (fail); one with the file and a missing block (fail, naming the block and the file to copy); one with a block at the wrong version (fail); one with the current version and altered wording (fail, naming drift); one with a complete document (pass); one whose Wave 0 step names a path that does not exist (fail); one whose Wave 0 step invokes a path that exists but is not executable (fail); one that names a non-executable data file (pass); a Wave 0 step naming `../something`, an absolute path, and a symlink pointing out of the clone, each refused rather than stat'ed -- the existing coverage to follow is `test_a_relative_or_absolute_escape_reads_as_none` at `scripts/tests/test_repo.py:152` for the first two and `scripts/tests/test_containment.py:330-381` for the symlink, dangling-link and directory cases; a `MERGE-TEMPLATE.md` carrying a required block twice, and one carrying a begin marker with no end marker, both reported as `validate_shared_blocks` reports them; and one whose Wave 0 anchor is present but no longer introduces a list (`error`, mirroring the `ScopeParseError` tests in `scripts/tests/test_registry.py:123,167,293,314,454`). Do not write a heading-skeleton case: Decision 1 asserts no skeleton. Then write the test Decision 5 calls for, which does not exist anywhere to copy: the required-block constant in `contribution.py` agrees, name for name, with the block table in `templates/merge-process/README.md`. Then add the frozen lines: `FROZEN_METADATA` (`scripts/tests/test_metadata.py:59`), `FROZEN_ISSUE_TITLES` (`:368`) and `FROZEN_CHECK_ORDER` (`:457`, asserted at `:562`). Leave `FROZEN_COLUMN_NAMES` (`:538`) alone; the check declares no column. Mutation-test at least the two verdicts that close or open fleet issues: break the null-`head.repo` case and the page-cap-exhausted case in turn and confirm a named test fails each time, under `timeout`, on a copy, restored with the inverse edit and never with `git checkout`. |
-| 3d | high | opus | none | The step that flips the blocks from optional to required, which is why it is high rather than the documentation sweep it looks like: three guards in the documents suite pin the current state and two of them fail the moment the README moves. First write `docs/audits/merge-process.md`, following the file structure at `docs/audits/README.md:39-66`, linking to `compliance.md#merge-process`, with no `consistency-audit` marker block, and add its row to the `| File | Criterion |` table at `docs/audits/README.md:205` (the `fork-guards` row at `:245` is the most recent example). Its *How to fix it* section names the blocks and the file to copy each from. Then edit `templates/shared-blocks/README.md`: move `fork-safe-check` and the twelve `merge-process-` blocks out of *Blocks not yet required* (`:107`) into the requirement list as required in `MERGE-TEMPLATE.md`, giving `MERGE-TEMPLATE.md` its own clause beside the `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` clauses, and update the "How the audit uses these" sentence at `:34`, which names two consumers, to name `merge-process` as a third. That move breaks `test_not_yet_required_section_tracks_the_requirement_lists` (`scripts/tests/test_plan_documents.py:525`), which asserts the section exists exactly while `fork-safe-check` is in neither `PUSH_AUDIT_BLOCKS` nor `PLAN_TEMPLATE_BLOCKS` -- a `MERGE-TEMPLATE.md` list satisfies neither, so the guard must learn the third list rather than be deleted or weakened, and the assertion must stay bidirectional. Rewrite the comment and the assertion of `test_merge_process_blocks_are_required_by_nothing` (`:417`), whose own comment says the not-yet-required sections are the text to delete when a later phase changes it: its current assertion keys on the two plan lists and so keeps passing vacuously, which is the trap. Check that `test_merge_process_blocks_are_listed_and_counted_in_both_readmes` (`:424`) still passes after the move, and say in the commit message whether it needed changing. Prove the extended guard with a mutation: put `fork-safe-check` back under a *Blocks not yet required* heading and confirm the test fails naming it, then restore with the inverse edit. Then rewrite `docs/templates.md:89-95`, which says no criterion enforces the third drift shape and that the README is the whole of the answer: name `merge-process` as the criterion that enforces it, per Decision 8. Finally rewrite `templates/merge-process/README.md` into the present tense: "How drift is caught" names the criterion and drops "Nothing compares these blocks today" and the "Until then ..." paragraph, "The heading skeleton" gives Decision 1's answer and its reason in place of "is open", and the "(phase 3 of `PLAN-merge-process.md`)" citation becomes a plain link to the plan. |
+| 3b | high | opus | none | Add `scripts/audit/checks/contribution.py` with a `MergeProcess` check: id `merge-process`, `spec` `docs/audits/merge-process.md`, `issue_title` `External contribution merge process`, which is never renamed -- it is the fleet-wide idempotency key, and 3c freezes it in `FROZEN_ISSUE_TITLES` (`scripts/tests/test_metadata.py:368`). Declare `template = 'templates/merge-process/'`, with the trailing slash `build_issue_body()` assumes (`scripts/audit-manage-issues.py:310,324-329`), so every filed issue links the page naming the twelve blocks; 3c freezes it in `FROZEN_METADATA`. Declare no `column`: the spec page carries one criterion, so `FROZEN_COLUMN_NAMES` (`:538`) stays untouched. Define no `applies()`; decide applicability in `run()` with `return self.skip(reason)` (`scripts/audit/check.py:164`, which returns `NOT_APPLICABLE`), exactly as `BypassActorIdentity` does at `scripts/audit/checks/github_config.py:615`, whose docstring at `:637-666` and skip at `:691` are the model. The convention in `docs/consistency-audits.md` keeps `applies()` for cheap questions and this one is not cheap, so the docstring must say why the test is in `run()`. Decision 2 fixes two behaviours you must implement exactly: a pull request whose `head.repo` is null counts as fork provenance, because a base-repository branch always has a head repository and comparing `full_name` without that case reports `not_applicable` and closes the open issue; and any incomplete read -- API error, timeout, or a scan that exhausts its page cap -- raises `ToolFailure` (`scripts/audit/check.py:38`), which `registry.run_check()` reports as `error` and which touches no issue. `GitHubClient.answer()` already raises `ToolFailure` on a non-zero exit or a timeout (`scripts/audit/github.py:80-109`), so the error path for a failed query is partly free; the page-cap case is yours to add. Any paging or GraphQL helper goes in `GitHubClient` (`scripts/audit/github.py`), not in `contribution.py`, so the check has one way to talk to `gh`: add cases for it to `scripts/tests/test_github.py`, and keep its `FakeGitHub` key greppable. Take the query shape and the page cap from what 3a recorded, set the cap above the largest pull-request history among the repositories with no fork contribution with the margin stated in this plan, and name in the docstring any repository the cap can reach today. `run()` fails when `MERGE-TEMPLATE.md` is absent; when a block from the required-block list is missing, carries a stale version, or does not match canonically; or when a path the adopter's own Wave 0 step names is missing, or is not executable where the step invokes it as a command. The required-block list is a module constant in `contribution.py` whose prose description is `templates/merge-process/README.md`'s table; 3c writes the test that holds the two together, and note that `REVIEW_TRACKING_TEMPLATE_COPIES` (`scripts/audit/checks/review.py:107`) has no such test to copy. Wave 0 paths are checked as Decision 11 fixes: existence through `repo.exists()` (not `read_blob()`, which returns `None` over `READ_MAX_BYTES`), the executable bit only for a path invoked as a command by Decision 11's positional rule, and a fenced-block path that fits neither shape is a `fail` saying it cannot be classified. Wave 0 paths are recognised by a named constant for the anchor plus a guard, as `scripts/audit/scope.py:38,47-53,175-226` does with `ScopeParseError`; a guard that trips is a `fail` naming the anchor and the file (Decision 10), not an `error`. Containment is already inside `exists()`, so do not reach for `path_is_within` (`scripts/audit/repo.py:202`) directly. Use `read_blob()` (`scripts/audit/repo.py:352`) only for the block comparison. Each failure names the file here to copy from. Register the instance in `CHECKS` (`scripts/audit/registry.py:33`) as a new family group appended at the end, per Decision 6. Add `merge-process` to `NETWORK_CHECKS` (`scripts/audit_snapshot.py:42`), because the criterion reaches the network; `NetworkCheckListTest` (`scripts/tests/test_audit_snapshot.py:232`) re-derives network use from source and fails the suite in both directions without the line. The check is a third consumer of `validate_shared_blocks` (`scripts/audit/text/shared_blocks.py:123`), so it inherits the unanchored marker regex recorded under *Bugs fixed*: that is shakenfist/development#583, not something to work around in adopters' documents. Before the check is registered anywhere a scheduler will reach it, run it with `scripts/audit-check.py` against each selected repository locally and rehearse the filing with `scripts/audit-manage-issues.py --dry-run` (`:599`), and record the predicted issue list in this plan. |
+| 3c | high | opus | none | Write `scripts/tests/test_contribution.py`, following the `CheckTestCase` convention in `docs/consistency-audits.md:826` and `:897-916`, using `FakeGitHub` (`scripts/audit/github.py:129`) for provenance and never the network -- note it keys on the argument list joined with spaces, returns returncode 1 with "no response for <key>" for an unscripted call, and raises a scripted exception instance. Cover: a repository with no fork-provenance pull request (`not_applicable`, with the reason asserted); one with a null `head.repo` pull request (applicable -- assert both that `applies()` returns `None` and that the verdict comes from `run()`); one whose provenance query raises (`error`, not `not_applicable`); one whose provenance scan exhausts the page cap (`error`, and assert it is distinguishable from the query-raises case); one with history and no `MERGE-TEMPLATE.md` (fail); one with the file and a missing block (fail, naming the block and the file to copy); one with a block at the wrong version (fail); one with the current version and altered wording (fail, naming drift); one with a complete document (pass); one whose Wave 0 step names a path that does not exist (fail); one whose Wave 0 step invokes a path that exists but is not executable (fail); one that names a non-executable data file in prose or a table cell (pass); one that names a data file over `READ_MAX_BYTES` (pass, not reported missing); one with a fenced-block path that fits neither command shape (fail, saying it cannot be classified); a `MERGE-TEMPLATE.md` that exists but is unreadable (a directory, a dangling link, over the cap), distinguished from absent; a Wave 0 step naming `../something`, an absolute path, and a symlink pointing out of the clone, each refused rather than stat'ed -- the existing coverage to follow is `test_a_relative_or_absolute_escape_reads_as_none` at `scripts/tests/test_repo.py:152` for the first two and `scripts/tests/test_containment.py:330-381` for the symlink, dangling-link and directory cases; a `MERGE-TEMPLATE.md` carrying a required block twice, and one carrying a begin marker with no end marker, both reported as `validate_shared_blocks` reports them; and one whose Wave 0 anchor is present but no longer introduces a list (`fail` naming the anchor and the file, per Decision 10, not `error`; follow the `ScopeParseError` tests in `scripts/tests/test_registry.py:123,167,293,314,454`); assert that the `details` string names the canonical file for each kind of block failure. Do not write a heading-skeleton case: Decision 1 asserts no skeleton. Then write the test Decision 5 calls for, in `scripts/tests/test_plan_documents.py` and not in this file, which does not exist anywhere to copy: the required-block constant in `contribution.py` agrees, name for name, with the block table in `templates/merge-process/README.md`. Then add the frozen lines: `FROZEN_METADATA` (`scripts/tests/test_metadata.py:59`, including `template`), `FROZEN_ISSUE_TITLES` (`:368`) and `FROZEN_CHECK_ORDER` (`:457`, asserted at `:562`). Leave `FROZEN_COLUMN_NAMES` (`:538`) alone; the check declares no column. Mutation-test at least the two verdicts that close or open fleet issues: break the null-`head.repo` case and the page-cap-exhausted case in turn and confirm a named test fails each time, under `timeout`, on a copy, restored with the inverse edit and never with `git checkout`. |
+| 3d | high | opus | none | The step that flips the blocks from optional to required, which is why it is high rather than the documentation sweep it looks like: three guards in the documents suite pin the current state and two of them fail the moment the README moves. First write `docs/audits/merge-process.md`, following the file structure at `docs/audits/README.md:39-66`, linking to `compliance.md#merge-process`, with no `consistency-audit` marker block, and add its row to the `| File | Criterion |` table at `docs/audits/README.md:205` (the `fork-guards` row at `:245` is the most recent example). Its *How to fix it* section names the blocks and the file to copy each from. Then edit `templates/shared-blocks/README.md`: move `fork-safe-check` and the twelve `merge-process-` blocks out of *Blocks not yet required* (`:107-307`) into the requirement list as required in `MERGE-TEMPLATE.md`. The section is about 200 lines of provenance, so do not drop it: rename it `## Blocks required in MERGE-TEMPLATE.md`, keeping the `fork-safe-check` description and pinned sources, the table of twelve, the em-dash decision, the omitted-passage classes, the list-splitting note and the presupposition paragraph, and keeping only the bullet list at `:44-49` as a new clause. Delete `### What "not yet required" means` except for its `plan-shared-blocks` version-only note, which is still true of plans, and move that note under the plans clause. `test_merge_process_blocks_are_listed_and_counted_in_both_readmes` (`:424`) must still find all twelve names and the word 'twelve'. Give `MERGE-TEMPLATE.md` its own clause beside the `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` clauses, and update the "How the audit uses these" sentence at `:34`, which names two consumers, to name `merge-process` as a third. That move breaks `test_not_yet_required_section_tracks_the_requirement_lists` (`scripts/tests/test_plan_documents.py:525`), which asserts the section exists exactly while `fork-safe-check` is in neither `PUSH_AUDIT_BLOCKS` nor `PLAN_TEMPLATE_BLOCKS` -- a `MERGE-TEMPLATE.md` list satisfies neither, so the guard must learn the third list rather than be deleted or weakened, and the assertion must stay bidirectional. Rewrite the comment and the assertion of `test_merge_process_blocks_are_required_by_nothing` (`:417`), whose own comment says the not-yet-required sections are the text to delete when a later phase changes it: its current assertion keys on the two plan lists and so keeps passing vacuously, which is the trap. Check that `test_merge_process_blocks_are_listed_and_counted_in_both_readmes` (`:424`) still passes after the move, and say in the commit message whether it needed changing. Prove the extended guard with a mutation: put `fork-safe-check` back under a *Blocks not yet required* heading and confirm the test fails naming it, then restore with the inverse edit. Then rewrite `docs/templates.md:89-95`, which says no criterion enforces the third drift shape and that the README is the whole of the answer: name `merge-process` as the criterion that enforces it, per Decision 8. Finally rewrite `templates/merge-process/README.md` into the present tense, with one clause saying the criterion applies where the repository has received an external pull request and that a copy in a repository with no fork history is compared by nothing: "How drift is caught" names the criterion and drops "Nothing compares these blocks today" and the "Until then ..." paragraph, "The heading skeleton" gives Decision 1's answer and its reason in place of "is open", and the "(phase 3 of `PLAN-merge-process.md`)" citation becomes a plain link to the plan. |
 
 #### Risks and mitigations
 
@@ -1859,21 +1887,26 @@ records that page as generated 2026-12-14.
 9. Any paging helper 3b added lives in `scripts/audit/github.py`
    with cases in `scripts/tests/test_github.py`, and
    `contribution.py` calls `gh` only through it.
-11. `docs/templates.md` names `merge-process` as the criterion
-   enforcing the third drift shape: `grep -c 'criterion `merge-process`'
-   docs/templates.md` is `0` today and non-zero after, and
-   `grep -c 'no criterion enforces it yet' docs/templates.md`
-   prints `0`.
-12. `scripts/audit-check.py` has been run locally against every
+10. `docs/templates.md` names `merge-process` as the criterion
+    enforcing the third drift shape. The prose is wrapped, so
+    normalise first: `tr -s '[:space:]' ' ' < docs/templates.md |
+    grep -c 'criterion `merge-process`'` is `0` today and non-zero
+    after, and the same pipeline with `'no criterion enforces it
+    yet'` prints `1` today and `0` after. Item 7's four phrase
+    greps over `templates/merge-process/README.md` use the same
+    normalisation, so a reflow cannot flip them.
+11. `scripts/audit-check.py` has been run locally against every
     repository the applicability test selects, and
     `scripts/audit-manage-issues.py --dry-run` rehearsed; both
     outputs are recorded in this plan, and the predicted issue list
     names every repository and no others.
-13. `scripts/audit-check.py` run over this worktree and over `main`
-    differ only by the new criterion's legs, with both counts
-    recorded; the pre-existing `review-coverage` failure is
-    expected in each.
-14. `pre-commit run --all-files` exits 0, with the real exit code
+12. `tools/audit-snapshot.sh` run on `main` and then
+    `tools/audit-snapshot.sh --diff` run on this worktree
+    (`docs/consistency-audits.md:998-1028`) differ only by the new
+    criterion, which is expected under the network heading rather
+    than in the exit-code-bearing diff; the pre-existing
+    `review-coverage` failure is expected in each.
+13. `pre-commit run --all-files` exits 0, with the real exit code
     captured rather than a pipeline's.
 
 #### Back brief
@@ -2301,15 +2334,9 @@ We should list obvious extensions, known issues, unrelated bugs we
 encountered, and anything else we should one day do but have
 chosen to defer to here, so that we do not forget them.
 
-* **Extracting the sequencing rule as a shared block.** "A
-  criterion fires on non-adoption, never on the absence of
-  something to adopt" is prose in this plan's Execution preamble
-  and in `PLAN-fork-guards.md`'s. *Open questions* 4 settled that
-  it stays prose: two plans in one repository is weaker evidence
-  than the cross-repository two-adopter condition this fleet uses,
-  and requiring it in `PLAN-TEMPLATE.md` would newly fail
-  `plan-template` in 13 repositories. The day a third plan derives
-  the same rule, extract it as
+* **Extracting the sequencing rule as a shared block.** Settled
+  against in *Open questions* 4 and argued in phase 3's Decision 3.
+  The day a third plan derives the same rule, extract it as
   `templates/shared-blocks/audit-sequencing.md` and add it to
   `PLAN_TEMPLATE_BLOCKS` (`scripts/audit/checks/plans.py:1248`),
   the `PLAN-TEMPLATE.md` requirement list in
