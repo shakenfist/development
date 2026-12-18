@@ -2209,6 +2209,31 @@ Answer before any step runs:
   ids are registered checks, because with an empty list such a test
   could only pass vacuously and no mutation could kill it. 3b added
   it with the first real entry.
+- **The rehearsal.** `audit-check.py` was run against all eight
+  selected repositories and against this one, and
+  `audit-manage-issues.py --dry-run` was run over the nine results.
+  Every selected repository reports `fail` and this one reports
+  `not_applicable`, so the predicted issue list names every repository
+  the applicability test selects and no others. The rehearsal files
+  nothing: each of the eight prints `FAIL -- no issue filed, issue
+  filing withheld` with the reason, which is the withholding working
+  end to end rather than only in its unit tests.
+- **What the eight fail on splits as the plan expected.** Five have no
+  `MERGE-TEMPLATE.md` at all and are told so with the pull request and
+  fork that selected them, which for `agent-python` is #38 from a
+  contributor's own fork. The three that carry the document fail on
+  all thirteen blocks, each named with the canonical file to copy it
+  from, because phase 2 extracted the blocks here and no adopter has
+  taken them yet. That is the fleet sweep's work, and it is why the
+  issues are withheld.
+- **A stale clone changes the reason, not the verdict.** The local
+  `client-python-k3s` checkout predates its `MERGE-TEMPLATE.md`, so
+  the first rehearsal reported the document absent there. Re-run
+  against the current head it reports the thirteen missing blocks
+  instead, joining the other two adopters. The verdict is `fail`
+  either way and the predicted issue list is unchanged, but the body
+  is not: a rehearsal of what the scheduled run would say needs
+  current checkouts, because the scheduled run clones fresh.
 
 
 ### Phase 4: the Step 7 coupling and the fleet sweep
