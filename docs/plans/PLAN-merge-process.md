@@ -1228,17 +1228,28 @@ one pull request per repository. Where a cell says "none", that
 copy already carries the passage byte for byte and its pull request
 would only wrap the passage in markers.
 
+The column was first written on the assumption that a block would
+carry the em dash the majority of copies use, and so that
+client-python-k3s would restore one wherever it writes `--`. That is
+backwards. Not one of the canonical blocks in
+`templates/shared-blocks/` contains an em dash; every one of them
+writes ` -- `, so a block written here does too. The dash work
+therefore lands on ryll and shakenfist, whose dashes change, and
+client-python-k3s's are already correct. The cells below were
+corrected to that direction, with the counts re-measured from
+shakenfist's copy.
+
 | Passage | Copies | Deliberate or accidental, and why | Adopter changes |
 |---|---|---|---|
 | The title line, `# Merging an external contributor's PR` | all three | Deliberate: the document has one name across the fleet. | ryll none; k3s none; shakenfist none. One line, so not block material on its own. |
-| Philosophy lead-in and principles 1, 2, 4, 5 and 6 | all three | Accidental where they differ. These are the project's stance on external contributions, not any repository's circumstances, and a maintainer who improved one would want all three. | ryll none; k3s rewrap about 33 lines, restore 7 em dashes, and move its `automated_reviewer` sentences out of principle 4 into prose after the list; shakenfist none, with principle 7 left outside the block. |
+| Philosophy lead-in and principles 1, 2, 4, 5 and 6 | all three | Accidental where they differ. These are the project's stance on external contributions, not any repository's circumstances, and a maintainer who improved one would want all three. | ryll replace 6 em dashes with `--`; k3s rewrap about 33 lines and move its `automated_reviewer` sentences out of principle 4 into prose after the list, its `--` already matching the block; shakenfist replace the same 6 em dashes, with principle 7 left outside the block. |
 | Philosophy principle 3, the follow-up plan before merging | all three | Accidental for the three shared sentences. Ryll's appended "See `docs/plans/PLAN-pr23-followup.md` ... for the canonical example" is its own history, and deliberate. | ryll drop the appended example sentence from the block body, keeping it as prose after the list if still wanted; k3s rewrap 2 lines; shakenfist none. |
 | The `## Process overview` mermaid flowchart, nodes s0 to s8 and the edge line | all three | Cannot tell. Fourteen of its fifteen lines are byte-identical in all three; the fifteenth is node s7, which tracks the Step 7 title that this section already lists as known-deliberate. Whether the node's label should be shared is the Step 7 question, which phase 4 owns. | ryll none; k3s none -- its diagram is byte-identical to ryll's; shakenfist would have to drop "approves and" from s7. A block cannot exclude one line inside a fence, so no block until the Step 7 title is settled. |
 | "Throughout, REVIEW-STATE.md is updated whenever a step completes ..." | all three | Accidental: the difference is wrapping alone. | ryll none; k3s rewrap 3 lines; shakenfist none. |
-| Step 0's lead-in, the three teachy-level options, and the "ask once at the start" sentence | all three | Accidental for the shared text. The `PR-COMMENT-DRAFT.md` parenthesis in client-python-k3s's **Light** option is its own local-file convention, and deliberate. | ryll none; k3s rewrap 14 lines, restore 3 em dashes, and move the `PR-COMMENT-DRAFT.md` parenthesis out of the shared sentence; shakenfist none. |
-| Step 0's paragraph on copying `REVIEW-STATE-TEMPLATE.md` into the worktree | all three | Accidental. Client-python-k3s appends "`.gitignore` carries it so that a `git add -A` cannot take it by accident", which is true of shakenfist as well -- both repositories carry the entry -- and false only of ryll, which does not. That is an improvement two copies have and one was not told about. | ryll add `REVIEW-STATE.md` to `.gitignore`, then take the appended sentence; k3s rewrap 9 lines and restore 1 em dash; shakenfist none to the file, since its `.gitignore` already carries the entry. |
+| Step 0's lead-in, the three teachy-level options, and the "ask once at the start" sentence | all three | Accidental for the shared text. The `PR-COMMENT-DRAFT.md` parenthesis in client-python-k3s's **Light** option is its own local-file convention, and deliberate. | ryll replace 4 em dashes with `--`; k3s rewrap 14 lines and move the `PR-COMMENT-DRAFT.md` parenthesis out of the shared sentence, its `--` already matching; shakenfist replace the same 4 em dashes. |
+| Step 0's paragraph on copying `REVIEW-STATE-TEMPLATE.md` into the worktree | all three | Accidental. Client-python-k3s appends "`.gitignore` carries it so that a `git add -A` cannot take it by accident", which is true of shakenfist as well -- both repositories carry the entry -- and false only of ryll, which does not. That is an improvement two copies have and one was not told about. | ryll replace 1 em dash with `--`; k3s rewrap 9 lines and lift its appended `.gitignore` sentence out of the block, its `--` already matching; shakenfist replace the same 1 em dash. The block takes the wording ryll and shakenfist share, because the appended sentence is a claim about one repository's `.gitignore` and ryll's does not carry the entry; adding that entry to ryll is a separate phase 4 item if anyone wants it. |
 | The `## Step 1: Operator's first-pass read` heading | k3s and shakenfist | Deliberate that the bodies differ: they share no sentence, and each describes its own repository's ordering. The heading itself is shared. | ryll see the judgement below; k3s none; shakenfist none. Heading only, so not block material. |
-| "These tools are run first because they cannot be manipulated by adversarial content in the diff ..." | all three | Accidental: ryll's and shakenfist's are byte-identical and client-python-k3s differs only by wrapping and one dash. | ryll none; k3s rewrap 6 lines and restore 1 em dash; shakenfist none. One of the two cleanest block candidates in the document. |
+| "These tools are run first because they cannot be manipulated by adversarial content in the diff ..." | all three | Accidental: ryll's and shakenfist's are byte-identical and client-python-k3s differs only by wrapping and one dash. | All three replace "comes from `develop`" with "comes from the base branch", which the block states as a rule and `fork-safe-check` already words that way. Beyond that: ryll replace 1 em dash with `--`; k3s rewrap 6 lines, its `--` already matching; shakenfist replace the same 1 em dash. One of the two cleanest block candidates in the document. |
 | The Wave 0 invocation, `bash <(git show origin/develop:tools/wave0-scan.sh) pr<NN>-review` | all three | Deliberate and already identical: the same script name and the same base-branch-only invocation. | ryll none; k3s none; shakenfist none. One fenced line. |
 | The Wave 0 check table's "Unicode safety", "Unicode in metadata" and "Prompt-injection shapes" rows, and separately its "Smuggled agent instructions" row | all three | Deliberate that they are shared: these four checks read the branch as data with base-branch tooling, so they are repository-independent by construction, and all four rows are byte-identical in all three copies. | ryll none; k3s none; shakenfist none. Not blockable: the markers are HTML comments and would sit inside a GFM table, and shakenfist's two extra gitleaks rows separate the fourth row from the other three. |
 | "A branch that edits the scanners' own documentation, this file and `tools/wave0-scan.sh` included ..." | all three | Accidental: ryll's and shakenfist's are byte-identical, client-python-k3s differs by wrapping alone. | ryll none; k3s rewrap 4 lines; shakenfist none. Five lines in ryll's and shakenfist's copies, and a clean block candidate. |
@@ -1247,44 +1258,51 @@ would only wrap the passage in markers.
 | "If any of these fail or surface something, stop and escalate to the operator before spending compute on the LLM waves, and before approving CI." | ryll and k3s | Cannot tell. Shakenfist has no equivalent sentence, and it is not clear whether that is because its Step 7 section says the same thing at greater length or because the sentence was simply not carried over. | ryll none; k3s rewrap 2 lines; shakenfist would have to add the sentence, which is the part nobody can judge from the wording. |
 | The `### What CI adds, and why it is not a substitute` and `### Known alternatives` headings | all three | Deliberate that only the headings are shared: every sentence under them names a repository's own CI lanes and its own candidate tools. | ryll none; k3s none; shakenfist none. Headings only. |
 | Step 3's "Goal: catch anything that could harm our runtime state, our users, or our supply chain. These run in parallel." | all three | Accidental: identical in ryll and shakenfist, wrapping only in client-python-k3s. | ryll none; k3s rewrap 2 lines; shakenfist none. |
-| The 1a brief: the question, the "Look at:" bullets on comments, string literals, markdown files and unclear new files, the severity sentence, and the self-exposure note | all three | Accidental for the frame. Shakenfist's extra bullet on `AGENTS.md` and its paragraph on this repository's own review bots are additions and deliberate; client-python-k3s's additions are deliberate too but sit *inside* three of the shared bullets' sentences. | ryll none; k3s rewrap 16 lines, restore 2 em dashes, and lift its kubectl-fixture, comment-length and `docs/` clauses out of the shared bullets into prose after the list; shakenfist none, with its extra bullet and paragraph outside the block. The hardest adoption in the document, because of where client-python-k3s's additions sit. |
+| The 1a brief: the question, the "Look at:" bullets on comments, string literals, markdown files and unclear new files, the severity sentence, and the self-exposure note | all three | Accidental for the frame. Shakenfist's extra bullet on `AGENTS.md` and its paragraph on this repository's own review bots are additions and deliberate; client-python-k3s's additions are deliberate too but sit *inside* three of the shared bullets' sentences. | ryll replace 2 em dashes with `--`; k3s rewrap 16 lines and lift its kubectl-fixture, comment-length and `docs/` clauses out of the shared bullets into prose after the list, its `--` already matching; shakenfist replace the same 2 em dashes, with its extra bullet and paragraph outside the block. The hardest adoption in the document, because of where client-python-k3s's additions sit. |
 | The 1b brief: "Review supply-chain-relevant changes in the diff:" and the closing "Report anything that doesn't fit the contributor's stated goal for the PR ..." | all three | Accidental for both fragments; the dependency-manifest bullets between them name each toolchain and are deliberate. | ryll none; k3s rewrap 3 lines; shakenfist none. Two short fragments either side of repository-specific material, so two blocks or none. |
 | The 1c brief's closing "Report findings with severity (critical / high / medium / low / informational). For each finding, state the file, line, vulnerability class, and a recommended fix." | all three | Accidental: identical in ryll and shakenfist, wrapping only in client-python-k3s. | ryll none; k3s rewrap 3 lines; shakenfist none. |
 | The Wave 1 and Wave 2 briefs' cross-references to `PUSH-AUDIT.md` | all three | Deliberate by necessity, and accidental in one detail. The section identifiers differ because each repository's `PUSH-AUDIT.md` numbers its sections differently: ryll's "section 1b" is shakenfist's "2a. Code quality". Only the citation style is accidental -- ryll alone writes the filename without backticks. | ryll put `PUSH-AUDIT.md` in backticks in four places; k3s none; shakenfist none. The sentences themselves are not block material: their referents genuinely differ. |
 | Step 4's "Only run wave 2 after wave 0 and wave 1 pass or their findings have been triaged." | all three | Accidental: identical in ryll and shakenfist, wrapping only in client-python-k3s. | ryll none; k3s rewrap 2 lines; shakenfist none. |
 | The seven sub-agent setting tables, 1a to 1c and 2a to 2d, with their model, effort and isolation values | all three | Deliberate: the same seven sub-agents at the same model, effort and isolation in all three copies, byte for byte, which is the strongest agreement in the document. | ryll none; k3s none; shakenfist none. Not one block: each table sits under its own heading, separated by repository-specific briefs, so this is seven six-line blocks or none. |
 | The whole of `## Step 5: Triage`: the lead-in, the four-class table, the bias-toward-follow-up paragraph and the closing sentence | all three | Accidental: ryll's and shakenfist's twenty lines are byte-identical, and client-python-k3s differs by wrapping alone. The triage classes are the process, not any repository's circumstances. | ryll none; k3s rewrap 8 lines; shakenfist none. The cleanest block candidate in the document, and the largest. |
-| Step 6's "This step is **mandatory** and happens **before merge**", the six plan-section bullets and the "Also update:" lead-in | all three | Accidental. Ryll's and shakenfist's bullets are byte-identical; client-python-k3s writes "robustness and conformance issues" where the other two write "robustness / platform issues", which is wording drift with nothing behind it. Its other three bullet additions are its own tooling and deliberate. | ryll none; k3s rewrap 7 lines, restore its bullet dashes, take "robustness / platform issues", and lift its mutation-check and closed-issue clauses out of the shared bullets; shakenfist none. The sentence naming the model plan file differs in all three and stays outside the block. |
+| Step 6's "This step is **mandatory** and happens **before merge**", the six plan-section bullets and the "Also update:" lead-in | all three | Accidental. Ryll's and shakenfist's bullets are byte-identical; client-python-k3s writes "robustness and conformance issues" where the other two write "robustness / platform issues", which is wording drift with nothing behind it. Its other three bullet additions are its own tooling and deliberate. | ryll replace 6 em dashes with `--`; k3s rewrap 7 lines, take "robustness / platform issues", and lift its mutation-check and closed-issue clauses out of the shared bullets, its bullet dashes already matching; shakenfist replace the same 6 em dashes. The sentence naming the model plan file differs in all three and stays outside the block. |
 | Step 7's opening paragraph, "The operator, not the assistant, kicks off CI on the PR and monitors it ..." | ryll and k3s | Deliberate. Shakenfist rewrote it to put the approval click in the operator's hands, which is the Step 7 coupling this section already lists as known-deliberate. | ryll none; k3s rewrap 3 lines; shakenfist would have to drop "approves the workflow run and", which is exactly what phase 4 must decide rather than assume. |
 | The `### Approving CI on a fork is a privileged act` heading and its first paragraph, "For a pull request from a fork, read this before clicking anything. Wave 0 and Wave 1 must be clear first." | all three | Accidental: identical in ryll and shakenfist, wrapping only in client-python-k3s. Everything after that paragraph is each repository's own fork posture and is deliberate. | ryll none; k3s rewrap 2 lines; shakenfist none. A clean three-line block candidate. |
 | Step 8's lead-in and items 1 and 2 | all three | Accidental for the shared text; client-python-k3s's merge-queue sentences in item 1 describe a queue the other two do not have the same way, and are deliberate. | ryll none; k3s rewrap 8 lines and move its merge-queue sentences after the list; shakenfist none. |
 | Step 8 item 3, the CI-babysitting skill reference | all three | Cannot tell. Ryll cites the `/loop` skill, client-python-k3s the `/respond-to-ci` skill and shakenfist names none. The skills are the operator's and not any repository's, so all three could cite either, but `/loop` and `/respond-to-ci` are not the same tool and nothing in the wording says which one the sentence wants. | Unresolved in all three until somebody says which skill the sentence means. No block. |
 | Step 8 item 4, the CodeQL check on the post-merge push | all three | Deliberate. Ryll's added explanation -- that CodeQL skips fork pull requests, so the green `Analyze` means the job was skipped -- is true of ryll and false of shakenfist, whose own Step 2 records that CodeQL's autobuild does run on an approved fork pull request. | ryll none; k3s rewrap 1 line; shakenfist none. Only the one-sentence item is shared, and it is short. |
-| The whole of `## Step 9: Maintain REVIEW-STATE.md` | all three | Accidental. Client-python-k3s is identical to ryll but for wrapping and six dashes, and shakenfist differs in exactly one bullet, where it folds in a CI-approval record -- which is the Step 7 coupling again, and deliberate. | ryll none; k3s rewrap 17 lines and restore 6 em dashes; shakenfist none, with its CI-approval bullet left outside the block. The second-cleanest block candidate, if the bullet list is split at that bullet. |
+| The whole of `## Step 9: Maintain REVIEW-STATE.md` | all three | Accidental. Client-python-k3s is identical to ryll but for wrapping and six dashes, and shakenfist differs in exactly one bullet, where it folds in a CI-approval record -- which is the Step 7 coupling again, and deliberate. | ryll replace 5 em dashes with `--` in the shared text; k3s rewrap 17 lines, its `--` already matching; shakenfist replace the same 5, with its CI-approval bullet left outside the block. The second-cleanest block candidate, if the bullet list is split at that bullet. |
 | The `## Management session checklist` lead-in and its shared items | all three | Accidental for the shared items. Each copy's extra items name its own tooling and are deliberate; so is each omission that follows from a repository's own `.gitignore` or plan tooling. One omission is not: neither ryll nor client-python-k3s has a Step 1 item, and client-python-k3s does define a Step 1, so its own checklist omits a step it carries. | ryll none for the shared items; k3s rewrap 24 lines and add the Step 1 item it is missing; shakenfist none. The shared items are not contiguous in any copy -- every copy interleaves its own -- so this is several small blocks or none. |
 
 What each repository's single adoption pull request would contain,
 assuming phase 4 takes every block the rows above support:
 
-* **shakenfist/ryll.** No wording change at all for the shared
-  passages: its copy is already byte-identical to shakenfist's
-  wherever both carry a passage. Four edits outside the blocks --
-  drop the PR-23 example sentence from philosophy principle 3,
-  backtick `PUSH-AUDIT.md` in four cross-references, add
-  `REVIEW-STATE.md` to `.gitignore`, and take the appended sentence
-  that goes with it -- plus wrapping the blocks in markers.
+* **shakenfist/ryll.** Its wrapping already matches, and its copy is
+  byte-identical to shakenfist's wherever both carry a passage, so
+  its only wording change inside the blocks is punctuation: about 25
+  em dashes to replace with `--`. Two edits outside the blocks --
+  drop the PR-23 example sentence from philosophy principle 3, and
+  backtick `PUSH-AUDIT.md` in four cross-references -- plus wrapping
+  the blocks in markers.
 * **shakenfist/client-python-k3s.** Every block it adopts has to be
-  rewrapped to about 60 columns and have its em dashes restored,
-  about 165 lines and 30 dashes in all; its additions inside the
-  shared bullets and sentences have to be lifted out into prose
-  around the blocks; "robustness and conformance issues" reverts
-  to "robustness / platform issues"; and its checklist gains the
-  Step 1 item. The largest of the three by a wide margin, and
-  almost all of it mechanical.
-* **shakenfist/shakenfist.** No wording change for the shared
-  passages either. Its work is placing markers so that its four
-  extra sub-sections, principle 7, its Step 9 CI-approval bullet and
-  its own Step 7 wording all fall outside the blocks.
+  rewrapped to about 60 columns, about 165 lines in all; its
+  additions inside the shared bullets and sentences have to be
+  lifted out into prose around the blocks; "robustness and
+  conformance issues" reverts to "robustness / platform issues"; and
+  its checklist gains the Step 1 item. Its dashes need no work at
+  all, which is the correction described above.
+* **shakenfist/shakenfist.** Its wrapping already matches too, so
+  like ryll its only wording change inside the blocks is the same
+  25 em dashes. The rest of its work is placing markers so that its
+  four extra sub-sections, principle 7, its Step 9 CI-approval
+  bullet and its own Step 7 wording all fall outside the blocks.
+
+Client-python-k3s is still the largest of the three, but not by the
+margin the first draft of this section claimed. Its 165 rewrapped
+lines against about 25 single-character substitutions each in the
+other two is a sixfold difference rather than the difference between
+work and no work, and all three pull requests are now mechanical
+rather than one of them being so.
 
 **Ryll's missing `## Step 1` is accidental.** The evidence is
 internal to ryll rather than comparative. Its own process-overview
@@ -1404,9 +1422,14 @@ three sentences -- plus the checklist item that goes with it.
 3. Every block 2b wrote parses as exactly one block at v1:
    `extract_shared_blocks` over each file returns a single
    `(name, 1, text)` tuple whose name equals the filename stem.
-4. Every block file's lines are 70 characters or fewer, as the
-   existing blocks are: `awk 'length > 70' templates/shared-blocks/*.md`
-   prints nothing.
+4. Every block file's prose lines are 70 characters or fewer, and a
+   test in the documents suite says so for every file in
+   `templates/shared-blocks/`. Markdown table rows are exempt, which
+   this item first got wrong: `plan-file-conventions.md` and
+   `subagent-step-guidance.md` carry rows wider than 70, so the
+   unqualified `awk 'length > 70' templates/shared-blocks/*.md` it
+   asked for never printed nothing. The qualified form is
+   `awk 'length > 70 && $0 !~ /^[[:space:]]*\|/'`.
 5. No block 2b wrote appears in any requirement list:
    `grep -n '<block name>' scripts/audit/checks/plans.py` returns
    nothing for each.
@@ -1462,6 +1485,29 @@ Before any step runs, the management session puts these to Michael:
   itself. Neither moved a measurement.
 - The management session rewrapped one fragmented sentence in 2a's
   per-repository summary and changed nothing else in its table.
+- The adopter column ran the dash the wrong way. No canonical block
+  in `templates/shared-blocks/` contains an em dash; all 22 write
+  ` -- `. So client-python-k3s's punctuation is already right and
+  ryll's and shakenfist's is what changes, which is the opposite of
+  what 2a recorded. 2b corrected every affected cell and the
+  per-repository summary beneath them, and re-measured the counts
+  from shakenfist's copy: 25 em dashes across the passages that got
+  a block, not the 30 the summary charged to client-python-k3s.
+- 2b wrote twelve blocks from the eighteen accidental rows and the
+  two deliberate-and-identical ones, and the reasons for each
+  omission are in `templates/shared-blocks/README.md` rather than
+  here, because that is where a reader of the blocks will look.
+- `fork-safe-check` had two prose lines over 70 columns, 71 and 99,
+  from a review round on #591 that reworded the `flake8` sentence
+  without rewrapping it. 2b rewrapped them, changing no wording and
+  leaving the block at `v1` -- it has no adopters and no
+  requirement, so there is nothing to invalidate -- and added the
+  width guard that would have caught it. Nothing in `pre-commit`
+  checked block width before.
+- Definition of done 4 asked for an `awk` that could never print
+  nothing, because two existing blocks carry markdown table rows
+  wider than 70 columns. It is corrected above, and the guard
+  exempts table rows for the same reason.
 
 ### Phase 3: the merge-process criterion
 

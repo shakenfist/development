@@ -318,6 +318,28 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                 f'shared-block marker matching its filename',
             )
 
+    def test_canonical_blocks_wrap_at_seventy_columns(self):
+        # Prose in a block wraps at 70, because the block is pasted
+        # into documents this repository does not control and a long
+        # line is a diff nobody can read. Nothing else enforces it:
+        # fork-safe-check reached 99 columns in a review round and no
+        # check noticed. A table row is exempt -- GFM gives it no
+        # continuation, so it is as wide as its cells.
+        for name in sorted(os.listdir(SHARED_BLOCKS_DIR)):
+            if not name.endswith('.md'):
+                continue
+            path = os.path.join(SHARED_BLOCKS_DIR, name)
+            with open(path, encoding='utf-8') as f:
+                lines = f.read().splitlines()
+            for number, line in enumerate(lines, start=1):
+                if line.lstrip().startswith('|'):
+                    continue
+                with self.subTest(block=name, line=number):
+                    self.assertLessEqual(
+                        len(line), 70,
+                        f'templates/shared-blocks/{name}:{number} is '
+                        f'{len(line)} columns; rewrap it at 70')
+
 
 class ForkSafeCheckBlockTest(unittest.TestCase):
     """The block's four conditions, and that the first two name the base branch.

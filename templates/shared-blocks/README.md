@@ -23,6 +23,12 @@ The `<name>` must match the filename (`<name>.md`), and `<N>` is at
 most six digits. Repositories embed the whole block -- markers and
 all -- verbatim.
 
+Prose in a block wraps at 70 columns or fewer, because the block is
+pasted into documents this repository does not control and a long
+line is a diff nobody can read. A markdown table row is exempt: GFM
+gives it no continuation, so it is as wide as its cells. A test in
+the documents suite enforces both halves of that.
+
 ## How the audit uses these
 
 `scripts/audit-check.py` (the `push-audit` and `plan-template`
@@ -100,6 +106,13 @@ re-copy it.
 
 ## Blocks not yet required
 
+Two sets of blocks are canonical here and required by nothing:
+`fork-safe-check`, and the twelve blocks whose names begin
+`merge-process-`. Each is described below, with where its wording
+came from and which spelling it took where its sources disagreed.
+
+### `fork-safe-check`
+
 `fork-safe-check` is canonical wording for the four-part test of
 whether a check is safe to run unattended on a fork: the tool and
 its entry point, and its configuration, come from the base branch;
@@ -134,12 +147,128 @@ block is deliberately trigger-agnostic: `pull_request` versus
 `pull_request_target` is workflow-shaped material that belongs to
 the embedding document (`PLAN-merge-process.md`, *Decisions* 3).
 
-`fork-safe-check` is such a block and is still `v1`.
+`fork-safe-check` is still `v1`.
 
-No criterion requires this block yet, so unlike every block above
-it appears in no requirement list and no document has to embed it.
-Until the `merge-process` criterion lands (phase 3 of
-`PLAN-merge-process.md`, which deletes this section), a copy
+### The `merge-process-` blocks
+
+These twelve are passages that shakenfist/ryll,
+shakenfist/client-python-k3s and shakenfist/shakenfist all carry in
+their own `MERGE-TEMPLATE.md`, the runbook for merging an external
+contributor's pull request. They are extracted because all three
+state the same thing about the process rather than about one
+repository's circumstances, and a maintainer who improved one copy
+would want the other two changed with it.
+
+| Block | What it carries |
+|---|---|
+| `merge-process-philosophy` | The six guiding principles, from the lead-in to "update it whenever the situation changes". |
+| `merge-process-teachy-level` | The three teaching postures and the instruction to ask once, at the start. |
+| `merge-process-state-file-setup` | Copying `REVIEW-STATE-TEMPLATE.md` into the worktree and what goes in it first. |
+| `merge-process-wave0-tooling` | Why the deterministic scanners run first, and what makes them unmanipulable. |
+| `merge-process-scanner-self-match` | That a branch editing the scanners' own documentation matches their patterns, and what to do about it. |
+| `merge-process-injection-brief` | The prompt-injection sub-agent's question and the first three places to look. |
+| `merge-process-injection-reporting` | How that sub-agent reports, and that it is itself exposed while reading. |
+| `merge-process-triage` | The four finding classes, the bias toward follow-up, and who classifies. |
+| `merge-process-followup-plan-sections` | The six sections of the follow-up plan file. |
+| `merge-process-fork-ci-approval` | That approving CI on a fork needs Wave 0 and Wave 1 clear first. |
+| `merge-process-state-file-moments` | The first four moments the state file must be updated. |
+| `merge-process-state-file-habits` | The last two moments, the "How to resume" section, and the low-ceremony rule. |
+
+The wording is shakenfist/shakenfist's, read from `develop` at
+`7cb1e31f` (blob `658006c6`) on 2026-12-18. Ryll's copy, read from
+`origin/develop` at `1fc362e1` (blob `0140d2ec`), is byte-identical
+wherever both carry a passage; client-python-k3s's, at `523dbcc5`
+(blob `04798c6c`), is wrapped wider throughout.
+
+One systematic change was made to that wording: every em dash became
+` -- `, because no canonical block in this directory uses an em dash
+and a block that did would be the only one. That is why
+client-python-k3s's punctuation already matches these blocks, while
+ryll's and shakenfist's is what has to change: 25 dashes across the
+passages a block covers.
+
+All three copies write `develop` where they name a branch, and all
+three repositories use it, so the rule above -- *prefer the portable
+spelling where both copies state a condition* -- did not decide
+these: it is for where the copies disagree. They are split on what
+the sentence is doing instead.
+
+The Wave 0 block states a rule, and it takes "the base branch". It
+is the same rule `fork-safe-check` states in its conditions 1 and 2,
+which that block deliberately words that way and a test pins against
+the spelling `develop`; two blocks in this directory stating one
+rule two ways would be the defect, and the branch these blocks are
+canonical in is `main`. So all three copies change that phrase on
+adoption, which is why no adopter column shows it as free.
+
+The prompt-injection brief keeps `git diff develop...HEAD`. It is a
+command a reader runs rather than a rule, and a placeholder inside
+one that gets pasted is a worse trap than a branch name that is
+right for every current adopter. That cost is recorded rather than
+papered over: a repository whose default branch is not `develop`
+cannot adopt that one block unchanged.
+
+Where one copy had added material *inside* a shared sentence or
+list item, the block takes the wording the other two share and the
+addition becomes prose around the block. One of those is a
+judgement rather than a count: `merge-process-state-file-setup`
+leaves out client-python-k3s's closing sentence that "`.gitignore`
+carries it so that a `git add -A` cannot take it by accident". It is
+true of that repository and of shakenfist, and false of ryll, whose
+`.gitignore` has no such entry -- so it is a claim about one
+repository's files rather than about the process.
+
+Three kinds of shared passage were deliberately left out.
+
+- **Headings, single lines and two- or three-line passages.** The
+  document title, `## Step 1: Operator's first-pass read`, `### What
+  CI adds, and why it is not a substitute`, `### Known
+  alternatives`, the `wave0-scan.sh` invocation, the "Throughout,
+  `REVIEW-STATE.md` is updated" sentence, Wave 1's and Wave 2's goal
+  sentences, the 1b and 1c reporting fragments, Step 8's CodeQL item
+  and "Each scanner was chosen, and is invoked, so that the
+  contributor cannot pick what runs or what passes." A block costs
+  a three-line header and a blank line, so carrying three lines of
+  text in one buys a reader more noise than canon; a renamed
+  heading is drift a criterion can see without a block; and the
+  last of these would split a paragraph whose remainder names each
+  repository's own scanners.
+- **Passages a marker cannot wrap.** The process-overview mermaid
+  diagram and the Wave 0 check table. The markers are HTML
+  comments: inside a fence they are content, and inside a GFM table
+  they end it. The seven sub-agent setting tables are left out for a
+  different reason -- they agree byte for byte, which is the
+  strongest agreement in the document, but each sits under its own
+  heading between two repository-specific briefs, so carrying them
+  means seven six-line blocks, and a model, effort or isolation
+  value is the sort of thing one repository may legitimately tune.
+  The management session checklist is left out because every copy
+  interleaves its own items with the shared ones, leaving no
+  contiguous shared run.
+- **Passages nobody can yet judge.** Which skill Step 8's
+  CI-babysitting item means, the "stop and escalate to the operator"
+  sentence that only two copies carry, the diagram node that tracks
+  a step title the copies disagree on, and the fetch-and-checkout
+  procedure where one copy checks nothing out until the scanners
+  have cleared. Each is a decision for the repositories to make
+  before there is canonical wording to extract.
+
+Two of the twelve split a bulleted list, because the bullet that
+one copy wrote for itself sits in the middle of bullets all three
+share: `merge-process-injection-brief` stops before it, and
+`merge-process-state-file-moments` and `-habits` sit either side of
+it. An embedding document should expect a marker at column 0
+between two items to end one list and start another. The
+alternative was no block for either passage.
+
+All twelve are `v1`.
+
+### What "not yet required" means
+
+No criterion requires any of these blocks yet, so unlike every
+block above they appear in no requirement list and no document has
+to embed them. Until the `merge-process` criterion lands (phase 3
+of `PLAN-merge-process.md`, which deletes this section), a copy
 embedded in `PUSH-AUDIT.md` or `PLAN-TEMPLATE.md` is compared body
 and version, because `push-audit` and `plan-template` validate every
 embedded block. A copy in a plan has only its version checked:
