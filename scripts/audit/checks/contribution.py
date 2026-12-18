@@ -82,8 +82,9 @@ WAVE0_TOOL_COLUMN = 'tool'
 #: subcommand, so a path there is invoked as a command.
 SCRIPT_RUNNERS = ('bash', 'sh', 'python3')
 
-#: Languages whose fenced blocks hold commands the operator runs.
-SHELL_LANGUAGES = ('sh', 'bash', 'shell', 'console')
+#: Languages whose fenced blocks hold commands the operator runs. `console`
+#: is left out: its lines carry prompts and sample output, not bare commands.
+SHELL_LANGUAGES = ('sh', 'bash', 'shell')
 
 #: `bash <(git show <ref>:<path>)`, the form the copies use to run a
 #: scanner out of the base branch rather than the contributor's tree.

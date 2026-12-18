@@ -104,7 +104,11 @@ Thirteen blocks are required:
 A block is a finding when it is absent, when it carries a version older
 than the canonical one, when its wording has drifted from the canonical
 copy, when it is embedded twice, and when its begin marker has no end
-marker of its own. Each finding names the canonical file to copy from,
+marker of its own. Every shared block embedded in the document is
+compared, not only the thirteen required ones, so a block with no
+canonical copy in `templates/shared-blocks/` -- a fourteenth block, or
+one whose canonical file has been deleted -- is a finding too ("unknown
+shared block"). Each finding names the canonical file to copy from,
 which is always `templates/shared-blocks/<block name>.md` in the
 development repository.
 
@@ -130,7 +134,10 @@ The step is found by its `##` heading, which names Wave 0; the copies
 punctuate the rest of that heading differently, so only those two words
 and the heading level are matched. It runs to the next heading of the
 same level or higher, so the notes a copy hangs below it are part of
-it. Three states have three verdicts:
+it. The scanner table is recognised by a header of exactly
+`Check | Tool | Looks for`, in that order; a renamed, reordered or
+extra column is the "no longer introduces the scanner table" verdict
+below. Three states have three verdicts:
 
 | State of the step | Verdict |
 |---|---|
@@ -147,7 +154,7 @@ Two kinds of path are read out of the step, and which kind a path is
 depends on where it is written rather than on what it looks like:
 
 * **A path invoked as a command** is the command word of a line in a
-  fenced shell block of the step, or the script argument to `bash`,
+  fenced `sh`, `bash` or `shell` block of the step (not `console`), or the script argument to `bash`,
   `sh` or `python3` there, including through the
   `bash <(git show <ref>:<path>)` form the copies use to run a scanner
   out of the base branch. The ref is not part of the path. Such a path

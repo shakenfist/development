@@ -455,6 +455,18 @@ class MergeProcessTest(CheckTestCase):
             result, containing='no longer introduces a "| Check | Tool | '
                                'Looks for |" table')
 
+    def test_a_console_fence_is_not_read_as_commands(self):
+        step = wave0_step(table=scanner_table(), commands=[])
+        step = step.replace(
+            '## Step 2', '```console\n$ tools/foo.py:12: error\n```\n\n## Step 2')
+        self.assert_pass(self.verdict(self.document(wave0=step)))
+
+    def test_a_four_column_scanner_table_is_not_the_scanner_table(self):
+        table = ('| Check | Tool | Looks for | Notes |\n|---|---|---|---|\n'
+                 f'| Secrets | `{SCANNER}` | x | y |\n')
+        result = self.verdict(self.document(wave0=wave0_step(table=table)))
+        self.assert_fail(result, containing='no longer introduces')
+
     def test_a_command_the_repository_does_not_have_fails(self):
         result = self.verdict(self.document(wave0=wave0_step(
             table=scanner_table(), commands=['tools/absent.sh'])))
