@@ -73,10 +73,6 @@
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
     },
-    ".github/workflows/renovate-fleet.yml": {
-      "sha": "c540576e904095b4d55f7a8ed84c8abdea10cc9b",
-      "date": "2026-12-13"
-    },
     ".github/workflows/secret-scan.yml": {
       "sha": "06815927ddee6c25cc2ce8d62656563f70432025",
       "date": "2026-11-16"
@@ -381,10 +377,6 @@
       "sha": "1570d3de012bb3f70dd2a1b4c0b10ad22f20918b",
       "date": "2026-12-18"
     },
-    "docs/consistency-audits.md": {
-      "sha": "17983e908ed947da853ad69ce83668126917d505",
-      "date": "2026-12-18"
-    },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
       "date": "2026-12-03"
@@ -412,10 +404,6 @@
     "scripts/audit-check.py": {
       "sha": "6153b1563add775b6b70ef2fb800504a91a55db4",
       "date": "2026-12-18"
-    },
-    "scripts/audit-manage-issues.py": {
-      "sha": "72daf57dae5fe26a914ecd75b1f345badd68a002",
-      "date": "2026-10-21"
     },
     "scripts/audit-raised.py": {
       "sha": "767d4b5a1c62d1b4e34b96b88d8e6b40c00e950d",
@@ -501,10 +489,6 @@
       "sha": "ba5846fdda2b52e4535ccc2b9b67cd7337cbf90d",
       "date": "2026-12-09"
     },
-    "scripts/audit/github.py": {
-      "sha": "772572eac09fa77019ee4e6ac01652aef62f90a8",
-      "date": "2026-10-20"
-    },
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
@@ -541,10 +525,6 @@
       "sha": "65a919fe6631e5a5048e124f89fc6e5a53c65b48",
       "date": "2026-12-01"
     },
-    "scripts/audit/text/shared_blocks.py": {
-      "sha": "b379c2cdddfe65b8a6018e3897abd5ce3892e34b",
-      "date": "2026-10-28"
-    },
     "scripts/audit/web.py": {
       "sha": "cb09a1e8901f5d23fd4aa1a0ad897628973c2bed",
       "date": "2026-12-18"
@@ -552,10 +532,6 @@
     "scripts/audit_common.py": {
       "sha": "46e35a9bc799f7b392ca9394edcc266a4bdb5b35",
       "date": "2026-10-18"
-    },
-    "scripts/audit_snapshot.py": {
-      "sha": "f361c2fade3b5a100cf768df1414486563eaf749",
-      "date": "2026-12-18"
     },
     "scripts/check-audit-smoke.py": {
       "sha": "016f302a2d95f8b6a35e50b677ca86429711886a",
@@ -585,10 +561,6 @@
       "sha": "531d26fbe639291831bc7dff3a4959a702b09fe8",
       "date": "2026-09-04"
     },
-    "scripts/tests/base.py": {
-      "sha": "4f10c2c0a811bce10cc137922dedb9992d03ce26",
-      "date": "2026-12-03"
-    },
     "scripts/tests/fake_issues.py": {
       "sha": "10460b6ae248872a437175ef41c04844a8d319a3",
       "date": "2026-10-18"
@@ -600,10 +572,6 @@
     "scripts/tests/test_audit_common.py": {
       "sha": "cdae27ad94220840281832f75e1545e7880b438b",
       "date": "2026-10-18"
-    },
-    "scripts/tests/test_audit_seams.py": {
-      "sha": "e0b7885d05aeecc8af360b72ba9c75eedf7789b0",
-      "date": "2026-12-03"
     },
     "scripts/tests/test_audit_snapshot.py": {
       "sha": "d788c3ae861d9af82140fd0c092d96b05ac914e7",
@@ -696,10 +664,6 @@
     "scripts/tests/test_mach33labs_links.py": {
       "sha": "3ff23b8e3eb61b7aef5141f98a46b0717a6f9856",
       "date": "2026-12-18"
-    },
-    "scripts/tests/test_manage_issues.py": {
-      "sha": "a95f13092003fb574e8d8a84d2ec91c378d22220",
-      "date": "2026-11-15"
     },
     "scripts/tests/test_markdown.py": {
       "sha": "4ffcf07f64253eee48e60b22e8ed1ba34b1e7198",

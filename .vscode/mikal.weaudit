@@ -365,10 +365,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/github.py",
-      "author": "mikal"
-    },
-    {
       "path": "templates/release-automation-rust/propose-release.sh",
       "author": "mikal"
     },
@@ -402,10 +398,6 @@
     },
     {
       "path": "scripts/tests/test_repo.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit-manage-issues.py",
       "author": "mikal"
     },
     {
@@ -446,10 +438,6 @@
     },
     {
       "path": "docs/audits/review-tracking-templates.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/text/shared_blocks.py",
       "author": "mikal"
     },
     {
@@ -530,10 +518,6 @@
     },
     {
       "path": "docs/audits/plan-audit-phase.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_manage_issues.py",
       "author": "mikal"
     },
     {
@@ -797,10 +781,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_audit_seams.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/runners.py",
       "author": "mikal"
     },
@@ -854,10 +834,6 @@
     },
     {
       "path": "scripts/tests/test_plans.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/base.py",
       "author": "mikal"
     },
     {
@@ -1077,10 +1053,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/scope-coverage.md",
       "author": "mikal"
     },
@@ -1121,18 +1093,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/bypass-actor-identity.md",
       "author": "mikal"
     },
@@ -1142,10 +1102,6 @@
     },
     {
       "path": "docs/automated-pr-review.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit_snapshot.py",
       "author": "mikal"
     },
     {
