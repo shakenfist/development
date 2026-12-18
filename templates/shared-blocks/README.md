@@ -225,7 +225,9 @@ Three kinds of shared passage were deliberately left out.
   CI adds, and why it is not a substitute`, `### Known
   alternatives`, the `wave0-scan.sh` invocation, the "Throughout,
   `REVIEW-STATE.md` is updated" sentence, Wave 1's and Wave 2's goal
-  sentences, the 1b and 1c reporting fragments, Step 8's CodeQL item
+  sentences, Step 6's "This step is **mandatory** and happens
+  **before merge**" sentence and "Also update:" lead-in, the 1b and
+  1c reporting fragments, Step 8's CodeQL item
   and "Each scanner was chosen, and is invoked, so that the
   contributor cannot pick what runs or what passes." A block costs
   a three-line header and a blank line, so carrying three lines of
@@ -272,7 +274,14 @@ These blocks presuppose their embedding document: a
 `tools/wave0-scan.sh`. "This file" in
 `merge-process-scanner-self-match` and "Throughout" in
 `merge-process-state-file-setup` mean that document, so a repository
-without those cannot adopt them unchanged.
+without those cannot adopt them unchanged. They also presuppose its
+step numbering: `merge-process-state-file-setup` says "Also at Step
+0", `merge-process-teachy-level` routes findings "in Step 5" and
+cites "(see Step 0)", and `merge-process-state-file-moments` names
+Step 0 and the triage decision in Step 5. A runbook that numbers or
+orders its steps differently cannot adopt them unchanged either.
+In `merge-process-fork-ci-approval`, "this" means the fork section
+the block is embedded in, not the block.
 
 All twelve are `v1`.
 

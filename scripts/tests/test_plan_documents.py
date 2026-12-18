@@ -341,7 +341,24 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                         f'templates/shared-blocks/{name}:{number} is '
                         f'{len(line)} columns; rewrap it at 70')
 
-    def merge_process_names(self):
+    def test_canonical_blocks_use_no_em_dash(self):
+        # The README's normalisation rule: blocks use ' -- '.
+        names = sorted(n for n in os.listdir(SHARED_BLOCKS_DIR)
+                       if n.endswith('.md') and n != 'README.md')
+        for name in names:
+            with self.subTest(block=name):
+                with open(os.path.join(SHARED_BLOCKS_DIR, name),
+                          encoding='utf-8') as f:
+                    self.assertNotIn(
+                        '\u2014', f.read(),
+                        f'{name} has an em dash; use " -- "')
+
+    def test_merge_process_template_is_documented(self):
+        self.assertIn('templates/merge-process/', repo_text('README.md'))
+        self.assertIn('## How drift is caught',
+                      repo_text('templates', 'merge-process', 'README.md'))
+
+    def _merge_process_names(self):
         names = sorted(n[:-3] for n in os.listdir(SHARED_BLOCKS_DIR)
                        if n.startswith('merge-process-') and n.endswith('.md'))
         self.assertTrue(names)
@@ -353,7 +370,7 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
         # SHAs: these files are pasted into repositories this one does
         # not control.
         sha = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
-        for name in self.merge_process_names():
+        for name in self._merge_process_names():
             with self.subTest(block=name):
                 blocks = shared_blocks.extract_shared_blocks(
                     repo_text('templates', 'shared-blocks', f'{name}.md'))
@@ -367,7 +384,7 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                 self.assertIsNone(sha.search(body))
 
     def test_merge_process_blocks_are_listed_and_counted_in_both_readmes(self):
-        names = self.merge_process_names()
+        names = self._merge_process_names()
         words = {12: 'twelve'}
         for readme in (('templates', 'merge-process', 'README.md'),
                        ('templates', 'shared-blocks', 'README.md')):
@@ -375,7 +392,13 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
             with self.subTest(readme='/'.join(readme)):
                 for name in names:
                     self.assertIn(f'`{name}`', text)
-                self.assertIn(words.get(len(names), '?'), text.lower())
+                word = words.get(len(names))
+                if word is None:
+                    self.fail(f'{len(names)} blocks: add the spelled-out '
+                              f'count to words and to both READMEs')
+                self.assertIn(
+                    word, text.lower(),
+                    f'{"/".join(readme)} does not say "{word}" blocks')
 
 
 class ForkSafeCheckBlockTest(unittest.TestCase):
