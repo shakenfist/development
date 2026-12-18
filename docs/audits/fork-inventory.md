@@ -121,8 +121,11 @@ object with two required keys:
 ```
 
 The workflow file is the name inside `.github/workflows/`, with no
-directory, and the job id is the key under `jobs:`. The key is split at
-the first colon.
+directory, and the job id is the key under `jobs:`. The key is matched
+whole against `<workflow file>:<job id>`; it is split at the first colon
+only to check that each half is present and the file half has no
+directory, so `ci.yml:lane:extra` names no job and `ci.yml:lane` is
+reported as having no entry.
 
 `exposure` is one of five levels and nothing else:
 
@@ -162,7 +165,7 @@ JSON, and not YAML, for the same reason as the posture declaration:
 this repository is held to the standard library plus the `git` and `gh`
 CLIs, and a line-based parser for a second file would be a second parse
 of the same kind of thing. The job list the check measures against
-comes from the one workflow parse every criterion shares, so a
+comes from the same reading rules and cached file contents every criterion shares, so a
 workflow's shape is read the same way on both sides.
 
 The failure modes are each a verdict with a reason, never a traceback.
@@ -198,6 +201,15 @@ that each job has had one sentence written about it. A job a fork
 cannot reach, a GitHub-hosted job and a job calling a workflow in
 another repository are not asked for. An entry for any of them is
 accepted and read like any other.
+
+One GitHub-hosted shape is among those not asked for: a
+`pull_request_target` job that checks out the head, which `fork-guards`
+keeps in its population because the base repository's secrets reach
+fork code whatever the runner. Only `fork-guards`' step scan covers it.
+
+An `UNREACHABLE` entry on a job the check found reachable is accepted
+too. The reachability parse is deliberately over-inclusive, so a
+maintainer may be describing a job the parse over-includes.
 
 **`RUNS_PR_CODE` on a job reached by `pull_request_target`.** The
 trigger runs with the base repository's secrets on a fork's pull

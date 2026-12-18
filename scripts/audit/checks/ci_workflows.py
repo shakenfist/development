@@ -3003,10 +3003,9 @@ def runner_of_head_job(job):
 def fork_posture_value(repo):
     """The declared posture and the declaration it came from, or a reason it is not readable.
 
-    Returns (posture, declaration, None) or (None, None, reason). Split
-    from the documentation pointer because the posture is all a
-    criterion gated by it needs, and a missing pointer is `fork-guards`'
-    finding rather than a reason to stop reading the posture.
+    Returns (posture, declaration, None) or (None, None, reason). The
+    posture alone, for a criterion gated on it; a missing documentation
+    pointer is `fork-guards`' finding, not a reason to stop reading it.
     """
     content = repo.read(FORK_POSTURE_FILE)
     if content is None:
@@ -3200,9 +3199,10 @@ class ForkInventory(Check):
         posture, _declared, problem = fork_posture_value(repo)
         if problem is not None:
             if not repo.exists(FORK_POSTURE_FILE):
-                return (f'No posture declared, so fork-guards is the open finding: '
+                return (f'No posture declared, so fork-guards has the open finding where it has a fork-reachable job: '
                         f'there is no {FORK_POSTURE_FILE}')
-            return f'The posture declaration is unreadable, which fork-guards reports: {problem}'
+            return (f'The posture declaration is unreadable, which fork-guards reports where it has '
+                    f'a fork-reachable job: {problem}')
         if posture == 'guards':
             return (f'Posture "guards" in {FORK_POSTURE_FILE}: a guard on every job is the '
                     f'same assurance by another route, and fork-guards measures it')

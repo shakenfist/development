@@ -4784,7 +4784,7 @@ class ForkInventoryTest(CheckTestCase):
 
     def test_no_posture_declaration_is_not_applicable_and_names_fork_guards(self):
         result = self.assert_skip(self.run_check(self.lanes(), posture=None, inventory=self.entries()),
-                                  containing='No posture declared, so fork-guards is the open finding')
+                                  containing='No posture declared, so fork-guards has the open finding')
         self.assertIn(ci_workflows.FORK_POSTURE_FILE, result['details'])
 
     def test_an_unreadable_posture_declaration_is_not_applicable_and_names_fork_guards(self):
@@ -4890,7 +4890,7 @@ class ForkInventoryTest(CheckTestCase):
         self.assertTrue(workflows.GITHUB_HOSTED_LABEL_RE.search('ubuntu-22-04'))
         self.assertIsNone(workflows.GITHUB_HOSTED_LABEL_RE.fullmatch('ubuntu-22-04'))
         body = '    runs-on: [self-hosted, ubuntu-22-04]\n    steps:\n      - run: make test\n'
-        self.assertEqual((True), ci_workflows.fork_lane_self_hosted(body)[1])
+        self.assertIs(True, ci_workflows.fork_lane_self_hosted(body)[1])
 
     def test_a_guarded_job_still_needs_an_entry(self):
         # A guard is matched and not evaluated, so it is not a reason to leave a job undescribed.
