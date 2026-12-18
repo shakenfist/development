@@ -2637,6 +2637,10 @@ FORK_POSTURES = ('guards', 'approval', 'both')
 #: `pull_request_target` is a different key rather than a longer
 #: spelling of `pull_request`, which is why PR_TRIGGER_RE above -- which
 #: excludes it deliberately -- cannot stand in here.
+#: A workflow that writes `on: {pull_request: {}}`, or quotes the `"on":`
+#: key, matches none of the readers and reads as having no fork trigger,
+#: which makes the repository `not_applicable`. See fork_triggers() in
+#: tools/fork-lane-survey.py, which shares both blind spots.
 FORK_TRIGGER_EVENTS = ('pull_request', 'pull_request_target')
 
 
@@ -2695,6 +2699,9 @@ FORK_HEAD_REFERENCE_RE = re.compile(
 #: action. A bare `git fetch` is excluded on purpose: fetch-then-`git
 #: log`, `git diff` or a scanner reading `--log-opts` is the data-only
 #: shape a fork-safe lane is made of, and refusing it refuses the lane.
+#: The verb and the head reference must share one `run:` step: a head fetched
+#: into a local ref in one step and checked out in a later one, or checked
+#: out by a non-`actions/checkout` action, reads as data-only.
 #: Everything here puts the ref's content somewhere the job will run it
 #: -- including the four that reach the tree without the word
 #: "checkout" in them, which is what makes them easy to leave out.
@@ -2972,6 +2979,15 @@ def repository_has_self_hosted_job(repo):
     return False
 
 
+def fork_lane_runner_text(job):
+    """How a finding names a job's runner, hedged where the runner is not resolved."""
+    if job['self_hosted'] is None:
+        if job['runs_on']:
+            return f'a runner this check cannot resolve ({job["runs_on"]})'
+        return 'a runner this check cannot resolve (a runs-on mapping or no labels)'
+    return job['runs_on']
+
+
 def fork_posture_declaration(repo):
     """The declared posture and documentation pointer, or a reason it is not readable.
 
@@ -2984,6 +3000,10 @@ def fork_posture_declaration(repo):
     """
     content = repo.read(FORK_POSTURE_FILE)
     if content is None:
+        if repo.exists(FORK_POSTURE_FILE):
+            return None, None, (
+                f'{FORK_POSTURE_FILE} exists but cannot be read: it is a directory, a symlink '
+                f'out of the repository, or larger than the audit reads')
         return None, None, f'there is no {FORK_POSTURE_FILE}'
     try:
         declared = json.loads(content)
@@ -3011,7 +3031,7 @@ def fork_posture_declaration(repo):
             f'names the repository-relative path to the prose that states the posture, '
             f'with an optional #anchor')
 
-    path, _, anchor = documented.partition('#')
+    path, _, anchor = documented.strip().partition('#')
     prose = repo.read(path) if path else None
     if prose is None:
         return None, None, (
@@ -3097,8 +3117,8 @@ class ForkGuards(Check):
         findings = []
         if posture in ('guards', 'both'):
             findings += [
-                f'{job["workflow"]}: job {job["job"]} runs on {job["runs_on"]} for a fork '
-                f'pull request with no guard and no "audit-ok: fork-guards" marker'
+                f'{job["workflow"]}: job {job["job"]} runs on {fork_lane_runner_text(job)} for a '
+                f'fork pull request with no guard and no "audit-ok: fork-guards" marker'
                 for job in lanes
                 if job['runs_on'] is not None and 'pull_request' in job['events']
                 and not job['guarded'] and not job['allowlisted']]
@@ -3108,7 +3128,8 @@ class ForkGuards(Check):
             f'{job["runs_on"] or "the runner of " + job["uses"]} '
             f'with this repository\'s secrets and nothing holds it'
             for job in lanes
-            if 'pull_request_target' in job['events'] and job['head_content']]
+            if 'pull_request_target' in job['events'] and job['head_content']
+            and not job['guarded']]
 
         if findings:
             return self.fail(

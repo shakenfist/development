@@ -18,15 +18,35 @@ anything, a maintainer cannot tell what approving one costs, and the
 next job added is added with nobody holding a rule it has to meet.
 
 The criterion applies to a repository with at least one self-hosted
-job a fork's `pull_request` can reach. That is the population where
+job a fork's `pull_request` or `pull_request_target` can reach. That is the population where
 the question has teeth: this fleet's self-hosted runners hold the key
 that reaches every node in the CI mesh, so a fork's code executing in
 one of those jobs reaches the cluster estate, while a GitHub-hosted
 runner carries none of the fleet's credentials and is destroyed after
 the job. A repository with no such job is `not_applicable`, with the
-reason named -- no self-hosted job, or none a `pull_request` reaches
+reason named -- no self-hosted job, or none a fork event reaches
 -- rather than a bare skip, because "nothing to guard here" and "not
 measured" read the same on a compliance page otherwise.
+
+Two trigger spellings read as no trigger at all, so a repository
+written that way is `not_applicable` and closes any open issue: a
+flow mapping (`on: {pull_request: {}}`) and a quoted `"on":` key.
+`tools/fork-lane-survey.py` shares both blind spots. The corpus entry
+for the flow mapping asserts nothing for that reason: both readers
+return unreachable and the parity test only compares them.
+
+An unresolvable `runs-on:` (an expression, or a `group:`/`labels:`
+mapping) is kept in scope deliberately, and its finding says the
+runner could not be resolved rather than naming one. A head fetched
+in one step and checked out in a later one, or checked out by an
+action other than `actions/checkout`, reads as data-only.
+
+The `#anchor` in `documented` is a comparison key, not a link: it is
+matched with hyphens folded to spaces, so a heading carrying
+punctuation (`## Fork pull requests: the runner pool`) needs the
+anchor written with that punctuation, which is not the slug GitHub
+mints. The failure direction is safe: a dangling pointer is never
+read as resolved.
 
 Self-hosted is read as the complement of the GitHub-hosted labels,
 matched whole rather than by substring: a label is GitHub's if it

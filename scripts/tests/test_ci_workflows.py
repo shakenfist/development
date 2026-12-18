@@ -4440,6 +4440,34 @@ class ForkGuardsTest(CheckTestCase):
              "this repository's secrets and nothing holds it"],
             result['findings'])
 
+    def test_a_guarded_pull_request_target_head_checkout_is_not_a_finding(self):
+        self.assert_pass(self.run_check(
+            self.lanes(triggers=ON_PULL_REQUEST_TARGET, steps=HEAD_CHECKOUT_STEPS,
+                       condition=FORK_GUARD),
+            self.declare('guards')))
+
+    def test_an_unresolvable_runner_is_named_as_unresolved(self):
+        for runs_on, expected in (
+                ('${{ matrix.runner }}', 'a runner this check cannot resolve (${{ matrix.runner }})'),
+                ('\n      group: fleet', 'a runner this check cannot resolve (a runs-on mapping')):
+            with self.subTest(runs_on=runs_on):
+                self.fresh_fixture()
+                self.assert_finding(self.run_check(self.lanes(runs_on=runs_on),
+                                                   self.declare('guards')),
+                                    expected)
+
+    def test_an_unreadable_declaration_is_not_reported_as_absent(self):
+        self.fixture.workflows(self.lanes())
+        self.fixture.write_all({'docs/ci.md': self.PROSE})
+        os.makedirs(os.path.join(self.fixture.path, ci_workflows.FORK_POSTURE_FILE))
+        result = self.check(has_workflows_dir=True)
+        self.assert_fail(result)
+        self.assertIn('cannot be read', result['details'])
+
+    def test_a_documented_path_with_surrounding_whitespace_resolves(self):
+        self.assert_pass(self.run_check(self.lanes(), self.declare('approval', ' docs/ci.md '),
+                                        ))
+
     def test_every_verb_that_moves_the_tree_is_a_finding(self):
         # The verb is what separates a fork-safe lane from a job that
         # runs fork code, so the list has to hold every way a script
