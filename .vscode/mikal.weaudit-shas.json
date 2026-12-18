@@ -93,10 +93,6 @@
       "sha": "4b4894d16b611023e42f686aa9469eb19780eafe",
       "date": "2026-12-18"
     },
-    "README.md": {
-      "sha": "6e7458c713b92349ecbaba84ea5dd9a80d3d957b",
-      "date": "2026-12-11"
-    },
     "SECURITY.md": {
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
@@ -404,10 +400,6 @@
     "docs/renovate-measurement.md": {
       "sha": "572fbde53242252f65005ca978368e7a57179852",
       "date": "2026-12-11"
-    },
-    "docs/templates.md": {
-      "sha": "c56aa0a086cd51b22abf70cca5fd8c7970b2c52b",
-      "date": "2026-12-03"
     },
     "renovate-fleet.json": {
       "sha": "0f1b2c854868db0ed13968e0528b50c2fa62083a",

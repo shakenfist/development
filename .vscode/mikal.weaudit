@@ -833,10 +833,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/templates.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/cloud-runner-size.md",
       "author": "mikal"
     },
@@ -1066,10 +1062,6 @@
     },
     {
       "path": "scripts/tests/test_github_api.py",
-      "author": "mikal"
-    },
-    {
-      "path": "README.md",
       "author": "mikal"
     },
     {
