@@ -1868,6 +1868,121 @@ frozen lines and test module fails
 `test_check_order_matches_the_frozen_list`, the other frozen-table
 tests and `test_every_check_is_reachable_from_a_test_module`.
 
+#### 3a measurement
+
+Measured 2026-12-18 with `GhCli` from `scripts/audit/github.py`, one
+GraphQL query per page (100 pull requests, oldest first, selecting
+`headRepository { nameWithOwner }`; fork provenance is a null
+`headRepository` or a `nameWithOwner` different from the base
+repository's). Each history was fully enumerated so the positions are
+exact; a real scan would stop earlier. Sequential, one process, no
+retries. Scripts are in the 3a scratch directory, not in the tree.
+Counts moved while measuring: shakenfist is 3,667 here against the
+3,662 recorded in *What the survey found*, five newer pull requests
+and not a disagreement.
+
+Position is the pull request's ordinal divided by the history size,
+counting from the oldest (0.00) to the newest (1.00). "Pages to first
+hit" is the number of 100-pull-request pages an early-exit scan reads
+before it can stop, oldest-first / newest-first.
+
+| Repository | PRs | Provenance | Author-exclusion | Calls (= pages) | Wall s | Earliest / latest position | Pages to first hit (old / new) |
+|---|---|---|---|---|---|---|---|
+| actions | 228 | 1 | 1 | 3 | 1.9 | 1.00 / 1.00 | 3 / 1 |
+| agent-python | 151 | 1 | 1 | 2 | 1.2 | 0.25 / 0.25 | 1 / 2 |
+| client-python | 367 | 22 | 2 | 4 | 2.8 | 0.01 / 0.99 | 1 / 1 |
+| client-python-k3s | 122 | 2 | 2 | 2 | 1.3 | 0.97 / 0.98 | 2 / 1 |
+| kerbside | 602 | 3 | 3 | 7 | 4.6 | 0.00 / 0.00 | 1 / 6 |
+| kerbside-patches | 2133 | 3 | 3 | 22 | 17.3 | 0.00 / 0.09 | 1 / 20 |
+| ryll | 617 | 9 | 9 | 7 | 4.4 | 0.02 / 0.82 | 1 / 2 |
+| shakenfist | 3667 | 181 | 15 | 37 | 25.1 | 0.01 / 1.00 | 1 / 1 |
+| development | 457 | 0 | 0 | 5 | 3.1 | - | - |
+| instar | 407 | 0 | 0 | 5 | 3.1 | - | - |
+| andris | 143 | 0 | 0 | 2 | 1.2 | - | - |
+| clingwrap | 149 | 0 | 0 | 2 | 1.5 | - | - |
+| hunkydory | 151 | 0 | 0 | 2 | 1.3 | - | - |
+| occystrap | 179 | 0 | 0 | 2 | 1.2 | - | - |
+| divergulent | 113 | 0 | 0 | 2 | 1.3 | - | - |
+| library-utilities | 93 | 0 | 0 | 1 | 0.6 | - | - |
+| visual-digest-rust | 70 | 0 | 0 | 1 | 0.6 | - | - |
+| sfui | 68 | 0 | 0 | 1 | 0.5 | - | - |
+| client-python-ova | 59 | 0 | 0 | 1 | 0.5 | - | - |
+| cloudgood | 30 | 0 | 0 | 1 | 0.6 | - | - |
+| kerbside-client | 29 | 0 | 0 | 1 | 0.6 | - | - |
+| uncalibrated-sextant | 25 | 0 | 0 | 1 | 0.5 | - | - |
+| teneral | 17 | 0 | 0 | 1 | 0.5 | - | - |
+
+The Author-exclusion column is the *Situation* table; repositories
+absent from it are 0 (the fork-count prose below it gives occystrap
+one, which is a fork and not a pull request).
+
+* **Selected set.** Provenance selects eight repositories: actions,
+  agent-python, client-python, client-python-k3s, kerbside,
+  kerbside-patches, ryll and shakenfist. That is the same eight the
+  author list found and below the twelve at which the plan offers
+  its two fallbacks, so neither fallback is triggered. The management
+  session owns that decision; this records only that the threshold is
+  not reached. `development` is not selected (0).
+* **Where the counts disagree.** Six repositories agree exactly.
+  shakenfist is 181 against 15 and client-python 22 against 2. Every
+  one of the extras is a pull request from an organisation member
+  working from a personal fork (165 of 181 and 20 of 22; the
+  organisation has six members); the non-member residue is 16 and 2,
+  against 15 and 2. The one extra in shakenfist is most likely a
+  pull request opened after the *Situation* count. No fork was found
+  under the base repository's own owner, and no pull request had a
+  null `headRepository`, so neither of Decision 2's edge cases is
+  exercised by live data; both stay covered by 3c's fixtures only.
+  The disagreement changes the count and not the set today, so it
+  does not move applicability now.
+* **What that disagreement is a fragility about.** Because members
+  work from personal forks, the applicability test keys on a
+  behaviour that is not external contribution: 165 of shakenfist's
+  181 and 20 of client-python's 22 are members. The sets agree only
+  because no repository's fork pull requests are *all* from members.
+  One member fork pull request against any of the fifteen selects
+  it, and the issue it then files is titled "External contribution
+  merge process" on a repository that has received none -- the
+  cry-wolf the back brief's first question is about. Recorded, not
+  fixed: the narrowing to non-member authors at measurement time is
+  already written as Decision 2's first fallback, and the trigger
+  for reaching for it is a repository selected whose provenance
+  count and author-exclusion count differ by its whole count.
+* **Worst single history.** shakenfist: 3,667 pull requests, 37
+  calls, 25.1 s to enumerate in full. It has fork contributions at
+  both ends, so an early exit reads one page either way.
+* **Worst steady-state weekly cost.** The largest history among the
+  fifteen repositories with no fork contribution is `development` at
+  457 pull requests, 5 pages, 3.1 s. These cannot exit early. All
+  fifteen together are 28 calls and 17.1 s; the whole fleet in full
+  is 112 calls and 75.7 s. **3b's page cap must exceed 5 pages of 100
+  with margin** (`instar`, 407, is next).
+* **Order.** The expectation that contributions sit near the newest
+  end is refuted. kerbside, kerbside-patches, client-python, ryll and
+  shakenfist have their earliest hit in the oldest 2 percent;
+  actions, client-python-k3s and agent-python are late or mid. Worst
+  case across the eight selected repositories is 3 pages oldest-first
+  (actions) and 20 newest-first (kerbside-patches), so oldest-first
+  is the cheaper order on this data. It is not safe in general: a
+  repository whose only contribution is recent costs a full read, as
+  actions nearly does.
+* **No single query.** None found. GraphQL `pullRequests` takes
+  `states`, `labels`, `headRefName`, `baseRefName`, `orderBy` and
+  `after`, with no head-repository filter, and the REST pulls list's
+  `head` filter needs a `user:branch`. `totalCount` is available
+  without paging, so the cap can be checked in the first call and
+  raised as an error before reading further. Aliasing several
+  repositories into one GraphQL document would cut calls, not pages.
+* **What 3b adds to the seam.** `GitHubClient` has no GraphQL
+  helper, no cursor loop and no pull-request listing method;
+  everything above was a loop of `answer(['api', 'graphql', '-f',
+  'query=...', '-F', ...], what, timeout=...)` in a scratch script,
+  with cursor and owner passed as `-F` variables. Nothing was done
+  outside the seam, but 3b needs a method that owns the loop, the
+  cap and the cursor, and `FakeGitHub` keys on the joined argument
+  list, so each page's cursor needs to be scriptable. No call failed
+  or needed a retry, so retry behaviour is unmeasured.
+
 #### Risks and mitigations
 
 * **The provenance scan is expensive enough to matter weekly.**
