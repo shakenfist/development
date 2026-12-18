@@ -363,6 +363,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/rust-function-length-lint.md',
         'template': None,
     },
+    'merge-process': {
+        'spec': 'docs/audits/merge-process.md',
+        'template': 'templates/merge-process/',
+    },
 }
 
 FROZEN_ISSUE_TITLES = {
@@ -445,6 +449,7 @@ FROZEN_ISSUE_TITLES = {
     'eol-producers': 'End-of-life runner labels offered',
     'source-size-ratchet': 'Source size ratchet',
     'rust-function-length-lint': 'Rust function length lint',
+    'merge-process': 'External contribution merge process',
 }
 
 #: The order of CHECKS, frozen. The module docstring of
@@ -533,6 +538,7 @@ FROZEN_CHECK_ORDER = [
     'mach33labs-package-urls',
     'source-size-ratchet',
     'rust-function-length-lint',
+    'merge-process',
 ]
 
 FROZEN_COLUMN_NAMES = {
@@ -810,13 +816,13 @@ class ContractTest(unittest.TestCase):
         ids = [check.id for check in CHECKS]
         self.assertEqual(sorted(ids), sorted(set(ids)))
 
-    def test_only_four_checks_take_a_constructor_argument(self):
+    def test_only_five_checks_take_a_constructor_argument(self):
         """Pins the set CheckTestCase.check(check_args=) exists for.
 
-        `base.py` and docs/consistency-audits.md both name these four
-        rather than pointing at a grep, because four is the content
+        `base.py` and docs/consistency-audits.md both name these five
+        rather than pointing at a grep, because five is the content
         of the sentence and not an accident of who calls it. Naming
-        them only stays honest if a fifth cannot appear quietly, so
+        them only stays honest if a sixth cannot appear quietly, so
         it is asserted here rather than left to a reader to re-derive.
         """
         takes_argument = {}
@@ -833,7 +839,8 @@ class ContractTest(unittest.TestCase):
             {'PushAudit': ['blocks_dir'],
              'PlanTemplate': ['blocks_dir'],
              'PlanSharedBlocks': ['blocks_dir'],
-             'SfuiVendor': ['canonical_url']},
+             'SfuiVendor': ['canonical_url'],
+             'MergeProcess': ['blocks_dir']},
             takes_argument)
 
     def test_every_check_declares_an_id(self):
@@ -867,7 +874,8 @@ class ContractTest(unittest.TestCase):
             'bypass-actor-identity',
             'default-branch-naming', 'delete-branch-on-merge',
             'github-security', 'header-sanitization', 'llm-doc-naming',
-            'mach33labs-homepage', 'merge-queue-config', 'mermaid-lint-ci',
+            'mach33labs-homepage', 'merge-process', 'merge-queue-config',
+            'mermaid-lint-ci',
             'plan-history-in-source', 'plan-source-references',
             'pyproject-usage', 'security-policy', 'source-size-ratchet',
         ], failed)

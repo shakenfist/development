@@ -51,11 +51,12 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import contribution, plans  # noqa: E402
 from audit.text import shared_blocks  # noqa: E402
 from tests.base import REPO_ROOT, FixtureRepo, repo_text  # noqa: E402
 
 
+MERGE_PROCESS_BLOCKS = contribution.MERGE_PROCESS_BLOCKS
 PLAN_STATUSES = plans.PLAN_STATUSES
 PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
 PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
@@ -414,12 +415,36 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
         self.assertIn('git diff develop...HEAD',
                       found['merge-process-injection-brief'][0])
 
-    def test_merge_process_blocks_are_required_by_nothing(self):
-        # Both READMEs say so; when a later phase changes it, the
-        # 'not yet required' sections in both are the text to delete.
+    #: Where the shared-blocks README's requirement list says which
+    #: document must embed these blocks. The clause is sliced out
+    #: between the end of the PLAN-TEMPLATE.md clause and its own, so
+    #: a name that lands in the wrong clause fails here.
+    CLAUSE_START = '`PLAN-TEMPLATE.md`;'
+    CLAUSE_END = '`MERGE-TEMPLATE.md`;'
+
+    def _merge_template_clause(self):
+        flat = ' '.join(repo_text('templates', 'shared-blocks',
+                                  'README.md').split())
+        where = 'templates/shared-blocks/README.md'
+        start = anchored(self, flat, self.CLAUSE_START, where)
+        end = anchored(self, flat, self.CLAUSE_END, where, start)
+        return flat[start + len(self.CLAUSE_START):end]
+
+    def test_merge_process_blocks_are_required_in_merge_template_only(self):
+        # Required in MERGE-TEMPLATE.md, and in neither plan document:
+        # these blocks presuppose that runbook's step numbering, so a
+        # PUSH-AUDIT.md or a plan told to embed one would be handed
+        # prose citing Step 0. Asserting only the two plan lists, as
+        # this did while nothing required the blocks, passes whatever
+        # the merge-process list says, so the list the check reads and
+        # the clause an adopter reads are both named.
+        clause = self._merge_template_clause()
         for name in self._merge_process_names():
-            self.assertNotIn(name, PUSH_AUDIT_BLOCKS)
-            self.assertNotIn(name, PLAN_TEMPLATE_BLOCKS)
+            with self.subTest(block=name):
+                self.assertIn(name, MERGE_PROCESS_BLOCKS)
+                self.assertIn(f'`{name}`', clause)
+                self.assertNotIn(name, PUSH_AUDIT_BLOCKS)
+                self.assertNotIn(name, PLAN_TEMPLATE_BLOCKS)
 
     def test_merge_process_blocks_are_listed_and_counted_in_both_readmes(self):
         names = self._merge_process_names()
@@ -445,8 +470,10 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
     The block is a rubric a reader applies, so what a test can pin is
     that each condition is present and that conditions 1 and 2 do not
     say `develop`: a repository's default branch is not always that.
-    The block must also stay out of every requirement list while the
-    README says it is not yet required.
+    The block is also required in `MERGE-TEMPLATE.md` now, and the
+    README section carrying its provenance has to name the document
+    requiring it: the last case below holds those two together, in
+    both directions.
     """
 
     CONDITIONS = (
@@ -522,23 +549,48 @@ class ForkSafeCheckBlockTest(unittest.TestCase):
             self.assertIn('base branch', condition, f'condition {number}')
             self.assertNotIn('develop', condition, f'condition {number}')
 
+    #: Every list a block can be required by, named by the document
+    #: it is the list for. A fourth list is a fourth entry here: the
+    #: README section is pinned against all of them, not against the
+    #: two that existed when the block was written.
+    REQUIREMENT_LISTS = (
+        ('PUSH-AUDIT.md', PUSH_AUDIT_BLOCKS),
+        ('PLAN-TEMPLATE.md', PLAN_TEMPLATE_BLOCKS),
+        ('MERGE-TEMPLATE.md', MERGE_PROCESS_BLOCKS),
+    )
+
     def test_not_yet_required_section_tracks_the_requirement_lists(self):
-        required = ('fork-safe-check' in PUSH_AUDIT_BLOCKS
-                    or 'fork-safe-check' in PLAN_TEMPLATE_BLOCKS)
+        """The README section says which document requires the block, or that none does.
+
+        Bidirectional on purpose. While `fork-safe-check` is in no
+        requirement list the README carries its *Blocks not yet
+        required* section; once a list requires it that heading is a
+        false statement about the fleet, and the section it headed --
+        two hundred lines of provenance -- must be renamed rather than
+        dropped, under a heading naming the document that requires it.
+        """
+        requiring = [document for document, names in self.REQUIREMENT_LISTS
+                     if 'fork-safe-check' in names]
         readme = repo_text('templates', 'shared-blocks', 'README.md')
-        heading = 'Blocks not yet required'
+        where = 'templates/shared-blocks/README.md'
+        not_yet = 'Blocks not yet required'
         self.assertEqual(
-            required, heading not in readme,
-            'when fork-safe-check joins a requirement list, delete the '
-            '"Blocks not yet required" section from the README (and '
-            'while it is in neither, the section must exist)')
-        if not required:
-            start = anchored(self, readme, heading,
-                             'templates/shared-blocks/README.md')
-            end = readme.find('\n## ', start)
-            section = readme[start:] if end == -1 else readme[start:end]
-            self.assertIn('`fork-safe-check`', section)
-            self.assertIn('merge-process', section)
+            bool(requiring), not_yet not in readme,
+            f'fork-safe-check is required in '
+            f'{", ".join(requiring) or "no document"}, so the README must '
+            f'{"not " if requiring else ""}carry its "{not_yet}" section')
+        start = anchored(self, readme,
+                         not_yet if not requiring else 'Blocks required in',
+                         where)
+        end = readme.find('\n## ', start)
+        section = readme[start:] if end == -1 else readme[start:end]
+        self.assertIn('`fork-safe-check`', section)
+        self.assertIn('merge-process', section)
+        for document in requiring:
+            self.assertIn(
+                document, section,
+                f'the section carrying the provenance does not say the '
+                f'block is required in {document}')
 
 
 class PlanStatusVocabularyBlockTest(unittest.TestCase):
@@ -560,6 +612,38 @@ class PlanStatusVocabularyBlockTest(unittest.TestCase):
         self.assertIn(
             'plan-status-vocabulary', PLAN_TEMPLATE_BLOCKS
         )
+
+
+class MergeProcessRequiredBlocksTest(unittest.TestCase):
+    """The blocks the criterion requires, against the page adopters read.
+
+    `templates/merge-process/README.md`'s table is what a repository is
+    told to embed; `MERGE_PROCESS_BLOCKS` is what it is measured
+    against. The table describes the twelve merge-process blocks and
+    not `fork-safe-check`, which is the fork-safety rubric and is
+    described in the shared-blocks README instead, so the criterion's
+    list is that table plus it. Drift either way tells adopters one
+    thing and measures them against another.
+    """
+
+    #: A row of the block table, which writes each name as a code span
+    #: in its first cell.
+    ROW_RE = re.compile(r'^\| `([a-z0-9-]+)` \|', re.MULTILINE)
+
+    def table_names(self):
+        names = self.ROW_RE.findall(
+            repo_text('templates', 'merge-process', 'README.md'))
+        self.assertTrue(names)
+        return names
+
+    def test_the_required_blocks_are_the_table_plus_fork_safe_check(self):
+        # Compared as a list, so the order the constant claims to be in
+        # is pinned too, and so a name added to either side alone fails.
+        self.assertEqual(['fork-safe-check'] + self.table_names(),
+                         list(MERGE_PROCESS_BLOCKS))
+
+    def test_the_table_leaves_fork_safe_check_to_the_shared_blocks_readme(self):
+        self.assertNotIn('fork-safe-check', self.table_names())
 
 
 # The rules of plan-push-audit-phase that this repository reads by

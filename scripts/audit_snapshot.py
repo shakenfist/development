@@ -70,6 +70,10 @@ NETWORK_CHECKS = frozenset({
     # which move without a change here.
     'mach33labs-homepage',
     'mach33labs-package-urls',
+    # Walks the pull request history to learn whether this repository
+    # has ever taken work from a fork, which decides whether the
+    # criterion applies at all.
+    'merge-process',
 })
 
 

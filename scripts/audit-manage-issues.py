@@ -405,6 +405,28 @@ class Tally:
         return bool(self.renamed or self.unlisted or self.write_failures)
 
 
+#: Criteria whose verdicts are reported but whose issues are not
+#: filed, keyed by check id and carrying why. The checks run and
+#: publish `fail` like any other result; only the issue create and the
+#: body rewrite are held back, and a run prints a line per withheld
+#: check so that a verdict reported and not filed says so.
+#:
+#: Every entry needs a stated reason naming what clears it: withholding
+#: is a decision that a real finding should not become a work item yet,
+#: and an unexplained one is indistinguishable from hiding a failure.
+#: Delete the entry once that thing lands. Only the filing is withheld,
+#: so an issue filed here by hand is still closed by a later `pass`.
+ISSUES_WITHHELD = {
+    'merge-process': (
+        'every repository the criterion selects fails it today, including '
+        'the three that already carry a MERGE-TEMPLATE.md, and the fix is '
+        'one sweep across the fleet rather than work each repository can '
+        'pick up: cleared once that sweep has brought every copy into line '
+        'with the current shared blocks'
+    ),
+}
+
+
 def process_results(results, dry_run=False, github=None, tally=None):
     """Process audit results and manage issues.
 
@@ -464,40 +486,61 @@ def process_results(results, dry_run=False, github=None, tally=None):
         title_prefix = issue_title_for(check_id)
 
         if status == 'fail':
-            body = build_issue_body(check_id, check)
+            # A withheld verdict is announced in the same words
+            # whether or not this is a dry run, so that the rehearsal
+            # describes the run it rehearses.
+            withheld = ISSUES_WITHHELD.get(check_id)
             existing = issues_titled(open_issues, title_prefix)
             if existing:
                 original = existing[0]
-                # The body is the work queue, so it has to follow the
-                # numbers: an issue left as the snapshot it was filed
-                # with goes on listing files already reviewed and
-                # omitting ones added since, and on linking specs that
-                # have moved.
-                if body_is_current(original.get('body'), body):
+                if withheld:
                     print(
                         f'  [{check_id}] FAIL -- issue '
-                        f'#{original["number"]} already open and current'
+                        f'#{original["number"]} already open, body not '
+                        f'updated, issue filing withheld: {withheld}'
                     )
                 else:
-                    print(
-                        f'  [{check_id}] FAIL -- issue '
-                        f'#{original["number"]} already open, updating body'
-                    )
-                    if not dry_run:
-                        edited = gh_edit_issue_body(
-                            github, org, repo, original['number'], body)
-                        tally.wrote(edited, org, repo,
-                                    f'edit #{original["number"]}')
-                        time.sleep(1)  # Rate limiting
+                    body = build_issue_body(check_id, check)
+                    # The body is the work queue, so it has to follow
+                    # the numbers: an issue left as the snapshot it was
+                    # filed with goes on listing files already reviewed
+                    # and omitting ones added since, and on linking
+                    # specs that have moved.
+                    if body_is_current(original.get('body'), body):
+                        print(
+                            f'  [{check_id}] FAIL -- issue '
+                            f'#{original["number"]} already open and current'
+                        )
+                    else:
+                        print(
+                            f'  [{check_id}] FAIL -- issue '
+                            f'#{original["number"]} already open, updating '
+                            f'body'
+                        )
+                        if not dry_run:
+                            edited = gh_edit_issue_body(
+                                github, org, repo, original['number'], body)
+                            tally.wrote(edited, org, repo,
+                                        f'edit #{original["number"]}')
+                            time.sleep(1)  # Rate limiting
+                # A second issue for a criterion is a duplicate whether
+                # or not the verdict files one, and closing it neither
+                # asserts a finding nor rewrites the one it duplicates.
                 close_duplicates(
                     github, org, repo, check_id, existing[1:], original,
                     dry_run, tally,
+                )
+            elif withheld:
+                print(
+                    f'  [{check_id}] FAIL -- no issue filed, issue '
+                    f'filing withheld: {withheld}'
                 )
             else:
                 print(f'  [{check_id}] FAIL -- creating issue')
                 if not dry_run:
                     created = gh_create_issue(
-                        github, org, repo, title_prefix, body,
+                        github, org, repo, title_prefix,
+                        build_issue_body(check_id, check),
                     )
                     tally.wrote(created, org, repo,
                                 f'create "{title_prefix}"')

@@ -31,8 +31,8 @@ the documents suite enforces both halves of that.
 
 ## How the audit uses these
 
-`scripts/audit-check.py` (the `push-audit` and `plan-template`
-checks) verify that an embedded block:
+`scripts/audit-check.py` (the `push-audit`, `plan-template` and
+`merge-process` checks) verify that an embedded block:
 
 - exists where it is required -- `readme-discipline`,
   `llm-doc-discipline`, `diagram-discipline`,
@@ -47,6 +47,16 @@ checks) verify that an embedded block:
   `plan-review-checklist`, `plan-closeout-sections`,
   `plan-push-audit-phase` and `plan-phase-landing` in
   `PLAN-TEMPLATE.md`;
+  `fork-safe-check`, `merge-process-philosophy`,
+  `merge-process-teachy-level`, `merge-process-state-file-setup`,
+  `merge-process-wave0-tooling`,
+  `merge-process-scanner-self-match`,
+  `merge-process-injection-brief`,
+  `merge-process-injection-reporting`, `merge-process-triage`,
+  `merge-process-followup-plan-sections`,
+  `merge-process-fork-ci-approval`,
+  `merge-process-state-file-moments` and
+  `merge-process-state-file-habits` in `MERGE-TEMPLATE.md`;
 - carries the current version number;
 - matches the canonical wording exactly (modulo trailing
   whitespace);
@@ -104,12 +114,23 @@ second is the common ordering rather than the exception.
 Never edit an embedded copy directly; fix the canonical file and
 re-copy it.
 
-## Blocks not yet required
+## Blocks required in MERGE-TEMPLATE.md
 
-Two sets of blocks are canonical here and required by nothing:
+Two sets of blocks are required in `MERGE-TEMPLATE.md`, the runbook
+for merging an external contributor's pull request:
 `fork-safe-check`, and the twelve blocks whose names begin
-`merge-process-`. Each is described below, with where its wording
-came from and which spelling it took where its sources disagreed.
+`merge-process-`. The `merge-process` criterion requires all
+thirteen of any repository that has ever taken a pull request from a
+fork, and `docs/audits/merge-process.md` says what it compares and
+who it applies to. Each block is described below, with where its
+wording came from and which spelling it took where its sources
+disagreed.
+
+A copy of one of these blocks in a plan rather than in that runbook
+has only its version checked: `plan-shared-blocks` reads the plans
+`docs/plans/index.md` links that are not terminal, ignores markers
+inside fences, and never compares the body (see
+`docs/audits/plan-shared-blocks.md`).
 
 ### `fork-safe-check`
 
@@ -292,16 +313,3 @@ that stops saying so. "This" in it means the fork section the block
 is embedded in, not the block.
 
 All twelve are `v1`.
-
-### What "not yet required" means
-
-No criterion requires any of these blocks yet, so unlike every
-block above they appear in no requirement list and no document has
-to embed them. Until the `merge-process` criterion lands (phase 3
-of `PLAN-merge-process.md`, which deletes this section), a copy
-embedded in `PUSH-AUDIT.md` or `PLAN-TEMPLATE.md` is compared body
-and version, because `push-audit` and `plan-template` validate every
-embedded block. A copy in a plan has only its version checked:
-`plan-shared-blocks` reads the plans `docs/plans/index.md` links
-that are not terminal, ignores markers inside fences, and never
-compares the body (see `docs/audits/plan-shared-blocks.md`).
