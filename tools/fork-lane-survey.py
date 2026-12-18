@@ -328,13 +328,13 @@ def runs_on_value(body):
     its bound runners that way, so a job pinned to its own machine would
     otherwise read as a job with no labels at all. A `runs-on:` mapping
     (`group:`, `labels:`) folds to the empty string and stays unresolved:
-    its labels are not these lines.
+    its labels are not these lines. The flow spelling folds the same way.
     """
     keys = job_level_keys(body)
     if 'runs-on' not in keys:
         return None
     if keys['runs-on']:
-        return keys['runs-on']
+        return '' if keys['runs-on'].startswith('{') else keys['runs-on']
     items = []
     for line in (indented_block(body, 'runs-on') or '').splitlines():
         if not line.strip():

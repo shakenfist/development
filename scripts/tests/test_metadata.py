@@ -270,6 +270,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/pre-commit-node-version.md',
         'template': None,
     },
+    'fork-guards': {
+        'spec': 'docs/audits/fork-guards.md',
+        'template': None,
+    },
     'review-marks-pre-commit': {
         'spec': 'docs/audits/workflow-standards.md',
         'template': None,
@@ -429,6 +433,7 @@ FROZEN_ISSUE_TITLES = {
     'scheduled-workflow-health': 'Scheduled workflow health',
     'reusable-workflow-secrets': 'Reusable workflow secrets',
     'pre-commit-node-version': 'Pre-commit Node version',
+    'fork-guards': 'Fork guards',
     'review-coverage': 'Human review coverage',
     'review-scope-completeness': 'Human review scope completeness',
     'review-tracking-templates': 'Review tracking templates',
@@ -507,6 +512,7 @@ FROZEN_CHECK_ORDER = [
     'scheduled-workflow-health',
     'reusable-workflow-secrets',
     'pre-commit-node-version',
+    'fork-guards',
     'review-marks-pre-commit',
     'review-coverage',
     'review-scope-completeness',
