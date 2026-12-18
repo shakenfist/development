@@ -26,16 +26,12 @@ from audit.text.markdown import iter_markdown_headings, normalise_heading
 from audit.text.pre_commit import item_value, scan_pre_commit_yaml
 from audit.text.workflows import (
     CANCEL_IN_PROGRESS_RE, EVENT_NAME_EQUALITY_RE, GITHUB_HOSTED_LABEL_RE, MERGE_GROUP_FLOW_RE,
-    MERGE_GROUP_TRIGGER_RE, RUNS_ON_RE,
-    SCHEDULE_TRIGGER_RE, STATIC_ALLOWED_LABELS, WORKFLOW_CALL_FLOW_RE,
-    WORKFLOW_CALL_TRIGGER_RE, concurrency_block, flow_trigger_re, indented_block,
-    is_bound_runner_value, job_is_push_guarded, job_is_tag_guarded, job_level_keys, job_needs,
-    job_outputs, job_with_inputs,
-    jobs_inheriting_secrets, mapping_entries, parse_runner_labels, scalar_trigger_re, step_action,
-    step_keys,
+    MERGE_GROUP_TRIGGER_RE, RUNS_ON_RE, SCHEDULE_TRIGGER_RE, STATIC_ALLOWED_LABELS, WORKFLOW_CALL_FLOW_RE,
+    WORKFLOW_CALL_TRIGGER_RE, concurrency_block, flow_trigger_re, indented_block, is_bound_runner_value,
+    job_is_push_guarded, job_is_tag_guarded, job_level_keys, job_needs, job_outputs, job_with_inputs,
+    jobs_inheriting_secrets, mapping_entries, parse_runner_labels, scalar_trigger_re, step_action, step_keys,
     step_with_inputs, strip_yaml_comments, trigger_re, workflow_header, workflow_job_blocks,
-    workflow_job_key_lines,
-    workflow_step_blocks,
+    workflow_job_key_lines, workflow_step_blocks,
 )
 
 
@@ -3078,7 +3074,10 @@ class ForkGuards(Check):
         it down, or has written one thing down and does another.
 
         The population is the self-hosted jobs a fork's pull request
-        reaches, because this fleet's runners hold the key that reaches
+        reaches, plus any `pull_request_target` job running the head
+        whatever its runner, because the secrets that trigger carries
+        do not depend on the runner. Guard coverage is scoped to the
+        self-hosted jobs, because this fleet's runners hold the key that reaches
         every node in the CI mesh while a GitHub-hosted runner carries
         none of the fleet's credentials and is destroyed after the job.
         A repository with no such job is `not_applicable`, and the
@@ -3101,8 +3100,11 @@ class ForkGuards(Check):
         """
         # A job calling a reusable workflow has no runner of its own and
         # stays in the population only for what it hands the callee.
-        lanes = [job for job in fork_lane_jobs(repo) if job['self_hosted'] is not False
-                 and (job['runs_on'] is not None or job['head_content'])]
+        # A head-content `pull_request_target` job stays in whatever its
+        # runner: the base repository's secrets reach fork code there too.
+        lanes = [job for job in fork_lane_jobs(repo)
+                 if (job['self_hosted'] is not False and (job['runs_on'] is not None or job['head_content']))
+                 or (job['head_content'] and 'pull_request_target' in job['events'])]
         if not lanes:
             if repository_has_self_hosted_job(repo):
                 return self.skip(
@@ -3127,7 +3129,8 @@ class ForkGuards(Check):
                 f'{job["workflow"]}: job {job["job"]} runs on {fork_lane_runner_text(job)} for a '
                 f'fork pull request with no guard and no "audit-ok: fork-guards" marker'
                 for job in lanes
-                if job['runs_on'] is not None and 'pull_request' in job['events']
+                if job['self_hosted'] is not False
+                and job['runs_on'] is not None and 'pull_request' in job['events']
                 and not job['guarded'] and not job['allowlisted']]
         findings += [
             f'{job["workflow"]}: job {job["job"]} runs on pull_request_target and checks '

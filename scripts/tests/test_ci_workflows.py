@@ -4066,6 +4066,16 @@ FORK_LANE_CORPUS = {
         'ci.yml': fork_workflow(jobs=fork_job(name='call', uses='./.github/workflows/tests.yml')),
         'tests.yml': fork_workflow(triggers=ON_WORKFLOW_CALL),
     },
+    'a pull_request_target lane on a GitHub-hosted runner that checks out the head': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET,
+                                      jobs=fork_job(runs_on='ubuntu-latest', steps=HEAD_CHECKOUT_STEPS)),
+    },
+    'a workflow_call callee two hops behind an unguarded caller': {
+        'ci.yml': fork_workflow(jobs=fork_job(name='call', uses='./.github/workflows/tests.yml')),
+        'tests.yml': fork_workflow(triggers=ON_WORKFLOW_CALL,
+                                   jobs=fork_job(name='call', uses='./.github/workflows/leaf.yml')),
+        'leaf.yml': fork_workflow(triggers=ON_WORKFLOW_CALL),
+    },
     'a workflow_call callee behind a guarded caller': {
         'ci.yml': fork_workflow(jobs=fork_job(name='call', condition=FORK_GUARD,
                                               uses='./.github/workflows/tests.yml')),
@@ -4441,6 +4451,24 @@ class ForkGuardsTest(CheckTestCase):
              "this repository's secrets and nothing holds it"],
             result['findings'])
 
+    def test_a_github_hosted_pull_request_target_head_checkout_is_a_finding(self):
+        # The secrets a pull_request_target job carries reach fork code
+        # whatever the runner, so the head-content rule is not scoped to
+        # the self-hosted jobs the guard-coverage rule is.
+        for posture in ('guards', 'approval'):
+            with self.subTest(posture=posture):
+                self.fresh_fixture()
+                result = self.run_check(
+                    self.lanes(runs_on='ubuntu-latest', triggers=ON_PULL_REQUEST_TARGET,
+                               steps=HEAD_CHECKOUT_STEPS),
+                    self.declare(posture))
+                self.assert_fail(result)
+                self.assertIn('checks out the pull request\'s own head, so a fork\'s code runs on ubuntu-latest',
+                              result['findings'][0])
+
+    def test_a_github_hosted_pull_request_lane_is_still_out_of_scope(self):
+        self.assert_skip(self.run_check(self.lanes(runs_on='ubuntu-latest'), self.declare('guards')))
+
     def test_a_guarded_pull_request_target_head_checkout_is_not_a_finding(self):
         self.assert_pass(self.run_check(
             self.lanes(triggers=ON_PULL_REQUEST_TARGET, steps=HEAD_CHECKOUT_STEPS,
@@ -4719,7 +4747,7 @@ class ForkLaneVerdictParityTest(unittest.TestCase):
         return (
             {key: bool(record['fork_reachable']) for key, record in surveyed.items()},
             {key: key in criterion and not criterion[key]['guarded'] for key in surveyed},
-            {key: surveyed[key]['self_hosted'] for key in criterion},
+            {key: surveyed[key]['self_hosted'] if key in surveyed else 'not surveyed' for key in criterion},
             {key: record['self_hosted'] for key, record in criterion.items()},
         )
 

@@ -195,8 +195,11 @@ leans on GitHub's default first-time-contributor gate, which is the
 strongest argument for `both`.
 
 Under every posture, a `pull_request_target` lane that runs the pull
-request's head content is a finding: no approval gate holds that
-trigger, and no guard makes it skip.
+request's head content is a finding unless the job carries the fork
+guard: no approval gate holds that trigger, so only a guard makes such a
+lane skip for a fork. The rule applies whatever the job's runner, since
+the base repository's secrets reach fork code on a GitHub-hosted runner
+too; only the guard-coverage requirement is scoped to self-hosted jobs.
 
 A repository declaring `approval` passes with unguarded jobs. That is
 not leniency: GitHub's `fork-pr-contributor-approval` set to
