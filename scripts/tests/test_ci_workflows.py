@@ -18,8 +18,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from audit.check import ToolFailure  # noqa: E402
 from audit.checks import ci_workflows  # noqa: E402
 from audit.github import CompletedCommand, FakeGitHub  # noqa: E402
+from audit.repo import Repo  # noqa: E402
 from audit.text import workflows  # noqa: E402
-from tests.base import CheckTestCase, REPO_ROOT, repo_text, run_check  # noqa: E402
+from tests.base import CheckTestCase, FixtureRepo, REPO_ROOT, repo_text, run_check  # noqa: E402
+from tests.test_fork_lane_survey import load_tool  # noqa: E402
 
 CI_REVIEW_DEVELOPER_WORKFLOWS = ci_workflows.CI_REVIEW_DEVELOPER_WORKFLOWS
 CI_REVIEW_SHARED_ACTION = ci_workflows.CI_REVIEW_SHARED_ACTION
@@ -3912,6 +3914,549 @@ class ReusableWorkflowSecretsTest(CheckTestCase):
         # until #153, which is how three repositories came to.
         self.assert_pass(self.run_check({
             'pr-fix-tests.yml': repo_text('templates', 'test-drift-fix', 'pr-fix-tests.yml')}))
+
+
+#: The fork guard, in the two operand orders a contributor may write it.
+#: GitHub evaluates them identically, so a reader that knows only one
+#: reports a guarded job as unguarded.
+FORK_GUARD = 'github.event.pull_request.head.repo.full_name == github.repository'
+FORK_GUARD_REVERSED = 'github.repository == github.event.pull_request.head.repo.full_name'
+
+#: A runner the fleet writes, one GitHub supplies, and the fleet label
+#: whose text contains a GitHub image name. The third is the shape the
+#: complement test has to get right: `ubuntu-22-04` is one of this
+#: fleet's own pools, and a substring reading of it drops the job out
+#: of the measured population altogether.
+FLEET_RUNNER = '[self-hosted, static]'
+HOSTED_RUNNER = 'ubuntu-latest'
+OVERLAPPING_RUNNER = '[self-hosted, ubuntu-22-04, s]'
+BOUND_RUNNER = '[bound-debian-13, bound-xl, bind-${{ github.run_id }}]'
+
+#: Each fork event in all three spellings a workflow may declare it in.
+#: They are listed per event rather than once, because
+#: `pull_request_target` is a different key and not a longer spelling of
+#: `pull_request`: a fixture exercising one event proves nothing about
+#: the other.
+PULL_REQUEST_SPELLINGS = (
+    'on:\n  pull_request:\n    branches: [develop]\n',
+    'on: [pull_request]\n',
+    'on: pull_request\n',
+)
+PULL_REQUEST_TARGET_SPELLINGS = (
+    'on:\n  pull_request_target:\n    branches: [develop]\n',
+    'on: [pull_request_target]\n',
+    'on: pull_request_target\n',
+)
+ON_PULL_REQUEST = PULL_REQUEST_SPELLINGS[0]
+ON_PULL_REQUEST_TARGET = PULL_REQUEST_TARGET_SPELLINGS[0]
+ON_PUSH = 'on:\n  push:\n    branches: [develop]\n'
+ON_WORKFLOW_CALL = 'on:\n  workflow_call:\n'
+
+#: A step that puts the fork's own commit in the working tree, and one
+#: that reads it as data while running base-branch tooling. The second
+#: is the fork-safe lane: it is what gives a fork a CI signal at all
+#: where every `pull_request` lane skips, so a criterion that reads it
+#: as a finding forbids the arrangement the posture depends on.
+HEAD_CHECKOUT_STEPS = [
+    '      - uses: actions/checkout@v5',
+    '        with:',
+    '          ref: ${{ github.event.pull_request.head.sha }}',
+]
+DATA_ONLY_STEPS = [
+    '      - uses: actions/checkout@v5',
+    '      - run: |',
+    '          git fetch origin "+refs/pull/${{ github.event.pull_request.number }}/head"',
+    '          git diff --name-only HEAD..FETCH_HEAD',
+]
+
+#: A sha the corpus is surveyed at. Nothing reads it but the record.
+CORPUS_SHA = 'f' * 40
+
+fork_lane_survey = load_tool()
+
+
+def fork_job(name='build', runs_on=FLEET_RUNNER, condition=None, steps=None,
+             uses=None, allowlisted=False):
+    """One job block, written the way the fleet writes them."""
+    lines = [f'  {name}:']
+    if condition is not None:
+        lines.append(f'    if: {condition}')
+    if uses is not None:
+        lines.append(f'    uses: {uses}')
+        return '\n'.join(lines) + '\n'
+    marker = '  # audit-ok: fork-guards -- reads its file list from the API' if allowlisted else ''
+    lines.append(f'    runs-on: {runs_on}{marker}')
+    lines.append('    steps:')
+    lines.extend(steps if steps is not None else ['      - run: make test'])
+    return '\n'.join(lines) + '\n'
+
+
+def fork_workflow(triggers=ON_PULL_REQUEST, jobs=None):
+    """A workflow file: an `on:` section as written, and a `jobs:` block."""
+    return f'name: Fixture\n\n{triggers}\njobs:\n{fork_job() if jobs is None else jobs}'
+
+
+#: The corpus both readings of reachability are held to. A repository is
+#: a mapping of workflow name to content, and each entry is a shape that
+#: changes a verdict: a trigger spelling, a label that reads as a GitHub
+#: image name, a `workflow_call` edge whose caller's guard decides the
+#: callee, a `pull_request_target` lane of each kind. Two readings of one
+#: question in one repository is the drift the corpus exists to stop, so
+#: new shapes belong here rather than in a fixture only one of them sees.
+FORK_LANE_CORPUS = {
+    'an unguarded pull_request lane on a fleet runner': {
+        'ci.yml': fork_workflow(),
+    },
+    'a guarded pull_request lane': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition=FORK_GUARD)),
+    },
+    'a pull_request lane guarded the other way round': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition=FORK_GUARD_REVERSED)),
+    },
+    'a lane no fork event reaches': {
+        'release.yml': fork_workflow(triggers=ON_PUSH),
+    },
+    'a job pinned to an event a fork cannot raise': {
+        'ci.yml': fork_workflow(jobs=fork_job(condition="github.event_name == 'push'")),
+    },
+    'a fleet label whose text contains a GitHub image name': {
+        'ci.yml': fork_workflow(jobs=fork_job(runs_on=OVERLAPPING_RUNNER)),
+    },
+    'a GitHub-hosted lane': {
+        'ci.yml': fork_workflow(jobs=fork_job(runs_on=HOSTED_RUNNER)),
+    },
+    'a bound runner': {
+        'ci.yml': fork_workflow(jobs=fork_job(runs_on=BOUND_RUNNER)),
+    },
+    'a pull_request written as a flow sequence': {
+        'ci.yml': fork_workflow(triggers=PULL_REQUEST_SPELLINGS[1]),
+    },
+    'a pull_request written as a bare scalar': {
+        'ci.yml': fork_workflow(triggers=PULL_REQUEST_SPELLINGS[2]),
+    },
+    'a pull_request_target written as a flow sequence': {
+        'ci.yml': fork_workflow(triggers=PULL_REQUEST_TARGET_SPELLINGS[1]),
+    },
+    'a pull_request_target written as a bare scalar': {
+        'ci.yml': fork_workflow(triggers=PULL_REQUEST_TARGET_SPELLINGS[2]),
+    },
+    'a data-only pull_request_target lane': {
+        'fork-safe.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET,
+                                       jobs=fork_job(steps=DATA_ONLY_STEPS)),
+    },
+    'a pull_request_target lane that checks out the head': {
+        'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET,
+                                      jobs=fork_job(steps=HEAD_CHECKOUT_STEPS)),
+    },
+    'a workflow_call callee behind an unguarded caller': {
+        'ci.yml': fork_workflow(jobs=fork_job(name='call', uses='./.github/workflows/tests.yml')),
+        'tests.yml': fork_workflow(triggers=ON_WORKFLOW_CALL),
+    },
+    'a workflow_call callee behind a guarded caller': {
+        'ci.yml': fork_workflow(jobs=fork_job(name='call', condition=FORK_GUARD,
+                                              uses='./.github/workflows/tests.yml')),
+        'tests.yml': fork_workflow(triggers=ON_WORKFLOW_CALL),
+    },
+    'a workflow_call callee reached both ways': {
+        'ci.yml': fork_workflow(jobs=fork_job(name='call', condition=FORK_GUARD,
+                                              uses='./.github/workflows/tests.yml')),
+        'nightly.yml': fork_workflow(
+            jobs=fork_job(name='call', uses='./.github/workflows/tests.yml')),
+        'tests.yml': fork_workflow(triggers=ON_WORKFLOW_CALL),
+    },
+    'an allowlisted unguarded lane': {
+        'ci.yml': fork_workflow(jobs=fork_job(allowlisted=True)),
+    },
+}
+
+
+class ForkGuardsTest(CheckTestCase):
+    """A repository declares how it handles fork pull requests, and keeps it.
+
+    The criterion measures a posture rather than a guard, so the cases
+    here come in pairs: the same workflows pass under one declaration
+    and fail under another. What fails outright is a repository that
+    has not written a posture down, which is why every way
+    `.github/fork-posture.json` can fail to say something readable is
+    exercised as a verdict with a reason and never as a traceback --
+    the file is the audited repository's own, and a check error would
+    park a fixable problem in a column nobody sweeps.
+    """
+
+    check_class = ci_workflows.ForkGuards
+
+    PROSE = (
+        '# CI\n\n'
+        '## Fork pull requests\n\n'
+        'Fork pull requests do not run any of the checking lanes.\n')
+    DOCUMENTED = 'docs/ci.md#fork-pull-requests'
+
+    def declare(self, posture='guards', documented=None):
+        return json.dumps({'posture': posture,
+                           'documented': self.DOCUMENTED if documented is None else documented})
+
+    def run_check(self, workflows, declared=None, prose=None, **props):
+        """Run the criterion over a repository described in full.
+
+        `declared` is the literal `.github/fork-posture.json` text, or
+        None for a repository that carries no declaration at all; the
+        malformed cases need the text rather than a mapping, and the
+        absent case needs to be spellable.
+        """
+        self.fixture.workflows(workflows)
+        self.fixture.write_all({
+            ci_workflows.FORK_POSTURE_FILE: declared,
+            'docs/ci.md': self.PROSE if prose is None else prose,
+        })
+        props.setdefault('has_workflows_dir', True)
+        return self.check(**props)
+
+    def assert_finding(self, result, containing):
+        """A `fail` whose per-job findings name this, not its one-line summary.
+
+        The summary counts the lanes that do not match the declaration;
+        which lane and why is the findings list, and that is the half a
+        maintainer acts on.
+        """
+        self.assert_fail(result)
+        self.assertTrue(any(containing in finding for finding in result['findings']),
+                        result['findings'])
+        return result
+
+    def lanes(self, runs_on=FLEET_RUNNER, triggers=ON_PULL_REQUEST, **kwargs):
+        """One workflow with a single job, the shape most cases need."""
+        return {'ci.yml': fork_workflow(triggers=triggers,
+                                        jobs=fork_job(runs_on=runs_on, **kwargs))}
+
+    # Each posture, satisfied and not.
+
+    def test_approval_passes_with_unguarded_self_hosted_lanes(self):
+        # Not leniency: the gate stands in front of every job rather
+        # than inside each of them, so a per-job guard adds nothing a
+        # maintainer has not already had to decide.
+        result = self.run_check(self.lanes(), self.declare('approval'))
+        self.assert_pass(result)
+        self.assertIn('1 fork-reachable self-hosted job(s) match it', result['details'])
+
+    def test_approval_fails_on_a_lane_no_approval_gate_holds(self):
+        # The one coverage requirement an approval posture still has:
+        # `pull_request_target` is created and runs with no approval
+        # prompt, so the gate the posture rests on never sees it.
+        result = self.run_check(
+            self.lanes(triggers=ON_PULL_REQUEST_TARGET, steps=HEAD_CHECKOUT_STEPS),
+            self.declare('approval'))
+        self.assert_fail(result, containing='declares posture "approval"')
+        self.assertEqual(1, len(result['findings']))
+
+    def test_guards_passes_when_every_fork_reachable_lane_is_guarded(self):
+        self.assert_pass(self.run_check(self.lanes(condition=FORK_GUARD),
+                                        self.declare('guards')))
+
+    def test_guards_fails_on_an_unguarded_self_hosted_lane(self):
+        result = self.run_check(self.lanes(), self.declare('guards'))
+        self.assert_fail(result, containing='declares posture "guards"')
+        self.assertEqual(['ci.yml: job build runs on [self-hosted, static] for a fork pull '
+                          'request with no guard and no "audit-ok: fork-guards" marker'],
+                         result['findings'])
+
+    def test_guards_passes_on_an_allowlisted_lane(self):
+        # A deliberately unguarded self-hosted job is a real shape, not
+        # a loophole: `actions`' check_paths has no checkout step at all.
+        self.assert_pass(self.run_check(self.lanes(allowlisted=True),
+                                        self.declare('guards')))
+
+    def test_both_is_held_to_the_guard_coverage_as_well(self):
+        unguarded = self.run_check(self.lanes(), self.declare('both'))
+        self.assert_fail(unguarded, containing='declares posture "both"')
+        self.fresh_fixture()
+        self.assert_pass(self.run_check(self.lanes(condition=FORK_GUARD), self.declare('both')))
+
+    # Out of scope, and which of the two reasons it is.
+
+    def test_a_repository_with_no_self_hosted_job_is_not_applicable(self):
+        result = self.run_check(self.lanes(runs_on=HOSTED_RUNNER), self.declare())
+        self.assert_skip(result, containing='No self-hosted job in any workflow')
+        self.assertTrue(result['details'].strip())
+
+    def test_a_self_hosted_job_no_fork_event_reaches_is_not_applicable(self):
+        # "Nothing to guard here" and "not measured" read the same on a
+        # compliance page unless the skip says which, and an omitted
+        # check renders as `unknown` rather than as either.
+        result = self.run_check(self.lanes(triggers=ON_PUSH), self.declare())
+        self.assert_skip(result, containing='No self-hosted job a fork pull request reaches')
+        self.assertTrue(result['details'].strip())
+
+    def test_a_repository_with_no_workflows_directory_is_not_applicable(self):
+        self.assert_skip(self.check(has_workflows_dir=False),
+                         containing='No .github/workflows/ directory')
+
+    # Every way the declaration can fail to say something readable.
+
+    def test_every_declaration_failure_mode_is_a_finding_and_not_a_traceback(self):
+        """The specification's table of failure modes, asserted row by row.
+
+        Each is a `fail` whose reason names what was not found, because
+        a pull request in the audited repository can fix any of them.
+        """
+        cases = [
+            ('no declaration at all', None, 'there is no .github/fork-posture.json'),
+            ('a file that is not JSON', '{"posture": "guards",',
+             'does not parse as JSON'),
+            ('JSON that is not an object', '["guards"]',
+             'holds a list rather than an object'),
+            ('no posture key', json.dumps({'documented': self.DOCUMENTED}),
+             'declares no "posture" string'),
+            ('a posture that is not a string',
+             json.dumps({'posture': 3, 'documented': self.DOCUMENTED}),
+             'declares no "posture" string'),
+            ('a posture outside the vocabulary', self.declare('guard'),
+             'declares posture "guard", which is none of guards, approval, both'),
+            ('no documented key', json.dumps({'posture': 'guards'}),
+             'declares no "documented" string'),
+            ('a documented value that is not a string',
+             json.dumps({'posture': 'guards', 'documented': ['docs/ci.md']}),
+             'declares no "documented" string'),
+            ('a documented path naming no file', self.declare(documented='docs/nowhere.md'),
+             'docs/nowhere.md is not a file in this repository'),
+            ('an anchor naming no heading',
+             self.declare(documented='docs/ci.md#how-we-handle-forks'),
+             'docs/ci.md has no heading matching the anchor #how-we-handle-forks'),
+        ]
+        for label, declared, expected in cases:
+            with self.subTest(case=label):
+                self.fresh_fixture()
+                result = self.run_check(self.lanes(), declared)
+                self.assert_fail(result, containing=expected)
+                self.assertTrue(result['details'].strip())
+                self.assertEqual(['ci.yml: job build'], result['findings'])
+
+    # Resolving the anchor against the heading.
+
+    def test_an_anchor_resolves_against_the_heading_it_names(self):
+        # Case and hyphen-versus-space are presentation rather than
+        # meaning, and this is the fold the rest of the audit already
+        # uses for headings rather than a second one.
+        prose = '# CI\n\n## Fork pull requests and the runner pool\n\nForks are held.\n'
+        self.assert_pass(self.run_check(
+            self.lanes(), self.declare('approval', 'docs/ci.md#fork-pull-requests-and-the-runner-pool'),
+            prose=prose))
+
+    def test_a_heading_carrying_punctuation_does_not_match_its_browser_anchor(self):
+        """The documented limit, asserted in the direction promised.
+
+        The fold is not GitHub's slug, so an author who copies the
+        anchor out of a browser's address bar gets a finding telling
+        them to fix the anchor. A false failure in that direction is
+        the one worth being wrong in; reading it as a pass would report
+        a dangling pointer as a resolved one.
+        """
+        prose = '# CI\n\n## Fork pull requests: the runner pool\n\nForks are held.\n'
+        self.assert_fail(
+            self.run_check(self.lanes(),
+                           self.declare('approval', 'docs/ci.md#fork-pull-requests-the-runner-pool'),
+                           prose=prose),
+            containing='has no heading matching the anchor')
+        self.fresh_fixture()
+        self.assert_pass(self.run_check(
+            self.lanes(), self.declare('approval', 'docs/ci.md#fork-pull-requests:-the-runner-pool'),
+            prose=prose))
+
+    def test_a_documented_path_with_no_anchor_only_has_to_exist(self):
+        self.assert_pass(self.run_check(self.lanes(), self.declare('approval', 'docs/ci.md')))
+
+    # The guard itself.
+
+    def test_both_guard_operand_orders_count_as_a_guard(self):
+        for condition in (FORK_GUARD, FORK_GUARD_REVERSED):
+            with self.subTest(condition=condition):
+                self.fresh_fixture()
+                self.assert_pass(self.run_check(self.lanes(condition=condition),
+                                                self.declare('guards')))
+
+    # The `pull_request_target` rule, in both of its kinds.
+
+    def test_a_data_only_pull_request_target_lane_is_not_a_finding(self):
+        # Fetch-then-`git diff` is the shape a fork-safe lane is made
+        # of, and the tokens it carries are the same ones a checkout
+        # would: what separates them is the verb, not the reference.
+        self.assert_pass(self.run_check(
+            self.lanes(triggers=ON_PULL_REQUEST_TARGET, steps=DATA_ONLY_STEPS),
+            self.declare('guards')))
+
+    def test_a_pull_request_target_lane_running_head_content_is_a_finding(self):
+        result = self.run_check(
+            self.lanes(triggers=ON_PULL_REQUEST_TARGET, steps=HEAD_CHECKOUT_STEPS),
+            self.declare('guards'))
+        self.assert_fail(result)
+        self.assertEqual(
+            ["ci.yml: job build runs on pull_request_target and checks out the pull "
+             "request's own head, so a fork's code runs on [self-hosted, static] with "
+             "this repository's secrets and nothing holds it"],
+            result['findings'])
+
+    def test_a_pull_request_target_lane_is_never_asked_for_a_guard(self):
+        # Under any posture, the guards one included. A guard is not
+        # what makes such a job safe, and requiring one would refuse
+        # the fork-safe lane on sight.
+        for posture in ci_workflows.FORK_POSTURES:
+            with self.subTest(posture=posture):
+                self.fresh_fixture()
+                self.assert_pass(self.run_check(
+                    self.lanes(triggers=ON_PULL_REQUEST_TARGET, steps=DATA_ONLY_STEPS),
+                    self.declare(posture)))
+
+    def test_the_allowlist_marker_does_not_excuse_a_head_content_lane(self):
+        # The marker exempts a job from the guard requirement, which is
+        # a requirement this lane never had. What it runs is the
+        # finding, and a comment does not change what it runs.
+        self.assert_finding(self.run_check(
+            self.lanes(triggers=ON_PULL_REQUEST_TARGET, steps=HEAD_CHECKOUT_STEPS,
+                       allowlisted=True),
+            self.declare('guards')),
+            'checks out the pull request\'s own head')
+
+    # The three spellings of each trigger, read per event.
+
+    def test_every_pull_request_spelling_reaches_a_lane(self):
+        for triggers in PULL_REQUEST_SPELLINGS:
+            with self.subTest(triggers=triggers):
+                self.fresh_fixture()
+                self.assert_finding(self.run_check(self.lanes(triggers=triggers),
+                                                   self.declare('guards')),
+                                    'with no guard')
+
+    def test_every_pull_request_target_spelling_reaches_a_lane(self):
+        for triggers in PULL_REQUEST_TARGET_SPELLINGS:
+            with self.subTest(triggers=triggers):
+                self.fresh_fixture()
+                self.assert_finding(self.run_check(
+                    self.lanes(triggers=triggers, steps=HEAD_CHECKOUT_STEPS),
+                    self.declare('guards')),
+                    'checks out the pull request\'s own head')
+
+    def test_the_two_fork_events_are_read_separately(self):
+        # `trigger_re('pull_request')` cannot match `pull_request_target:`
+        # and the reverse is not true of a substring reading, so each
+        # event is asserted on a workflow declaring only the other.
+        self.assertEqual(['pull_request_target'], ci_workflows.fork_trigger_events(
+            fork_workflow(triggers=ON_PULL_REQUEST_TARGET)))
+        self.assertEqual(['pull_request'], ci_workflows.fork_trigger_events(
+            fork_workflow(triggers=ON_PULL_REQUEST)))
+
+    # `workflow_call` reachability.
+
+    def test_a_callee_reached_from_an_unguarded_caller_is_reachable(self):
+        result = self.run_check(FORK_LANE_CORPUS['a workflow_call callee behind an unguarded caller'],
+                                self.declare('guards'))
+        self.assert_fail(result)
+        self.assertEqual(['tests.yml: job build runs on [self-hosted, static] for a fork pull '
+                          'request with no guard and no "audit-ok: fork-guards" marker'],
+                         result['findings'])
+
+    def test_a_callee_reached_only_through_guarded_callers_is_not_reachable(self):
+        # The callee inherits nothing from a caller whose guard makes
+        # the call itself skip, so the repository has a self-hosted job
+        # and no fork lane rather than an unguarded one.
+        self.assert_skip(
+            self.run_check(FORK_LANE_CORPUS['a workflow_call callee behind a guarded caller'],
+                           self.declare('guards')),
+            containing='No self-hosted job a fork pull request reaches')
+
+    def test_a_callee_reached_both_ways_is_reachable(self):
+        result = self.run_check(FORK_LANE_CORPUS['a workflow_call callee reached both ways'],
+                                self.declare('guards'))
+        self.assert_fail(result)
+        self.assertIn('tests.yml: job build runs on [self-hosted, static] for a fork pull '
+                      'request with no guard and no "audit-ok: fork-guards" marker',
+                      result['findings'])
+
+    # The complement test that keeps the population whole.
+
+    def test_a_fleet_label_containing_a_github_image_name_stays_in_scope(self):
+        """`[self-hosted, ubuntu-22-04, s]` is one of this fleet's pools.
+
+        Read with `search` rather than `fullmatch` the GitHub-hosted
+        pattern finds `ubuntu-22` inside `ubuntu-22-04`, and the job
+        leaves the measured population entirely -- which reads exactly
+        like a job that was never exposed. The pattern's own behaviour
+        is asserted beside the verdict it decides, because the verdict
+        alone would not say why it changed.
+        """
+        self.assertTrue(workflows.GITHUB_HOSTED_LABEL_RE.search('ubuntu-22-04'))
+        self.assertIsNone(workflows.GITHUB_HOSTED_LABEL_RE.fullmatch('ubuntu-22-04'))
+        result = self.run_check(self.lanes(runs_on=OVERLAPPING_RUNNER), self.declare('guards'))
+        self.assert_finding(result, 'runs on [self-hosted, ubuntu-22-04, s] for a fork pull request')
+
+
+class ForkLaneVerdictParityTest(unittest.TestCase):
+    """The survey and the criterion answer reachability the same way.
+
+    Two readings of one question in one repository is the drift this
+    work exists to stop, and a comment saying the two agree is not a
+    check. `tools/fork-lane-survey.py` reads the fleet from outside,
+    one clone at a time; the criterion re-derives the same question per
+    repository because the audit runs with only that repository
+    checked out. Both are run over FORK_LANE_CORPUS here and their
+    verdicts compared, so a shape that one reads and the other does not
+    fails as a disagreement rather than as a quiet difference of
+    inventory.
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+
+    def repo_for(self, workflows_mapping):
+        root = tempfile.mkdtemp(dir=self._tmp.name)
+        FixtureRepo(root).workflows(workflows_mapping)
+        return Repo(root, 'development', github=FakeGitHub())
+
+    def verdicts(self, workflows_mapping):
+        """Each reading's per-job answer to "can a fork reach this job?".
+
+        The survey records every job and carries the answer as a field.
+        The criterion records only the jobs of a reachable workflow,
+        pinned ones excluded, and carries the guard separately -- so
+        absence from its records is itself a "no", and the two are
+        compared over the survey's key set.
+        """
+        repo = self.repo_for(workflows_mapping)
+        surveyed = {(record['workflow'], record['job']): record
+                    for record in fork_lane_survey.survey_repository(repo, 'develop', CORPUS_SHA)
+                    if not record['error']}
+        criterion = {(record['workflow'], record['job']): record
+                     for record in ci_workflows.fork_lane_jobs(repo)}
+        return (
+            {key: bool(record['fork_reachable']) for key, record in surveyed.items()},
+            {key: key in criterion and not criterion[key]['guarded'] for key in surveyed},
+            {key: surveyed[key]['self_hosted'] for key in criterion},
+            {key: record['self_hosted'] for key, record in criterion.items()},
+        )
+
+    def test_both_readings_agree_on_every_corpus_repository(self):
+        for label, workflows_mapping in sorted(FORK_LANE_CORPUS.items()):
+            with self.subTest(repository=label):
+                survey_reach, check_reach, survey_runner, check_runner = \
+                    self.verdicts(workflows_mapping)
+                self.assertTrue(survey_reach, 'the corpus entry yielded no jobs at all')
+                self.assertEqual(survey_reach, check_reach)
+                self.assertEqual(survey_runner, check_runner)
+
+    def test_the_corpus_carries_a_pull_request_target_lane_of_each_kind(self):
+        """Data-only and head-checkout, which is the pair the rule turns on.
+
+        The rule is exercised by fixtures alone -- no repository in the
+        fleet declares the trigger -- so a corpus missing either kind
+        leaves the half that matters untested while still passing.
+        """
+        kinds = {}
+        for label, workflows_mapping in sorted(FORK_LANE_CORPUS.items()):
+            repo = self.repo_for(workflows_mapping)
+            for record in ci_workflows.fork_lane_jobs(repo):
+                if 'pull_request_target' in record['events']:
+                    kinds.setdefault(record['head_content'], []).append(label)
+        self.assertTrue(kinds.get(True), 'no head-checkout pull_request_target lane')
+        self.assertTrue(kinds.get(False), 'no data-only pull_request_target lane')
 
 
 if __name__ == '__main__':

@@ -22,14 +22,18 @@ from audit.files import (
     WALK_SKIP, check_file_contains, file_mentions, workflow_has_permissions,
     workflows_inheriting_secrets_into,
 )
+from audit.text.markdown import iter_markdown_headings, normalise_heading
 from audit.text.pre_commit import item_value, scan_pre_commit_yaml
 from audit.text.workflows import (
-    CANCEL_IN_PROGRESS_RE, EVENT_NAME_EQUALITY_RE, MERGE_GROUP_FLOW_RE, MERGE_GROUP_TRIGGER_RE, RUNS_ON_RE,
+    CANCEL_IN_PROGRESS_RE, EVENT_NAME_EQUALITY_RE, GITHUB_HOSTED_LABEL_RE, MERGE_GROUP_FLOW_RE,
+    MERGE_GROUP_TRIGGER_RE, RUNS_ON_RE,
     SCHEDULE_TRIGGER_RE, STATIC_ALLOWED_LABELS, WORKFLOW_CALL_FLOW_RE,
-    WORKFLOW_CALL_TRIGGER_RE, concurrency_block, indented_block,
-    is_bound_runner_value, job_level_keys, job_needs, job_outputs, job_with_inputs,
-    jobs_inheriting_secrets, parse_runner_labels, step_action, step_keys,
-    step_with_inputs, strip_yaml_comments, workflow_header, workflow_job_blocks,
+    WORKFLOW_CALL_TRIGGER_RE, concurrency_block, flow_trigger_re, indented_block,
+    is_bound_runner_value, job_is_push_guarded, job_is_tag_guarded, job_level_keys, job_needs,
+    job_outputs, job_with_inputs,
+    jobs_inheriting_secrets, mapping_entries, parse_runner_labels, scalar_trigger_re, step_action,
+    step_keys,
+    step_with_inputs, strip_yaml_comments, trigger_re, workflow_header, workflow_job_blocks,
     workflow_step_blocks,
 )
 
@@ -2611,3 +2615,483 @@ class PreCommitNodeVersion(Check):
         if not pinned:
             return self.skip(f'No pre-commit hook is built with Node{note}')
         return self.ok(f'Node is pinned for {", ".join(pinned)}{note}')
+
+
+#: Where a repository declares how it handles fork pull requests.
+FORK_POSTURE_FILE = '.github/fork-posture.json'
+
+
+#: The postures a declaration may state: `guards` refuses forks job by
+#: job, `approval` holds every external contributor's run for a
+#: maintainer, `both` does each. A value outside these three is a typo
+#: rather than a fourth posture, and is reported as one.
+FORK_POSTURES = ('guards', 'approval', 'both')
+
+
+#: The two events a fork's pull request arrives on. `pull_request`
+#: runs the fork's own workflow file without secrets;
+#: `pull_request_target` runs the base branch's with them, against a
+#: head the fork chose, so both put a fork in front of a runner. Each
+#: is read with all three spellings of a trigger, and separately:
+#: `pull_request_target` is a different key rather than a longer
+#: spelling of `pull_request`, which is why PR_TRIGGER_RE above -- which
+#: excludes it deliberately -- cannot stand in here.
+FORK_TRIGGER_EVENTS = ('pull_request', 'pull_request_target')
+
+
+#: The events a job's `if:` can confine it to that a fork's pull
+#: request does not raise. A job pinned to these cannot run in a fork
+#: lane whatever its runner.
+FORK_PINNING_EVENTS = frozenset({'schedule', 'merge_group', 'push', 'workflow_dispatch'})
+
+
+#: The fork guard, in both operand orders, because a contributor writes
+#: the comparison whichever way reads better and GitHub evaluates them
+#: the same.
+FORK_GUARD_RE = re.compile(
+    r'github\.event\.pull_request\.head\.repo\.full_name\s*==\s*github\.repository'
+    r'|github\.repository\s*==\s*github\.event\.pull_request\.head\.repo\.full_name'
+)
+
+
+# A `!` or `!(` directly before an event-name equality negates it, and a
+# negated event test confines the job to everything else -- the fork lane
+# included.
+FORK_NEGATED_EVENT_TEST_RE = re.compile(r"!\s*\(*\s*github\.event_name\s*==")
+
+
+# A ref or tag test the condition negates. job_is_tag_guarded() matches
+# the test alone, so a negated one reads as a tag pin although it holds
+# on every pull request.
+FORK_NEGATED_REF_TEST_RE = re.compile(
+    r"!\s*startsWith\(\s*github\.ref\s*,\s*'refs/"
+    r"|github\.ref_type\s*!=\s*'tag'"
+)
+
+
+# Marks a self-hosted fork-reachable job left deliberately unguarded,
+# on its `runs-on:` or the line immediately above it. The weakest form
+# of the argument: it states the exemption without stating what the job
+# does with a fork's content.
+FORK_GUARD_EXCEPTION_RE = re.compile(r'audit-ok:\s*fork-guards')
+
+
+#: A reference to the pull request's own head, in any of the spellings
+#: that resolve to the fork's commit. Matched in a checkout step's
+#: inputs and environment, in the inputs a job passes to a reusable
+#: workflow, and in a `run:` script.
+FORK_HEAD_REFERENCE_RE = re.compile(
+    r'github\.event\.pull_request\.head\.'
+    r'|github\.event\.pull_request\.merge_commit_sha'
+    r'|github\.event\.pull_request\.number'
+    r'|github\.head_ref'
+    r'|refs/pull/'
+    r'|FETCH_HEAD'
+)
+
+
+#: Moving the working tree onto a ref, as a script rather than as an
+#: action. A bare `git fetch` is excluded on purpose: fetch-then-`git
+#: log`, `git diff` or a scanner reading `--log-opts` is the data-only
+#: shape a fork-safe lane is made of, and refusing it refuses the lane.
+FORK_CHECKOUT_VERB_RE = re.compile(
+    r'gh pr checkout'
+    r'|git\s+(?:checkout|switch|merge|rebase|cherry-pick|reset)\b'
+    r'|git\s+stash\s+pop'
+)
+
+
+CHECKOUT_ACTION = 'actions/checkout'
+
+
+#: One item of a `runs-on:` written as a block sequence.
+RUNS_ON_ITEM_RE = re.compile(r'^\s*-\s*(.+?)\s*$')
+
+
+#: The `runs-on:` key itself, with or without a value on its line, for
+#: the marker scan. RUNS_ON_RE needs a value and so misses the line a
+#: block sequence hangs below.
+RUNS_ON_KEY_RE = re.compile(r'^\s*runs-on:')
+
+
+def fork_trigger_events(content):
+    """The fork-driven events a workflow declares, in three spellings."""
+    header = strip_yaml_comments(workflow_header(content))
+    return [event for event in FORK_TRIGGER_EVENTS
+            if (trigger_re(event).search(header)
+                or flow_trigger_re(event).search(header)
+                or scalar_trigger_re(event).search(header))]
+
+
+def fork_lane_runs_on(body):
+    """A job's `runs-on:` as one value string, or None when it has none.
+
+    The block-sequence spelling folds into the flow form the rest of
+    audit.text.workflows reads, because job_level_keys() reports a key
+    that opens a block as the empty string -- and the fleet writes its
+    bound runners that way, so a job pinned to its own machine would
+    otherwise read as a job with no labels at all. A `runs-on:` mapping
+    (`group:`, `labels:`) folds to the empty string and stays
+    unresolved: its labels are not these lines.
+    """
+    keys = job_level_keys(body)
+    if 'runs-on' not in keys:
+        return None
+    if keys['runs-on']:
+        return keys['runs-on']
+    items = []
+    for line in (indented_block(body, 'runs-on') or '').splitlines():
+        if not line.strip():
+            continue
+        match = RUNS_ON_ITEM_RE.match(line)
+        if match is None:
+            return ''
+        items.append(match.group(1))
+    return f'[{", ".join(items)}]' if items else ''
+
+
+def fork_lane_self_hosted(body):
+    """A job's `runs-on:` value, and whether it names a fleet runner.
+
+    The complement test: the labels resolved, and not one of them is a
+    GitHub-hosted image name. `fullmatch` rather than `search`, because
+    that pattern finds `ubuntu-22` inside `ubuntu-22-04`, and
+    `ubuntu-22-04` is a fleet self-hosted label -- a job on one would
+    read as GitHub-hosted and leave the measured population, which is
+    the permissive direction. Every real image name still matches
+    whole: GitHub spells a minor version with a dot, never a second
+    hyphen.
+
+    None, not False, where the value cannot be resolved -- an
+    expression, a mapping, no labels -- so an unjudgeable runner stays
+    in the population rather than being assumed either way. None also
+    for a job with no `runs-on:`, which has no runner of its own: it
+    calls a reusable workflow, whose jobs are measured where they are
+    written. The two are told apart by the raw value, which is None
+    only in the second case.
+    """
+    value = fork_lane_runs_on(body)
+    if value is None:
+        return value, None
+    # A bound job writes 'bound-<image>', 'bound-<size>' and a
+    # 'bind-<token>' element, and that last is always an expression, so
+    # its labels never resolve. It is self-hosted by construction: the
+    # fleet has no bound GitHub-hosted pool.
+    if is_bound_runner_value(value):
+        return value, True
+    labels = parse_runner_labels(value)
+    if not labels:
+        return value, None
+    return value, not any(GITHUB_HOSTED_LABEL_RE.fullmatch(label) for label in labels)
+
+
+def fork_event_pin(body):
+    """The event a job's `if:` confines it to that a fork cannot raise.
+
+    Returns the condition, or None where the job is not pinned. A job
+    whose condition names `pull_request` anywhere is never pinned: a
+    context path such as `github.event.pull_request.draft` defeats the
+    pin, and being over-inclusive costs a verdict while being
+    under-inclusive loses a lane a human would otherwise read.
+    """
+    condition = job_level_keys(body).get('if') or ''
+    if not condition:
+        return None
+    events = set(EVENT_NAME_EQUALITY_RE.findall(condition))
+    if FORK_NEGATED_EVENT_TEST_RE.search(condition):
+        return None
+    if events - FORK_PINNING_EVENTS or 'pull_request' in condition:
+        return None
+    # A pin is only a pin when no alternative of the condition can hold
+    # on a fork's pull request: `github.event_name == 'push' ||
+    # inputs.dry_run == false` holds whenever `inputs` is unset, a pull
+    # request included, because an absent input compares equal to false.
+    if '||' in condition and not all(
+            EVENT_NAME_EQUALITY_RE.search(part) for part in condition.split('||')):
+        return None
+    negated = FORK_NEGATED_REF_TEST_RE.search(condition)
+    if not negated and (job_is_push_guarded(body) or job_is_tag_guarded(body)):
+        return condition
+    return condition if events else None
+
+
+def fork_guard_allowlisted(body):
+    """Is the job's `runs-on:` marked as a deliberate exception?
+
+    The marker sits on the `runs-on:` line or the line immediately
+    above it, which is the placement the runner criteria already read.
+    The key is matched without its value, so the block-sequence
+    spelling carries a marker as the inline one does.
+    """
+    lines = body.splitlines()
+    for position, line in enumerate(lines):
+        if not RUNS_ON_KEY_RE.match(line):
+            continue
+        if FORK_GUARD_EXCEPTION_RE.search(line):
+            return True
+        if position and FORK_GUARD_EXCEPTION_RE.search(lines[position - 1]):
+            return True
+    return False
+
+
+def job_runs_head_content(body):
+    """Does the job put the pull request's own commit in its working tree?
+
+    The question that decides whether a `pull_request_target` job is a
+    finding, because the trigger carries the base repository's secrets
+    and no guard makes it skip. A job that reads the head as data while
+    running tooling from the base branch is the fork-safe lane the
+    fleet wants, so the test is what the job checks out rather than
+    which trigger it is on.
+
+    Three places are read: a checkout action's inputs and environment,
+    the inputs a job hands a reusable workflow, and a `run:` script --
+    the last only where a head reference meets a verb that moves the
+    working tree, since fetching a ref and then reading it is the
+    data-only shape.
+    """
+    if any(FORK_HEAD_REFERENCE_RE.search(value)
+           for value in job_with_inputs(body).values()):
+        return True
+    for step in workflow_step_blocks(body):
+        code = strip_yaml_comments(step)
+        if step_action(step) == CHECKOUT_ACTION:
+            values = list(step_with_inputs(step).values())
+            values += list(mapping_entries(indented_block(step, 'env')).values())
+            if any(FORK_HEAD_REFERENCE_RE.search(value) for value in values):
+                return True
+        elif (FORK_HEAD_REFERENCE_RE.search(code)
+              and FORK_CHECKOUT_VERB_RE.search(code)):
+            return True
+    return False
+
+
+def fork_lane_jobs(repo):
+    """Every job a fork's pull request reaches, with what decides its verdict.
+
+    Reachability is re-derived here rather than read from a survey
+    file: the audit runs against one repository's checkout, so no
+    cross-repository reading of the question is present or
+    authoritative. A workflow is reachable when it declares a fork
+    event, or when a job in a reachable workflow calls it locally and
+    that calling job is itself neither guarded nor pinned to another
+    event; a callee reached only through guarded or pinned callers
+    inherits nothing.
+
+    Returns a record per job of a reachable workflow, pinned jobs
+    excluded, each carrying the events that reach it, whether its
+    runner is self-hosted (None where the value does not resolve),
+    whether a guard makes it skip for a fork, whether its `runs-on:`
+    carries the allowlist marker, and whether it runs head content.
+    """
+    contents = {name: repo.workflow(name) for name in sorted(repo.workflows())}
+    jobs = {name: workflow_job_blocks(content)
+            for name, content in contents.items() if content is not None}
+
+    events = {name: set(fork_trigger_events(contents[name])) for name in jobs}
+    events = {name: found for name, found in events.items() if found}
+    changed = True
+    while changed:
+        changed = False
+        for name, blocks in jobs.items():
+            inherited = events.get(name)
+            if not inherited:
+                continue
+            for _job, body in blocks:
+                uses = (job_level_keys(body).get('uses') or '').strip().strip('"').strip("'")
+                if not uses.startswith('./'):
+                    continue
+                callee = os.path.basename(uses.split('@', 1)[0])
+                if callee not in jobs:
+                    continue
+                if FORK_GUARD_RE.search(job_level_keys(body).get('if') or ''):
+                    continue
+                if fork_event_pin(body):
+                    continue
+                target = events.setdefault(callee, set())
+                if not inherited <= target:
+                    target |= inherited
+                    changed = True
+
+    records = []
+    for name in sorted(jobs):
+        for job, body in jobs[name]:
+            reached = sorted(events.get(name, ()))
+            if not reached or fork_event_pin(body):
+                continue
+            value, self_hosted = fork_lane_self_hosted(body)
+            records.append({
+                'workflow': name,
+                'job': job,
+                'events': reached,
+                'runs_on': value,
+                'self_hosted': self_hosted,
+                'guarded': bool(FORK_GUARD_RE.search(job_level_keys(body).get('if') or '')),
+                'allowlisted': fork_guard_allowlisted(body),
+                'head_content': job_runs_head_content(body),
+            })
+    return records
+
+
+def repository_has_self_hosted_job(repo):
+    """Is there a self-hosted job anywhere, whatever reaches it?
+
+    What separates the two reasons a repository is out of scope: no
+    fleet runner is used at all, or one is and no fork event reaches
+    it. They read the same on a compliance page unless the skip says
+    which.
+    """
+    for name in sorted(repo.workflows()):
+        content = repo.workflow(name)
+        if content is None:
+            continue
+        for _job, body in workflow_job_blocks(content):
+            value, self_hosted = fork_lane_self_hosted(body)
+            if value is not None and self_hosted is not False:
+                return True
+    return False
+
+
+def fork_posture_declaration(repo):
+    """The declared posture and documentation pointer, or a reason it is not readable.
+
+    Returns (posture, documented, None) for a declaration this check
+    can act on, and (None, None, reason) for every way the file can
+    fail to say what it has to. Each reason is the whole of a finding:
+    the file is the audited repository's own, a pull request can fix
+    any of these, and a check error would park that in a column nobody
+    sweeps.
+    """
+    content = repo.read(FORK_POSTURE_FILE)
+    if content is None:
+        return None, None, f'there is no {FORK_POSTURE_FILE}'
+    try:
+        declared = json.loads(content)
+    except ValueError as e:
+        return None, None, f'{FORK_POSTURE_FILE} does not parse as JSON: {e}'
+    if not isinstance(declared, dict):
+        return None, None, (
+            f'{FORK_POSTURE_FILE} holds a {type(declared).__name__} rather than an '
+            f'object with "posture" and "documented" keys')
+
+    posture = declared.get('posture')
+    if not isinstance(posture, str):
+        return None, None, (
+            f'{FORK_POSTURE_FILE} declares no "posture" string; it is required, and '
+            f'is one of {", ".join(FORK_POSTURES)}')
+    if posture not in FORK_POSTURES:
+        return None, None, (
+            f'{FORK_POSTURE_FILE} declares posture "{posture}", which is none of '
+            f'{", ".join(FORK_POSTURES)}')
+
+    documented = declared.get('documented')
+    if not isinstance(documented, str) or not documented.strip():
+        return None, None, (
+            f'{FORK_POSTURE_FILE} declares no "documented" string; it is required, and '
+            f'names the repository-relative path to the prose that states the posture, '
+            f'with an optional #anchor')
+
+    path, _, anchor = documented.partition('#')
+    prose = repo.read(path) if path else None
+    if prose is None:
+        return None, None, (
+            f'{FORK_POSTURE_FILE} points "documented" at {documented}, and {path or documented} '
+            f'is not a file in this repository')
+    if anchor:
+        headings = {normalise_heading(text) for _level, text, _line
+                    in iter_markdown_headings(prose, levels=range(1, 7))}
+        if normalise_heading(anchor) not in headings:
+            return None, None, (
+                f'{FORK_POSTURE_FILE} points "documented" at {documented}, and {path} has no '
+                f'heading matching the anchor #{anchor}')
+    return posture, documented, None
+
+
+class ForkGuards(Check):
+    id = 'fork-guards'
+    spec = 'docs/audits/fork-guards.md'
+    template = None
+    issue_title = 'Fork guards'
+
+    def applies(self, repo):
+        if not repo.props['has_workflows_dir']:
+            return 'No .github/workflows/ directory'
+        if not repo.workflows():
+            return 'No workflow files found'
+        return None
+
+    def run(self, repo):
+        """Check the repository declares a fork posture its jobs match.
+
+        What is measured is the posture rather than the guard. Refusing
+        forks job by job and holding every external contributor's run
+        for a maintainer are both careful, and a criterion requiring
+        one would fail a repository that chose the other. What fails is
+        a repository that has not decided, has decided and not written
+        it down, or has written one thing down and does another.
+
+        The population is the self-hosted jobs a fork's pull request
+        reaches, because this fleet's runners hold the key that reaches
+        every node in the CI mesh while a GitHub-hosted runner carries
+        none of the fleet's credentials and is destroyed after the job.
+        A repository with no such job is `not_applicable`, and the
+        reason says which of the two reasons it is.
+
+        The coverage a `guards` posture promises is read against the
+        `pull_request` lanes, the ones a guard can make skip. A
+        `pull_request_target` lane is judged by what it checks out
+        instead: the trigger carries the base repository's secrets with
+        no approval prompt, and a job reading the head as data while
+        running base-branch tooling is the fork-safe lane that gives a
+        fork a CI signal at all, so requiring a guard there would
+        forbid the arrangement the posture depends on.
+
+        Whether `fork-pr-contributor-approval` really is
+        `all_external_contributors` is the fact an `approval` verdict
+        rests on, and the audit's token cannot read it. The
+        specification carries it as a line a reviewer confirms, which
+        is weaker than a check and is named as such there.
+        """
+        lanes = [job for job in fork_lane_jobs(repo) if job['self_hosted'] is not False
+                 and job['runs_on'] is not None]
+        if not lanes:
+            if repository_has_self_hosted_job(repo):
+                return self.skip(
+                    'No self-hosted job a fork pull request reaches: every self-hosted job '
+                    'is pinned to an event a fork cannot raise, or sits in a workflow no '
+                    'fork event reaches and no unguarded caller calls')
+            return self.skip('No self-hosted job in any workflow')
+
+        where = f'{len(lanes)} fork-reachable self-hosted job(s)'
+        posture, documented, problem = fork_posture_declaration(repo)
+        if problem is not None:
+            return self.fail(
+                f'This repository has {where} and no readable statement of how it handles '
+                f'fork pull requests: {problem}. Declare posture "guards", "approval" or '
+                f'"both" in {FORK_POSTURE_FILE}, pointing "documented" at the prose that '
+                f'says so for a contributor',
+                findings=[f'{job["workflow"]}: job {job["job"]}' for job in lanes])
+
+        findings = []
+        if posture in ('guards', 'both'):
+            findings += [
+                f'{job["workflow"]}: job {job["job"]} runs on {job["runs_on"]} for a fork '
+                f'pull request with no guard and no "audit-ok: fork-guards" marker'
+                for job in lanes
+                if 'pull_request' in job['events']
+                and not job['guarded'] and not job['allowlisted']]
+        findings += [
+            f'{job["workflow"]}: job {job["job"]} runs on pull_request_target and checks '
+            f'out the pull request\'s own head, so a fork\'s code runs on {job["runs_on"]} '
+            f'with this repository\'s secrets and nothing holds it'
+            for job in lanes
+            if 'pull_request_target' in job['events'] and job['head_content']]
+
+        if findings:
+            return self.fail(
+                f'{FORK_POSTURE_FILE} declares posture "{posture}", documented at '
+                f'{documented}, and {len(findings)} of its {where} do not match it',
+                findings=findings)
+        return self.ok(
+            f'Posture "{posture}" is declared in {FORK_POSTURE_FILE}, documented at '
+            f'{documented}, and {where} match it')

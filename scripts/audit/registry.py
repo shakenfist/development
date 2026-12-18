@@ -88,6 +88,7 @@ CHECKS = [
     ci_workflows.ScheduledWorkflowHealth(),
     ci_workflows.ReusableWorkflowSecrets(),
     ci_workflows.PreCommitNodeVersion(),
+    ci_workflows.ForkGuards(),
     review.ReviewMarksPreCommit(),
     review.ReviewCoverage(),
     review.ReviewScopeCompleteness(),

@@ -1793,21 +1793,41 @@ implementer.
 
 #### Decisions
 
-1. **The statement is a `## Fork pull requests` section, and the file
-   it lives in is named per repository in the check.** A criterion
-   cannot discover a documentation path, and the two repositories that
-   already state a posture put it in different files -- `ryll` in
-   `docs/ci.md`, `shakenfist` in `docs/developer_guide/ci.md`. The
-   alternative, a machine-readable declaration file, parses more
-   cleanly but is a new convention 23 repositories must adopt *before*
-   the criterion can pass anywhere, which inverts the order a
-   criterion should follow practice in.
-2. **The path map is asserted, not described.** The failure mode of
-   decision 1 is a second place that drifts, so the check fails both
-   ways: a repository in the map with no such section fails, and a
-   repository not in the map that has grown one fails too, naming the
-   map. This is the `check_label_drift()` shape the plan already
-   argues for, applied to the plan's own new table.
+1. **Each repository declares its posture in
+   `.github/fork-posture.json`, and the declaration points at the
+   prose.** Two keys: `posture`, one of `guards`, `approval` or
+   `both`, and `documented`, a repository-relative path to the
+   documentation that states it, with an optional `#anchor`.
+
+   This decision was first taken the other way, and the measurement
+   overturned it. The plan proposed a `## Fork pull requests` section
+   at a path named per repository in the check, on the grounds that it
+   followed what `ryll` and `shakenfist` already do and that a
+   declaration file would ask 23 repositories to adopt a convention
+   before the criterion could pass anywhere. Step 3a measured that:
+   **1 of the 10 repositories that state a posture has such a
+   heading**, and it is not `ryll`, whose statement sits inside `## The
+   two tiers` in `docs/ci.md`. So the heading rule asked 22
+   repositories for a new convention too -- the same adoption cost as
+   the declaration, for a prose parse that would have failed the
+   repository with the fleet's best-documented posture.
+
+   JSON rather than YAML because `AGENTS.md:191` holds this repository
+   to the standard library plus the `git` and `gh` CLIs, the audit
+   package imports no YAML parser, and inventing a line-based one for
+   two flat keys is the opposite of this plan's own argument about
+   sharing a parse. The prose stays where a contributor already reads
+   it; the declaration is what a criterion can read exactly.
+2. **The pointer is asserted, not described.** A declaration whose
+   `documented` path does not exist, or whose `#anchor` names no
+   heading in it, fails. That is the `check_label_drift()` shape the
+   plan argues for, and it is why the declaration carries a pointer
+   rather than a copy of the prose: the dependency between the machine
+   fact and the human sentence is real, so the check holds it instead
+   of a comment describing it. It also retires the per-repository path
+   map the first version of this decision needed, because a repository
+   now names its own documentation rather than development naming it
+   on the repository's behalf.
 3. **One criterion, posture only.** The inventory-entry rules at the
    end of the draft presuppose phase 4's inventory. Shipping them now
    means writing a check against a file no repository has, so they go
@@ -1937,22 +1957,36 @@ the specification has to state the distinction rather than leave a
 reader to re-derive it: a first reading of this census called four of
 those six `guards` and `shakenfist`, `occystrap` and
 `client-python-k3s` `both`, on exactly that confusion.
+
+The census also settled decision 1, against the way the plan first
+took it. Of the ten repositories that state a posture, **one** --
+`shakenfist`, at `docs/developer_guide/ci.md:2158`, "## Fork pull
+requests and the runner pool" -- has a heading a criterion could find
+it under. `ryll`'s statements sit inside `## The two tiers` in
+`docs/ci.md`, and the other eight are likewise in ordinary CI prose.
+The `Stated in` column is therefore not a path map for the check to
+carry; it is the seed for what each repository's own
+`.github/fork-posture.json` will point `documented` at once the sweep
+adds one.
 #### Step plan
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
 | 3a | medium | sonnet | none | Regenerate the posture census the draft's withdrawn "five repositories" figure came from. For each of the 23 fully-scoped repositories (derive the list with `full_scope_repositories()` in `tools/fork-lane-survey.py`, do not hardcode it), read that repository's own documentation -- excluding imported sibling docs under `docs/components/` -- and record whether it states a fork-pull-request posture, where, and which of the three postures it states. Build the checkout set the way phase 1's execution notes describe; the working clones are not on their default branches. Report a table of repository, file, posture, and the sentence, plus a count. Do not write the check. Commit subject: `Census the fleet's stated fork postures.` |
-| 3b | high | opus | none | Write `docs/audits/fork-guards.md`, the specification, following `docs/audits/README.md`'s structure and `docs/audits/moving-ref-source-protection.md:166-229` for the reviewer-confirmed line. State the three postures, what each requires of the jobs, the `pull_request_target` rule as decided above, and the path map from decision 1 with 3a's census as its initial contents. State decision 6 explicitly -- what counts as stating a posture is a stance about the repository's handling, not a fact about one named job -- with `actions` and `instar` as the worked examples of a stance and one single-job sentence as the counter-example, because that distinction is what decides a third of the fleet's verdicts and a reader of the specification cannot re-derive it. Name the reviewer-confirmed `fork-pr-contributor-approval` line as the weaker device it is, per the "assert the dependency" passage, and do not present it as equivalent to a coupling check. Add no `consistency-audit` marker block by hand. Commit subject: `Specify the fork guards posture criterion.` |
-| 3c | high | opus | worktree | Implement the check. Subclass `Check` (`scripts/audit/check.py:103`) in `scripts/audit/checks/ci_workflows.py`, with `id`, `spec`, `issue_title` and `column` class attributes, `applies(repo)` (`:132`, cheap questions only) and `run(repo)` returning `self.ok()`, `self.fail()` or `self.skip()` (`:158-164`). Register it in `CHECKS` in `scripts/audit/registry.py:33`; list order is report order. Read only through `repo.read()` and `repo.workflows()` -- `scripts/tests/test_containment.py` enforces that. Derive reachability with `trigger_re`, `flow_trigger_re` and `scalar_trigger_re` from `scripts/audit/text/workflows.py`, called separately for `pull_request` and `pull_request_target`: `PR_TRIGGER_RE` at `scripts/audit/checks/ci_workflows.py:519-529` deliberately excludes the second and must not be reused. Detect self-hosted by the complement of `GITHUB_HOSTED_LABEL_RE` with `fullmatch`, never `search`, for the reason `tools/fork-lane-survey.py` records. Implement decision 2's two-way path-map assertion. Commit subject: `Check each repository's stated fork posture.` |
-| 3d | high | opus | none | Write the tests. `scripts/tests/test_ci_workflows.py` using `CheckTestCase` (`scripts/tests/base.py:303`), covering pass, fail and `not_applicable` for each of the three postures, a repository stating nothing, the two-way path-map assertion in both directions, and the `pull_request_target` rule with a data-only lane and a head-checkout lane. Add the shared fixture corpus decision 5 requires and a test asserting `tools/fork-lane-survey.py` and the new check return the same reachability verdict over it. Add the id and title to `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` (`scripts/tests/test_metadata.py:364`), `FROZEN_CHECK_ORDER` (`:452`) and `FROZEN_COLUMN_NAMES`, and the spec to `docs/audits/README.md`. The frozen tables are the file most often left out of a criterion change. Commit subject: `Test the fork posture criterion.` |
+| 3b | high | opus | none | Write `docs/audits/fork-guards.md`, the specification, following `docs/audits/README.md`'s structure and `docs/audits/moving-ref-source-protection.md:166-229` for the reviewer-confirmed line. State the three postures, what each requires of the jobs, the `pull_request_target` rule as decided above, and the declaration file from decision 1, with 3a's census as the seed for what each adopter's `posture` and `documented` values should say. State decision 6 explicitly -- what counts as stating a posture is a stance about the repository's handling, not a fact about one named job -- with `actions` and `instar` as the worked examples of a stance and one single-job sentence as the counter-example, because that distinction is what decides a third of the fleet's verdicts and a reader of the specification cannot re-derive it. Name the reviewer-confirmed `fork-pr-contributor-approval` line as the weaker device it is, per the "assert the dependency" passage, and do not present it as equivalent to a coupling check. Add no `consistency-audit` marker block by hand. Commit subject: `Specify the fork guards posture criterion.` |
+| 3c | high | opus | worktree | Implement the check. Subclass `Check` (`scripts/audit/check.py:103`) in `scripts/audit/checks/ci_workflows.py`, with `id`, `spec`, `issue_title` and `column` class attributes, `applies(repo)` (`:132`, cheap questions only) and `run(repo)` returning `self.ok()`, `self.fail()` or `self.skip()` (`:158-164`). Register it in `CHECKS` in `scripts/audit/registry.py:33`; list order is report order. Read only through `repo.read()` and `repo.workflows()` -- `scripts/tests/test_containment.py` enforces that. Derive reachability with `trigger_re`, `flow_trigger_re` and `scalar_trigger_re` from `scripts/audit/text/workflows.py`, called separately for `pull_request` and `pull_request_target`: `PR_TRIGGER_RE` at `scripts/audit/checks/ci_workflows.py:519-529` deliberately excludes the second and must not be reused. Detect self-hosted by the complement of `GITHUB_HOSTED_LABEL_RE` with `fullmatch`, never `search`, for the reason `tools/fork-lane-survey.py` records. Read `.github/fork-posture.json` with the standard library's `json` and implement decision 2: a `documented` path that does not exist, or an `#anchor` that names no heading in it, is a failure naming what was not found -- resolve the anchor with `iter_markdown_headings` and `normalise_heading` from `scripts/audit/text/markdown.py`, which already fold case and hyphen-versus-space, so `#fork-pull-requests-and-the-runner-pool` and `## Fork pull requests and the runner pool` compare equal and no GitHub slug implementation is needed; a heading carrying punctuation will not match its own GitHub anchor under that fold, which is a false failure telling an author to fix the anchor rather than a false pass, and the specification says so; a `posture` outside the vocabulary, a malformed file and an absent file are each a failure with a reason rather than a traceback. Commit subject: `Check each repository's stated fork posture.` |
+| 3d | high | opus | none | Write the tests. `scripts/tests/test_ci_workflows.py` using `CheckTestCase` (`scripts/tests/base.py:303`), covering pass, fail and `not_applicable` for each of the three postures, a repository stating nothing, a dangling `documented` path, a `#anchor` naming no heading, a `posture` outside the vocabulary, and a malformed and an absent `.github/fork-posture.json`, and the `pull_request_target` rule with a data-only lane and a head-checkout lane. Add the shared fixture corpus decision 5 requires and a test asserting `tools/fork-lane-survey.py` and the new check return the same reachability verdict over it. The four frozen tables and the `docs/audits/README.md` row are 3c's, not yours: the specification page cannot pass the repository's own tests until the check is registered, so that surface moved to the step that registers it. Confirm they are right rather than adding them again. Commit subject: `Test the fork posture criterion.` |
 | 3e | medium | sonnet | none | Read the current `tools/fork-exposure.py` in the `shakenfist/shakenfist` clone -- not this plan's token list, which is a summary and narrower than the file -- and report every shape its matcher accepts that 3d's corpus does not yet cover, with `file:line`. Add the missing fixtures to the corpus and nothing else. Report any divergence you cannot resolve rather than changing the check to match. Commit subject: `Widen the fork lane fixture corpus.` |
 
 #### Risks and mitigations
 
-* **The path map becomes the thing that drifts.** Decision 2's
-  two-way assertion is the mitigation, and 3d tests both directions.
-  The management session checks that the second direction is really
-  tested, because it is the one a reviewer would cut as redundant.
+* **The declaration and the prose drift apart.** A repository can
+  change its posture in `.github/fork-posture.json` and leave the
+  documentation saying the old thing, or move the documentation and
+  leave the pointer dangling. Decision 2's pointer assertion catches
+  the second and not the first: nothing cheap reads a sentence and
+  decides whether it still means `approval`. The specification says
+  so rather than implying the pair is held together.
 * **Two readings of reachability diverge.** Decision 5's shared corpus
   is the mitigation; 3d's cross-check is where it bites. If the two
   cannot be made to agree, that is a finding about phase 1's survey
@@ -1975,10 +2009,18 @@ those six `guards` and `shakenfist`, `occystrap` and
   `consistency-audit` marker block.
 * The criterion has all six of its files in step, in the order
   `docs/consistency-audits.md:613-681` lists them, including the
-  frozen lines in `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES`,
-  `FROZEN_CHECK_ORDER` and `FROZEN_COLUMN_NAMES`.
-* The issue title is exactly `Consistency: Fork guards` and appears
-  nowhere with any other spelling.
+  frozen lines in `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
+  `FROZEN_CHECK_ORDER`. Not `FROZEN_COLUMN_NAMES`, and no `column`
+  attribute: `test_criteria_sharing_a_spec_page_all_declare_a_column`
+  asks for one only where several criteria share a specification page,
+  and this one is alone on its own. The plan asked for a column before
+  3c measured that, and was wrong.
+* The filed issue title is exactly `Consistency: Fork guards`, which
+  means the `issue_title` attribute is `Fork guards`:
+  `audit_common.ISSUE_TITLE_PREFIX` prepends `Consistency: `, so
+  spelling the prefix in the attribute would file
+  `Consistency: Consistency: Fork guards`. The plan asked for the
+  prefixed form before 3c caught that, and was wrong.
 * `python3 scripts/audit-check.py --repo-path . --repo-name
   development` reports a verdict for the new id, and every other
   criterion reports what it reported before the change.
@@ -1986,18 +2028,32 @@ those six `guards` and `shakenfist`, `occystrap` and
   test that fails, and for a repository stating nothing a test that
   fails; a repository with no fork-reachable self-hosted job reports
   `not_applicable` with a reason.
-* A test asserts that adding a `## Fork pull requests` section to a
-  repository absent from the path map fails, naming the map.
-* A test asserts decision 6 in both directions: a stance about the
-  repository's handling satisfies the statement requirement, and a
-  sentence about one named job does not, so the distinction cannot be
-  lost in a later edit without a test failing.
+* A test asserts that a declaration whose `documented` path does not
+  exist fails, and that one whose `#anchor` names no heading in that
+  file fails, each naming what it could not find.
+* A test asserts that a declaration with a `posture` outside the
+  vocabulary fails as a criterion problem rather than raising, and
+  that a malformed or absent `.github/fork-posture.json` fails with a
+  reason rather than a traceback.
+* The specification states, and `docs/audits/fork-guards.md` is read
+  to confirm it states, that the check cannot tell a stance from a
+  sentence about one named job and does not try. Decision 6 binds
+  whoever writes a declaration, not the check, so there is no test to
+  assert it: the criterion reads `posture` and resolves `documented`.
+  This criterion replaced one asking for a test in both directions,
+  which was written while decision 1 still had the check parsing
+  prose.
 * A test asserts that `tools/fork-lane-survey.py` and the new check
   return the same reachability verdict over the shared corpus, and
   the corpus contains at least one `pull_request_target` lane of each
   kind: data-only, and head-checkout.
 * `pre-commit run --all-files` passes, and `review-coverage` is no
-  worse than what main reports at the merge base.
+  worse than what main reports at the merge base once the files this
+  branch adds are accounted for. Main reports 11 of 292 needing
+  review; the branch reports 12 of 293, the one addition being
+  `docs/audits/fork-guards.md`, which is in scope deliberately and
+  carries no review mark yet. Phase 1 recorded its five additions the
+  same way.
 * No step quotes a count of repositories stating no posture that 3a
   did not measure.
 
@@ -2006,9 +2062,10 @@ those six `guards` and `shakenfist`, `occystrap` and
 Three gates before any code moves.
 
 The first is 3a's census, read in the management session before 3b
-writes the path map from it: the map is the criterion's one
-hand-maintained table and a wrong initial entry fails a repository
-for the wrong reason.
+writes the declaration format from it: the census is what tells us
+what each adopter will have to declare, and a format that cannot
+express what a repository actually does is one 22 repositories will
+adopt wrongly.
 
 The second is decision 1 itself, which is the one a reviewer is most
 likely to argue with. A declaration file parses more cleanly than a
@@ -2026,13 +2083,50 @@ and because phases 5 and 6 are the sweep that answers those issues.
 
 #### Execution notes
 
+`tools/source-size-baseline` rises for
+`scripts/audit/checks/ci_workflows.py`, 2613 to 3097. The criterion
+went in its family module rather than a new one because that is how
+this repository organises checks, and the 484 lines are the cost of
+re-deriving reachability per repository instead of reading phase 1's
+verdict file -- which the audit cannot do, since it runs with one
+repository checked out. The alternative considered and declined was a
+separate module for the helpers, which would have split one
+criterion's logic across two files to keep a ratchet quiet.
+`scripts/tests/test_ci_workflows.py` rises the same way, 3918 to
+4463, for the 27 test methods and the shared corpus.
+
+Ten mutations now stand behind this plan: phase 1's six, and four
+here, each breaking one property these tests claim to enforce -- the
+self-hosted complement testing `fullmatch` rather than `search`, the
+bare-scalar trigger reader, a `posture` outside the vocabulary being
+a finding, and a dangling `documented` path being a finding. All four
+were killed and the file restored byte-identical. The script is
+carried between rounds rather than re-improvised.
+
 Back briefed on 2026-12-18 (AEDT) before any step ran, and all three
 gates were answered as the plan proposed. Decision 1 stands: the
-posture statement is a `## Fork pull requests` section at a path the
-check is told, not a declaration file. A repository that states
+posture statement would be a `## Fork pull requests` section at a
+path the check is told. Step 3b overturned that on measurement -- 1
+of the 10 repositories that state a posture has such a heading, and
+it is not `ryll` -- and the gate was put again on the corrected
+figures, which chose the declaration file the first answer had
+rejected. The premise the first answer rested on was mine and it was
+wrong; decision 1 records both readings. A repository that states
 nothing fails, with issue filing exercised `--dry-run` only in this
 phase and the sweep deferred to phases 5 and 6. This session may push
 the branch and open the pull request when the phase is done.
+
+The step table's division between 3c and 3d moved as it ran. 3b's
+specification page cannot be committed on its own: with the page
+present and the check unregistered, `pre-commit` fails three ways --
+the page is not linked from `docs/audits/README.md`, and two metadata
+tests hold the documented list against the registry. So the four
+frozen tables and the README row went to 3c, which registers the
+check. 3c then leaves `test_every_check_is_reachable_from_a_test_module`
+failing until a test module instantiates the class, so the smallest
+green unit is all three steps: 3b, 3c and 3d land as one commit
+naming each, which `implement-phase` allows where steps change the
+same hunks.
 
 The phase was planned and implementation began in the same session,
 so the plan did not get the review pass the plan-then-review-then-
