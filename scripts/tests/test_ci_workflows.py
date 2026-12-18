@@ -4852,6 +4852,26 @@ class ForkInventoryTest(CheckTestCase):
                 result = self.run_check(self.lanes(runs_on=runs_on), inventory={})
                 self.assert_finding(result, 'ci.yml:build: no entry for this job')
 
+    def test_a_runs_on_written_as_a_flow_mapping_stays_in_scope(self):
+        # A mapping names a runner group or labels this check does not read; folding it to "unresolved"
+        # keeps the job in the population, whereas reading it as a known runner could drop it.
+        result = self.run_check(self.lanes(runs_on='{group: fleet}'), inventory={})
+        self.assert_finding(result, 'ci.yml:build: no entry for this job')
+        self.fresh_fixture()
+        self.assert_pass(self.run_check(self.lanes(runs_on='{group: fleet}'), inventory=self.entries()))
+
+    def test_a_runs_on_naming_a_matrix_include_with_a_fleet_label_is_asked_for(self):
+        # Pins only that a matrix-shaped runs-on is asked for an entry, which holds whether or not the
+        # matrix is read: unresolved keeps the job in scope, and resolving it would find a fleet label.
+        # The reader does not in fact read the matrix, and no test here can tell -- the sibling scarce-runner
+        # reader does, so the two answer adjacent questions differently on purpose.
+        job = raw_job('    runs-on: ${{ matrix.runner }}', '    strategy:', '      matrix:', '        include:',
+                      '          - runner: [self-hosted, static]', '    steps:', '      - run: make test')
+        result = self.run_check({'ci.yml': fork_workflow(jobs=job)}, inventory={})
+        self.assert_finding(result, 'ci.yml:build: no entry for this job')
+        self.fresh_fixture()
+        self.assert_pass(self.run_check({'ci.yml': fork_workflow(jobs=job)}, inventory=self.entries()))
+
     def test_a_github_hosted_job_is_not_asked_for_and_may_still_have_an_entry(self):
         mapping = {'ci.yml': fork_workflow(jobs=fork_job(name='lane') + fork_job(name='hosted', runs_on=HOSTED_RUNNER))}
         self.assert_pass(self.run_check(mapping, inventory={'ci.yml:lane': self.ENTRY}))
@@ -5021,6 +5041,12 @@ class ForkInventoryTest(CheckTestCase):
                 self.fresh_fixture()
                 self.assert_finding(self.run_check(self.lanes(triggers=triggers), inventory=self.entries()),
                                     'entered as RUNS_PR_CODE')
+
+    def test_a_pull_request_target_job_with_no_entry_is_a_missing_entry_and_not_a_trigger_finding(self):
+        # With no entry there is nothing to contradict the trigger, so the one finding is the missing entry.
+        result = self.run_check(self.lanes(triggers=ON_PULL_REQUEST_TARGET), inventory={})
+        self.assert_fail(result)
+        self.assertEqual(['ci.yml:build: no entry for this job'], result['findings'])
 
     def test_the_other_levels_pass_on_a_pull_request_target_job(self):
         for level in ('READS_PR_CODE', 'NO_CHECKOUT', 'ELSEWHERE', 'UNREACHABLE'):
