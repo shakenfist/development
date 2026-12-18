@@ -1508,6 +1508,28 @@ Before any step runs, the management session puts these to Michael:
   nothing, because two existing blocks carry markdown table rows
   wider than 70 columns. It is corrected above, and the guard
   exempts table rows for the same reason.
+- The Wave 0 block is the one place a block departs from its
+  sources. All three copies say its tools and configuration come
+  from `develop`; the block says "the base branch", because that is
+  the same rule `fork-safe-check` states in its conditions 1 and 2
+  and a test pins that block against the spelling `develop`. Two
+  blocks in this directory stating one rule two ways would be the
+  defect, and the branch they are canonical on is `main`. The
+  prompt-injection brief keeps `git diff develop...HEAD`, because a
+  placeholder inside a command that gets pasted is a worse trap. The
+  management session made that split, not 2b.
+- 2c's `README.md` bullet is two lines where its neighbours are
+  three. `README_MAX_LINES` in `scripts/audit/checks/docs_content.py`
+  is 150 and the file is now exactly at it, so a fuller bullet failed
+  `readme-structure`. Recorded in *Future work*: the next template
+  added cannot have a bullet at all.
+- 2c claimed block byte-comparison was the strongest answer
+  `docs/templates.md` accepts. It is not: that page ranks
+  byte-comparing the whole copy first and comparing outside a
+  customisation region second, and comparing inside delimited shared
+  regions is a third shape that is weaker than both, because it says
+  nothing about text no block covers. Corrected by the management
+  session in the template's README.
 
 ### Phase 3: the merge-process criterion
 
@@ -1926,6 +1948,14 @@ We should list obvious extensions, known issues, unrelated bugs we
 encountered, and anything else we should one day do but have
 chosen to defer to here, so that we do not forget them.
 
+* **`README.md` is at its line cap.** `README_MAX_LINES` in
+  `scripts/audit/checks/docs_content.py` is 150 and the file is
+  exactly 150 lines after this phase's `templates/merge-process/`
+  bullet, which had to be shortened to two lines to fit. The next
+  template that wants a bullet cannot have one without the README
+  being restructured or the cap being reconsidered. Phase 2 did
+  neither, because both are changes to how this repository documents
+  itself rather than to the merge process.
 * **Two external contributions nobody has read.**
   shakenfist/client-python#488 ("instance: refuse a malformed
   networkspec element at the command line") and
