@@ -470,7 +470,7 @@ repository.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. The fork-safety rubric | Complete | `486471d` (#582), `7cc7a8d` (#584), `3fe0a2c` (#588), `dd99f65` (#591) |
-| 2. Extract the merge-process blocks | In progress | |
+| 2. Extract the merge-process blocks | Complete | `9e204e1` (#593) |
 | 3. The merge-process criterion | Not started | |
 | 4. The Step 7 coupling and the fleet sweep | Not started | |
 | 5. Push audit | Not started | |
@@ -1530,6 +1530,16 @@ Before any step runs, the management session puts these to Michael:
   regions is a third shape that is weaker than both, because it says
   nothing about text no block covers. Corrected by the management
   session in the template's README.
+- 2c left a bare phase number in `docs/templates.md`. The passage
+  it added at `:94` ended "until that template's phase 3 criterion
+  exists the README says so", where the convention permits a plan
+  link and not a phase citation. It landed in `111dd76` and nothing
+  recorded it, and the claim that nothing enforced it was wrong:
+  `plan-phase-references` enforces it and had been failing on `main`
+  ever since, naming that line. This commit fixes the line, so the
+  audit over this tree differs from `main` by that one criterion
+  going from fail to pass. Phase 3's step 3d still rewrites the
+  passage, to describe the criterion rather than wait for it.
 
 ### Phase 3: the merge-process criterion
 
