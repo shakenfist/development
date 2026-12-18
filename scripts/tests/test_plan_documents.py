@@ -51,11 +51,12 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import contribution, plans  # noqa: E402
 from audit.text import shared_blocks  # noqa: E402
 from tests.base import REPO_ROOT, FixtureRepo, repo_text  # noqa: E402
 
 
+MERGE_PROCESS_BLOCKS = contribution.MERGE_PROCESS_BLOCKS
 PLAN_STATUSES = plans.PLAN_STATUSES
 PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
 PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
@@ -560,6 +561,38 @@ class PlanStatusVocabularyBlockTest(unittest.TestCase):
         self.assertIn(
             'plan-status-vocabulary', PLAN_TEMPLATE_BLOCKS
         )
+
+
+class MergeProcessRequiredBlocksTest(unittest.TestCase):
+    """The blocks the criterion requires, against the page adopters read.
+
+    `templates/merge-process/README.md`'s table is what a repository is
+    told to embed; `MERGE_PROCESS_BLOCKS` is what it is measured
+    against. The table describes the twelve merge-process blocks and
+    not `fork-safe-check`, which is the fork-safety rubric and is
+    described in the shared-blocks README instead, so the criterion's
+    list is that table plus it. Drift either way tells adopters one
+    thing and measures them against another.
+    """
+
+    #: A row of the block table, which writes each name as a code span
+    #: in its first cell.
+    ROW_RE = re.compile(r'^\| `([a-z0-9-]+)` \|', re.MULTILINE)
+
+    def table_names(self):
+        names = self.ROW_RE.findall(
+            repo_text('templates', 'merge-process', 'README.md'))
+        self.assertTrue(names)
+        return names
+
+    def test_the_required_blocks_are_the_table_plus_fork_safe_check(self):
+        # Compared as a list, so the order the constant claims to be in
+        # is pinned too, and so a name added to either side alone fails.
+        self.assertEqual(['fork-safe-check'] + self.table_names(),
+                         list(MERGE_PROCESS_BLOCKS))
+
+    def test_the_table_leaves_fork_safe_check_to_the_shared_blocks_readme(self):
+        self.assertNotIn('fork-safe-check', self.table_names())
 
 
 # The rules of plan-push-audit-phase that this repository reads by

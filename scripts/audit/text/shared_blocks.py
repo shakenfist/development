@@ -2,9 +2,13 @@
 
 A block is a verbatim copy of a canonical file under
 templates/shared-blocks/, delimited by markers naming it and its
-version. Three criteria check that the copies in a repository still
-match, which is why extraction and validation live here rather than
-with any one of them.
+version. Four criteria check that the copies in a repository still
+match -- the pre-push audit, the plan template, the plans still being
+executed and the external contribution process -- which is why
+extraction and validation live here rather than with any one of them.
+Three of the four call validate_shared_blocks(); plan-shared-blocks
+scans the markers itself, because it asks only whether the version a
+plan carries is current.
 """
 
 import os

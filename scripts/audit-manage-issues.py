@@ -416,7 +416,15 @@ class Tally:
 #: and an unexplained one is indistinguishable from hiding a failure.
 #: Delete the entry once that thing lands. Only the filing is withheld,
 #: so an issue filed here by hand is still closed by a later `pass`.
-ISSUES_WITHHELD = {}
+ISSUES_WITHHELD = {
+    'merge-process': (
+        'every repository the criterion selects fails it today, including '
+        'the three that already carry a MERGE-TEMPLATE.md, and the fix is '
+        'one sweep across the fleet rather than work each repository can '
+        'pick up: cleared once that sweep has brought every copy into line '
+        'with the current shared blocks'
+    ),
+}
 
 
 def process_results(results, dry_run=False, github=None, tally=None):

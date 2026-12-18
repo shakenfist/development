@@ -8,6 +8,7 @@ Run with: python3 scripts/tests/test_audit_seams.py
 import ast
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -18,7 +19,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.check import Check, ERROR, FAIL, NOT_APPLICABLE, PASS, ToolFailure, run_tool  # noqa: E402
 from audit.github import (  # noqa: E402
-    CompletedCommand, FakeGitHub, GhCli, RecordingGitHubClient,
+    CompletedCommand, FakeGitHub, GhCli, PROVENANCE_PAGE_CAP,
+    PROVENANCE_PAGE_SIZE, PULL_REQUEST_PROVENANCE_QUERY,
+    RecordingGitHubClient, pull_request_provenance_args,
 )
 from audit.registry import run_all, run_check  # noqa: E402
 from audit.repo import READ_MAX_BYTES, Repo  # noqa: E402
@@ -569,6 +572,175 @@ class AnswerTest(unittest.TestCase):
                     client.answer(['repo', 'list', 'x'], 'the listing')
                 self.assertIn(said, str(caught.exception))
                 self.assertIs(caught.exception.__cause__, raised)
+
+
+class ProvenanceWalkTest(unittest.TestCase):
+    """pull_request_head_repositories(): the one paged read in the seam.
+
+    Nothing in the API filters pull requests by their head repository,
+    so the only way to learn whether a repository has ever taken work
+    from a fork is to walk its history. The cursor loop, the page cap
+    and the query live in the client so that the criterion asking has
+    one way to talk to `gh`, and so that these cases exist at all:
+    against a check they would be reachable only through a fixture
+    repository.
+    """
+
+    ORG = 'shakenfist'
+    NAME = 'ryll'
+
+    def key(self, cursor=None, page_size=2):
+        """The FakeGitHub key for one page, built the way the walk builds it."""
+        return ' '.join(
+            pull_request_provenance_args(self.ORG, self.NAME, page_size, cursor))
+
+    @staticmethod
+    def page(nodes, next_cursor=None, total=None):
+        """One scripted answer: nodes, and a cursor if another page follows."""
+        return CompletedCommand(stdout=json.dumps({
+            'data': {'repository': {'pullRequests': {
+                'totalCount': len(nodes) if total is None else total,
+                'pageInfo': {
+                    'hasNextPage': next_cursor is not None,
+                    'endCursor': next_cursor,
+                },
+                'nodes': [
+                    {'number': number,
+                     'headRepository': (
+                         None if head is None else {'nameWithOwner': head})}
+                    for number, head in nodes
+                ],
+            }}},
+        }))
+
+    def walk(self, client, page_cap=4, page_size=2):
+        return list(client.pull_request_head_repositories(
+            self.ORG, self.NAME, 'the history', page_cap=page_cap,
+            page_size=page_size))
+
+    def test_the_first_page_asks_from_the_beginning(self):
+        """No `after` at all, which GraphQL reads as the start of the list."""
+        self.assertNotIn('after=', self.key())
+        self.assertIn('after=CURSOR1', self.key(cursor='CURSOR1'))
+
+    def test_the_query_selects_the_head_repository_by_full_name(self):
+        # headRepositoryOwner cannot tell a fork under the base
+        # repository's own owner from the base repository.
+        self.assertIn('nameWithOwner', PULL_REQUEST_PROVENANCE_QUERY)
+        self.assertNotIn('headRepositoryOwner', PULL_REQUEST_PROVENANCE_QUERY)
+
+    def test_one_page_comes_back_as_numbers_and_full_names(self):
+        client = FakeGitHub({
+            self.key(): self.page([(1, 'shakenfist/ryll'), (2, 'alice/ryll')]),
+        })
+        self.assertEqual(
+            self.walk(client),
+            [(1, 'shakenfist/ryll'), (2, 'alice/ryll')])
+
+    def test_a_deleted_fork_comes_back_as_no_head_repository(self):
+        client = FakeGitHub({self.key(): self.page([(7, None)])})
+        self.assertEqual(self.walk(client), [(7, None)])
+
+    def test_the_cursor_of_one_page_asks_for_the_next(self):
+        client = FakeGitHub({
+            self.key(): self.page([(1, 'shakenfist/ryll')], next_cursor='c1',
+                                  total=3),
+            self.key(cursor='c1'): self.page([(2, 'shakenfist/ryll')],
+                                             next_cursor='c2', total=3),
+            self.key(cursor='c2'): self.page([(3, 'bob/ryll')], total=3),
+        })
+        self.assertEqual(
+            [number for number, _head in self.walk(client)], [1, 2, 3])
+        self.assertEqual(len(client.calls), 3)
+
+    def test_a_walk_that_reaches_the_cap_raises_rather_than_looping(self):
+        """An unfinished read is not a negative, and a negative closes issues."""
+        client = FakeGitHub({
+            self.key(): self.page([(1, 'shakenfist/ryll')], next_cursor='c1',
+                                  total=9),
+            self.key(cursor='c1'): self.page([(2, 'shakenfist/ryll')],
+                                             next_cursor='c1', total=9),
+        })
+        with self.assertRaises(ToolFailure) as caught:
+            self.walk(client, page_cap=2)
+        self.assertEqual(
+            str(caught.exception),
+            'Could not read all of the history: stopped after 2 pages of 2, '
+            'having read 2 of 9 pull requests')
+        self.assertEqual(len(client.calls), 2)
+
+    def test_a_capped_walk_reads_differently_from_a_query_that_failed(self):
+        failed = FakeGitHub({self.key(): CompletedCommand(
+            returncode=1, stderr='gh: Bad credentials (HTTP 401)')})
+        with self.assertRaises(ToolFailure) as caught:
+            self.walk(failed)
+        self.assertIn('Could not query GitHub for the history',
+                      str(caught.exception))
+        self.assertNotIn('stopped after', str(caught.exception))
+
+    def test_an_answer_that_is_not_json_raises(self):
+        client = FakeGitHub({self.key(): CompletedCommand(stdout='not json')})
+        with self.assertRaises(ToolFailure) as caught:
+            self.walk(client)
+        self.assertIn('was not JSON', str(caught.exception))
+
+    def test_an_answer_carrying_no_page_raises(self):
+        client = FakeGitHub({
+            self.key(): CompletedCommand(stdout='{"data": {"repository": null}}'),
+        })
+        with self.assertRaises(ToolFailure) as caught:
+            self.walk(client)
+        self.assertIn('carried no pull request page', str(caught.exception))
+
+    def test_a_page_missing_its_count_or_its_nodes_raises(self):
+        for page in ('{"totalCount": 1, "pageInfo": {}}',
+                     '{"pageInfo": {}, "nodes": []}',
+                     '{"totalCount": 1, "nodes": []}'):
+            with self.subTest(page=page):
+                client = FakeGitHub({self.key(): CompletedCommand(
+                    stdout='{"data": {"repository": {"pullRequests": '
+                           + page + '}}}')})
+                with self.assertRaises(ToolFailure) as caught:
+                    self.walk(client)
+                self.assertIn('missing its', str(caught.exception))
+
+    def test_a_pull_request_without_a_number_raises(self):
+        client = FakeGitHub({self.key(): CompletedCommand(stdout=json.dumps(
+            {'data': {'repository': {'pullRequests': {
+                'totalCount': 1,
+                'pageInfo': {'hasNextPage': False, 'endCursor': None},
+                'nodes': [{'headRepository': None}]}}}}))})
+        with self.assertRaises(ToolFailure) as caught:
+            self.walk(client)
+        self.assertIn('without a number', str(caught.exception))
+
+    def test_a_promised_page_with_no_cursor_raises_rather_than_stopping(self):
+        """Silently stopping here would report a short history as the whole one."""
+        client = FakeGitHub({self.key(): CompletedCommand(stdout=json.dumps(
+            {'data': {'repository': {'pullRequests': {
+                'totalCount': 9,
+                'pageInfo': {'hasNextPage': True, 'endCursor': None},
+                'nodes': []}}}}))})
+        with self.assertRaises(ToolFailure) as caught:
+            self.walk(client)
+        self.assertIn('no cursor to ask for it', str(caught.exception))
+
+    def test_an_unscripted_page_raises_instead_of_reading_as_the_end(self):
+        client = FakeGitHub({
+            self.key(): self.page([(1, 'shakenfist/ryll')], next_cursor='c1',
+                                  total=4),
+        })
+        with self.assertRaises(ToolFailure) as caught:
+            self.walk(client)
+        self.assertIn('no response for', str(caught.exception))
+
+    def test_the_cap_leaves_room_for_the_longest_history_that_cannot_stop(self):
+        # A repository with no fork pull request answers "none" only by
+        # reading to the end, and the longest such history in the fleet
+        # is 457 pull requests. The margin is what keeps growth from
+        # turning a verdict into an error without anybody deciding.
+        self.assertGreater(
+            PROVENANCE_PAGE_CAP * PROVENANCE_PAGE_SIZE, 2 * 457)
 
 
 class RunToolTest(unittest.TestCase):

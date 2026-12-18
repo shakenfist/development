@@ -27,6 +27,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import audit_common  # noqa: E402
+from audit.registry import CHECKS  # noqa: E402
 from audit_common import ISSUE_TITLES  # noqa: E402
 from tests.base import REPO_ROOT  # noqa: E402
 from tests.fake_issues import FakeIssueTracker  # noqa: E402
@@ -601,6 +602,44 @@ class WithheldIssueTest(IssueLifecycleCase):
         self.tracker = self.fresh_tracker()
         self.process((self.FIXTURE, 'fail'))
         self.assertEqual(self.fixture_lines(), rehearsed)
+
+
+class WithheldListTest(unittest.TestCase):
+    """ISSUES_WITHHELD names criteria that exist, and says what clears each.
+
+    The list is hand-written, keyed by check id, and read by one
+    `.get(check_id)` per failing result: an id that answers to no check
+    never matches, so a typo withholds nothing and the next scheduled
+    run files, across the fleet, the issues somebody decided to hold
+    back. Nothing else notices -- the withholding tests above pass with
+    a fixture id, and the compliance page carries the same `fail`
+    either way.
+
+    It is the same keeper `test_registry.py` has over the check ids in
+    `only_checks`, and it is here rather than there because this module
+    already loads the script and already owns what withholding does.
+    """
+
+    def withheld(self):
+        return _manage_issues().ISSUES_WITHHELD
+
+    def test_every_withheld_id_is_a_registered_check(self):
+        registered = {check.id for check in CHECKS}
+        self.assertEqual(
+            set(self.withheld()) - registered, set(),
+            'ISSUES_WITHHELD in scripts/audit-manage-issues.py names check '
+            'ids that are not in the registry, so nothing is withheld for '
+            'them',
+        )
+
+    def test_every_withheld_criterion_says_what_clears_it(self):
+        # The entry is deleted when the thing that clears it lands,
+        # rather than edited, so the reason has to name that thing: an
+        # entry that does not cannot be told from a hidden failure.
+        for check_id, reason in self.withheld().items():
+            with self.subTest(check=check_id):
+                self.assertIsInstance(reason, str)
+                self.assertRegex(reason, r'clear(ed|s)')
 
 
 class ExactTitleTest(IssueLifecycleCase):
