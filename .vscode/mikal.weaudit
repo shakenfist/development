@@ -717,10 +717,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/ci_workflows.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/docs_content.py",
       "author": "mikal"
     },
@@ -1141,10 +1137,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/readme-discipline.md",
       "author": "mikal"
     },
@@ -1162,10 +1154,6 @@
     },
     {
       "path": "docs/code-review-tracking.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_metadata.py",
       "author": "mikal"
     },
     {
@@ -1190,10 +1178,6 @@
     },
     {
       "path": ".claude/skills",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/registry.py",
       "author": "mikal"
     },
     {

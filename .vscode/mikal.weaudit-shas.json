@@ -97,10 +97,6 @@
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
     },
-    "docs/audits/README.md": {
-      "sha": "cf96b7511fe0479c798cf258e633768c4edcfacf",
-      "date": "2026-12-18"
-    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
       "date": "2026-12-18"
@@ -441,10 +437,6 @@
       "sha": "d54faddeed246c3b084571825d542bf04c1bb930",
       "date": "2026-09-02"
     },
-    "scripts/audit/checks/ci_workflows.py": {
-      "sha": "a646666c0530d7984401c8211c8a798886c4e38b",
-      "date": "2026-12-01"
-    },
     "scripts/audit/checks/distros.py": {
       "sha": "4f0f4391251374a00b66c7ad711b00e32dc2ad3d",
       "date": "2026-10-14"
@@ -516,10 +508,6 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
-    },
-    "scripts/audit/registry.py": {
-      "sha": "526ac73ccb20c64bbc9872ef69861af0e87a40cf",
-      "date": "2026-12-18"
     },
     "scripts/audit/repo.py": {
       "sha": "98ee63b61f345f18ffad29b814901bbdcc9cedce",
@@ -720,10 +708,6 @@
     "scripts/tests/test_mermaid_lint.py": {
       "sha": "3daea1489d6ecd83f7110743a09f75a4655ca1c2",
       "date": "2026-12-10"
-    },
-    "scripts/tests/test_metadata.py": {
-      "sha": "64c55d016a8befedd8aa0edff4152ab000e3b0b5",
-      "date": "2026-12-18"
     },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
