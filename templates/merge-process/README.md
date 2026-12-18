@@ -65,8 +65,9 @@ step turns on.
 
 ## How drift is caught
 
-The `merge-process` criterion byte-compares a copy's blocks against
-the canonical files in `templates/shared-blocks/`: any difference
+The `merge-process` criterion checks that each of a copy's blocks matches
+the canonical files in `templates/shared-blocks/` exactly, modulo
+trailing whitespace and line endings: any difference
 inside a block, or a block that is missing or at an old version, is
 a finding. Everything outside the blocks is the repository's own and
 is not compared.

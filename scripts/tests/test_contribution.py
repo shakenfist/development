@@ -453,7 +453,7 @@ class MergeProcessTest(CheckTestCase):
             wave0=wave0_step(prose='The scanners are described elsewhere.')))
         self.assert_fail(
             result, containing='no longer introduces a "| Check | Tool | '
-                               'Looks For |" table')
+                               'Looks for |" table')
 
     def test_a_command_the_repository_does_not_have_fails(self):
         result = self.verdict(self.document(wave0=wave0_step(

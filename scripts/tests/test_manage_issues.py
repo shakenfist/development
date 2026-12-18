@@ -510,9 +510,10 @@ class WithheldIssueTest(IssueLifecycleCase):
     that exists anyway open once the criterion starts passing -- it
     holds back the filing, not the lifecycle.
 
-    The criterion here is a fixture rather than a listed one: the list
-    is empty until something is withheld, and a test that names a real
-    entry would have to be rewritten each time one is added or cleared.
+    The criterion here is a fixture rather than a listed one: a test
+    that named a real entry would have to be rewritten each time one is
+    added or cleared, so WithheldListTest holds the real entries to the
+    registry and this pins the behaviour.
     """
 
     FIXTURE = 'fixture-criterion'

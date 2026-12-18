@@ -2,7 +2,7 @@
 
 ## What we check
 
-A repository that has ever taken a pull request from a fork carries a
+A repository that has ever had a pull request opened from a fork carries a
 `MERGE-TEMPLATE.md`; that document embeds the current version of every
 shared block the merge process is written in; and the tools its Wave 0
 step names are in the repository and runnable.
@@ -54,7 +54,7 @@ Nothing in the GitHub API filters pull requests by their head
 repository, so provenance is read by walking the history a page at a
 time, oldest first, stopping at the first fork pull request. Oldest
 first is the cheaper order on this fleet as it stands -- most
-repositories that have ever taken a fork pull request took their first
+repositories that have ever had a fork pull request opened took their first
 one early -- and not a property of histories in general: a repository
 whose only contribution is recent pays for the whole history either way
 round. The walk is capped at twelve pages of a hundred. What has to fit

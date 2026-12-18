@@ -287,7 +287,7 @@ attached rather than quietly disappearing from the table.
 | [eol-producers.md](eol-producers.md) | No runner label is offered for a distribution release that has reached end of life |
 | [source-size-ratchet.md](source-size-ratchet.md) | The source size ratchet is adopted verbatim, hooked into pre-commit, and reached by CI |
 | [rust-function-length-lint.md](rust-function-length-lint.md) | Rust projects lint against over-long functions, and explain each exemption |
-| [merge-process.md](merge-process.md) | A repository that has taken a fork's pull request carries MERGE-TEMPLATE.md, with the current shared blocks and a Wave 0 step naming tools it has |
+| [merge-process.md](merge-process.md) | A repository that has ever had a pull request opened from a fork carries MERGE-TEMPLATE.md, with the current shared blocks and a Wave 0 step naming tools it has |
 
 ## Beyond the audits
 

@@ -128,7 +128,7 @@ def provenance_page(result, what):
     Returns totalCount, hasNextPage, endCursor and nodes, each already
     the type the walk expects. Every other shape -- output that is not
     JSON, a null where the query asked for a value, a node missing its
-    number, a cursor that is not a string where another page is
+    number or its headRepository key, a cursor that is not a string where another page is
     promised -- is GitHub, or `gh`, not having answered the question,
     so it raises rather than reading as an empty page. An empty page is
     evidence a verdict rests on, and this is not that.
@@ -159,7 +159,8 @@ def provenance_page(result, what):
             f'count, its nodes or its cursor')
     for node in nodes:
         if (not isinstance(node, dict) or not isinstance(node.get('number'), int)
-                or not isinstance(node.get('headRepository', {}), (dict, type(None)))):
+                or 'headRepository' not in node
+                or not isinstance(node['headRepository'], (dict, type(None)))):
             raise ToolFailure(
                 f'Could not read {what}: a pull request arrived without a '
                 f'number or a head repository')

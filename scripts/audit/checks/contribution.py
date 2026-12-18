@@ -1,7 +1,7 @@
 """How a repository merges work that came from outside it.
 
-One criterion: a repository that has ever taken a pull request from a
-fork carries a `MERGE-TEMPLATE.md`, that document embeds the current
+One criterion: a repository that has ever had a pull request opened from
+a fork carries a `MERGE-TEMPLATE.md`, that document embeds the current
 version of every shared block the merge process is written in, and the
 tools its Wave 0 step names are in the repository and runnable.
 
@@ -71,6 +71,7 @@ WAVE0_HEADING_LEVEL = 2
 #: names, which all three copies share, because the rows beneath them
 #: are not the same tools and are not meant to be.
 WAVE0_TABLE_COLUMNS = ['check', 'tool', 'looks for']
+WAVE0_TABLE_DISPLAY = ['Check', 'Tool', 'Looks for']
 
 #: The column of that table whose cells name tools and configuration
 #: this repository is expected to carry.
@@ -209,7 +210,7 @@ def wave0_section(content):
         raise Wave0ParseError(
             f'the "{WAVE0_HEADING}" heading in {MERGE_TEMPLATE} no longer '
             f'introduces a '
-            f'"| {" | ".join(c.title() for c in WAVE0_TABLE_COLUMNS)} |" '
+            f'"| {" | ".join(WAVE0_TABLE_DISPLAY)} |" '
             f'table, so the step names no scanners to check '
             f'({copy_the_wave0_block()})')
     return section
@@ -303,8 +304,8 @@ class MergeProcess(Check):
     def run(self, repo):
         """Check the document that says how a fork's work gets merged.
 
-        Applicability is provenance: a repository that has taken a pull
-        request whose head was somewhere other than itself has an
+        Applicability is provenance: a repository that has ever had a pull
+        request opened whose head was somewhere other than itself has an
         external contribution process whether or not it has written one
         down, and one that never has cannot be failed for not having
         one. A pull request with no head repository at all counts as a
