@@ -498,6 +498,111 @@ class IssueLifecycleTest(IssueLifecycleCase):
         self.assertIn('[sfui-vendor] FAIL -- creating issue', output)
 
 
+class WithheldIssueTest(IssueLifecycleCase):
+    """A listed criterion reports its verdict and files no issue.
+
+    The counterpart of test_a_failure_with_no_open_issue_files_one. A
+    criterion can measure something true that nothing can act on yet,
+    and withholding its issue is what lets it report honestly in the
+    meantime instead of filing work across the fleet that nobody can
+    close. What withholding must not do is go unsaid, or keep an issue
+    that exists anyway open once the criterion starts passing -- it
+    holds back the filing, not the lifecycle.
+
+    The criterion here is a fixture rather than a listed one: the list
+    is empty until something is withheld, and a test that names a real
+    entry would have to be rewritten each time one is added or cleared.
+    """
+
+    FIXTURE = 'fixture-criterion'
+    REASON = 'nothing can act on it yet; cleared by the fixture landing'
+
+    def setUp(self):
+        super().setUp()
+        # A fresh module per test, so this needs no undoing.
+        self.module.ISSUES_WITHHELD = {self.FIXTURE: self.REASON}
+        self.title = audit_common.issue_title_for(self.FIXTURE)
+
+    def fixture_lines(self):
+        """What the run said about the fixture criterion, in order."""
+        return [line for line in self.out.getvalue().splitlines()
+                if self.FIXTURE in line]
+
+    def test_a_withheld_failure_files_nothing_and_says_so(self):
+        self.process((self.FIXTURE, 'fail'))
+        self.assertEqual(self.tracker.writes, [])
+        self.assertEqual(self.tracker.open_titles(REPO), [])
+        self.assertEqual(
+            self.fixture_lines(),
+            [f'  [{self.FIXTURE}] FAIL -- no issue filed, issue filing '
+             f'withheld: {self.REASON}'],
+        )
+
+    def test_an_unlisted_failure_still_files_its_issue(self):
+        self.process(('eol-distro', 'fail'))
+        self.assertEqual(self.written('create'), [title_for('eol-distro')])
+
+    def test_a_withheld_pass_still_closes_an_open_issue(self):
+        number = self.tracker.add(REPO, self.title)
+        self.process((self.FIXTURE, 'pass'))
+        self.assertEqual(self.written('close'), [number])
+        self.assertEqual(self.tracker.open_titles(REPO), [])
+
+    def test_a_withheld_not_applicable_still_closes_one(self):
+        number = self.tracker.add(REPO, self.title)
+        self.process((self.FIXTURE, 'not_applicable'))
+        self.assertEqual(self.written('close'), [number])
+        self.assertEqual(self.tracker.open_titles(REPO), [])
+
+    def test_a_withheld_failure_leaves_an_open_issue_s_body_alone(self):
+        number = self.tracker.add(REPO, self.title, 'filed by hand')
+        self.process((self.FIXTURE, 'fail'))
+        self.assertEqual(self.tracker.writes, [])
+        self.assertEqual(self.tracker.issue(number)['body'], 'filed by hand')
+        self.assertEqual(
+            self.fixture_lines(),
+            [f'  [{self.FIXTURE}] FAIL -- issue #{number} already open, '
+             f'body not updated, issue filing withheld: {self.REASON}'],
+        )
+
+    def test_a_withheld_failure_still_closes_a_duplicate(self):
+        # Deliberate: a second issue for one criterion is a duplicate
+        # whichever way the verdict is handled, and closing it files
+        # nothing and rewrites nothing.
+        original = self.tracker.add(REPO, self.title, 'filed by hand')
+        duplicate = self.tracker.add(REPO, self.title, 'filed again')
+        self.process((self.FIXTURE, 'fail'))
+        self.assertEqual(self.written('close'), [duplicate])
+        self.assertEqual(self.tracker.issue(original)['state'], 'open')
+        self.assertEqual(self.tracker.issue(original)['body'], 'filed by hand')
+
+    def test_a_dry_run_tells_a_withheld_verdict_from_one_it_would_file(self):
+        self.tracker.add(REPO, self.title, 'filed by hand')
+        self.process((self.FIXTURE, 'fail'), ('eol-distro', 'fail'),
+                     dry_run=True)
+        self.assertEqual(self.tracker.writes, [])
+        output = self.out.getvalue()
+        self.assertIn('issue filing withheld', output)
+        self.assertIn(self.REASON, output)
+        self.assertIn('[eol-distro] FAIL -- creating issue', output)
+
+    def test_the_rehearsal_says_what_the_run_itself_will_say(self):
+        """A dry run that reads like a filing run is a useless rehearsal.
+
+        Withholding on `not dry_run` only would leave the rehearsal
+        announcing an issue the run then declines to file, which is
+        the one thing the reader of a dry run is reading it for.
+        """
+        self.process((self.FIXTURE, 'fail'), dry_run=True)
+        rehearsed = self.fixture_lines()
+        self.assertTrue(rehearsed)
+        self.out.seek(0)
+        self.out.truncate(0)
+        self.tracker = self.fresh_tracker()
+        self.process((self.FIXTURE, 'fail'))
+        self.assertEqual(self.fixture_lines(), rehearsed)
+
+
 class ExactTitleTest(IssueLifecycleCase):
     """An issue belongs to the check whose title it carries exactly.
 
