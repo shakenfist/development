@@ -2703,8 +2703,8 @@ FORK_HEAD_REFERENCE_RE = re.compile(
 #: into a local ref in one step and checked out in a later one, or checked
 #: out by a non-`actions/checkout` action, reads as data-only.
 #: Everything here puts the ref's content somewhere the job will run it
-#: -- including the four that reach the tree without the word
-#: "checkout" in them, which is what makes them easy to leave out.
+#: -- including the five that reach the tree without the word
+#: "checkout" in them.
 FORK_CHECKOUT_VERB_RE = re.compile(
     r'git\s+(?:checkout|switch|merge|rebase|cherry-pick|reset)\b'
     r'|git\s+stash\s+pop'
@@ -2988,6 +2988,13 @@ def fork_lane_runner_text(job):
     return job['runs_on']
 
 
+def runner_of_head_job(job):
+    """The runner a head-content finding names: the callee's when the job has none of its own."""
+    if job['runs_on'] is None:
+        return 'the runner of ' + job['uses']
+    return fork_lane_runner_text(job)
+
+
 def fork_posture_declaration(repo):
     """The declared posture and documentation pointer, or a reason it is not readable.
 
@@ -3104,7 +3111,7 @@ class ForkGuards(Check):
                     'fork event reaches and no unguarded caller calls')
             return self.skip('No self-hosted job in any workflow')
 
-        where = f'{len(lanes)} fork-reachable self-hosted job(s)'
+        where = f'{len(lanes)} fork-reachable job(s) on a fleet runner or one this check cannot resolve'
         posture, documented, problem = fork_posture_declaration(repo)
         if problem is not None:
             return self.fail(
@@ -3125,7 +3132,7 @@ class ForkGuards(Check):
         findings += [
             f'{job["workflow"]}: job {job["job"]} runs on pull_request_target and checks '
             f'out the pull request\'s own head, so a fork\'s code runs on '
-            f'{job["runs_on"] or "the runner of " + job["uses"]} '
+            f'{runner_of_head_job(job)} '
             f'with this repository\'s secrets and nothing holds it'
             for job in lanes
             if 'pull_request_target' in job['events'] and job['head_content']
@@ -3134,7 +3141,7 @@ class ForkGuards(Check):
         if findings:
             return self.fail(
                 f'{FORK_POSTURE_FILE} declares posture "{posture}", documented at '
-                f'{documented}, and {len(findings)} of its {where} do not match it',
+                f'{documented}, and {len(findings)} finding(s) across its {where} do not match it',
                 findings=findings)
         return self.ok(
             f'Posture "{posture}" is declared in {FORK_POSTURE_FILE}, documented at '

@@ -4241,7 +4241,7 @@ class ForkGuardsTest(CheckTestCase):
         return json.dumps({'posture': posture,
                            'documented': self.DOCUMENTED if documented is None else documented})
 
-    def run_check(self, workflows, declared=None, prose=None, **props):
+    def run_check(self, workflows_mapping, declared=None, prose=None, **props):
         """Run the criterion over a repository described in full.
 
         `declared` is the literal `.github/fork-posture.json` text, or
@@ -4249,7 +4249,7 @@ class ForkGuardsTest(CheckTestCase):
         malformed cases need the text rather than a mapping, and the
         absent case needs to be spellable.
         """
-        self.fixture.workflows(workflows)
+        self.fixture.workflows(workflows_mapping)
         self.fixture.write_all({
             ci_workflows.FORK_POSTURE_FILE: declared,
             'docs/ci.md': self.PROSE if prose is None else prose,
@@ -4282,7 +4282,8 @@ class ForkGuardsTest(CheckTestCase):
         # maintainer has not already had to decide.
         result = self.run_check(self.lanes(), self.declare('approval'))
         self.assert_pass(result)
-        self.assertIn('1 fork-reachable self-hosted job(s) match it', result['details'])
+        self.assertIn('1 fork-reachable job(s) on a fleet runner or one this check cannot resolve match it',
+                      result['details'])
 
     def test_approval_fails_on_a_lane_no_approval_gate_holds(self):
         # The one coverage requirement an approval posture still has:
@@ -4471,9 +4472,8 @@ class ForkGuardsTest(CheckTestCase):
     def test_every_verb_that_moves_the_tree_is_a_finding(self):
         # The verb is what separates a fork-safe lane from a job that
         # runs fork code, so the list has to hold every way a script
-        # puts a ref in the tree -- including the four that do it
-        # without the word "checkout" in them, which is exactly why
-        # they were missing when this criterion was first written.
+        # puts a ref in the tree -- including the five that do it
+        # without the word "checkout" in them.
         verbs = {
             'worktree add': 'git worktree add /tmp/w FETCH_HEAD',
             'read-tree': 'git read-tree -u FETCH_HEAD',
@@ -4568,6 +4568,32 @@ class ForkGuardsTest(CheckTestCase):
                     self.declare(posture)),
                     'checks out the pull request\'s own head, so a fork\'s code runs on '
                     'the runner of org/shared/.github/workflows/lane.yml@main')
+
+    def test_a_head_checkout_on_a_runs_on_mapping_names_no_blank_runner(self):
+        result = self.run_check(
+            {'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET, jobs=raw_job(
+                '    runs-on:', '      group: fleet', '    steps:', *HEAD_CHECKOUT_STEPS))},
+            self.declare('approval'))
+        self.assert_finding(result, 'a runner this check cannot resolve')
+        self.assertFalse(any('runner of  ' in finding for finding in result['findings']), result['findings'])
+
+    def test_a_job_reached_by_both_fork_triggers_is_one_job_in_the_summary(self):
+        result = self.run_check(
+            {'both.yml': fork_workflow(
+                triggers='on:\n  pull_request:\n  pull_request_target:\n',
+                jobs=head_job(*HEAD_CHECKOUT_STEPS))},
+            self.declare('guards'))
+        self.assert_fail(result)
+        self.assertEqual(2, len(result['findings']), result['findings'])
+        self.assertIn('2 finding(s) across its 1 fork-reachable job(s)', result['details'])
+
+    def test_a_negated_ref_test_does_not_pin_a_job_to_an_event(self):
+        for condition in ("github.ref_type != 'tag'", "!startsWith(github.ref, 'refs/tags/')"):
+            with self.subTest(condition=condition):
+                self.fresh_fixture()
+                self.assert_finding(
+                    self.run_check(self.lanes(condition=condition), self.declare('guards')),
+                    'with no guard')
 
     def test_a_reusable_workflow_call_without_the_head_is_not_a_lane(self):
         self.assert_skip(self.run_check(

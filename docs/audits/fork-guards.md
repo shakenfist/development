@@ -186,6 +186,14 @@ documented prose must say* below.
 | `approval` | Every external run waits | No per-job guard; one gate stands ahead of all |
 | `both` | Both of the above | Both of the above |
 
+A `guards` verdict measures the base branch only. A fork's
+`pull_request` run executes the workflow files of the merge ref, which
+is the fork's own copy, so a contributor can add an unguarded
+self-hosted job in their own branch and no guard on the default branch
+constrains it. `guards` without an approval policy therefore still
+leans on GitHub's default first-time-contributor gate, which is the
+strongest argument for `both`.
+
 Under every posture, a `pull_request_target` lane that runs the pull
 request's head content is a finding: no approval gate holds that
 trigger, and no guard makes it skip.

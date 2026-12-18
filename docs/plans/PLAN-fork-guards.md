@@ -2086,7 +2086,7 @@ and because phases 5 and 6 are the sweep that answers those issues.
 #### Execution notes
 
 `tools/source-size-baseline` rises for
-`scripts/audit/checks/ci_workflows.py`, 2613 to 3120. The criterion
+`scripts/audit/checks/ci_workflows.py`, 2613 to 3148. The criterion
 went in its family module rather than a new one because that is how
 this repository organises checks, and the 507 lines are the cost of
 re-deriving reachability per repository instead of reading phase 1's
@@ -2095,7 +2095,7 @@ repository checked out. The alternative considered and declined was a
 separate module for the helpers, which would have split one
 criterion's logic across two files to keep a ratchet quiet.
 `scripts/tests/test_ci_workflows.py` rises the same way, 3918 to
-4699, for the 33 `ForkGuardsTest` methods and the shared corpus.
+4752, for the 36 `ForkGuardsTest` methods and the shared corpus.
 
 Step 3e earned its place in the step table. Reading
 `tools/fork-exposure.py` at `5235c88323` against the corpus found 36
