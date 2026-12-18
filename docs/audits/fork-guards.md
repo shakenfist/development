@@ -2,9 +2,9 @@
 
 ## What we check
 
-A repository whose CI a fork's pull request can reach declares how it
-handles fork pull requests, and the jobs it runs match what it
-declares.
+A repository a fork's pull request can reach on a self-hosted runner
+declares how it handles fork pull requests, and the jobs it runs match
+what it declares.
 
 What this measures is the posture, not the guard. Two repositories can
 be equally careful by opposite means: one refuses forks job by job,
@@ -40,6 +40,18 @@ mapping) is kept in scope deliberately, and its finding says the
 runner could not be resolved rather than naming one. A head fetched
 in one step and checked out in a later one, or checked out by an
 action other than `actions/checkout`, reads as data-only.
+
+A job calling a reusable workflow in another repository has no
+`runs-on:` this check can see, so it is not measured unless it hands
+the callee a head reference; a repository whose only fork-reachable
+jobs are such calls reads as having no self-hosted job.
+
+A job excluded with `github.event_name != 'pull_request'` still reads
+as fork-reachable and needs a guard or an `audit-ok: fork-guards`
+marker. A condition naming `pull_request` at all is never read as an
+event pin, because the same text appears in disjunctions that do run
+for a fork, and a wrong pin hides a lane where a wrong finding only
+costs a marker.
 
 The `#anchor` in `documented` is a comparison key, not a link: it is
 matched with hyphens folded to spaces, so a heading carrying

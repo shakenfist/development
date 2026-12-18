@@ -2749,13 +2749,14 @@ def fork_lane_runs_on(body):
     bound runners that way, so a job pinned to its own machine would
     otherwise read as a job with no labels at all. A `runs-on:` mapping
     (`group:`, `labels:`) folds to the empty string and stays
-    unresolved: its labels are not these lines.
+    unresolved: its labels are not these lines. The flow spelling
+    (`runs-on: {group: fleet}`) folds the same way.
     """
     keys = job_level_keys(body)
     if 'runs-on' not in keys:
         return None
     if keys['runs-on']:
-        return keys['runs-on']
+        return '' if keys['runs-on'].startswith('{') else keys['runs-on']
     items = []
     for line in (indented_block(body, 'runs-on') or '').splitlines():
         if not line.strip():
@@ -2854,6 +2855,11 @@ def fork_guard_allowlisted(body, key_line=''):
     return False
 
 
+def flow_with_text(block):
+    """The `with: {...}` flow-mapping lines of a step or job, which step_with_inputs() cannot read."""
+    return '\n'.join(re.findall(r'(?m)^\s*(?:-\s+)?with:\s*\{.*$', block))
+
+
 def job_runs_head_content(body):
     """Does the job put the pull request's own commit in its working tree?
 
@@ -2864,21 +2870,24 @@ def job_runs_head_content(body):
     fleet wants, so the test is what the job checks out rather than
     which trigger it is on.
 
-    Three places are read: a checkout action's inputs and environment,
-    the inputs a job hands a reusable workflow, and a `run:` script --
+    Three places are read: a checkout action's inputs and environment
+    (a head reference in a flow-mapping `with:` counts too), the inputs
+    a job hands a reusable workflow (likewise), and a `run:` script --
     the last only where a head reference meets a verb that moves the
     working tree, since fetching a ref and then reading it is the
     data-only shape.
     """
-    if job_level_keys(body).get('uses') and any(
-            FORK_HEAD_REFERENCE_RE.search(value) for value in job_with_inputs(body).values()):
+    if job_level_keys(body).get('uses') and (
+            any(FORK_HEAD_REFERENCE_RE.search(value) for value in job_with_inputs(body).values())
+            or FORK_HEAD_REFERENCE_RE.search(flow_with_text(strip_yaml_comments(body)))):
         return True
     for step in workflow_step_blocks(body):
         code = strip_yaml_comments(step)
         if step_action(step) == CHECKOUT_ACTION:
             values = list(step_with_inputs(step).values())
             values += list(mapping_entries(indented_block(step, 'env')).values())
-            if any(FORK_HEAD_REFERENCE_RE.search(value) for value in values):
+            if (any(FORK_HEAD_REFERENCE_RE.search(value) for value in values)
+                    or FORK_HEAD_REFERENCE_RE.search(flow_with_text(code))):
                 return True
         elif FORK_HEAD_COMMAND_RE.search(code) or (
                 FORK_HEAD_REFERENCE_RE.search(code)
@@ -3113,7 +3122,7 @@ class ForkGuards(Check):
                     'fork event reaches and no unguarded caller calls')
             return self.skip('No self-hosted job in any workflow')
 
-        where = f'{len(lanes)} fork-reachable job(s) on a fleet runner or one this check cannot resolve'
+        where = f'{len(lanes)} fork-reachable job(s) this criterion measures'
         posture, documented, problem = fork_posture_declaration(repo)
         if problem is not None:
             return self.fail(

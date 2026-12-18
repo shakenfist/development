@@ -4125,6 +4125,9 @@ FORK_LANE_CORPUS = {
     'a runs-on that is an empty list': {
         'ci.yml': fork_workflow(jobs=fork_job(runs_on='[]')),
     },
+    'a runs-on written as a flow mapping': {
+        'ci.yml': fork_workflow(jobs=fork_job(runs_on='{group: fleet}')),
+    },
     'a runs-on that is an expression nothing resolves': {
         'ci.yml': fork_workflow(jobs=fork_job(runs_on='${{ inputs.runner }}')),
     },
@@ -4292,7 +4295,7 @@ class ForkGuardsTest(CheckTestCase):
         # maintainer has not already had to decide.
         result = self.run_check(self.lanes(), self.declare('approval'))
         self.assert_pass(result)
-        self.assertIn('1 fork-reachable job(s) on a fleet runner or one this check cannot resolve match it',
+        self.assertIn('1 fork-reachable job(s) this criterion measures match it',
                       result['details'])
 
     def test_approval_fails_on_a_lane_no_approval_gate_holds(self):
@@ -4465,6 +4468,7 @@ class ForkGuardsTest(CheckTestCase):
                 self.assert_fail(result)
                 self.assertIn('checks out the pull request\'s own head, so a fork\'s code runs on ubuntu-latest',
                               result['findings'][0])
+                self.assertIn('1 fork-reachable job(s) this criterion measures', result['details'])
 
     def test_a_github_hosted_pull_request_lane_is_still_out_of_scope(self):
         self.assert_skip(self.run_check(self.lanes(runs_on='ubuntu-latest'), self.declare('guards')))
@@ -4628,6 +4632,26 @@ class ForkGuardsTest(CheckTestCase):
             {'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET,
                                            jobs=raw_job('    uses: org/shared/.github/workflows/lane.yml@main'))},
             self.declare('guards')))
+
+    def test_a_flow_mapping_with_on_a_head_checkout_is_head_content(self):
+        step = '\n'.join([f'    runs-on: {FLEET_RUNNER}', '    steps:', '      - uses: actions/checkout@v5',
+                          '        with: {ref: ${{ github.event.pull_request.head.sha }}}'])
+        self.assertTrue(ci_workflows.job_runs_head_content(step))
+        call = '\n'.join(['    uses: org/shared/.github/workflows/lane.yml@main',
+                          '    with: {ref: ${{ github.event.pull_request.head.sha }}}'])
+        self.assertTrue(ci_workflows.job_runs_head_content(call))
+        guarded = '\n'.join(['    uses: org/shared/.github/workflows/lane.yml@main', f'    if: {FORK_GUARD}'])
+        self.assertFalse(ci_workflows.job_runs_head_content(guarded))
+
+    def test_a_guard_in_a_disjunction_is_credited_though_it_should_not_be(self):
+        # Known over-credit, tracked in development#594: either arm of the
+        # `||` can run the job for a fork, yet the guard is counted. Flip
+        # this to assert a finding when that issue is fixed.
+        for condition in (f'inputs.force || {FORK_GUARD}',
+                          f"github.event_name != 'pull_request' || {FORK_GUARD}"):
+            with self.subTest(condition=condition):
+                self.fresh_fixture()
+                self.assert_pass(self.run_check(self.lanes(condition=condition), self.declare('guards')))
 
     def test_a_step_input_is_not_a_reusable_workflow_input(self):
         # Only a job calling a reusable workflow hands it `with:`; an
