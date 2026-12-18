@@ -612,7 +612,7 @@ verdicts (and phase 5 on phase 4's template), and are planned then.
 |-------|--------|--------|
 | 1. Per-lane verdicts | Complete | 1c34745 |
 | 2. Export and assert the approval policy | Blocked | |
-| 3. The posture criterion | In progress | |
+| 3. The posture criterion | Complete | 8fd5e1b |
 | 4. The inventory template | Not started | |
 | 5. The guard sweep | Not started | |
 | 6. Scanner lanes | Not started | |
