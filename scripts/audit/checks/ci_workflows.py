@@ -34,6 +34,7 @@ from audit.text.workflows import (
     jobs_inheriting_secrets, mapping_entries, parse_runner_labels, scalar_trigger_re, step_action,
     step_keys,
     step_with_inputs, strip_yaml_comments, trigger_re, workflow_header, workflow_job_blocks,
+    workflow_job_key_lines,
     workflow_step_blocks,
 )
 
@@ -2828,13 +2829,15 @@ def fork_event_pin(body):
     return condition if events else None
 
 
-def fork_guard_allowlisted(body):
+def fork_guard_allowlisted(body, key_line=''):
     """Is the job's `runs-on:` marked as a deliberate exception?
 
     The marker sits on the `runs-on:` line or the line immediately
     above it, which is the placement the runner criteria already read.
     The key is matched without its value, so the block-sequence
-    spelling carries a marker as the inline one does.
+    spelling carries a marker as the inline one does. `key_line` is
+    the job's own key line, which is not part of `body` and is the
+    line above a `runs-on:` that opens it.
     """
     lines = body.splitlines()
     for position, line in enumerate(lines):
@@ -2842,7 +2845,8 @@ def fork_guard_allowlisted(body):
             continue
         if FORK_GUARD_EXCEPTION_RE.search(line):
             return True
-        if position and FORK_GUARD_EXCEPTION_RE.search(lines[position - 1]):
+        above = lines[position - 1] if position else key_line
+        if FORK_GUARD_EXCEPTION_RE.search(above):
             return True
     return False
 
@@ -2863,8 +2867,8 @@ def job_runs_head_content(body):
     working tree, since fetching a ref and then reading it is the
     data-only shape.
     """
-    if any(FORK_HEAD_REFERENCE_RE.search(value)
-           for value in job_with_inputs(body).values()):
+    if job_level_keys(body).get('uses') and any(
+            FORK_HEAD_REFERENCE_RE.search(value) for value in job_with_inputs(body).values()):
         return True
     for step in workflow_step_blocks(body):
         code = strip_yaml_comments(step)
@@ -2901,6 +2905,7 @@ def fork_lane_jobs(repo):
     contents = {name: repo.workflow(name) for name in sorted(repo.workflows())}
     jobs = {name: workflow_job_blocks(content)
             for name, content in contents.items() if content is not None}
+    key_lines = {name: workflow_job_key_lines(contents[name]) for name in jobs}
 
     events = {name: set(fork_trigger_events(contents[name])) for name in jobs}
     events = {name: found for name, found in events.items() if found}
@@ -2941,7 +2946,8 @@ def fork_lane_jobs(repo):
                 'runs_on': value,
                 'self_hosted': self_hosted,
                 'guarded': bool(FORK_GUARD_RE.search(job_level_keys(body).get('if') or '')),
-                'allowlisted': fork_guard_allowlisted(body),
+                'allowlisted': fork_guard_allowlisted(body, key_lines[name].get(job, '')),
+                'uses': (job_level_keys(body).get('uses') or '').strip(),
                 'head_content': job_runs_head_content(body),
             })
     return records
@@ -3066,8 +3072,10 @@ class ForkGuards(Check):
         specification carries it as a line a reviewer confirms, which
         is weaker than a check and is named as such there.
         """
+        # A job calling a reusable workflow has no runner of its own and
+        # stays in the population only for what it hands the callee.
         lanes = [job for job in fork_lane_jobs(repo) if job['self_hosted'] is not False
-                 and job['runs_on'] is not None]
+                 and (job['runs_on'] is not None or job['head_content'])]
         if not lanes:
             if repository_has_self_hosted_job(repo):
                 return self.skip(
@@ -3092,11 +3100,12 @@ class ForkGuards(Check):
                 f'{job["workflow"]}: job {job["job"]} runs on {job["runs_on"]} for a fork '
                 f'pull request with no guard and no "audit-ok: fork-guards" marker'
                 for job in lanes
-                if 'pull_request' in job['events']
+                if job['runs_on'] is not None and 'pull_request' in job['events']
                 and not job['guarded'] and not job['allowlisted']]
         findings += [
             f'{job["workflow"]}: job {job["job"]} runs on pull_request_target and checks '
-            f'out the pull request\'s own head, so a fork\'s code runs on {job["runs_on"]} '
+            f'out the pull request\'s own head, so a fork\'s code runs on '
+            f'{job["runs_on"] or "the runner of " + job["uses"]} '
             f'with this repository\'s secrets and nothing holds it'
             for job in lanes
             if 'pull_request_target' in job['events'] and job['head_content']]

@@ -127,9 +127,12 @@ No repository in the fleet carries this file yet, so on the first run
 every in-scope repository with a fork-reachable self-hosted job fails.
 That is the intended reading rather than a defect -- a repository that
 has not written its posture down has not got one -- but it is a
-finding in most of the fleet's trackers at once, so issue filing is
-exercised `--dry-run` only while the criterion lands, and the sweep
-that writes the declarations is the next piece of this work.
+finding in most of the fleet's trackers at once. Nothing holds the
+filing back: `--dry-run` covers a management session run by hand, but
+the scheduled `consistency-audit.yml` runs `audit-manage-issues.py`
+without it, so the first weekly run after registration files
+`Consistency: Fork guards` in each of those trackers. The sweep that
+writes the declarations is what answers those issues.
 
 What that sweep starts from is the 2026-12-18 reading of each
 repository's own documentation. Nothing reads this table -- it is
@@ -160,8 +163,12 @@ documented prose must say* below.
 | Posture | Declared | Required of the jobs |
 |---|---|---|
 | `guards` | Forks run no self-hosted lane | A guard or an allowlist entry on each |
-| `approval` | Every external run waits | Nothing; one gate stands ahead of all |
+| `approval` | Every external run waits | No per-job guard; one gate stands ahead of all |
 | `both` | Both of the above | Both of the above |
+
+Under every posture, a `pull_request_target` lane that runs the pull
+request's head content is a finding: no approval gate holds that
+trigger, and no guard makes it skip.
 
 A repository declaring `approval` passes with unguarded jobs. That is
 not leniency: GitHub's `fork-pr-contributor-approval` set to

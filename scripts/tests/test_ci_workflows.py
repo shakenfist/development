@@ -4528,6 +4528,48 @@ class ForkGuardsTest(CheckTestCase):
                     self.declare('guards')),
                     'checks out the pull request\'s own head')
 
+    def test_a_head_handed_to_a_reusable_workflow_is_a_finding(self):
+        # A `uses:` job has no `runs-on:`, so a population filtered on
+        # the runner dropped it before any verdict was produced.
+        for posture in ('guards', 'approval', 'both'):
+            with self.subTest(posture=posture):
+                self.fresh_fixture()
+                self.assert_finding(self.run_check(
+                    {'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET,
+                                                   jobs=raw_job(PRT_CALL))},
+                    self.declare(posture)),
+                    'checks out the pull request\'s own head, so a fork\'s code runs on '
+                    'the runner of org/shared/.github/workflows/lane.yml@main')
+
+    def test_a_reusable_workflow_call_without_the_head_is_not_a_lane(self):
+        self.assert_skip(self.run_check(
+            {'labeller.yml': fork_workflow(triggers=ON_PULL_REQUEST_TARGET,
+                                           jobs=raw_job('    uses: org/shared/.github/workflows/lane.yml@main'))},
+            self.declare('guards')))
+
+    def test_a_step_input_is_not_a_reusable_workflow_input(self):
+        # Only a job calling a reusable workflow hands it `with:`; an
+        # ordinary job's first step must not be read as one.
+        body = raw_job(f'    runs-on: {FLEET_RUNNER}', '    steps:', '      - uses: some/action@v1',
+                       '        with:', '          ref: ${{ github.event.pull_request.head.sha }}')
+        self.assertFalse(ci_workflows.job_runs_head_content(body))
+
+    def test_a_marker_on_the_job_key_line_excuses_a_first_key_runs_on(self):
+        job = raw_job(f'    runs-on: {FLEET_RUNNER}', '    steps:', '      - run: make test')
+        self.assert_pass(self.run_check(
+            {'ci.yml': fork_workflow(jobs=job.replace(
+                '  build:', '  build:  # audit-ok: fork-guards -- reads its file list from the API', 1))},
+            self.declare('guards')))
+        self.fresh_fixture()
+        self.assert_finding(self.run_check({'ci.yml': fork_workflow(jobs=job)}, self.declare('guards')),
+                            'with no guard')
+
+    def test_a_marker_excuses_a_block_sequence_runs_on(self):
+        job = raw_job('    # audit-ok: fork-guards -- reads its file list from the API',
+                      '    runs-on:', '      - self-hosted', '      - static',
+                      '    steps:', '      - run: make test')
+        self.assert_pass(self.run_check({'ci.yml': fork_workflow(jobs=job)}, self.declare('guards')))
+
     def test_the_two_fork_events_are_read_separately(self):
         # `trigger_re('pull_request')` cannot match `pull_request_target:`
         # and the reverse is not true of a substring reading, so each

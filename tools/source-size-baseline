@@ -10,11 +10,11 @@
 # pull request description why the file should grow rather than split.
 # Comments here are not preserved when the tool rewrites this file.
 
-3111 scripts/audit/checks/ci_workflows.py
+3120 scripts/audit/checks/ci_workflows.py
 2390 scripts/audit/checks/packaging.py
 2587 scripts/audit/checks/plans.py
 1859 scripts/review-tracking.py
-4657 scripts/tests/test_ci_workflows.py
+4699 scripts/tests/test_ci_workflows.py
 2876 scripts/tests/test_packaging.py
 4773 scripts/tests/test_plans.py
 1569 scripts/tests/test_registry.py

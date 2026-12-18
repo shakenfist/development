@@ -1995,7 +1995,9 @@ adds one.
   intended reading and not a defect -- a repository stating nothing
   fails by design -- but it files an issue in 23 trackers at once.
   The management session runs `audit-manage-issues.py --dry-run` only,
-  and the sweep that fixes the failures is phases 5 and 6.
+  which does not bound the scheduled `consistency-audit.yml` run: the
+  first weekly run after registration files those issues, and the sweep
+  that answers them is phases 5 and 6.
 * **`pull_request_target` has no live instance to test against.**
   Measured zero, so the rule is exercised by fixtures alone. 3e's
   corpus widening against another repository's matcher is the only
@@ -2084,16 +2086,16 @@ and because phases 5 and 6 are the sweep that answers those issues.
 #### Execution notes
 
 `tools/source-size-baseline` rises for
-`scripts/audit/checks/ci_workflows.py`, 2613 to 3097. The criterion
+`scripts/audit/checks/ci_workflows.py`, 2613 to 3120. The criterion
 went in its family module rather than a new one because that is how
-this repository organises checks, and the 484 lines are the cost of
+this repository organises checks, and the 507 lines are the cost of
 re-deriving reachability per repository instead of reading phase 1's
 verdict file -- which the audit cannot do, since it runs with one
 repository checked out. The alternative considered and declined was a
 separate module for the helpers, which would have split one
 criterion's logic across two files to keep a ratchet quiet.
 `scripts/tests/test_ci_workflows.py` rises the same way, 3918 to
-4463, for the 27 test methods and the shared corpus.
+4699, for the 33 `ForkGuardsTest` methods and the shared corpus.
 
 Step 3e earned its place in the step table. Reading
 `tools/fork-exposure.py` at `5235c88323` against the corpus found 36
@@ -2140,8 +2142,9 @@ it is not `ryll` -- and the gate was put again on the corrected
 figures, which chose the declaration file the first answer had
 rejected. The premise the first answer rested on was mine and it was
 wrong; decision 1 records both readings. A repository that states
-nothing fails, with issue filing exercised `--dry-run` only in this
-phase and the sweep deferred to phases 5 and 6. This session may push
+nothing fails, with the sweep deferred to phases 5 and 6; the
+scheduled run files the resulting issues once the criterion is
+registered, whatever a by-hand session does with `--dry-run`. This session may push
 the branch and open the pull request when the phase is done.
 
 The step table's division between 3c and 3d moved as it ran. 3b's
