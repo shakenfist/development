@@ -14,7 +14,7 @@ checks on changes to this repository itself.
 | `ci.yml` | CI paths | static | Reads the changed-file list from the pull request API and decides whether the two gate jobs are needed |
 | `ci.yml` | Lint and test | ephemeral VM | `pre-commit run --all-files`: actionlint, shellcheck, flake8, skillsaw, the Renovate config validators, the source size ratchet and every test suite under `scripts/tests/` |
 | `ci.yml` | Audit smoke run | ephemeral VM | Runs the audit against this repository and asserts that every check reached a verdict; it exercises the install, the Python floor and the pin, not the static pool's image |
-| `ci.yml` | Automated reviewer | static (via `shakenfist/actions`) | The review bot, which starts only when both gate jobs have passed |
+| `ci.yml` | Automated reviewer | set by the reusable workflow in `shakenfist/actions` | The review bot, which starts only when both gate jobs have passed |
 | `codeql-analysis.yml` | Check paths, Analyze | static | CodeQL analysis of this repository's code |
 | `mermaid-lint.yml` | Mermaid lint | ephemeral VM | Renders every mermaid diagram in the tree's markdown |
 | `secret-scan.yml` | gitleaks | ephemeral VM | Scans the tree and the history behind it for credentials |
@@ -63,7 +63,10 @@ code on this project's runners. In detail, per lane:
   nothing they leave behind reaches another job. What that VM can
   reach while the job runs, credentials and the CI network included,
   has not been characterised: the destruction of the machine is the
-  only containment claimed.
+  only containment claimed. The `runs-on` that puts them there is
+  itself part of what approval accepts: a pull request runs the
+  workflow files of its own branch, so a diff that moves a gate job
+  off the `vm` pool is a reason not to approve.
 * CI paths and CodeQL's Check paths never check out anything. They
   read the changed-file list from the pull request API, which is why
   they can stay on the static pool.
@@ -77,16 +80,18 @@ code on this project's runners. In detail, per lane:
   -- a `.gitleaks.toml`, a `.gitleaksignore` or an inline allow
   comment it adds is honoured.
 * Issue link check and the automated reviewer are jobs that call a
-  workflow in `shakenfist/actions`, and the caller picks the runner:
-  `static` for both. Issue link check starts on a fork's approved run
-  and reads the pull request description through the API; as far as
-  the caller can see neither checks out the branch. Their steps are one
+  workflow in `shakenfist/actions`. The caller picks Issue link
+  check's runner (`static`); the reusable workflow defines the
+  reviewer's, so `ci.yml` cannot set it. Issue link check starts on a
+  fork's approved run and reads the pull request description through
+  the API; as far as the caller can see neither checks out the
+  branch. Their steps are one
   repository away, so this page cannot vouch for them. The
   comment-triggered workflows (`pr-retest.yml`, `pr-re-review.yml`)
   run only when a maintainer comments.
 
 So the files to read before approving are the ones that decide what
-the two gate jobs will run: `.pre-commit-config.yaml`,
+and where the two gate jobs will run: `.pre-commit-config.yaml`,
 `.github/workflows/` and anything under `scripts/` or `tools/` (the
 `source-size-ratchet` and `fork-lane-reconciliation` hooks run
 scripts from `tools/`).

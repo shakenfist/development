@@ -114,9 +114,28 @@ class CiPathFilterTest(unittest.TestCase):
         # docs/ci.md both say so, and nothing else would notice the
         # label going back to the static pool.
         for job in GATED_JOBS:
-            runs_on = job_level_keys(self.jobs[job]).get('runs-on', '')
-            self.assertIn('vm', re.findall(r'[\w-]+', runs_on), f'{job} must run on the ephemeral vm pool')
-            self.assertNotIn('static', re.findall(r'[\w-]+', runs_on))
+            with self.subTest(job=job):
+                labels = re.findall(r'[\w-]+', job_level_keys(self.jobs[job]).get('runs-on', ''))
+                self.assertIn('vm', labels, f'{job} must run on the ephemeral vm pool')
+                self.assertNotIn('static', labels)
+
+    def test_only_the_gated_jobs_use_the_vm_pool(self):
+        # The audit-ok: no-path-filter marker in ci.yml exempts the whole
+        # file, so a third vm job would inherit it silently.
+        vm_jobs = {name for name, body in self.jobs.items()
+                   if 'vm' in re.findall(r'[\w-]+', job_level_keys(body).get('runs-on', ''))}
+        self.assertEqual(set(GATED_JOBS), vm_jobs)
+
+    def test_the_gated_checkouts_persist_no_credential(self):
+        # pre-commit runs hooks the branch chose; a persisted token
+        # would sit in .git/config beside them.
+        for job in GATED_JOBS:
+            with self.subTest(job=job):
+                checkouts = [step for step in workflow_step_blocks(self.jobs[job])
+                             if step_action(step) == 'actions/checkout']
+                self.assertTrue(checkouts, f'{job} must check out the tree')
+                for step in checkouts:
+                    self.assertEqual('false', step_with_inputs(step).get('persist-credentials'))
 
     def test_the_trigger_is_not_path_filtered(self):
         # A workflow filtered at the trigger never starts, so its

@@ -129,19 +129,20 @@ jobs:
     if: |
       !cancelled()
       && needs.ci_paths.outputs.code_changed != 'false'
-    # An ephemeral vm runner, the pool secret-scan.yml's gitleaks job
-    # uses: a machine built from the image for this job and destroyed
+    # An ephemeral vm runner, from the pool secret-scan.yml's gitleaks
+    # job uses: a machine built from the image for this job and destroyed
     # after it. What runs here is whatever the pull request wrote --
     # the branch's .pre-commit-config.yaml chooses the hook
     # repositories and their revs, and its repo: local hooks are the
     # branch's own test suites -- while the static pool is long-lived,
     # runs every job as one user and reaches the rest of the CI mesh.
+    # A pull request runs its own copy of this file, so the label is
+    # itself something approval accepts; test_ci_workflow_guards.py
+    # pins it for main only.
     runs-on: [self-hosted, vm, debian-13, s]
     # Longer than the static pool needed, because a fresh machine
-    # starts with an empty pre-commit cache: the Go build of
-    # actionlint, a node environment for the Renovate validator and
-    # four Python environments are all installed before the first hook
-    # runs.
+    # starts with an empty pre-commit cache: every hook environment is
+    # built from scratch before the first hook runs.
     timeout-minutes: 30
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-lint-and-test
