@@ -2787,29 +2787,29 @@ tables come from 5b. 5d runs last.
 Every item is a command and the number reported is the number the
 command printed.
 
-* [ ] `python3 scripts/audit-check.py --repo-path . --repo-name development`
+* [x] `python3 scripts/audit-check.py --repo-path . --repo-name development`
   reports `fork-guards` as `pass`.
-* [ ] The same run reports `fork-inventory` as `pass`, not
+* [x] The same run reports `fork-inventory` as `pass`, not
   `not_applicable`.
-* [ ] `.github/fork-exposure.json` parses and has one entry for every
+* [x] `.github/fork-exposure.json` parses and has one entry for every
   job the criterion asks about, with no entry whose key names no job:
   the criterion's own two findings are both absent from the run above.
-* [ ] `grep -c 'self-hosted' .github/workflows/ci.yml` and a read of
+* [x] `grep -c 'self-hosted' .github/workflows/ci.yml` and a read of
   the file show no job that executes branch code on a runner without
   the `vm` label.
-* [ ] `docs/ci.md` exists, says how this repository handles fork pull
+* [x] `docs/ci.md` exists, says how this repository handles fork pull
   requests, and is the file `.github/fork-posture.json`'s `documented`
   key names.
-* [ ] `python3 -m unittest discover -s scripts/tests -t scripts --buffer`
+* [x] `python3 -m unittest discover -s scripts/tests -t scripts --buffer`
   reports OK, with a count at least that of the branch point.
-* [ ] `pre-commit run --all-files` exits 0.
-* [ ] Six issue bodies exist as files, each naming every job its
+* [x] `pre-commit run --all-files` exits 0.
+* [x] Six issue bodies exist as files, each naming every job its
   repository owns from the re-read list, and none of them contains a
   bot-trigger phrase or a closing keyword next to an issue number.
-* [ ] Every one of the 29 jobs is either named in a filed issue,
+* [x] Every one of the 29 jobs is either named in a filed issue,
   remedied in this pull request, or recorded in the Execution notes as
   dropped with the reason.
-* [ ] No file under `scripts/audit/` is changed by this phase:
+* [x] No file under `scripts/audit/` is changed by this phase:
   `git diff --stat main..HEAD -- scripts/audit/` prints nothing.
 
 #### Back brief
@@ -2836,6 +2836,107 @@ is filed.
    Nothing is filed without this answer. The six are `instar`,
    `kerbside`, `kerbside-patches`, `divergulent`, `shakenfist` and
    `visual-digest-rust`.
+
+#### Execution notes
+
+Implemented 2026-12-19 (AEDT, +11) on branch
+`fork-guards-phase-05-sweep`, as shakenfist/development#605.
+
+**Back brief answers.** The posture is `approval`. Both gate jobs move
+to the ephemeral pool. The prose home is `docs/ci.md`, chosen by the
+management session rather than asked, since `docs/` is this
+repository's default home for anything a person would also read.
+**The sweep was narrowed from six repositories to two**: `shakenfist`
+and `instar` were filed as a trial of the wording, and the other four
+bodies were written and held. That overrides decision 7's assumption
+that all six would be filed at once. The held bodies live only in a
+session scratch directory, which is cleared without notice, so the
+disposition table below is their durable record.
+
+**Step order.** 5a and 5b ran in parallel: 5a wrote to the worktree
+and 5b only read other repositories, so they could not collide. 5c ran
+after both, because its tables come from 5b and its worked example is
+5a's. 5d was written in the management session rather than by the
+sub-agent the step table names, because it records decisions only that
+session held; a brief carrying all of them would have been the record
+itself.
+
+**The brief to 5a was wrong, and how it was wrong is worth keeping.**
+It said to expect five inventory entries, a number taken from
+`tools/fork-lane-verdicts.json`. The criterion asks for seven. The
+verdict file also holds seven records for this repository -- and not
+the same seven. The survey marks a guarded job as not fork-reachable
+(`tools/fork-lane-survey.py:660`), while the criterion asks for an
+entry whether or not a guard covers the job, so CodeQL's `analyze` job
+and the mermaid lint are asked about here and absent there, and the
+two reusable-workflow callers are the other way about. Both counts
+being seven is a coincidence that hid the difference. Neither list is
+wrong; they answer different questions, and until now nothing said so.
+
+**Kept deliberately, having not been asked for.** The move puts
+`ci.yml` into `expensive-lane-path-filter`'s population, which wants a
+`docs/` exclusion these gate jobs must not have, since the suites read
+the audit specifications and the documents whose prose they parse; the
+`audit-ok: no-path-filter` marker is that criterion's own sanctioned
+exception for a lane that must run anyway, and stripping it from a
+copy of the tree flips the criterion to `fail`. `AGENTS.md` gains four
+lines saying a new fork-reachable job needs an entry, which is a
+convention that cannot be read off the code. The management session
+trimmed the README's review-tracking entry so the new page could join
+the documentation index inside the 150-line limit.
+
+**What the re-read found.** All 27 jobs outside this repository are
+still present, on the same runners, doing what their verdicts say: 0
+moved, 0 gone, 0 reasons falsified. Read at `develop` for all six --
+`instar` 742be6005e, `kerbside` 688830de1e, `kerbside-patches`
+f925cd2d49, `shakenfist` 4d6ceccd43, `divergulent` 5cc67922f4,
+`visual-digest-rust` 146bf69c64. Two of the 27 are not on shared hosts
+at all: `kerbside`'s `sf-e2e` and `kerbside-patches`' `test_installs`
+run on runners bound per run, and are in scope only because they carry
+no `vm` label. Their issues name that and put the written reason as
+the likely answer, rather than asking for a move with no label to add.
+
+**What this population inherits.** The sweep's list comes from the
+survey, which reads a guard as making a job unreachable. The reader
+behind that credits a guard inside a disjunction, which is the defect
+`development#594` records and which is still open, so a job whose
+guard sits in a disjunction may be missing from the list below. The
+sweep does not re-derive reachability, so it cannot see what that
+reader missed.
+
+**Disposition of the 29 jobs.**
+
+| Repository | Jobs | Disposition |
+|---|---|---|
+| `development` | `ci.yml:lint-and-test`, `ci.yml:audit-smoke` | Remedied in this pull request: both moved to the ephemeral pool |
+| `instar` | `coverage-fuzz`, `differential-fuzz`, `build-and-test`, `check_paths`, `ci-tooling`, `integration-convert-qcow2`, `integration-convert-vhd`, `integration-core`, `oslo-crossval-master`, `package-smoke`, `snapshot-harnesses`, `lint` | Filed as `instar#1132` |
+| `shakenfist` | `code-formatting.yml:code-formatters` | Filed as `shakenfist/shakenfist#5356`; its `functional-tests.yml:credential_scan` is named there against `development#586` |
+| `kerbside` | `codeql-analysis.yml:analyze` (`development#585`), `functional-tests.yml:credential_scan` (`development#586`), `functional-tests.yml:docs_checks`, `sf-e2e-functional.yml:sf-e2e` | Body written, held |
+| `kerbside-patches` | `functional-tests.yml:check_paths`, `functional-tests.yml:test_installs`, `rebase-tests.yml:automated_lint_fixer`, `secret-scanning.yml:credential_scan` (`development#586`) | Body written, held |
+| `divergulent` | `sample-output.yml:sample`, `unit-tests.yml:checks`, `secret-scan.yml:gitleaks` (`development#586`) | Body written, held |
+| `visual-digest-rust` | `codeql-analysis.yml:analyze` (`development#585`), `content-scan.yml:gitleaks` (`development#586`) | Body written, held. Both of its jobs belong to filed classes, so the body has no per-job ask left and is a record rather than a request -- which is why it was not one of the two filed |
+
+**Found while writing the issues, and not previously claimed.**
+`shakenfist`'s `code-formatting.yml:code-formatters` is read
+differently by the two inventories that describe it:
+`tools/fork-exposure.py:228` records it as `READS_PR_CODE`, reasoning
+that the formatters come from a separate `shakenfist/actions`
+checkout, while this plan's own verdicts record it as `RUNS_PR_CODE`.
+Neither accounts for `code-formatting.yml:67`, which runs `uv pip
+install -r pyproject.toml` against the branch's own manifest on the
+shared host before the formatters run. The job's issue says so, and
+the disagreement is filed under Future work. `instar`'s
+`integration-core` has also gained a step since the verdicts were read,
+running `tools/sweep-qemu-create.py` from the checkout, which deepens
+its verdict rather than changing it.
+
+**Verification.** `pre-commit run --all-files` exits 0 over eleven
+hooks. `python3 -m unittest discover -s scripts/tests -t scripts
+--buffer` reports 3620 tests, OK. The audit on this repository reports
+`fork-guards` and `fork-inventory` as `pass`; `review-coverage`
+continues to fail, at 47 of 313 files, 5 of which this branch adds.
+Nothing here shows the two moved lanes passing on a real ephemeral
+runner, which only this pull request's CI can.
 
 ### Phase 7: the inventory template
 
@@ -3499,6 +3600,22 @@ canonical copy lives in shakenfist/development at
 `templates/shared-blocks/plan-closeout-sections.md`):
 
 ### Future work
+
+**Two inventories disagree about one job, and neither reads it
+whole.** `shakenfist`'s `code-formatting.yml:code-formatters` is
+recorded as `READS_PR_CODE` by `tools/fork-exposure.py:228`, on the
+reasoning that the formatter scripts come from a separate
+`shakenfist/actions` checkout, and as `RUNS_PR_CODE` by this plan's
+`tools/fork-lane-verdicts.json`. Neither accounts for
+`code-formatting.yml:67`, which runs `uv pip install -r pyproject.toml`
+against the branch's own manifest on the shared static pool before any
+formatter runs, so the branch chooses what is installed and which
+build backend resolves it. The job's own issue in that repository says
+so. What is left here is the general problem the inventory
+specification already names: two records of the same jobs with nothing
+holding them together, so a job can be described twice and
+contradicted once, and no check notices.
+
 
 **A fork guard inside a disjunction is over-credited**
 (development#594). Both readers match the guard expression in a job's
