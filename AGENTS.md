@@ -102,6 +102,11 @@ remove the matching verdicts. The live-clone form,
 checkout per repository (`--clones DIRECTORY`); see
 `docs/plans/PLAN-fork-guards.md`.
 
+A job a fork's pull request can reach on a self-hosted runner needs an
+entry in `.github/fork-exposure.json`, under the posture
+`.github/fork-posture.json` declares and `docs/ci.md` states. Adding a
+job without an entry passes `pre-commit` and fails the next audit run.
+
 `pre-commit` does not look at diagrams. Mermaid fails at render time,
 so a broken diagram commits cleanly and breaks a page instead: run
 `tools/mermaid-lint.sh` after editing one. It needs docker, which is
