@@ -41,6 +41,13 @@ from audit.text.pre_commit import item_value, scan_pre_commit_yaml
 RATCHET_TEMPLATE = 'templates/source-size-ratchet/source-size-ratchet.py'
 RATCHET_COPY = 'tools/source-size-ratchet.py'
 
+#: The comment pass's baseline. Unlike the length baseline, its absence
+#: is not an empty baseline: the script then counts oversize comment
+#: blocks, notes the count and passes, so a repository carrying a
+#: byte-identical copy enforces nothing about comments until this file
+#: exists, even holding only its header.
+COMMENT_BASELINE = 'tools/comment-block-baseline'
+
 PRE_COMMIT_CONFIG = '.pre-commit-config.yaml'
 
 #: A workflow step invoking the script, as opposed to naming it. The
@@ -180,10 +187,10 @@ class SourceSizeRatchet(Check):
     def run(self, repo):
         """Check the ratchet is adopted, and that CI reaches it.
 
-        Three things, each reported separately because each has its own
+        Four things, each reported separately because each has its own
         fix: the script is this repository's template byte for byte,
-        `.pre-commit-config.yaml` invokes it, and at least one workflow
-        reaches it.
+        `tools/comment-block-baseline` exists, `.pre-commit-config.yaml`
+        invokes the script, and at least one workflow reaches it.
 
         The bytes rather than the text, as the review tracking
         templates are compared: the script's threshold is a constant
@@ -218,13 +225,15 @@ class SourceSizeRatchet(Check):
         no hook is told about the hook alone.
 
         What this does not do is re-run the ratchet. Whether the
-        baseline is honoured is the hook's job on every pull request,
-        and an audit re-judging it would only disagree with CI. Neither
-        `tools/source-size-baseline` nor `tools/source-size-exclude` is
-        required to exist: a missing baseline is an empty one, so a
-        repository with nothing over the threshold is compliant without
-        the file, and an exclude file is for a repository that has a
-        generated tree to exclude.
+        baselines are honoured is the hook's job on every pull request,
+        and an audit re-judging them would only disagree with CI.
+        `tools/source-size-baseline` is not required to exist: the
+        script reads a missing one as empty and fails any file over the
+        threshold, so a repository with nothing that long is compliant
+        without it. `tools/comment-block-baseline` is required, because
+        the script reads a missing one as the comment pass not being
+        adopted, and passes. Neither exclude file is required: it is
+        for a repository that has a generated tree to exclude.
         """
         problems = []
 
@@ -247,6 +256,15 @@ class SourceSizeRatchet(Check):
             problems.append(f'{RATCHET_COPY} is missing')
         elif copy != canonical:
             problems.append(f'{RATCHET_COPY} differs from {RATCHET_TEMPLATE}')
+
+        # isfile() is what the script would be able to read: it refuses
+        # a link or a special file at the name, so neither enforces
+        # anything either.
+        if not repo.isfile(COMMENT_BASELINE):
+            problems.append(
+                f'{COMMENT_BASELINE} is missing or not a regular file, so '
+                f'the comment-block pass counts oversize comment blocks '
+                f'and enforces nothing')
 
         hook_ids = ratchet_hook_ids(repo)
         if not hook_ids:
@@ -290,11 +308,14 @@ class SourceSizeRatchet(Check):
                 f'{"; ".join(problems)}. Adopt the ratchet from '
                 f'templates/source-size-ratchet/ in shakenfist/development: '
                 f'copy the script byte for byte, merge its hook stanza into '
-                f'{PRE_COMMIT_CONFIG}, and give CI a lane that reaches it')
+                f'{PRE_COMMIT_CONFIG}, give CI a lane that reaches it, and '
+                f'write {COMMENT_BASELINE} with `python3 -I {RATCHET_COPY} '
+                f'--init comments`')
 
         return self.ok(
             f'{RATCHET_COPY} matches {RATCHET_TEMPLATE}, runs from '
-            f'{PRE_COMMIT_CONFIG}, and is reached by CI')
+            f'{PRE_COMMIT_CONFIG} with {COMMENT_BASELINE} in place, and is '
+            f'reached by CI')
 
 
 #: Where a Cargo.toml turns on the lint. Accepts too_many_lines = "warn",

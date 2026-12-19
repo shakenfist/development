@@ -128,7 +128,9 @@ nobody touched. Raise its entry by hand in the resync's pull request.
 
 An absent `tools/comment-block-baseline` means the repository has not
 adopted the comment pass: the check notes how many oversize blocks it
-found and passes. Once the file exists, even holding only its header,
+found and passes. The `source-size-ratchet` consistency audit fails a
+repository in that state, so adopting the script means writing this
+file too. Once the file exists, even holding only its header,
 it is enforced. `--report` lists every oversize block as
 `<path>:<line> <length>`, longest first, reading neither baseline and
 exiting 0, so it shows what adoption would record.
