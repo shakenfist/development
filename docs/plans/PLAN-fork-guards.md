@@ -646,7 +646,7 @@ when phase 4 was re-scoped to the entry contract alone.
 | 1. Per-lane verdicts | Complete | 1c34745 |
 | 2. Export and assert the approval policy | Blocked | |
 | 3. The posture criterion | Complete | 8fd5e1b |
-| 4. The inventory entry contract | In progress | |
+| 4. The inventory entry contract | Complete | 2bfe49a |
 | 5. The guard sweep | Not started | |
 | 6. Scanner lanes | Not started | |
 | 7. The inventory template | Not started | |
@@ -2439,35 +2439,35 @@ run `pre-commit`.
 Every item is a command, and the number reported is the number the
 command printed:
 
-- [ ] `docs/audits/fork-inventory.md` exists, has exactly one row in
+- [x] `docs/audits/fork-inventory.md` exists, has exactly one row in
       `docs/audits/README.md`, and contains no hand-written
       `consistency-audit` marker block.
-- [ ] `ForkInventory` is registered: `python3 -c` over
+- [x] `ForkInventory` is registered: `python3 -c` over
       `scripts/audit/registry.py` prints its position in `CHECKS`.
-- [ ] `issue_title` is `'Fork inventory'` with no prefix, and the
+- [x] `issue_title` is `'Fork inventory'` with no prefix, and the
       filed title is `'Consistency: Fork inventory'`.
-- [ ] `'column' in ForkInventory.__dict__` is `False`.
-- [ ] `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
+- [x] `'column' in ForkInventory.__dict__` is `False`.
+- [x] `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` and
       `FROZEN_CHECK_ORDER` each carry a `fork-inventory` line.
-- [ ] `python3 -m unittest discover -s scripts/tests -t scripts`
+- [x] `python3 -m unittest discover -s scripts/tests -t scripts`
       passes, with a count at or above the 3,518 main reports at
       `d748670` plus this phase's additions. (pytest is not installed
       here; do not reach for it.)
-- [ ] `pre-commit run --all-files` exits 0 with every hook passing.
-- [ ] `scripts/audit-check.py --repo-path . --repo-name development`
+- [x] `pre-commit run --all-files` exits 0 with every hook passing.
+- [x] `scripts/audit-check.py --repo-path . --repo-name development`
       reports `fork-inventory` as `not_applicable`, and the reason
       names the absent declaration rather than being empty.
-- [ ] Across the 23 fully-scoped repositories, every `fork-inventory`
+- [x] Across the 23 fully-scoped repositories, every `fork-inventory`
       verdict is one the gate explains: `not_applicable` where no
       posture is declared, and a `fail` only where one is declared and
       no inventory answers it. **Measured 2026-12-19: 22
       `not_applicable`, 1 `fail` (`instar`).** This criterion as first
       written asked for zero failures, which was a prediction rather
       than a property and is recorded in decision 2 as overtaken.
-- [ ] Every mutation in 4d's script is killed, each run under
+- [x] Every mutation in 4d's script is killed, each run under
       `timeout`, and the mutated file is byte-identical to its
       original afterwards.
-- [ ] No count anywhere in this phase's text is stated without the
+- [x] No count anywhere in this phase's text is stated without the
       command that produced it.
 
 #### Back brief
