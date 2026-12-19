@@ -529,10 +529,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/secret-scan.yml",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit-raised.py",
       "author": "mikal"
     },
@@ -585,15 +581,7 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/ci.yml",
-      "author": "mikal"
-    },
-    {
       "path": "templates/review-tracking/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_ci_workflow_guards.py",
       "author": "mikal"
     },
     {
@@ -662,10 +650,6 @@
     },
     {
       "path": ".github/workflows/codeql-analysis.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/actionlint.yaml",
       "author": "mikal"
     },
     {

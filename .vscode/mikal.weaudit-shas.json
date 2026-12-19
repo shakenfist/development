@@ -17,10 +17,6 @@
       "sha": "cf7c807de18a9170b83aa2a57d719f8fc3b3935e",
       "date": "2026-09-04"
     },
-    ".github/actionlint.yaml": {
-      "sha": "446a9d0a4b9846772a26de94d975405b99e30661",
-      "date": "2026-12-01"
-    },
     ".github/exported-config/repository-settings.json": {
       "sha": "e1e9f80b8dfc29fbc9440143fd2f804d43bace80",
       "date": "2026-09-01"
@@ -36,10 +32,6 @@
     ".github/workflows/check-responder-environment.yml": {
       "sha": "51e83b611ebf07c01607761df62764167c89788e",
       "date": "2026-12-18"
-    },
-    ".github/workflows/ci.yml": {
-      "sha": "9ab6e13ac54ca2113b44483d0932d176e328d895",
-      "date": "2026-11-19"
     },
     ".github/workflows/codeql-analysis.yml": {
       "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
@@ -72,10 +64,6 @@
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
-    },
-    ".github/workflows/secret-scan.yml": {
-      "sha": "06815927ddee6c25cc2ce8d62656563f70432025",
-      "date": "2026-11-16"
     },
     ".gitignore": {
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
@@ -600,10 +588,6 @@
     "scripts/tests/test_ci_prune_reviews.py": {
       "sha": "01428db952b33332228afe1752e98f8438d93966",
       "date": "2026-12-02"
-    },
-    "scripts/tests/test_ci_workflow_guards.py": {
-      "sha": "139b40300dfb44465bfd10408f57aa378f722ed2",
-      "date": "2026-11-19"
     },
     "scripts/tests/test_comment_block_ratchet.py": {
       "sha": "afe878b42c4a7569549eaa88772458fe7b2d4779",
