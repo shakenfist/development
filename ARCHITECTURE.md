@@ -42,6 +42,11 @@ projects consistent. It contains no application code.
     snapshot instead, and is what the `fork-lane-reconciliation`
     pre-commit hook runs because the hook also runs in CI, with no
     sibling clone.
+  - `.github/fork-posture.json` declares this repository's posture
+    toward fork pull requests, which the `fork-guards` criterion reads;
+    `.github/fork-exposure.json` is the per-job inventory the
+    `fork-inventory` criterion reads. Both are described in
+    `docs/ci.md`.
   - `survey-fork-guards-2026-12-16.json` is the superseded first
     sighting, kept as dated evidence; `docs/plans/PLAN-fork-guards.md`
     is the work it opened.
@@ -65,8 +70,9 @@ projects consistent. It contains no application code.
   is a caller stub: the steps are the `mermaid-lint` composite action
   in `shakenfist/actions`, called at `@main`, and what stays here is
   the triggers, their path filters, the fork guard and the runner. It
-  runs on a docker-capable runner rather than `static`, which is why it
-  is a workflow of its own rather than a step in `ci.yml`.
+  runs on the `debian-13-docker` image rather than the `debian-13` one
+  the gate jobs use, which is why it is a workflow of its own rather
+  than a step in `ci.yml`.
 - `.github/workflows/issue-link-check.yml` -- this repository's
   deployed copy of `templates/issue-link-check/`, checking that a pull
   request will close the issues it claims to fix. There is no merge

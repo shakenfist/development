@@ -107,6 +107,17 @@ class CiPathFilterTest(unittest.TestCase):
         self.assertEqual(['**', '!REVIEWS.md', '!.vscode/*.weaudit', '!.vscode/*.weaudit-shas.json'], patterns)
         self.assertNotIn('review-scope.toml', code)
 
+    def test_the_gated_jobs_run_on_the_ephemeral_pool(self):
+        # Both execute the branch's code (pre-commit's local hooks, the
+        # audit driver), so a fork's approved run must land on a
+        # single-use machine. .github/fork-exposure.json and
+        # docs/ci.md both say so, and nothing else would notice the
+        # label going back to the static pool.
+        for job in GATED_JOBS:
+            runs_on = job_level_keys(self.jobs[job]).get('runs-on', '')
+            self.assertIn('vm', re.findall(r'[\w-]+', runs_on), f'{job} must run on the ephemeral vm pool')
+            self.assertNotIn('static', re.findall(r'[\w-]+', runs_on))
+
     def test_the_trigger_is_not_path_filtered(self):
         # A workflow filtered at the trigger never starts, so its
         # required checks never report and the pull request can never

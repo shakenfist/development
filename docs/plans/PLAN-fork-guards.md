@@ -2803,12 +2803,14 @@ command printed.
 * [x] `python3 -m unittest discover -s scripts/tests -t scripts --buffer`
   reports OK, with a count at least that of the branch point.
 * [x] `pre-commit run --all-files` exits 0.
-* [x] Six issue bodies exist as files, each naming every job its
+* [ ] Six issue bodies exist as files, each naming every job its
   repository owns from the re-read list, and none of them contains a
   bot-trigger phrase or a closing keyword next to an issue number.
+  Narrowed: two were filed and four are held; see the Execution notes.
 * [x] Every one of the 29 jobs is either named in a filed issue,
-  remedied in this pull request, or recorded in the Execution notes as
-  dropped with the reason.
+  remedied in this pull request, recorded in the Execution notes as
+  dropped with the reason, or recorded in the disposition table as
+  held.
 * [x] No file under `scripts/audit/` is changed by this phase:
   `git diff --stat main..HEAD -- scripts/audit/` prints nothing.
 
@@ -3008,8 +3010,8 @@ entry's reasoning depends on, which the script lists for itself as
 `COUPLED_BUILD_PATHS` (`tools/fork-exposure.py:143`, read at `:677`).
 Both lists sit within ten lines of each other's line numbers in
 different files, which is what hid the wrong filename here until
-phase 5's survey read them. Every adopter of `templates/fork-exposure/` inherits that
-reasoning, so every adopter needs the check; a template that ships
+phase 5's survey read them. Every adopter of
+`templates/fork-exposure/` inherits that reasoning, so every adopter needs the check; a template that ships
 the entry without the check ships an argument whose premise nothing
 holds. Ship both or neither, and mutation-test the check glob by
 glob rather than asserting it works. Note its limit in the template's
@@ -3615,7 +3617,6 @@ so. What is left here is the general problem the inventory
 specification already names: two records of the same jobs with nothing
 holding them together, so a job can be described twice and
 contradicted once, and no check notices.
-
 
 **A fork guard inside a disjunction is over-credited**
 (development#594). Both readers match the guard expression in a job's

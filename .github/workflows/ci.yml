@@ -107,6 +107,8 @@ jobs:
           # a documentation-only pull request still has to run them.
           # audit-ok: no-path-filter -- the gate jobs run on the vm
           # pool and must still run for a documentation-only change.
+          # The marker exempts this whole file: a future expensive lane
+          # here must be path-filtered or live in its own workflow.
           filters: |
             code:
               - '**'
@@ -149,8 +151,8 @@ jobs:
 
       # A venv for the same reason consistency-audit.yml uses one: the
       # runners enforce PEP 668 and refuse a bare install. Under
-      # runner.temp, with --clear, for the reason it gives as well: a
-      # fixed /tmp path is shared with every other job on the host.
+      # runner.temp, with --clear, kept for parity with that workflow,
+      # whose job does share a host.
       - name: Install pre-commit
         run: |
           python3 -m venv --clear "${RUNNER_TEMP}/venv-lint"
@@ -182,7 +184,9 @@ jobs:
     # job runs the audit driver and every criterion module out of the
     # checkout, so a pull request editing scripts/ runs its own code.
     runs-on: [self-hosted, vm, debian-13, s]
-    timeout-minutes: 15
+    # A cold machine: the full-history checkout and the pip install
+    # have no warm cache, as with lint-and-test.
+    timeout-minutes: 30
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-audit-smoke
       cancel-in-progress: true

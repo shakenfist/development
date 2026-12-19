@@ -13,7 +13,7 @@ checks on changes to this repository itself.
 |---|---|---|---|
 | `ci.yml` | CI paths | static | Reads the changed-file list from the pull request API and decides whether the two gate jobs are needed |
 | `ci.yml` | Lint and test | ephemeral VM | `pre-commit run --all-files`: actionlint, shellcheck, flake8, skillsaw, the Renovate config validators, the source size ratchet and every test suite under `scripts/tests/` |
-| `ci.yml` | Audit smoke run | ephemeral VM | Runs the audit against this repository and asserts that every check reached a verdict |
+| `ci.yml` | Audit smoke run | ephemeral VM | Runs the audit against this repository and asserts that every check reached a verdict; it exercises the install, the Python floor and the pin, not the static pool's image |
 | `ci.yml` | Automated reviewer | (`shakenfist/actions`) | The review bot, which starts only when both gate jobs have passed |
 | `codeql-analysis.yml` | Check paths, Analyze | static | CodeQL analysis of this repository's code |
 | `mermaid-lint.yml` | Mermaid lint | ephemeral VM | Renders every mermaid diagram in the tree's markdown |
@@ -58,7 +58,10 @@ code on this project's runners. In detail, per lane:
   hooks are the branch's own test suites. The audit smoke run executes
   the audit driver and every criterion module out of the checkout.
   Both are the branch's code, and both run on an ephemeral VM so that
-  nothing they leave behind reaches another job.
+  nothing they leave behind reaches another job. What that VM can
+  reach while the job runs, credentials and the CI network included,
+  has not been characterised: the destruction of the machine is the
+  only containment claimed.
 * CI paths and CodeQL's Check paths never check out anything. They
   read the changed-file list from the pull request API, which is why
   they can stay on the static pool.
@@ -74,7 +77,9 @@ code on this project's runners. In detail, per lane:
 
 So the files to read before approving are the ones that decide what
 the two gate jobs will run: `.pre-commit-config.yaml`,
-`.github/workflows/` and anything under `scripts/`.
+`.github/workflows/` and anything under `scripts/` or `tools/` (the
+`source-size-ratchet` and `fork-lane-reconciliation` hooks run
+scripts from `tools/`).
 
 ### The per-job inventory
 
