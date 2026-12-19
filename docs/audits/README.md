@@ -255,6 +255,7 @@ attached rather than quietly disappearing from the table.
 | [reusable-workflow-secrets.md](reusable-workflow-secrets.md) | Reusable workflows are passed named secrets, never `secrets: inherit` |
 | [pre-commit-node-version.md](pre-commit-node-version.md) | Pre-commit hooks built with Node pin a Node line rather than fetching the newest release |
 | [fork-guards.md](fork-guards.md) | A repository a fork's pull request can reach on a self-hosted runner declares how it handles fork pull requests, and its jobs match |
+| [fork-inventory.md](fork-inventory.md) | A repository that relies on approval for fork pull requests describes each self-hosted job a fork can reach, with an exposure level and a reason |
 | [console-logging.md](console-logging.md) | Console script logging setup |
 | [python-version.md](python-version.md) | Python version targeting and type hints |
 | [pyproject-usage.md](pyproject-usage.md) | Python projects use pyproject.toml |
