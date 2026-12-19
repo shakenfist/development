@@ -2,16 +2,15 @@
 # does not flag them as unknown.
 #
 # The list covers templates/ as well as .github/workflows/. This
-# repository runs on `static` apart from the gitleaks job, which needs
-# `debian-13` because that is the first Debian to package gitleaks. The
-# rest of the labels belong to the workflow templates it ships to the
-# fleet, which name the runners their target projects use and are linted
-# here -- this is the fleet's source of truth for files nothing else
-# checks before they are copied into ten repositories.
-#
-# `debian-13-docker` is one of those: the mermaid-lint template needs a
-# docker daemon, and a `static` job can land on a runner pod, which has
-# none.
+# repository runs on `static`, on the ephemeral `vm` pool, whose
+# `debian-13` image is also the first Debian to package gitleaks, on
+# `debian-13-docker` for mermaid-lint (which needs a docker daemon a
+# `static` runner pod lacks), and on `claude-code`. The rest belong to
+# the templates it ships to the fleet, which name the runners their
+# target projects use and are linted here -- this is the fleet's
+# source of truth for files nothing else checks before they are
+# copied into ten repositories. `templates/mermaid-lint/` and
+# `templates/release-automation-rust/` name `debian-13-docker` too.
 #
 # `persistent` is another: it narrows `static` to the pool's long-lived
 # VMs, as against its runner pods, and the release-automation template
