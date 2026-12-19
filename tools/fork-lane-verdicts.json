@@ -195,7 +195,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "A jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the static pool."
+      "reason": "A jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the static pool, and .github/fork-exposure.json records it."
     },
     {
       "repository": "agent-python",
@@ -720,7 +720,7 @@
         "b",
         "c"
       ],
-      "remedy": "guard",
+      "remedy": "documented-exposure",
       "remedy_in_place": true,
       "reason": "Checks out with full history, installs a version-pinned skillsaw, then runs `python3 scripts/audit-check.py --repo-path .` and `scripts/check-audit-smoke.py` from the checkout: the audit driver, its criteria modules and the skillsaw configuration it reads are all the branch's, so a pull request editing scripts/ runs its own code. It now runs on an ephemeral VM under the approval posture in .github/fork-posture.json, with the exposure recorded in .github/fork-exposure.json. The skillsaw install itself is the workflow's, so (d) is not failed."
     },
@@ -757,7 +757,7 @@
         "c",
         "d"
       ],
-      "remedy": "guard",
+      "remedy": "documented-exposure",
       "remedy_in_place": true,
       "reason": "Installs pre-commit and runs `pre-commit run --all-files` over the checkout: the branch's .pre-commit-config.yaml chooses hook repositories, revs and repo: local entries, and the hooks include the repository's own test suites. It now runs on an ephemeral VM under the approval posture in .github/fork-posture.json, with the exposure recorded in .github/fork-exposure.json."
     },
@@ -781,7 +781,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions issue-link-check.yml@main, passing runs_on [\"self-hosted\",\"static\"]; no steps of its own. The callee is in another repository, and the template note explains the runner choice but no inventory entry records the exposure."
+      "reason": "Calls shakenfist/actions issue-link-check.yml@main, passing runs_on [\"self-hosted\",\"static\"]; no steps of its own. The callee is in another repository, and the template note explains the runner choice but the inventory asks for no entry on a job whose steps are in another repository, so the omission is deliberate."
     },
     {
       "repository": "development",
@@ -1719,7 +1719,7 @@
       "repository": "library-utilities",
       "workflow": "ci.yml",
       "job": "lint-and-test",
-      "runs_on": "[self-hosted, vm, debian-13, s]",
+      "runs_on": "[self-hosted, static]",
       "exposure": "RUNS_PR_CODE",
       "fails": [
         "b",

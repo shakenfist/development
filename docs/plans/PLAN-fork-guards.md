@@ -635,17 +635,10 @@ spelling above is the one to write.
 The `Plan` column is absent because every phase here is a section of
 this file. `docs/plans/index.md` records that no plan in this
 repository uses separate phase files, so phase 5 is a section of this
-file like the rest. It was to have carried a batch table, one row per
-repository; the sweep turned out to be 29 jobs across seven
-repositories, which is six rows of the same brief, so it carries an
-ordinary step table instead. Phases 5 and 6 were table rows only
-until phase 1 closed, because both work from its verdicts; phase 5 is
-planned here, and phase 6 waits on open question 4 rather than on a
-phase. Phase 5 was recorded as waiting on phase 4's template; when
-the re-scope moved the extraction to phase 7, that sentence was
-repointed rather than re-asked. Phase 5's own section settles it: the
-sweep needs the entry contract, which has landed, and not the script
-phase 7 extracts, so the dependency is dropped.
+file like the rest. Phase 5 carries an ordinary step table
+because the sweep is six rows of one brief, and phase 6 waits on open
+question 4 rather than on a phase. Phase 5's Decision 1 records why it
+no longer waits on the template.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
@@ -3011,9 +3004,9 @@ entry's reasoning depends on, which the script lists for itself as
 Both lists sit within ten lines of each other's line numbers in
 different files, which is what hid the wrong filename here until
 phase 5's survey read them. Every adopter of
-`templates/fork-exposure/` inherits that reasoning, so every adopter needs the check; a template that ships
-the entry without the check ships an argument whose premise nothing
-holds. Ship both or neither, and mutation-test the check glob by
+`templates/fork-exposure/` inherits that reasoning, so every adopter
+needs the check; a template that ships the entry without the check
+ships an argument whose premise nothing holds. Ship both or neither, and mutation-test the check glob by
 glob rather than asserting it works. Note its limit in the template's
 README: it proves the globs are still listed, not that the list is
 complete, and nothing in it knows what a later extractor will add to

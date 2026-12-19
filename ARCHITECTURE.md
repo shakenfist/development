@@ -42,11 +42,6 @@ projects consistent. It contains no application code.
     snapshot instead, and is what the `fork-lane-reconciliation`
     pre-commit hook runs because the hook also runs in CI, with no
     sibling clone.
-  - `.github/fork-posture.json` declares this repository's posture
-    toward fork pull requests, which the `fork-guards` criterion reads;
-    `.github/fork-exposure.json` is the per-job inventory the
-    `fork-inventory` criterion reads. Both are described in
-    `docs/ci.md`.
   - `survey-fork-guards-2026-12-16.json` is the superseded first
     sighting, kept as dated evidence; `docs/plans/PLAN-fork-guards.md`
     is the work it opened.
@@ -54,6 +49,11 @@ projects consistent. It contains no application code.
   The pull request automation's helpers used to live here too; they
   went with the retired comment addresser, and what the reviewer still
   needs ships inside `shakenfist/actions/review-pr-with-claude`.
+- `.github/fork-posture.json` declares this repository's posture
+  toward fork pull requests, which the `fork-guards` criterion reads;
+  `.github/fork-exposure.json` is the per-job inventory the
+  `fork-inventory` criterion reads. Both are described in
+  `docs/ci.md`.
 - `.github/workflows/consistency-audit.yml` -- the weekly audit workflow.
 - `.github/workflows/renovate-fleet.yml` and `renovate-runner.json` --
   the central Renovate runner, which runs Renovate over every

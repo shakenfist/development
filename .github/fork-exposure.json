@@ -5,7 +5,7 @@
   },
   "ci.yml:lint-and-test": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Checks out the branch and runs `pre-commit run --all-files`: the hook repositories and their revisions come from the branch's .pre-commit-config.yaml, and that file's repo: local hooks are the branch's own test suites, so approving an external run executes the pull request's code on the ephemeral VM the job holds."
+    "reason": "Checks out the branch and runs `pre-commit run --all-files`: the hook repositories and their revisions come from the branch's .pre-commit-config.yaml, and that file's repo: local hooks are the branch's own test suites, so approving an external run executes the pull request's code on the ephemeral VM the job holds. The checkout persists no credential, so the run's token is not in the tree those hooks see."
   },
   "ci.yml:audit-smoke": {
     "exposure": "RUNS_PR_CODE",

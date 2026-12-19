@@ -14,15 +14,17 @@ checks on changes to this repository itself.
 | `ci.yml` | CI paths | static | Reads the changed-file list from the pull request API and decides whether the two gate jobs are needed |
 | `ci.yml` | Lint and test | ephemeral VM | `pre-commit run --all-files`: actionlint, shellcheck, flake8, skillsaw, the Renovate config validators, the source size ratchet and every test suite under `scripts/tests/` |
 | `ci.yml` | Audit smoke run | ephemeral VM | Runs the audit against this repository and asserts that every check reached a verdict; it exercises the install, the Python floor and the pin, not the static pool's image |
-| `ci.yml` | Automated reviewer | (`shakenfist/actions`) | The review bot, which starts only when both gate jobs have passed |
+| `ci.yml` | Automated reviewer | static (via `shakenfist/actions`) | The review bot, which starts only when both gate jobs have passed |
 | `codeql-analysis.yml` | Check paths, Analyze | static | CodeQL analysis of this repository's code |
 | `mermaid-lint.yml` | Mermaid lint | ephemeral VM | Renders every mermaid diagram in the tree's markdown |
 | `secret-scan.yml` | gitleaks | ephemeral VM | Scans the tree and the history behind it for credentials |
-| `issue-link-check.yml` | Issue link check | (`shakenfist/actions`) | Checks the issue links in the pull request description |
+| `issue-link-check.yml` | Issue link check | static (via `shakenfist/actions`) | Checks the issue links in the pull request description |
 
 Lint and test and the audit smoke run are the gates: a failure in
 either blocks the merge, and the automated reviewer never starts. The
-rest report on the pull request without gating it.
+rest report on the pull request without gating it. Which checks are
+required is repository configuration that a maintainer confirms; this
+page and the audit cannot assert it.
 
 "Static" and "ephemeral VM" are the two kinds of self-hosted runner
 these lanes use. A static runner is long-lived and shared between
@@ -74,6 +76,14 @@ code on this project's runners. In detail, per lane:
   than running any of it, although the branch decides what is reported
   -- a `.gitleaks.toml`, a `.gitleaksignore` or an inline allow
   comment it adds is honoured.
+* Issue link check and the automated reviewer are jobs that call a
+  workflow in `shakenfist/actions`, and the caller picks the runner:
+  `static` for both. Issue link check starts on a fork's approved run
+  and reads the pull request description through the API; as far as
+  the caller can see neither checks out the branch. Their steps are one
+  repository away, so this page cannot vouch for them. The
+  comment-triggered workflows (`pr-retest.yml`, `pr-re-review.yml`)
+  run only when a maintainer comments.
 
 So the files to read before approving are the ones that decide what
 the two gate jobs will run: `.pre-commit-config.yaml`,

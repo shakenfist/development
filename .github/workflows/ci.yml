@@ -147,7 +147,12 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-lint-and-test
       cancel-in-progress: true
     steps:
+      # No credential in the tree: pre-commit runs hooks the branch
+      # chose, and a persisted token would sit in .git/config beside
+      # them.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # A venv for the same reason consistency-audit.yml uses one: the
       # runners enforce PEP 668 and refuse a bare install. Under
