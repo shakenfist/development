@@ -48,8 +48,8 @@ jobs:
   # merge; a job skipped by its own if: reports skipped, which
   # satisfies a required check. It is the shape
   # docs/audits/expensive-lane-path-filter.md sets out for a workflow
-  # that backs one; that criterion measures only vm-runner workflows,
-  # so it does not read this static-runner one.
+  # that backs one. That criterion reads this workflow now that the
+  # gate jobs run on the vm pool; the marker below is its exception.
   #
   # This job must itself be a required check, and is named "CI paths"
   # rather than "Check paths" because a required check matches by name
@@ -103,7 +103,10 @@ jobs:
           # what is reviewed at all, so a change to it is linted and
           # reviewed like code (review-scope-ci in the audit checks
           # this). docs/ is not excluded either: the test suites read
-          # the audit specs and the documents whose prose is parsed.
+          # the audit specs and the documents whose prose is parsed, so
+          # a documentation-only pull request still has to run them.
+          # audit-ok: no-path-filter -- the gate jobs run on the vm
+          # pool and must still run for a documentation-only change.
           filters: |
             code:
               - '**'
@@ -124,8 +127,20 @@ jobs:
     if: |
       !cancelled()
       && needs.ci_paths.outputs.code_changed != 'false'
-    runs-on: [self-hosted, static]
-    timeout-minutes: 15
+    # An ephemeral vm runner, the pool secret-scan.yml's gitleaks job
+    # uses: a machine built from the image for this job and destroyed
+    # after it. What runs here is whatever the pull request wrote --
+    # the branch's .pre-commit-config.yaml chooses the hook
+    # repositories and their revs, and its repo: local hooks are the
+    # branch's own test suites -- while the static pool is long-lived,
+    # runs every job as one user and reaches the rest of the CI mesh.
+    runs-on: [self-hosted, vm, debian-13, s]
+    # Longer than the static pool needed, because a fresh machine
+    # starts with an empty pre-commit cache: the Go build of
+    # actionlint, a node environment for the Renovate validator and
+    # four Python environments are all installed before the first hook
+    # runs.
+    timeout-minutes: 30
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-lint-and-test
       cancel-in-progress: true
@@ -163,7 +178,10 @@ jobs:
     if: |
       !cancelled()
       && needs.ci_paths.outputs.code_changed != 'false'
-    runs-on: [self-hosted, static]
+    # An ephemeral vm runner, for the reason lint-and-test gives: this
+    # job runs the audit driver and every criterion module out of the
+    # checkout, so a pull request editing scripts/ runs its own code.
+    runs-on: [self-hosted, vm, debian-13, s]
     timeout-minutes: 15
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-audit-smoke
@@ -194,11 +212,13 @@ jobs:
         run: |
           python3 -c 'import sys; sys.exit(sys.version_info < (3, 11) and f"python3 is {sys.version.split()[0]}; the audit needs 3.11 or later")'
 
-      # Deliberately the same install as consistency-audit.yml, on the
-      # same runner class. The point of this job is that the scheduled
-      # workflow's environment assumptions are exercised on a pull
-      # request rather than on the next scheduled run across the whole
-      # audit matrix.
+      # Deliberately the same install as consistency-audit.yml, so
+      # that the scheduled workflow's environment assumptions are
+      # exercised on a pull request rather than on the next scheduled
+      # run across the whole audit matrix. Not the same runner, since
+      # the audit legs run on the static pool and this job runs a
+      # contributor's code: what is exercised here is the install, the
+      # Python floor and the pinned version, not the pool.
       # No count here on purpose: the matrix grows, and a number in a
       # comment is the thing that goes stale without anything noticing.
       - name: Install skillsaw

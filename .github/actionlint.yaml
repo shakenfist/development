@@ -2,8 +2,8 @@
 # does not flag them as unknown.
 #
 # The list covers templates/ as well as .github/workflows/. This
-# repository runs on `static` apart from the gitleaks job, which needs
-# `debian-13` because that is the first Debian to package gitleaks. The
+# repository runs on `static` and on the ephemeral `vm` pool, whose
+# `debian-13` image is also the first Debian to package gitleaks. The
 # rest of the labels belong to the workflow templates it ships to the
 # fleet, which name the runners their target projects use and are linted
 # here -- this is the fleet's source of truth for files nothing else

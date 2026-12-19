@@ -20,13 +20,13 @@ the Shaken Fist project.
   with Sigstore signing and trusted publishers
 - [Code Review Tracking](https://github.com/shakenfist/development/blob/main/docs/code-review-tracking.md) -- Whole-codebase
   human review: weAudit for in-editor tracking, signed commits for
-  attestation, and a helper script hosted in this repository
-  ([`scripts/review-tracking.py`](https://github.com/shakenfist/development/blob/main/scripts/review-tracking.py), run by hand
-  from target repositories) that stamps reviews with blob SHAs,
-  prunes stale reviews when files change, and generates a per-repo
-  REVIEWS.md; each target's `prune-reviews` workflow prunes and
-  imports reviews made here on its default branch
-  (plan: [PLAN-code-review-tracking.md](https://github.com/shakenfist/development/blob/main/docs/plans/PLAN-code-review-tracking.md))
+  attestation, and [`scripts/review-tracking.py`](https://github.com/shakenfist/development/blob/main/scripts/review-tracking.py),
+  run by hand from target repositories, which stamps reviews with blob
+  SHAs, prunes them when their files change, and generates a per-repo
+  REVIEWS.md that each target's `prune-reviews` workflow imports
+- [Fork Pull Requests](https://github.com/shakenfist/development/blob/main/docs/ci.md) -- How a pull request
+  from a fork is handled here: a maintainer approves before any lane
+  runs, and what each lane then does with the branch's own code
 - [Measuring Renovate](https://github.com/shakenfist/development/blob/main/docs/renovate-measurement.md) -- How the pull
   requests, CI time, run cadence and security latency Renovate costs
   the fleet are counted over a window, and what bounds a later re-run

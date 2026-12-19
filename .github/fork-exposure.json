@@ -1,0 +1,30 @@
+{
+  "ci.yml:ci_paths": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Its only step is a pinned dorny/paths-filter reading the pull request's changed-file list from the API; there is no checkout step, so no branch content reaches the long-lived static runner it holds."
+  },
+  "ci.yml:lint-and-test": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the branch and runs `pre-commit run --all-files`: the hook repositories and their revisions come from the branch's .pre-commit-config.yaml, and that file's repo: local hooks are the branch's own test suites, so approving an external run executes the pull request's code on the ephemeral VM the job holds."
+  },
+  "ci.yml:audit-smoke": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the branch with full history and runs scripts/audit-check.py and scripts/check-audit-smoke.py from it, so the audit driver and every criterion module it imports are the pull request's; only skillsaw comes from elsewhere, at the version the workflow pins. The runner is an ephemeral VM, destroyed after the job."
+  },
+  "codeql-analysis.yml:check_paths": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Its only step is a pinned dorny/paths-filter reading the pull request's changed-file list from the API; there is no checkout step, so no branch content reaches the long-lived static runner it holds."
+  },
+  "codeql-analysis.yml:analyze": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the branch and runs CodeQL's init, autobuild and analyze actions over it. The tree carries no setup.py, pyproject.toml or requirements.txt, so autobuild has no root to build or install from and the extractor reads the sources as data; a pull request adding one of those files would make it install what the branch chose. The job's own condition is false when the head repository is not this one, so a fork's run skips it however the approval went."
+  },
+  "mermaid-lint.yml:mermaid-lint": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the branch and runs shakenfist/actions' mermaid-lint composite action over the checkout, which renders each markdown file's diagrams in a pinned container. The checker and its entry point come from that repository at a moving ref, and the branch supplies the markdown and tools/mermaid-lint-exclude as data. The job's own condition is false when the head repository is not this one, so a fork's run skips it however the approval went."
+  },
+  "secret-scan.yml:gitleaks": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the branch with the history behind it and runs `gitleaks detect` with a binary apt-installed on the runner, so nothing out of the tree executes. The branch still decides what is reported: gitleaks honours a .gitleaks.toml, a .gitleaksignore and inline allow comments taken from the working tree, and none of those is restored from the base branch here."
+  }
+}
