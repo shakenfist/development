@@ -36,6 +36,7 @@ WORKFLOW = '.github/workflows/ci.yml'
 
 FILTER_JOB = 'ci_paths'
 GATED_JOBS = ('lint-and-test', 'audit-smoke')
+GATED_RUNNER = ['self-hosted', 'vm', 'debian-13', 's']
 
 GATE_IF = "!cancelled() && needs.ci_paths.outputs.code_changed != 'false'"
 CODE_CHANGED = "${{ steps.filter.outputs.code || 'true' }}"
@@ -116,15 +117,18 @@ class CiPathFilterTest(unittest.TestCase):
         for job in GATED_JOBS:
             with self.subTest(job=job):
                 labels = re.findall(r'[\w-]+', job_level_keys(self.jobs[job]).get('runs-on', ''))
-                self.assertIn('vm', labels, f'{job} must run on the ephemeral vm pool')
-                self.assertNotIn('static', labels)
+                self.assertEqual(GATED_RUNNER, labels,
+                                 f'{job} must run on the ephemeral vm pool, on the debian-13 image its venv '
+                                 f'and pip steps assume')
 
     def test_only_the_gated_jobs_use_the_vm_pool(self):
         # The audit-ok: no-path-filter marker in ci.yml exempts the whole
         # file, so a third vm job would inherit it silently.
         vm_jobs = {name for name, body in self.jobs.items()
                    if 'vm' in re.findall(r'[\w-]+', job_level_keys(body).get('runs-on', ''))}
-        self.assertEqual(set(GATED_JOBS), vm_jobs)
+        self.assertEqual(set(GATED_JOBS), vm_jobs,
+                         'a new vm job inherits the file-wide audit-ok: no-path-filter marker in ci.yml: '
+                         'path-filter it or put it in its own workflow')
 
     def test_the_gated_checkouts_persist_no_credential(self):
         # pre-commit runs hooks the branch chose; a persisted token
@@ -159,6 +163,36 @@ class CiPathFilterTest(unittest.TestCase):
                     GATE_IF, re.sub(r'\s+', ' ', job_level_keys(body).get('if', '')),
                     f'{name} must run unless {FILTER_JOB} positively reported a review-only pull request '
                     '(!cancelled() and the != \'false\' test)')
+
+
+class ForkPostureDeclarationTest(unittest.TestCase):
+    """The fork posture files, held by the checks that otherwise run weekly.
+
+    fork-inventory and fork-guards read this repository's own files, so
+    running them here turns a broken declaration into a failure on the
+    pull request instead of an audit issue a week later.
+    """
+
+    def run_criterion(self, check_class):
+        from audit.checks import ci_workflows
+        from tests.base import REPO_ROOT, run_check
+        return run_check(getattr(ci_workflows, check_class)(), REPO_ROOT, name='development')
+
+    def test_the_inventory_covers_every_fork_reachable_job(self):
+        result = self.run_criterion('ForkInventory')
+        self.assertEqual('pass', result['status'], result['details'])
+
+    def test_the_posture_is_declared_and_documented(self):
+        result = self.run_criterion('ForkGuards')
+        self.assertEqual('pass', result['status'], result['details'])
+
+    def test_the_secret_scan_checkout_persists_no_credential(self):
+        text = repo_text('.github/workflows/secret-scan.yml')
+        checkouts = [step for _name, body in workflow_job_blocks(text) for step in workflow_step_blocks(body)
+                     if step_action(step) == 'actions/checkout']
+        self.assertTrue(checkouts)
+        for step in checkouts:
+            self.assertEqual('false', step_with_inputs(step).get('persist-credentials'))
 
 
 if __name__ == '__main__':

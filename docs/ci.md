@@ -62,7 +62,8 @@ code on this project's runners. In detail, per lane:
   Both are the branch's code, and both run on an ephemeral VM so that
   nothing they leave behind reaches another job. What that VM can
   reach while the job runs, credentials and the CI network included,
-  has not been characterised: the destruction of the machine is the
+  has not been characterised (tracked under Future work in
+  [the fork-guards plan](plans/PLAN-fork-guards.md)): the destruction of the machine is the
   only containment claimed. The `runs-on` that puts them there is
   itself part of what approval accepts: a pull request runs the
   workflow files of its own branch, so a diff that moves a gate job

@@ -23,7 +23,7 @@ the Shaken Fist project.
   attestation, and [`scripts/review-tracking.py`](https://github.com/shakenfist/development/blob/main/scripts/review-tracking.py),
   run by hand from target repositories, which stamps reviews with blob
   SHAs, prunes them when their files change, and generates a per-repo
-  REVIEWS.md that each target's `prune-reviews` workflow imports
+  REVIEWS.md that each target's `prune-reviews` workflow prunes against and imports from
 - [Fork Pull Requests](https://github.com/shakenfist/development/blob/main/docs/ci.md) -- How a pull request
   from a fork is handled here: a maintainer approves before any lane
   runs, and what each lane then does with the branch's own code

@@ -1301,6 +1301,10 @@ which is why the part it fails names it:
   says `RUNS_PR_CODE` -- and it does not close the question. It
   records that the decision was taken by somebody who had read the
   lane, so reopening it is a posture change rather than a drift fix.
+  A lane that moved to an ephemeral runner *and* wrote the exposure
+  down is recorded as `documented-exposure` with `remedy_in_place`
+  true: the move is the compensating control the acceptance names,
+  and the exposure level still says `RUNS_PR_CODE`.
 
 `remedy_in_place` says whether the repository already carries that
 remedy: the treatment, the guard, the written acceptance, or -- for an
@@ -2846,7 +2850,10 @@ and `instar` were filed as a trial of the wording, and the other four
 bodies were written and held. That overrides decision 7's assumption
 that all six would be filed at once. The held bodies live only in a
 session scratch directory, which is cleared without notice, so the
-disposition table below is their durable record.
+disposition table below is their durable record. It records the jobs
+and not the wording: whoever files the remaining four re-drafts the
+bodies and repeats 5c's screening for bot-trigger substrings and
+closing keywords next to an issue number.
 
 **Step order.** 5a and 5b ran in parallel: 5a wrote to the worktree
 and 5b only read other repositories, so they could not collide. 5c ran
@@ -3595,6 +3602,13 @@ canonical copy lives in shakenfist/development at
 `templates/shared-blocks/plan-closeout-sections.md`):
 
 ### Future work
+
+**What the ephemeral `vm` pool can reach is uncharacterised.** The
+move of this repository's gate jobs rests on the machine being
+destroyed after one job. Whether the pool shares a network segment, an
+image credential or a registry token with the rest of the CI mesh has
+not been measured, and `docs/ci.md` says so. Until it is, the move
+buys the destruction of the machine and nothing more.
 
 **Two inventories disagree about one job, and neither reads it
 whole.** `shakenfist`'s `code-formatting.yml:code-formatters` is
