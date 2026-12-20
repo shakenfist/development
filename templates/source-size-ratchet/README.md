@@ -307,16 +307,18 @@ its extra extensions are where one hides, so run `--report` before
 `--init comments` and look for generated paths in the listing.
 
 Exclude what nobody reviews here -- generated and vendored code -- and
-nothing else. For the comment pass that includes every byte-identical
+nothing else. A hand-written file that is merely long belongs in the
+baseline, where its length is visible, not in the exclude file, where
+it is not.
+
+For the comment pass the exclude file also takes every byte-identical
 copy of a file under shakenfist/development's `templates/`, this
 script among them: its comments are measured by development's own
 ratchet and can only be changed there, so an entry for one in each
 adopter's baseline would fail every re-sync that lengthens a comment,
 across the fleet at once. List each copy by path in
 `tools/comment-block-exclude`. A copy edited away from its template is
-the repository's own again, and belongs in the baseline. A hand-written file that is merely long belongs in the
-baseline, where its length is visible, not in the exclude file, where
-it is not.
+the repository's own again, and belongs in the baseline.
 
 ## Growing a baselined file
 
