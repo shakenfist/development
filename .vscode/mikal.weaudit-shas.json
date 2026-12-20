@@ -17,6 +17,10 @@
       "sha": "cf7c807de18a9170b83aa2a57d719f8fc3b3935e",
       "date": "2026-09-04"
     },
+    ".github/actionlint.yaml": {
+      "sha": "0beacb0d4108d137fe7d4971ac032af0aadd9364",
+      "date": "2026-12-21"
+    },
     ".github/exported-config/repository-settings.json": {
       "sha": "e1e9f80b8dfc29fbc9440143fd2f804d43bace80",
       "date": "2026-09-01"
@@ -29,9 +33,21 @@
       "sha": "63b5043da65a8228e4c56540364b6a253ef14cbe",
       "date": "2026-09-01"
     },
+    ".github/fork-exposure.json": {
+      "sha": "e52bd34dc29aa91372a6910e55d39bcc0a94052c",
+      "date": "2026-12-21"
+    },
+    ".github/fork-posture.json": {
+      "sha": "ce96b454db1f96ca009be9471cbdc632f65243a2",
+      "date": "2026-12-21"
+    },
     ".github/workflows/check-responder-environment.yml": {
       "sha": "51e83b611ebf07c01607761df62764167c89788e",
       "date": "2026-12-18"
+    },
+    ".github/workflows/ci.yml": {
+      "sha": "593733b1c038b24212ebae6f4cb515376f76721d",
+      "date": "2026-12-21"
     },
     ".github/workflows/codeql-analysis.yml": {
       "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
@@ -65,9 +81,29 @@
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
     },
+    ".github/workflows/renovate-fleet.yml": {
+      "sha": "b4b6ca1302825b19a5eb718c44f08e9109f1a6e3",
+      "date": "2026-12-21"
+    },
+    ".github/workflows/secret-scan.yml": {
+      "sha": "04ade4644f25fd536b964b3832f58f9a99230563",
+      "date": "2026-12-21"
+    },
     ".gitignore": {
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
+    },
+    ".pre-commit-config.yaml": {
+      "sha": "be7f546270bb8d566680611aa92de49fb19acbe0",
+      "date": "2026-12-21"
+    },
+    "AGENTS.md": {
+      "sha": "e6db6e9c765fad88932bd88cb157ea469300dc5d",
+      "date": "2026-12-21"
+    },
+    "ARCHITECTURE.md": {
+      "sha": "d2cc5402cf3e1b19399342e1e90d9fa7d796bd06",
+      "date": "2026-12-21"
     },
     "PLAN-TEMPLATE.md": {
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
@@ -77,9 +113,17 @@
       "sha": "4b4894d16b611023e42f686aa9469eb19780eafe",
       "date": "2026-12-18"
     },
+    "README.md": {
+      "sha": "7890bfd5883f3c7652e238ee88fe8d95c2ecec5a",
+      "date": "2026-12-21"
+    },
     "SECURITY.md": {
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
+    },
+    "docs/audits/README.md": {
+      "sha": "d22f13a2cf444bf81d923291753004c20b0f0923",
+      "date": "2026-12-21"
     },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
@@ -137,6 +181,14 @@
       "sha": "28fad8b136775dd9a12a5a1ae2d74e0668a039fd",
       "date": "2026-10-05"
     },
+    "docs/audits/fork-guards.md": {
+      "sha": "0b691dc0af70b826f1dd53f09c967c191f9999dc",
+      "date": "2026-12-21"
+    },
+    "docs/audits/fork-inventory.md": {
+      "sha": "7aa9978f1ad9f8d7fe2529a802845c7fdb4c6f1e",
+      "date": "2026-12-21"
+    },
     "docs/audits/fuzz-nightly-reporting.md": {
       "sha": "9a6b249d8452310f214ab396998c37fbc3a0c40c",
       "date": "2026-10-19"
@@ -172,6 +224,10 @@
     "docs/audits/merge-group-cancellation.md": {
       "sha": "74565f8a7c16bd136b4835057bf418367b3ad5f4",
       "date": "2026-12-01"
+    },
+    "docs/audits/merge-process.md": {
+      "sha": "33b4a115dfd116959855135da2ffe429de2e9b4f",
+      "date": "2026-12-21"
     },
     "docs/audits/merge-queue-config.md": {
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
@@ -329,6 +385,10 @@
       "sha": "1e63efd183af8da9cbfbaaacfb0f295332b741c5",
       "date": "2026-10-18"
     },
+    "docs/audits/source-size-ratchet.md": {
+      "sha": "8431db9ad19d3b6102879fb8719078bd2e807689",
+      "date": "2026-12-21"
+    },
     "docs/audits/test-coverage.md": {
       "sha": "54f7bfcad8af5ac2edd635cee6d6818e45d30bc0",
       "date": "2026-08-29"
@@ -357,9 +417,17 @@
       "sha": "2e1d83cb3523df735fb92e24200923afab65ad4f",
       "date": "2026-10-19"
     },
+    "docs/ci.md": {
+      "sha": "b3e5c3194d68bbeae71cda6744806d5e217d3ccd",
+      "date": "2026-12-21"
+    },
     "docs/code-review-tracking.md": {
       "sha": "1570d3de012bb3f70dd2a1b4c0b10ad22f20918b",
       "date": "2026-12-18"
+    },
+    "docs/consistency-audits.md": {
+      "sha": "0a49d8cdc71e91de4b40520d10fe57ec0079d685",
+      "date": "2026-12-21"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
@@ -372,6 +440,10 @@
     "docs/renovate-measurement.md": {
       "sha": "572fbde53242252f65005ca978368e7a57179852",
       "date": "2026-12-11"
+    },
+    "docs/templates.md": {
+      "sha": "83e4ecdb658a4a0fbad718158e5663cafa1eb041",
+      "date": "2026-12-21"
     },
     "renovate-fleet.json": {
       "sha": "0f1b2c854868db0ed13968e0528b50c2fa62083a",
@@ -388,6 +460,10 @@
     "scripts/audit-check.py": {
       "sha": "6153b1563add775b6b70ef2fb800504a91a55db4",
       "date": "2026-12-18"
+    },
+    "scripts/audit-manage-issues.py": {
+      "sha": "ec5b83f6e59d5b324cb5b6a068d43fb894dad9bc",
+      "date": "2026-12-21"
     },
     "scripts/audit-raised.py": {
       "sha": "767d4b5a1c62d1b4e34b96b88d8e6b40c00e950d",
@@ -408,6 +484,14 @@
     "scripts/audit/checks/__init__.py": {
       "sha": "d54faddeed246c3b084571825d542bf04c1bb930",
       "date": "2026-09-02"
+    },
+    "scripts/audit/checks/ci_workflows.py": {
+      "sha": "4ea7637ceec777d8d8157814b7d9f25781a2a795",
+      "date": "2026-12-21"
+    },
+    "scripts/audit/checks/contribution.py": {
+      "sha": "c77af63301b701f04f89bbbd8fe4f51b60672fb1",
+      "date": "2026-12-21"
     },
     "scripts/audit/checks/distros.py": {
       "sha": "4f0f4391251374a00b66c7ad711b00e32dc2ad3d",
@@ -465,13 +549,25 @@
       "sha": "1919b1e2dd181c5e559f7b889e4a98c1cc49052a",
       "date": "2026-12-03"
     },
+    "scripts/audit/checks/source_size.py": {
+      "sha": "c572a6d06285f91ff55b26807d36c08d8332105d",
+      "date": "2026-12-21"
+    },
     "scripts/audit/files.py": {
       "sha": "ba5846fdda2b52e4535ccc2b9b67cd7337cbf90d",
       "date": "2026-12-09"
     },
+    "scripts/audit/github.py": {
+      "sha": "0dbb7597bf9bd852ecc335c3e5f506d70395d08f",
+      "date": "2026-12-21"
+    },
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
+    },
+    "scripts/audit/registry.py": {
+      "sha": "ed91aaaa52796a713763e55183578a45763451c4",
+      "date": "2026-12-21"
     },
     "scripts/audit/repo.py": {
       "sha": "98ee63b61f345f18ffad29b814901bbdcc9cedce",
@@ -505,6 +601,14 @@
       "sha": "65a919fe6631e5a5048e124f89fc6e5a53c65b48",
       "date": "2026-12-01"
     },
+    "scripts/audit/text/shared_blocks.py": {
+      "sha": "fae2602a114bc4e06a5c6bb5eddfc0b29a6f3a93",
+      "date": "2026-12-21"
+    },
+    "scripts/audit/text/workflows.py": {
+      "sha": "c2a99d068834822e0687c6042069c98792c44c87",
+      "date": "2026-12-21"
+    },
     "scripts/audit/web.py": {
       "sha": "cb09a1e8901f5d23fd4aa1a0ad897628973c2bed",
       "date": "2026-12-18"
@@ -512,6 +616,10 @@
     "scripts/audit_common.py": {
       "sha": "46e35a9bc799f7b392ca9394edcc266a4bdb5b35",
       "date": "2026-10-18"
+    },
+    "scripts/audit_snapshot.py": {
+      "sha": "677277f37f71b5656bc9b0a103adc1c025f2e85f",
+      "date": "2026-12-21"
     },
     "scripts/check-audit-smoke.py": {
       "sha": "016f302a2d95f8b6a35e50b677ca86429711886a",
@@ -541,6 +649,10 @@
       "sha": "531d26fbe639291831bc7dff3a4959a702b09fe8",
       "date": "2026-09-04"
     },
+    "scripts/tests/base.py": {
+      "sha": "5491120ea13d3a617ae1966c0d5551b45bd23b5b",
+      "date": "2026-12-21"
+    },
     "scripts/tests/fake_issues.py": {
       "sha": "10460b6ae248872a437175ef41c04844a8d319a3",
       "date": "2026-10-18"
@@ -552,6 +664,10 @@
     "scripts/tests/test_audit_common.py": {
       "sha": "cdae27ad94220840281832f75e1545e7880b438b",
       "date": "2026-10-18"
+    },
+    "scripts/tests/test_audit_seams.py": {
+      "sha": "3e4f59a1b4729b6369d29ce802a7a18baa4f5fc1",
+      "date": "2026-12-21"
     },
     "scripts/tests/test_audit_snapshot.py": {
       "sha": "d788c3ae861d9af82140fd0c092d96b05ac914e7",
@@ -581,6 +697,14 @@
       "sha": "01428db952b33332228afe1752e98f8438d93966",
       "date": "2026-12-02"
     },
+    "scripts/tests/test_ci_workflow_guards.py": {
+      "sha": "ee287cbd90bc77f4b668dc874a93081df22a977f",
+      "date": "2026-12-21"
+    },
+    "scripts/tests/test_ci_workflows.py": {
+      "sha": "a67aa3db4b42e34beddda2d53bca17ac78ae5680",
+      "date": "2026-12-21"
+    },
     "scripts/tests/test_comment_block_ratchet.py": {
       "sha": "afe878b42c4a7569549eaa88772458fe7b2d4779",
       "date": "2026-12-11"
@@ -593,6 +717,10 @@
       "sha": "3cec7ccb87046ee2bf25de3492ae71efcb605570",
       "date": "2026-10-21"
     },
+    "scripts/tests/test_contribution.py": {
+      "sha": "84bc1ad9e7221347ed7877b528733ac5e4999b30",
+      "date": "2026-12-21"
+    },
     "scripts/tests/test_distros.py": {
       "sha": "6b651ae5d0f23436f91ccfb243802bbe854c538f",
       "date": "2026-10-14"
@@ -600,6 +728,10 @@
     "scripts/tests/test_docs_content.py": {
       "sha": "bf4f84f165eda6953df27e91f7c596d1f7807552",
       "date": "2026-12-03"
+    },
+    "scripts/tests/test_fork_lane_survey.py": {
+      "sha": "5366481a387a9a8ef60d87212718a4e4d8813a10",
+      "date": "2026-12-21"
     },
     "scripts/tests/test_github_api.py": {
       "sha": "8e11f31bb7f411278249eb8cec670bfbe5c4731d",
@@ -641,6 +773,10 @@
       "sha": "3ff23b8e3eb61b7aef5141f98a46b0717a6f9856",
       "date": "2026-12-18"
     },
+    "scripts/tests/test_manage_issues.py": {
+      "sha": "b62037f116d0bc14a94ef9dec307d23a3f39be61",
+      "date": "2026-12-21"
+    },
     "scripts/tests/test_markdown.py": {
       "sha": "4ffcf07f64253eee48e60b22e8ed1ba34b1e7198",
       "date": "2026-12-01"
@@ -648,6 +784,10 @@
     "scripts/tests/test_mermaid_lint.py": {
       "sha": "3daea1489d6ecd83f7110743a09f75a4655ca1c2",
       "date": "2026-12-10"
+    },
+    "scripts/tests/test_metadata.py": {
+      "sha": "d3f71d813cd4c72ce9d21b987031de9df0777408",
+      "date": "2026-12-21"
     },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
@@ -676,6 +816,10 @@
     "scripts/tests/test_plan_blocks.py": {
       "sha": "1d04c0a7dba6599bb673106ef72b9dfa6660d511",
       "date": "2026-12-03"
+    },
+    "scripts/tests/test_plan_documents.py": {
+      "sha": "6801614e23dd9a53f6b91bc5c1a28e1705e95a1b",
+      "date": "2026-12-21"
     },
     "scripts/tests/test_plans.py": {
       "sha": "f4eff7eb1b460f30da0623595649393b1e43f012",
@@ -736,6 +880,10 @@
     "scripts/tests/test_runners.py": {
       "sha": "347e875bf146e47a5ccd61e43e6ff93a6d0e58e0",
       "date": "2026-12-03"
+    },
+    "scripts/tests/test_source_size_checks.py": {
+      "sha": "04c0d47b4eb24edbf3e5aae91f49e9e908e3b741",
+      "date": "2026-12-21"
     },
     "scripts/tests/test_source_size_ratchet.py": {
       "sha": "6e014ca4a166bcd8ea23e8d4543ab8b90f1d0a63",
@@ -804,6 +952,10 @@
     "templates/issue-link-check/issue-link-check.yml": {
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
+    },
+    "templates/merge-process/README.md": {
+      "sha": "01d9c9206acc55c9862d3386db76963011d382ed",
+      "date": "2026-12-21"
     },
     "templates/mermaid-lint/README.md": {
       "sha": "3a62618657198a5889a183232abd9ba64e2b2646",
@@ -901,6 +1053,10 @@
       "sha": "e3c8a9248dd797a020555aa71c9d528ff2b60243",
       "date": "2026-12-09"
     },
+    "templates/shared-blocks/README.md": {
+      "sha": "9e0870f896efcf51f4d4d7d3fc30101f66620582",
+      "date": "2026-12-21"
+    },
     "templates/shared-blocks/comment-proportion.md": {
       "sha": "a0414b6960766e6f3e6a6a1166088e1921f14d0a",
       "date": "2026-12-08"
@@ -909,6 +1065,10 @@
       "sha": "7f99cb461af28d139e6bc4bd4bc01ba5dc79bfad",
       "date": "2026-09-04"
     },
+    "templates/shared-blocks/fork-safe-check.md": {
+      "sha": "d583d124b2433be74328d397657037fd5da0557f",
+      "date": "2026-12-21"
+    },
     "templates/shared-blocks/functional-test-coverage.md": {
       "sha": "61c3580c1231619389a086403ec03842977b4ecb",
       "date": "2026-09-04"
@@ -916,6 +1076,54 @@
     "templates/shared-blocks/llm-doc-discipline.md": {
       "sha": "dd5d5ac09a9b5deeda7c27fb6e1d4f85241ce82c",
       "date": "2026-09-04"
+    },
+    "templates/shared-blocks/merge-process-followup-plan-sections.md": {
+      "sha": "451c2ec99b62d0efd1b7fcbb58780f308e2603bb",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-fork-ci-approval.md": {
+      "sha": "fb2d1bb46105a97d880f87979907b647c1d6e36b",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-injection-brief.md": {
+      "sha": "3040dc683a10fedddaa424fd8ba97ff2fb190a83",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-injection-reporting.md": {
+      "sha": "d5efc9393a426f73bbdf0de7b28635e9bd3b77b8",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-philosophy.md": {
+      "sha": "1eded584a1b6fede7adea2a3791bc3306ce83beb",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-scanner-self-match.md": {
+      "sha": "9ac92a99ff3ae546534ce2396d0e4a1841ba2fa8",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-state-file-habits.md": {
+      "sha": "457ae58e11170ca2c695fb24374509056c6b26e8",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-state-file-moments.md": {
+      "sha": "e443fc14dc5b55191c4836432df8cc55b219b7b2",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-state-file-setup.md": {
+      "sha": "eff65cc34dbdc6d3b00ce23700c813807c02a381",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-teachy-level.md": {
+      "sha": "9feeef545e41cb4fac162ca242348a14111f72ae",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-triage.md": {
+      "sha": "b3a00316d5ced365dd7f9becddb1709dad944eb9",
+      "date": "2026-12-21"
+    },
+    "templates/shared-blocks/merge-process-wave0-tooling.md": {
+      "sha": "da9b9a1593de1773c417ab6dc741ada69ba31969",
+      "date": "2026-12-21"
     },
     "templates/shared-blocks/path-traversal-review.md": {
       "sha": "a61ddf84c108208f46e57d8714c2f39106cfb23e",
@@ -981,6 +1189,10 @@
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
     },
+    "templates/source-size-ratchet/README.md": {
+      "sha": "98acc1522c223290322a3239ebb54023195e46e4",
+      "date": "2026-12-21"
+    },
     "templates/source-size-ratchet/ci-job.yaml": {
       "sha": "b329b72c55dbf11da7a11d23f39e06ae083d0eef",
       "date": "2026-12-18"
@@ -1016,6 +1228,14 @@
     "tools/ci-prune-reviews.sh": {
       "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",
       "date": "2026-11-01"
+    },
+    "tools/fork-lane-survey.py": {
+      "sha": "9d2bae3d4f64aeaac0d48ecc89c9d5be2692aced",
+      "date": "2026-12-21"
+    },
+    "tools/fork-lane-verdicts.json": {
+      "sha": "497667b3fe2ed7db282b795a4918747cc38feb22",
+      "date": "2026-12-21"
     },
     "tools/mermaid-lint.sh": {
       "sha": "7b989e8578bf69f11e727548429fc254bc838a72",
