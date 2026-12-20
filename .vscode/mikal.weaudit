@@ -673,10 +673,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/source_size.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_packaging_unreadable.py",
       "author": "mikal"
     },
@@ -1029,14 +1025,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_source_size_checks.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/source-size-ratchet.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/scope-coverage.md",
       "author": "mikal"
     },
@@ -1062,10 +1050,6 @@
     },
     {
       "path": "scripts/tests/test_github_config_moving_ref.py",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet/README.md",
       "author": "mikal"
     },
     {
@@ -1098,10 +1082,6 @@
     },
     {
       "path": "templates/source-size-ratchet/ci-job.yaml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet",
       "author": "mikal"
     },
     {
