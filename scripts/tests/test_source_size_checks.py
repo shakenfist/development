@@ -38,6 +38,10 @@ SCRIPT = repo_file('templates', 'source-size-ratchet',
 CI_JOB = repo_file('templates', 'source-size-ratchet',
                    'ci-job.yaml').decode('utf-8')
 
+#: What --init comments writes into a repository with no oversize block:
+#: a header and nothing else, which the script enforces.
+COMMENT_BASELINE = '# Source files with a comment block over 15 lines.\n'
+
 #: The hook stanza as the template ships it, reduced to the keys the
 #: criterion reads.
 CONFIG = """\
@@ -453,7 +457,7 @@ class SourceSizeRatchetTest(CheckTestCase):
     check_class = source_size.SourceSizeRatchet
 
     def build(self, script=SCRIPT, config=CONFIG, workflows=None,
-              source=True, shape=None):
+              source=True, shape=None, comment_baseline=COMMENT_BASELINE):
         """Write a fixture and make it a checkout the index can be read from.
 
         `script` is bytes so that a case can differ from the template
@@ -463,9 +467,13 @@ class SourceSizeRatchetTest(CheckTestCase):
         message lists: 'dangling', 'outside', 'directory' or
         'oversize'. They are spelled here, in one place, so that the
         message and the cases cannot enumerate different sets.
+        `comment_baseline` is the text of tools/comment-block-baseline,
+        and None leaves it out.
         """
         fixture = self.fixture
         fixture.write('README.md', '# fixture\n')
+        if comment_baseline is not None:
+            fixture.write('tools/comment-block-baseline', comment_baseline)
         if source:
             fixture.write('src/app.py', 'print("hello")\n')
         if config is not None:
@@ -522,6 +530,40 @@ class SourceSizeRatchetTest(CheckTestCase):
         # the repository look like it has some.
         self.build(script=None, config=None, source=False)
         self.assert_skip(self.check(), 'No tracked source files')
+
+    def test_a_missing_comment_baseline_is_one_finding(self):
+        """Everything else adopted: the case the criterion once passed.
+
+        A byte-identical copy run by CI with no comment baseline counts
+        oversize comment blocks and passes, so the comment ratchet is
+        off while every other part of the criterion holds.
+        """
+        result = self.assert_fail(
+            self.check_with(comment_baseline=None,
+                            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}),
+            'tools/comment-block-baseline is missing')
+        self.assertEqual(len(self.findings(result)), 1)
+        self.assertIn('--init comments', result['details'])
+
+    def test_a_header_only_comment_baseline_passes(self):
+        """The script enforces a baseline holding only its header.
+
+        A repository with no oversize comment block adopts the pass by
+        committing the header --init writes, so an empty baseline is
+        compliance rather than a gap.
+        """
+        self.assert_pass(self.check_with(
+            comment_baseline='# header only\n',
+            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}))
+
+    def test_a_comment_baseline_link_out_of_the_checkout_fails(self):
+        """The script refuses a link at the baseline, so it is no baseline."""
+        fixture = self.build(comment_baseline=None,
+                             workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
+        outside = os.path.join(REPO_ROOT, 'tools', 'comment-block-baseline')
+        os.symlink(outside, os.path.join(fixture.path, 'tools',
+                                         'comment-block-baseline'))
+        self.assert_fail(self.check(), 'tools/comment-block-baseline is missing')
 
     def test_a_missing_copy_fails(self):
         self.build(script=None, workflows={'ci.yml': PRE_COMMIT_WORKFLOW})

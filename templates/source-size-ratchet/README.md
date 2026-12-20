@@ -128,7 +128,9 @@ nobody touched. Raise its entry by hand in the resync's pull request.
 
 An absent `tools/comment-block-baseline` means the repository has not
 adopted the comment pass: the check notes how many oversize blocks it
-found and passes. Once the file exists, even holding only its header,
+found and passes. The `source-size-ratchet` consistency audit fails a
+repository in that state, so adopting the script means writing this
+file too. Once the file exists, even holding only its header,
 it is enforced. `--report` lists every oversize block as
 `<path>:<line> <length>`, longest first, reading neither baseline and
 exiting 0, so it shows what adoption would record.
@@ -305,7 +307,14 @@ its extra extensions are where one hides, so run `--report` before
 `--init comments` and look for generated paths in the listing.
 
 Exclude what nobody reviews here -- generated and vendored code -- and
-nothing else. A hand-written file that is merely long belongs in the
+nothing else. For the comment pass that includes every byte-identical
+copy of a file under shakenfist/development's `templates/`, this
+script among them: its comments are measured by development's own
+ratchet and can only be changed there, so an entry for one in each
+adopter's baseline would fail every re-sync that lengthens a comment,
+across the fleet at once. List each copy by path in
+`tools/comment-block-exclude`. A copy edited away from its template is
+the repository's own again, and belongs in the baseline. A hand-written file that is merely long belongs in the
 baseline, where its length is visible, not in the exclude file, where
 it is not.
 
