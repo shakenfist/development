@@ -1107,6 +1107,250 @@
     {
       "path": "scripts/tests/test_audit_snapshot.py",
       "author": "mikal"
+    },
+    {
+      "path": "docs/audits/merge-process.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/fork-guards.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/fork-inventory.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/source-size-ratchet.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/ci.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/templates.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-scanner-self-match.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-followup-plan-sections.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-fork-ci-approval.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-injection-brief.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-injection-reporting.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-philosophy.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-state-file-habits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-state-file-moments.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-state-file-setup.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-teachy-level.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-triage.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-wave0-tooling.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/fork-safe-check.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/base.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_audit_seams.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_workflow_guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_workflows.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_contribution.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_fork_lane_survey.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_manage_issues.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_metadata.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_documents.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_source_size_checks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit_snapshot.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit-manage-issues.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/merge-process/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/merge-process",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/ci_workflows.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/contribution.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/source_size.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/github.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/fork-lane-survey.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/text/shared_blocks.py",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/secret-scan.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/text/workflows.py",
+      "author": "mikal"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "AGENTS.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/actionlint.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/fork-exposure.json",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/fork-lane-verdicts.json",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/fork-posture.json",
+      "author": "mikal"
+    },
+    {
+      "path": "README.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/renovate-fleet.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows",
+      "author": "mikal"
+    },
+    {
+      "path": ".github",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
