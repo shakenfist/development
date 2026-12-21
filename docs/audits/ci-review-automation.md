@@ -53,9 +53,10 @@ workflow files alone, so a reviewer confirms it instead.
   workflow narrows what it is given.
 * The automatic review does not pass `force`. It runs on
   same-repository pull requests unless the project has opted in with
-  `allow_external: true`, in which case a fork's pull request is
-  reviewed only when it carries the `external-review-ok` label -- see
-  the Why section below. Whether a project opts in, and whether it did
+  `allow_external: true` (available once shakenfist/actions#328 has
+  merged; before that an unknown `with:` input fails the calling job),
+  in which case a fork's pull request is reviewed only when it carries
+  the `external-review-ok` label -- see the Why section below. Whether a project opts in, and whether it did
   the setup the opt-in needs, is not part of this criterion; see the
   template README.
 * Optional, for suites prone to drift: `pr-fix-tests.yml` +

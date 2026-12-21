@@ -108,10 +108,19 @@ elevated permissions. Security is enforced through multiple layers:
    local rather than `--global`, so it cannot affect any other
    repository's jobs on the same runner -- these jobs run on the
    shared, long-lived `claude-code` pool, not on a throwaway VM.
+   For a project that opts in to [reviewing external
+   contributions](#reviewing-an-external-contribution),
+   `pr-auto-review.yml` joins that first group: its checkout of the
+   fork's tree is a property of the callee at `shakenfist/actions@main`
+   (shakenfist/actions#328), which this repository cannot vouch for,
+   so confirm there that it sets `persist-credentials: false` and
+   `core.hooksPath=/dev/null`, and that the reviewer lane runs no
+   repository tooling (no `pre-commit`, no tests), before passing
+   `allow_external: true`.
    This is a rollout in progress: the setting is in the templates and
    in this repository, but the repositories that copied
    `pr-re-review.yml` before it existed do not have it, and
-   `check_ci_review_automation` does not yet look for it, so the
+   the `ci-review-automation` criterion does not yet look for it, so the
    weekly audit will not tell you which ones
 5. **No pre-commit** -- pre-commit hooks execute repository code and
    are skipped in privileged workflows. `test-drift-fix.yml` is the
@@ -138,15 +147,22 @@ before turning it on: without the label existing the reviewer silently
 never runs, and in a project whose test jobs carry fork guards a bare
 `needs:` list skips the reviewer before the reusable workflow is
 reached.
-Applying that label needs write or triage access to the repository,
+
+### What the label records
+
+Applying the label needs write or triage access to the repository,
 and that is the whole of its value: it records that a maintainer has
 read the change -- the same read the merge process asks for before
 approving CI on a fork (`templates/merge-process/`), looking above all
 for text addressed to the reviewer in the diff (AGENTS.md,
 ARCHITECTURE.md, README.md, docs, comments, test fixtures) as the
-`merge-process-injection-brief` block describes. A project that grants triage to outside collaborators
-should account for that before opting in, since triage is a weaker bar
-than write. The label belongs to the pull request, not to a head, and
+`merge-process-injection-brief` block describes. A project that grants
+triage to outside collaborators should account for that before opting
+in, since triage is a weaker bar than write.
+
+### What the label does not bound
+
+The label belongs to the pull request, not to a head, and
 nothing removes it on a push, so every later head is in scope for the
 reviewer. The first head is therefore gated by a durable record and
 later heads only by a per-run approval click that no job can see (the
@@ -155,11 +171,14 @@ contributors; see [docs/ci.md](ci.md#fork-pull-requests)). Re-reading
 each approved head is the expectation and nothing enforces it, so a
 maintainer who stops reading a contributor's pushes removes the label,
 and removes it too when the pull request goes quiet. Nothing else
-about the flow is automatic on our side. This describes the callee as
-proposed in shakenfist/actions#328, at `shakenfist/actions@main` once
-that lands; nothing in this repository pins it, and this repository
-does not itself opt in. Opting in makes the reviewer
-job fork-reachable on a shared pool, so it needs a
+about the flow is automatic on our side.
+
+### Status of the callee and the inventory
+
+This describes the callee as proposed in shakenfist/actions#328, at
+`shakenfist/actions@main` once that lands; nothing in this repository
+pins it, and this repository does not itself opt in. Opting in makes
+the reviewer job fork-reachable on a shared pool, so it needs a
 `.github/fork-exposure.json` entry under the declared posture, and the
 fleet's fork-lane verdicts for `automated_reviewer` in
 `tools/fork-lane-verdicts.json` assume no caller has opted in.
@@ -173,7 +192,8 @@ flowchart TD
     ci -->|tests pass| review[Automated reviewer]
     label -->|required| review
     review --> contributor[Contributor pushes a fix]
-    contributor --> approve
+    contributor --> read
+    read -->|stops reading| remove[Removes external-review-ok]
 ```
 
 Why a label rather than the approval click: no workflow can tell an

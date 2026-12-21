@@ -609,6 +609,15 @@ Two more things to get right:
   of its own is also `skipped` when a dependency failed, so require
   those dependencies to have succeeded, as `sanity_checks` is above.
 
+  If every needed job carries a fork guard, no dependency reports
+  `success` on a fork and the snippet never admits one -- the opt-in
+  silently does nothing. Accepting `skipped` for all of them instead
+  would void the CI-passed gate, since a dependency-failure skip looks
+  the same. Make at least one cheap gate job (lint, sanity checks)
+  fork-reachable on an approved run and require its success, as this
+  repository's `ci.yml` gates do, or state in the project's CI
+  documentation that a fork review carries no CI evidence at all.
+
 * **The review is per head there, not per pull request.** The
   workflow passes `review-scope: head` for a fork, so every new head
   draws a review. Without it the loop stops after one: the
@@ -642,7 +651,8 @@ applies only to a project which has opted in. A repository is
 therefore not failed for leaving it off. Verifying the gate is the
 adopting project's responsibility and the audit will not do it; a
 recorded dry run on a labelled fork pull request is the minimum. The
-recording is a line in the project's own CI documentation linking the
+recording is a line in the "Fork pull requests" section of the
+project's `docs/ci.md`, beside its posture statement, linking the
 pull request where the labelled fork review was seen to post, with the
 date and the head it reviewed.
 

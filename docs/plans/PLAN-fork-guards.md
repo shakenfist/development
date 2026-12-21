@@ -158,8 +158,8 @@ checks box is therefore empty rather than saying "waiting", on a
 repository where an internal pull request shows its checks within
 minutes. Meanwhile `shakenfist/actions`' reusable `pr-auto-review.yml`
 refuses forks from the inside, so `automated_reviewer` is skipped and
-no bot comments either (since then, callers can opt in; see Future
-work). A contributor sees nothing from any of the three channels and
+no bot comments either (callers can opt in once shakenfist/actions#328 lands; see
+[Reviewing an external contribution](../ci-review-automation.md#reviewing-an-external-contribution)). A contributor sees nothing from any of the three channels and
 cannot distinguish a deliberate gate from being ignored.
 
 That is a different failure from the one this plan measures, and it is
@@ -3644,7 +3644,7 @@ chosen to defer to here, so that we do not forget them.
   silently invalidates the `automated_reviewer` verdicts in
   `tools/fork-lane-verdicts.json` and its exposure inventory entry.
   Neither `fork-lane-reconciliation` (job sets) nor
-  `check_ci_review_automation` reads `with:` keys, so the survey or the
+  the `ci-review-automation` criterion reads `with:` keys, so the survey or the
   audit should notice the input.
 * The reference implementation's own test gaps, found by the phase 4
   survey and not filed, because they are in
