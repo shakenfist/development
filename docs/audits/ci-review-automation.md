@@ -55,7 +55,9 @@ workflow files alone, so a reviewer confirms it instead.
   same-repository pull requests unless the project has opted in with
   `allow_external: true`, in which case a fork's pull request is
   reviewed only when it carries the `external-review-ok` label -- see
-  the Why section below.
+  the Why section below. Whether a project opts in, and whether it did
+  the setup the opt-in needs, is not part of this criterion; see the
+  template README.
 * Optional, for suites prone to drift: `pr-fix-tests.yml` +
   `test-drift-fix.yml`.
 * The reviewer prompt asks it to check that `docs/` was updated for
@@ -119,12 +121,12 @@ still passes because it works, and a repository should not be filed
 against for a copy that is correct; it is a re-sync to make when
 convenient, not a defect.
 
-**Fork pull requests only on opt-in and a label.** The diff is untrusted input,
-and the reviewer reads it on a shared, long-lived runner pool in a job
-that holds a write-capable token. Claude Code runs there with
-read-only tools, confined to the checkout and without the token in its
-environment (shakenfist/actions#168), but a fork's diff would reach it
-with nobody having read it first. So the
+**Fork pull requests only on opt-in and a label.** The diff is
+untrusted input, and the reviewer reads it on a shared, long-lived
+runner pool in a job that holds a write-capable token. Claude Code runs
+there with read-only tools, confined to the checkout and without the
+token in its environment (shakenfist/actions#168), but a fork's diff
+would reach it with nobody having read it first. So the
 comment-triggered lanes never review a fork pull request, whoever
 asks; that is what this criterion measures. The automatic lane can
 review a fork when the project opts in with `allow_external: true` and

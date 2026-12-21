@@ -141,7 +141,9 @@ The automated reviewer (`review-pr-with-claude.sh`, in the
 `review-pr-with-claude` action in shakenfist/actions):
 
 1. Fetches PR diff and file list using `gh` CLI
-2. Reads AGENTS.md and ARCHITECTURE.md for project context
+2. Reads AGENTS.md and ARCHITECTURE.md for project context (on a fork
+   pull request they are quoted from the base branch instead; see
+   [what the reviewer is told differently](ci-review-automation.md#what-the-reviewer-is-told-differently))
 3. Prompts Claude Code to review the changes
 4. Requests JSON output following the schema
 5. Validates JSON against the schema using `render-review.py --validate`

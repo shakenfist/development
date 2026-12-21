@@ -151,7 +151,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls ./.github/workflows/pr-auto-review.yml, a workflow in this repository, with `needs: [lint, unit-tests, gitleaks]` and no `if:` of its own; all three needed jobs are skipped on a fork pull request by their same-repository guards, so this job is skipped and never starts the callee. The callee's review job is itself guarded on head.repo.full_name == github.repository. The survey does not evaluate the needs chain, and UNREACHABLE takes precedence over the local-callee reading. The workflow comment describing the lane is not an inventory entry, so the written record is still owed."
+      "reason": "Calls ./.github/workflows/pr-auto-review.yml, a workflow in this repository, with `needs: [lint, unit-tests, gitleaks]` and no `if:` of its own; all three needed jobs are skipped on a fork pull request by their same-repository guards, so this job is skipped and never starts the callee. The callee's review job is itself guarded on head.repo.full_name == github.repository. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that. The survey does not evaluate the needs chain, and UNREACHABLE takes precedence over the local-callee reading. The workflow comment describing the lane is not an inventory entry, so the written record is still owed."
     },
     {
       "repository": "actions",
@@ -184,7 +184,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "agent-python",
@@ -272,7 +272,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "andris",
@@ -364,7 +364,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "client-python",
@@ -462,7 +462,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "client-python-k3s",
@@ -538,7 +538,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. The survey records no runner for this job, as expected of a bare uses:."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. The survey records no runner for this job, as expected of a bare uses:. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "client-python-ova",
@@ -627,7 +627,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "clingwrap",
@@ -733,7 +733,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "development",
@@ -845,7 +845,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "divergulent",
@@ -882,7 +882,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "hunkydory",
@@ -985,7 +985,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "instar",
@@ -1244,7 +1244,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "kerbside",
@@ -1400,7 +1400,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "kerbside-client",
@@ -1511,7 +1511,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "kerbside-patches",
@@ -1702,7 +1702,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The runner and the fork restriction live in that workflow, which a pull request here cannot edit (the file's own comment says the fork restriction is there), so nothing from this tree reaches a run; the needs: list only orders it after the gates. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "library-utilities",
@@ -1775,7 +1775,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. That callee's review job is guarded on the pull request head being this repository and runs on [self-hosted, claude-code]; both live in a file a pull request here cannot edit, so nothing from this tree reaches a runner. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "occystrap",
@@ -1889,7 +1889,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": true,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The [self-hosted, claude-code] runner and the same-repository guard both live in that workflow's review job, which a pull request here cannot edit, so nothing from this tree reaches a runner."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The [self-hosted, claude-code] runner and the same-repository guard both live in that workflow's review job, which a pull request here cannot edit, so nothing from this tree reaches a runner. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "ryll",
@@ -1968,7 +1968,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "sfui",
@@ -2075,7 +2075,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": true,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The [self-hosted, claude-code] runner, the same-repository guard and the bot-author skip all live in that workflow, where a pull request here cannot edit them; the needs: list is the only part of the gate kept in this file."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml and has no steps of its own. The [self-hosted, claude-code] runner, the same-repository guard and the bot-author skip all live in that workflow, where a pull request here cannot edit them; the needs: list is the only part of the gate kept in this file. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "shakenfist",
@@ -2186,7 +2186,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "teneral",
@@ -2254,7 +2254,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "uncalibrated-sextant",
@@ -2304,7 +2304,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from."
+      "reason": "Calls shakenfist/actions pr-auto-review.yml@main and has no steps of its own. The runner and the same-repository guard live in that workflow, which a pull request here cannot edit and this repository cannot read, so the level says only where the code comes from. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that."
     },
     {
       "repository": "visual-digest-rust",

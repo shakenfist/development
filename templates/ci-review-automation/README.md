@@ -505,7 +505,10 @@ Three independent gates, in order:
 1. **CI passed** -- the calling job's `needs:` list. On a fork, jobs
    a fork guard skips count as passed only if the calling job gates
    on `needs.<job>.result` rather than on a bare `needs:` -- see
-   "Read the `needs:` results, not the skip" below.
+   "Read the `needs:` results, not the skip" below. Accept `skipped`
+   only for a job whose skip can only be the fork guard: a job with
+   `needs:` of its own also reports `skipped` when a dependency
+   failed.
 2. **Last commit is not the bot's** -- prevents a bot commit
    triggering a review which triggers another bot commit.
 3. **The bot has not already reviewed this PR** -- this one lives
@@ -569,7 +572,9 @@ Two more things to get right:
     name: "Automated reviewer"
     needs: [sanity_checks, smoke_collection]
     # !cancelled() rather than always(): a cancelled run (a newer head
-    # superseding this one) should not draw a review.
+    # superseding this one) should not draw a review. Every job
+    # smoke_collection itself depends on must be required to succeed
+    # here: its own dependency failing also reports it as skipped.
     if: >-
       !cancelled() && needs.sanity_checks.result == 'success'
       && (needs.smoke_collection.result == 'success'
@@ -590,7 +595,10 @@ Two more things to get right:
 
   On a fork the jobs a fork guard skips are accepted as skipped, so
   the review attests only that the jobs which ran passed -- it is not
-  evidence that the project's main tests ran.
+  evidence that the project's main tests ran. Accept `skipped` only
+  for a job whose skip can only be the fork guard. A job with `needs:`
+  of its own is also `skipped` when a dependency failed, so require
+  those dependencies to have succeeded, as `sanity_checks` is above.
 
 * **The review is per head there, not per pull request.** The
   workflow passes `review-scope: head` for a fork, so every new head
@@ -624,7 +632,10 @@ a file, and the one mechanical trap -- the `needs:` results above --
 applies only to a project which has opted in. A repository is
 therefore not failed for leaving it off. Verifying the gate is the
 adopting project's responsibility and the audit will not do it; a
-recorded dry run on a labelled fork pull request is the minimum.
+recorded dry run on a labelled fork pull request is the minimum. The
+recording is a line in the project's own CI documentation linking the
+pull request where the labelled fork review was seen to post, with the
+date and the head it reviewed.
 
 ## Prerequisites
 

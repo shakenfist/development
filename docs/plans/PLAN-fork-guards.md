@@ -157,7 +157,7 @@ Functional tests and Supply chain all sit `action_required`. The
 checks box is therefore empty rather than saying "waiting", on a
 repository where an internal pull request shows its checks within
 minutes. Meanwhile `shakenfist/actions`' reusable `pr-auto-review.yml`
-refuses forks from the inside, so `automated_reviewer` is skipped and
+refuses forks from the inside unless the caller opts in, so `automated_reviewer` is skipped and
 no bot comments either. A contributor sees nothing from any of the
 three channels and cannot distinguish a deliberate gate from being
 ignored.
@@ -3640,6 +3640,12 @@ We should list obvious extensions, known issues, unrelated bugs we
 encountered, and anything else we should one day do but have
 chosen to defer to here, so that we do not forget them.
 
+* A caller opting in to `allow_external: true` on `pr-auto-review.yml`
+  silently invalidates the `automated_reviewer` verdicts in
+  `tools/fork-lane-verdicts.json` and its exposure inventory entry.
+  Neither `fork-lane-reconciliation` (job sets) nor
+  `check_ci_review_automation` reads `with:` keys, so the survey or the
+  audit should notice the input.
 * The reference implementation's own test gaps, found by the phase 4
   survey and not filed, because they are in
   `shakenfist/shakenfist`'s tree rather than this one. Every

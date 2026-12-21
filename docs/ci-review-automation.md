@@ -135,17 +135,21 @@ project's CI passes `allow_external: true` to `pr-auto-review.yml`,
 and the pull request carries the **`external-review-ok`** label.
 A project follows the [opt-in checklist](https://github.com/shakenfist/development/blob/main/templates/ci-review-automation/README.md#fork-pull-requests-need-a-maintainers-label)
 before turning it on: without the label existing the reviewer silently
-never runs, and a bare `needs:` list skips it on a fork.
+never runs, and in a project whose test jobs carry fork guards a bare
+`needs:` list skips the reviewer before the reusable workflow is
+reached.
 Applying that label needs write or triage access to the repository,
 and that is the whole of its value: it records that a maintainer has
 read the change. A project that grants triage to outside collaborators
 should account for that before opting in, since triage is a weaker bar
 than write. The label belongs to the pull request, not to a head, and
 nothing removes it on a push, so every later head is in scope for the
-reviewer. What bounds that is the repository's per-run approval policy,
-which must cover all external contributors (see
-[docs/ci.md](ci.md#fork-pull-requests)); a maintainer who stops
-wanting to review a pull request removes the label. Nothing else about
+reviewer. The first head is therefore gated by a durable record and
+later heads only by a per-run approval click that no job can see (the
+repository's approval policy, which must cover all external
+contributors; see [docs/ci.md](ci.md#fork-pull-requests)). Re-reading
+each approved head is the expectation and nothing enforces it, so a
+maintainer who stops reading a contributor's pushes removes the label. Nothing else about
 the flow is automatic on our side. This describes the callee at
 `shakenfist/actions@main`; nothing in this repository pins it, and
 this repository does not itself opt in. Opting in makes the reviewer
@@ -166,10 +170,12 @@ flowchart TD
     contributor --> approve
 ```
 
-Why a label rather than the approval click: no workflow can see
-whether a run was approved, and whether approval is required at all is
-a repository setting (`fork-pr-contributor-approval`) that no job can
-read and that can be relaxed in the UI without any change in git. The
+Why a label rather than the approval click: no workflow can tell an
+approval apart from a run that needed none. `github.triggering_actor`
+names whoever started or re-ran the run, and whether approval was
+required at all is a repository setting
+(`fork-pr-contributor-approval`) that no job can read and that can be
+relaxed in the UI without any change in git. The
 label is visible on the pull request, auditable, and cannot be applied
 by the contributor. It is read from the API, not from
 `github.event.pull_request.labels`, because the payload holds the
@@ -320,8 +326,7 @@ exactly which files to delete are in
 `render-review.py` in the shared action ends a review with one line
 naming the reviewer, so no review invites a command nothing answers;
 that matters doubly on an external contribution, whose author may use
-none of the trigger phrases. This describes the callee at
-`shakenfist/actions@main`; nothing in this repository pins it.
+none of the trigger phrases.
 
 ## Shared Actions
 
