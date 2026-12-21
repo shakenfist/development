@@ -51,8 +51,11 @@ workflow files alone, so a reviewer confirms it instead.
   `issues: write` is not needed, since the reviewer files no issues; a
   caller that still grants it is not at fault, because the reusable
   workflow narrows what it is given.
-* The automatic review does not pass `force`, and runs on
-  same-repository pull requests only.
+* The automatic review does not pass `force`. It runs on
+  same-repository pull requests unless the project has opted in with
+  `allow_external: true`, in which case a fork's pull request is
+  reviewed only when it carries the `external-review-ok` label -- see
+  the Why section below.
 * Optional, for suites prone to drift: `pr-fix-tests.yml` +
   `test-drift-fix.yml`.
 * The reviewer prompt asks it to check that `docs/` was updated for
@@ -126,9 +129,10 @@ comment-triggered lanes never review a fork pull request, whoever
 asks; that is what this criterion measures. The automatic lane can
 review a fork when the project opts in with `allow_external: true` and
 a maintainer labels the pull request (see
-[Reviewing an external contribution](../ci-review-automation.md#reviewing-an-external-contribution)),
-or a maintainer pushes the branch to the repository and opens the pull
-request from there.
+[Reviewing an external contribution](../ci-review-automation.md#reviewing-an-external-contribution)).
+Failing that, a maintainer pushes the branch to the repository and
+opens the pull request from there, which is no longer a fork pull
+request.
 
 **The shared trigger action is a security requirement.**
 `pr-bot-trigger` refuses fork pull requests; a hand-rolled copy does

@@ -525,11 +525,34 @@ in its environment (shakenfist/actions#168), but the job around it
 holds `pull-requests: write`, runs on a shared, long-lived runner
 pool, and feeds the reviewer the PR diff, which is untrusted input --
 so reviewing a fork needs somebody to have read the change first, and
-the label is that record. Only write access can apply one.
+the label is that record. Only write or triage access can apply one; a
+project that grants triage to outside collaborators has a weaker gate
+than this page promises and should account for that first.
 
 A project opts in by passing `allow_external: true` as a `with:` key on
 the calling job; without it the restriction is absolute, as it was.
-Two things to get right:
+Before doing so:
+
+* **Create the label.** `external-review-ok` is not a default GitHub
+  label. Create it with that exact name (the reusable workflow matches
+  it exactly) and a description such as "A maintainer has read this
+  change; the automated reviewer may run". If it does not exist the
+  reviewer silently never runs.
+* **Require approval for all external contributors.** Set approval for
+  fork pull request workflows to require approval for all external
+  contributors (Settings, Actions, General, or
+  `fork-pr-contributor-approval` set to `all_external_contributors` in
+  the API). The default asks only first-time contributors, and the
+  label persists across pushes, so on the default a returning
+  contributor's later heads are reviewed with nobody having read them.
+  No job can read the setting, so a maintainer confirms it before
+  passing `allow_external: true`.
+* **Declare the exposure.** The reviewer job becomes fork-reachable on
+  a shared self-hosted pool, so it needs a `.github/fork-exposure.json`
+  entry under a posture in `.github/fork-posture.json` that admits it,
+  before the next audit run.
+
+Two more things to get right:
 
 * **Read the `needs:` results, not the skip.** A job whose dependency
   was skipped is skipped itself, and the fork guards most projects
@@ -547,7 +570,8 @@ Two things to get right:
     if: >-
       !cancelled() && needs.sanity_checks.result == 'success'
       && (needs.smoke_collection.result == 'success'
-          || needs.smoke_collection.result == 'skipped')
+          || (github.event.pull_request.head.repo.full_name != github.repository
+              && needs.smoke_collection.result == 'skipped'))
     permissions:
       contents: read
       pull-requests: write
@@ -565,8 +589,9 @@ Two things to get right:
   draws a review. Without it the loop stops after one: the
   contributor pushes fixes and nothing looks at them, because asking
   for a re-review takes write access. Each push from a fork needs a
-  maintainer's approval before any workflow runs, so that approval is
-  what bounds the loop. There is no way to ask for a *fresh* review of
+  maintainer's approval before any workflow runs once approval is required
+  for all external contributors (above), and that approval is what bounds
+  the loop. There is no way to ask for a *fresh* review of
   the current head: `pr-re-review.yml` refuses forks, and the
   automatic lane will not review a head twice.
 
@@ -583,7 +608,7 @@ told differs too: on a fork the project's `AGENTS.md`,
 `ARCHITECTURE.md` and `README.md` are quoted into the prompt from the
 base branch rather than read out of the tree, because on somebody
 else's branch those files are theirs to write. See
-[`docs/ci-review-automation.md`](../../docs/ci-review-automation.md).
+[`docs/ci-review-automation.md`](https://github.com/shakenfist/development/blob/main/docs/ci-review-automation.md).
 
 The `ci-review-automation` criterion does not measure any of this. It
 is per-project by design, the label is a human's decision rather than

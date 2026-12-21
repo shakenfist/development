@@ -133,15 +133,23 @@ for background on `issue_comment` trigger security.
 A pull request from a fork is reviewed when two things hold: the
 project's CI passes `allow_external: true` to `pr-auto-review.yml`,
 and the pull request carries the **`external-review-ok`** label.
-Applying that label needs write access to the repository, and that is
-the whole of its value: it records that a maintainer has read the
-change. The label belongs to the pull request, not to a head, and
+Applying that label needs write or triage access to the repository,
+and that is the whole of its value: it records that a maintainer has
+read the change. A project that grants triage to outside collaborators
+should account for that before opting in, since triage is a weaker bar
+than write. The label belongs to the pull request, not to a head, and
 nothing removes it on a push, so every later head is in scope for the
 reviewer. What bounds that is the repository's per-run approval policy,
 which must cover all external contributors (see
 [docs/ci.md](ci.md#fork-pull-requests)); a maintainer who stops
 wanting to review a pull request removes the label. Nothing else about
-the flow is automatic on our side.
+the flow is automatic on our side. This describes the callee at
+`shakenfist/actions@main`; nothing in this repository pins it, and
+this repository does not itself opt in. Opting in makes the reviewer
+job fork-reachable on a shared pool, so it needs a
+`.github/fork-exposure.json` entry under the declared posture, and the
+fleet's fork-lane verdicts for `automated_reviewer` in
+`tools/fork-lane-verdicts.json` assume no caller has opted in.
 
 ```mermaid
 flowchart TD
@@ -207,8 +215,8 @@ A fork's pull request is reviewed **after** its CI has run, which is
 after a maintainer approved the run -- so nothing a contributor sees
 before that approval changes here. Jobs a fork guard skips are
 accepted as skipped, so the review attests only that the jobs which
-ran passed. The lane that would give them a
-verdict in minutes, with no human involved, is
+ran passed. The lane that would give a contributor a verdict in
+minutes, with no human involved, is
 [shakenfist/shakenfist#5315](https://github.com/shakenfist/shakenfist/issues/5315),
 and it is a different mechanism: `pull_request_target`, base-branch
 tooling, and a four-part test of what is safe to run unattended.
