@@ -122,9 +122,13 @@ that holds a write-capable token. Claude Code runs there with
 read-only tools, confined to the checkout and without the token in its
 environment (shakenfist/actions#168), but a fork's diff would reach it
 with nobody having read it first. So the
-bot never reviews a fork pull request, whoever asks. To have a fork's
-change reviewed, a maintainer pushes the branch to the repository and
-opens the pull request from there.
+comment-triggered lanes never review a fork pull request, whoever
+asks; that is what this criterion measures. The automatic lane can
+review a fork when the project opts in with `allow_external: true` and
+a maintainer labels the pull request (see
+[Reviewing an external contribution](../ci-review-automation.md#reviewing-an-external-contribution)),
+or a maintainer pushes the branch to the repository and opens the pull
+request from there.
 
 **The shared trigger action is a security requirement.**
 `pr-bot-trigger` refuses fork pull requests; a hand-rolled copy does

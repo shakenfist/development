@@ -77,8 +77,9 @@ elevated permissions. Security is enforced through multiple layers:
    is in this repository rather than a fork (enforced by
    `shakenfist/actions/pr-bot-trigger`, which folds both into its
    `authorized` output). The automatic lane is the one place a fork's
-   branch can be reviewed, and only where a maintainer labelled it:
-   see "Reviewing an external contribution"
+   branch can be reviewed, and only in a project which opted in and
+   where a maintainer labelled it: see "Reviewing an external
+   contribution"
 
    The work job in `pr-re-review.yml` and `pr-retest.yml` then
    requires the trigger job's `same_repo` export to be `'true'` as
@@ -134,7 +135,13 @@ project's CI passes `allow_external: true` to `pr-auto-review.yml`,
 and the pull request carries the **`external-review-ok`** label.
 Applying that label needs write access to the repository, and that is
 the whole of its value: it records that a maintainer has read the
-change. Nothing else about the flow is automatic on our side.
+change. The label belongs to the pull request, not to a head, and
+nothing removes it on a push, so every later head is in scope for the
+reviewer. What bounds that is the repository's per-run approval policy,
+which must cover all external contributors (see
+[docs/ci.md](ci.md#fork-pull-requests)); a maintainer who stops
+wanting to review a pull request removes the label. Nothing else about
+the flow is automatic on our side.
 
 ```mermaid
 flowchart TD
@@ -143,6 +150,7 @@ flowchart TD
     read --> approve[Approves the workflow run]
     approve --> ci[CI runs]
     ci -->|tests pass| review[Automated reviewer]
+    label -->|required| review
     review --> contributor[Contributor pushes a fix]
     contributor --> read
 ```
@@ -167,9 +175,8 @@ on everybody remembering it: the session relay refuses to launch
 project did not open, whether or not a session owns the branch, and
 announces the event to a person instead. That rule is in the private
 `llm-setup` repository's `docs/session-relay.md`, under "Launching a
-responder"; the behaviour it replaced launched a responder whenever a
-session happened to own the branch, which on a fork means a responder
-fixing and force-pushing somewhere it cannot push.
+responder". Launching on session ownership alone would mean a
+responder fixing and force-pushing somewhere it cannot push.
 
 The reviewer is told as much, and writes its items for somebody new to
 the codebase: it names the file and line, says what blocks a merge and
@@ -185,9 +192,8 @@ exactly as on an internal pull request. What changes:
 
 * the project's `AGENTS.md`, `ARCHITECTURE.md` and `README.md` are
   quoted into the prompt **from the base branch**, and the reviewer is
-  told not to read the copies in the tree. The prompt used to open by
-  telling it to read those three out of the working directory, which on
-  somebody else's branch is their own text being read as instructions.
+  told not to read the copies in the tree: on somebody else's branch
+  they are their text being read as instructions.
   The trade is accepted: a contribution which edits `AGENTS.md` is
   reviewed against the old one, with the change still visible in the
   diff;
@@ -199,7 +205,9 @@ exactly as on an internal pull request. What changes:
 
 A fork's pull request is reviewed **after** its CI has run, which is
 after a maintainer approved the run -- so nothing a contributor sees
-before that approval changes here. The lane that would give them a
+before that approval changes here. Jobs a fork guard skips are
+accepted as skipped, so the review attests only that the jobs which
+ran passed. The lane that would give them a
 verdict in minutes, with no human involved, is
 [shakenfist/shakenfist#5315](https://github.com/shakenfist/shakenfist/issues/5315),
 and it is a different mechanism: `pull_request_target`, base-branch

@@ -437,6 +437,9 @@ names:
     uses: shakenfist/actions/.github/workflows/pr-auto-review.yml@main
 ```
 
+To also review labelled fork pull requests, see "Fork pull requests
+need a maintainer's label" below for the complete opt-in job.
+
 Replace the `needs:` list with the project's own test jobs -- that
 list is the CI-passed gate, since a job skipped because a dependency
 failed never starts the reusable workflow. It is also the only part
@@ -498,7 +501,8 @@ whichever workflow runs their tests. To migrate:
 
 Three independent gates, in order:
 
-1. **CI passed** -- the calling job's `needs:` list.
+1. **CI passed** -- the calling job's `needs:` list. On a fork,
+   jobs a fork guard skips count as passed (see below).
 2. **Last commit is not the bot's** -- prevents a bot commit
    triggering a review which triggers another bot commit.
 3. **The bot has not already reviewed this PR** -- this one lives
@@ -523,8 +527,9 @@ pool, and feeds the reviewer the PR diff, which is untrusted input --
 so reviewing a fork needs somebody to have read the change first, and
 the label is that record. Only write access can apply one.
 
-A project opts in by passing `allow_external: true`; without it the
-restriction is absolute, as it was. Two things to get right:
+A project opts in by passing `allow_external: true` as a `with:` key on
+the calling job; without it the restriction is absolute, as it was.
+Two things to get right:
 
 * **Read the `needs:` results, not the skip.** A job whose dependency
   was skipped is skipped itself, and the fork guards most projects
@@ -534,12 +539,26 @@ restriction is absolute, as it was. Two things to get right:
   the reviewer simply not running. Gate on results instead:
 
   ```yaml
-      needs: [sanity_checks, smoke_collection]
-      if: >-
-        always() && needs.sanity_checks.result == 'success'
-        && (needs.smoke_collection.result == 'success'
-            || needs.smoke_collection.result == 'skipped')
+  automated_reviewer:
+    name: "Automated reviewer"
+    needs: [sanity_checks, smoke_collection]
+    # !cancelled() rather than always(): a cancelled run (a newer head
+    # superseding this one) should not draw a review.
+    if: >-
+      !cancelled() && needs.sanity_checks.result == 'success'
+      && (needs.smoke_collection.result == 'success'
+          || needs.smoke_collection.result == 'skipped')
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: shakenfist/actions/.github/workflows/pr-auto-review.yml@main
+    with:
+      allow_external: true
   ```
+
+  On a fork the jobs a fork guard skips are accepted as skipped, so
+  the review attests only that the jobs which ran passed -- it is not
+  evidence that the project's main tests ran.
 
 * **The review is per head there, not per pull request.** The
   workflow passes `review-scope: head` for a fork, so every new head
@@ -625,13 +644,9 @@ the four files, and they should be removed in a single commit: deleting
 the workflow but keeping the scripts leaves behind exactly the copy
 that gets propagated.
 
-One thing does change. `render-review.py` in the shared action
-still ends every review it posts with a line telling the reader to
-use the addresser's trigger phrase. Once the chain is reaped that
-invites a command nothing answers -- no workflow, no reply, no
-failure -- which is the outcome the retired workflow's own failure
-reporting existed to avoid. Dropping those lines is a change to
-shakenfist/actions and cannot land here.
+Nothing remains to do about the footer. `render-review.py` in the
+shared action ends a review with one line naming the reviewer and no
+trigger phrase, so no review invites a command nothing answers.
 
 The reviewer is otherwise unaffected. It reaches `render-review.py`
 through `shakenfist/actions/review-pr-with-claude@main`, which carries
