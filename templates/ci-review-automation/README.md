@@ -437,8 +437,9 @@ names:
     uses: shakenfist/actions/.github/workflows/pr-auto-review.yml@main
 ```
 
-To also review labelled fork pull requests, see "Fork pull requests
-need a maintainer's label" below for the complete opt-in job.
+To also review labelled fork pull requests, see
+[Fork pull requests need a maintainer's label](#fork-pull-requests-need-a-maintainers-label)
+for the complete opt-in job.
 
 Replace the `needs:` list with the project's own test jobs -- that
 list is the CI-passed gate, since a job skipped because a dependency
@@ -501,8 +502,10 @@ whichever workflow runs their tests. To migrate:
 
 Three independent gates, in order:
 
-1. **CI passed** -- the calling job's `needs:` list. On a fork,
-   jobs a fork guard skips count as passed (see below).
+1. **CI passed** -- the calling job's `needs:` list. On a fork, jobs
+   a fork guard skips count as passed only if the calling job gates
+   on `needs.<job>.result` rather than on a bare `needs:` -- see
+   "Read the `needs:` results, not the skip" below.
 2. **Last commit is not the bot's** -- prevents a bot commit
    triggering a review which triggers another bot commit.
 3. **The bot has not already reviewed this PR** -- this one lives
@@ -570,7 +573,8 @@ Two more things to get right:
     if: >-
       !cancelled() && needs.sanity_checks.result == 'success'
       && (needs.smoke_collection.result == 'success'
-          || (github.event.pull_request.head.repo.full_name != github.repository
+          || (github.event_name == 'pull_request'
+              && github.event.pull_request.head.repo.full_name != github.repository
               && needs.smoke_collection.result == 'skipped'))
     permissions:
       contents: read
@@ -579,6 +583,10 @@ Two more things to get right:
     with:
       allow_external: true
   ```
+
+  The fork clause is pinned to `pull_request` because the payload
+  field is empty on other events (`merge_group`, `push`), and an empty
+  string also differs from the repository name.
 
   On a fork the jobs a fork guard skips are accepted as skipped, so
   the review attests only that the jobs which ran passed -- it is not
@@ -589,11 +597,11 @@ Two more things to get right:
   draws a review. Without it the loop stops after one: the
   contributor pushes fixes and nothing looks at them, because asking
   for a re-review takes write access. Each push from a fork needs a
-  maintainer's approval before any workflow runs once approval is required
-  for all external contributors (above), and that approval is what bounds
-  the loop. There is no way to ask for a *fresh* review of
-  the current head: `pr-re-review.yml` refuses forks, and the
-  automatic lane will not review a head twice.
+  maintainer's approval before any workflow runs once approval is
+  required for all external contributors (above), and that approval
+  is what bounds the loop. There is no way to ask for a *fresh*
+  review of the current head: `pr-re-review.yml` refuses forks, and
+  the automatic lane will not review a head twice.
 
 The label is read from the API rather than from
 `github.event.pull_request.labels`, which holds the labels from when
@@ -614,8 +622,9 @@ The `ci-review-automation` criterion does not measure any of this. It
 is per-project by design, the label is a human's decision rather than
 a file, and the one mechanical trap -- the `needs:` results above --
 applies only to a project which has opted in. A repository is
-therefore not failed for leaving it off, and a repository which turns
-it on carries its own test for the gate.
+therefore not failed for leaving it off. Verifying the gate is the
+adopting project's responsibility and the audit will not do it; a
+recorded dry run on a labelled fork pull request is the minimum.
 
 ## Prerequisites
 
@@ -669,9 +678,10 @@ the four files, and they should be removed in a single commit: deleting
 the workflow but keeping the scripts leaves behind exactly the copy
 that gets propagated.
 
-Nothing remains to do about the footer. `render-review.py` in the
-shared action ends a review with one line naming the reviewer and no
-trigger phrase, so no review invites a command nothing answers.
+`render-review.py` in the shared action ends a review with one line
+naming the reviewer, so no review invites a command nothing answers.
+This describes the callee at `shakenfist/actions@main`; nothing in
+this repository pins it.
 
 The reviewer is otherwise unaffected. It reaches `render-review.py`
 through `shakenfist/actions/review-pr-with-claude@main`, which carries

@@ -119,7 +119,7 @@ still passes because it works, and a repository should not be filed
 against for a copy that is correct; it is a re-sync to make when
 convenient, not a defect.
 
-**Same-repository pull requests only.** The diff is untrusted input,
+**Fork pull requests only on opt-in and a label.** The diff is untrusted input,
 and the reviewer reads it on a shared, long-lived runner pool in a job
 that holds a write-capable token. Claude Code runs there with
 read-only tools, confined to the checkout and without the token in its

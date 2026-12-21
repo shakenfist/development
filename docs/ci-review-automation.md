@@ -20,7 +20,7 @@ The review is where the automation stops. Its findings are worked
 through interactively; the workflow which acted on them automatically
 is retired, see below. On a contribution from outside the project they
 are worked through by the contributor, which is the subject of
-"Reviewing an external contribution" below.
+[Reviewing an external contribution](#reviewing-an-external-contribution).
 
 ### Bot Commands
 
@@ -78,8 +78,8 @@ elevated permissions. Security is enforced through multiple layers:
    `shakenfist/actions/pr-bot-trigger`, which folds both into its
    `authorized` output). The automatic lane is the one place a fork's
    branch can be reviewed, and only in a project which opted in and
-   where a maintainer labelled it: see "Reviewing an external
-   contribution"
+   where a maintainer labelled it: see
+   [Reviewing an external contribution](#reviewing-an-external-contribution)
 
    The work job in `pr-re-review.yml` and `pr-retest.yml` then
    requires the trigger job's `same_repo` export to be `'true'` as
@@ -133,6 +133,9 @@ for background on `issue_comment` trigger security.
 A pull request from a fork is reviewed when two things hold: the
 project's CI passes `allow_external: true` to `pr-auto-review.yml`,
 and the pull request carries the **`external-review-ok`** label.
+A project follows the [opt-in checklist](https://github.com/shakenfist/development/blob/main/templates/ci-review-automation/README.md#fork-pull-requests-need-a-maintainers-label)
+before turning it on: without the label existing the reviewer silently
+never runs, and a bare `needs:` list skips it on a fork.
 Applying that label needs write or triage access to the repository,
 and that is the whole of its value: it records that a maintainer has
 read the change. A project that grants triage to outside collaborators
@@ -154,13 +157,13 @@ fleet's fork-lane verdicts for `automated_reviewer` in
 ```mermaid
 flowchart TD
     pr[Fork pull request] --> read[Maintainer reads the change]
-    read --> label[Applies external-review-ok]
+    read -->|once| label[Applies external-review-ok]
     read --> approve[Approves the workflow run]
     approve --> ci[CI runs]
     ci -->|tests pass| review[Automated reviewer]
     label -->|required| review
     review --> contributor[Contributor pushes a fix]
-    contributor --> read
+    contributor --> approve
 ```
 
 Why a label rather than the approval click: no workflow can see
@@ -201,7 +204,10 @@ exactly as on an internal pull request. What changes:
 * the project's `AGENTS.md`, `ARCHITECTURE.md` and `README.md` are
   quoted into the prompt **from the base branch**, and the reviewer is
   told not to read the copies in the tree: on somebody else's branch
-  they are their text being read as instructions.
+  they are their text being read as instructions. Unlike the tool,
+  token and settings limits above this is a prompt instruction, not
+  a boundary: the tree copies stay readable, and the backstop is the
+  `security` finding in the next bullet.
   The trade is accepted: a contribution which edits `AGENTS.md` is
   reviewed against the old one, with the change still visible in the
   diff;
@@ -311,14 +317,11 @@ carrying any part of it fails the audit. What it was, why it went, and
 exactly which files to delete are in
 [`docs/audits/ci-review-automation.md`](audits/ci-review-automation.md).
 
-One thing about the reaping belonged here and is now done:
-`render-review.py` in the shared action used to end every review with
-a line telling the reader to use the addresser's trigger phrase, which
-after the reaping invited a command nothing answers -- no workflow, no
-reply, no failure. The rendered footer is now one line naming the
-reviewer, and no trigger phrase reaches a review. That matters twice
-over on an external contribution, whose author may not use any of
-those phrases at all.
+`render-review.py` in the shared action ends a review with one line
+naming the reviewer, so no review invites a command nothing answers;
+that matters doubly on an external contribution, whose author may use
+none of the trigger phrases. This describes the callee at
+`shakenfist/actions@main`; nothing in this repository pins it.
 
 ## Shared Actions
 
