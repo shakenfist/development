@@ -507,22 +507,71 @@ Three independent gates, in order:
    The automatic review deliberately does not set `force`, and
    `pr-re-review.yml` does. So a human commenting
    `@shakenfist-bot please re-review` is the only way to get a second
-   review on a PR.
+   review on a PR -- except on a fork's pull request, where nobody in
+   the loop may use that comment, and the review is scoped to the head
+   instead (below).
 
-### Fork pull requests are not reviewed
+### Fork pull requests need a maintainer's label
 
 The reusable workflow requires the PR to come from a branch in the
-same repository. The reviewer runs Claude Code with read-only tools,
-confined to the checkout and without the job's token in its
-environment (shakenfist/actions#168), but the job around it holds
-`pull-requests: write`, runs on a shared, long-lived runner pool, and
-feeds the reviewer the PR diff, which is untrusted input. Reviewing a
-fork PR would put text nobody has read in front of that job. Lifting
-this restriction means moving the reviewer into a job that holds no
-write token, on a runner nobody else shares, first.
+same repository, *or* from a fork whose pull request a maintainer has
+labelled `external-review-ok`. The reviewer runs Claude Code with
+read-only tools, confined to the checkout and without the job's token
+in its environment (shakenfist/actions#168), but the job around it
+holds `pull-requests: write`, runs on a shared, long-lived runner
+pool, and feeds the reviewer the PR diff, which is untrusted input --
+so reviewing a fork needs somebody to have read the change first, and
+the label is that record. Only write access can apply one.
 
-The restriction lives in the reusable workflow rather than in each
-caller, so it cannot be lost when a project edits its CI workflow.
+A project opts in by passing `allow_external: true`; without it the
+restriction is absolute, as it was. Two things to get right:
+
+* **Read the `needs:` results, not the skip.** A job whose dependency
+  was skipped is skipped itself, and the fork guards most projects
+  carry mean at least one dependency skips on a fork pull request. A
+  bare `needs:` therefore skips the reviewer before the reusable
+  workflow is reached, whatever the label says -- and it looks like
+  the reviewer simply not running. Gate on results instead:
+
+  ```yaml
+      needs: [sanity_checks, smoke_collection]
+      if: >-
+        always() && needs.sanity_checks.result == 'success'
+        && (needs.smoke_collection.result == 'success'
+            || needs.smoke_collection.result == 'skipped')
+  ```
+
+* **The review is per head there, not per pull request.** The
+  workflow passes `review-scope: head` for a fork, so every new head
+  draws a review. Without it the loop stops after one: the
+  contributor pushes fixes and nothing looks at them, because asking
+  for a re-review takes write access. Each push from a fork needs a
+  maintainer's approval before any workflow runs, so that approval is
+  what bounds the loop. There is no way to ask for a *fresh* review of
+  the current head: `pr-re-review.yml` refuses forks, and the
+  automatic lane will not review a head twice.
+
+The label is read from the API rather than from
+`github.event.pull_request.labels`, which holds the labels from when
+the run was created -- before the maintainer read the change and
+labelled it. A gate on the payload refuses every pull request this
+exists to admit, and starts working only on the next push.
+
+The same-repository restriction, and the label check which relaxes it,
+live in the reusable workflow rather than in each caller, so neither
+can be lost when a project edits its CI workflow. What the reviewer is
+told differs too: on a fork the project's `AGENTS.md`,
+`ARCHITECTURE.md` and `README.md` are quoted into the prompt from the
+base branch rather than read out of the tree, because on somebody
+else's branch those files are theirs to write. See
+[`docs/ci-review-automation.md`](../../docs/ci-review-automation.md).
+
+The `ci-review-automation` criterion does not measure any of this. It
+is per-project by design, the label is a human's decision rather than
+a file, and the one mechanical trap -- the `needs:` results above --
+applies only to a project which has opted in. A repository is
+therefore not failed for leaving it off, and a repository which turns
+it on carries its own test for the gate.
 
 ## Prerequisites
 

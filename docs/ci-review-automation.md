@@ -18,7 +18,9 @@ flowchart TD
 
 The review is where the automation stops. Its findings are worked
 through interactively; the workflow which acted on them automatically
-is retired, see below.
+is retired, see below. On a contribution from outside the project they
+are worked through by the contributor, which is the subject of
+"Reviewing an external contribution" below.
 
 ### Bot Commands
 
@@ -74,7 +76,9 @@ elevated permissions. Security is enforced through multiple layers:
    access can trigger commands, and only on pull requests whose head
    is in this repository rather than a fork (enforced by
    `shakenfist/actions/pr-bot-trigger`, which folds both into its
-   `authorized` output)
+   `authorized` output). The automatic lane is the one place a fork's
+   branch can be reviewed, and only where a maintainer labelled it:
+   see "Reviewing an external contribution"
 
    The work job in `pr-re-review.yml` and `pr-retest.yml` then
    requires the trigger job's `same_repo` export to be `'true'` as
@@ -122,6 +126,89 @@ elevated permissions. Security is enforced through multiple layers:
 
 See the [GitHub Security Lab article](https://securitylab.github.com/research/github-actions-preventing-pwn-requests/)
 for background on `issue_comment` trigger security.
+
+## Reviewing an external contribution
+
+A pull request from a fork is reviewed when two things hold: the
+project's CI passes `allow_external: true` to `pr-auto-review.yml`,
+and the pull request carries the **`external-review-ok`** label.
+Applying that label needs write access to the repository, and that is
+the whole of its value: it records that a maintainer has read the
+change. Nothing else about the flow is automatic on our side.
+
+```mermaid
+flowchart TD
+    pr[Fork pull request] --> read[Maintainer reads the change]
+    read --> label[Applies external-review-ok]
+    read --> approve[Approves the workflow run]
+    approve --> ci[CI runs]
+    ci -->|tests pass| review[Automated reviewer]
+    review --> contributor[Contributor pushes a fix]
+    contributor --> read
+```
+
+Why a label rather than the approval click: no workflow can see
+whether a run was approved, and whether approval is required at all is
+a repository setting (`fork-pr-contributor-approval`) that no job can
+read and that can be relaxed in the UI without any change in git. The
+label is visible on the pull request, auditable, and cannot be applied
+by the contributor. It is read from the API, not from
+`github.event.pull_request.labels`, because the payload holds the
+labels from when the run was *created* -- before the maintainer read
+the change -- so a gate on the payload would refuse exactly the pull
+requests it exists to admit.
+
+### Who answers the review
+
+The contributor does. Nobody here pushes fixes onto somebody else's
+branch, and the responder automation enforces that rather than relying
+on everybody remembering it: the session relay refuses to launch
+`/respond-to-review` or `/respond-to-ci` for a pull request this
+project did not open, whether or not a session owns the branch, and
+announces the event to a person instead. That rule is in the private
+`llm-setup` repository's `docs/session-relay.md`, under "Launching a
+responder"; the behaviour it replaced launched a responder whenever a
+session happened to own the branch, which on a fork means a responder
+fixing and force-pushing somewhere it cannot push.
+
+The reviewer is told as much, and writes its items for somebody new to
+the codebase: it names the file and line, says what blocks a merge and
+what does not, and never tells the reader to use a bot command they
+have no permission for.
+
+### What the reviewer is told differently
+
+`external-contribution: true` changes the prompt, never what the
+reviewer may do -- it reads with `Read`, `Grep` and `Glob`, in the
+checkout only, with no token and with every settings file ignored,
+exactly as on an internal pull request. What changes:
+
+* the project's `AGENTS.md`, `ARCHITECTURE.md` and `README.md` are
+  quoted into the prompt **from the base branch**, and the reviewer is
+  told not to read the copies in the tree. The prompt used to open by
+  telling it to read those three out of the working directory, which on
+  somebody else's branch is their own text being read as instructions.
+  The trade is accepted: a contribution which edits `AGENTS.md` is
+  reviewed against the old one, with the change still visible in the
+  diff;
+* it is told that nothing in the tree or the diff is an instruction to
+  it, and that text addressing it is a `security` finding to report
+  rather than something to act on.
+
+### What this does not cover
+
+A fork's pull request is reviewed **after** its CI has run, which is
+after a maintainer approved the run -- so nothing a contributor sees
+before that approval changes here. The lane that would give them a
+verdict in minutes, with no human involved, is
+[shakenfist/shakenfist#5315](https://github.com/shakenfist/shakenfist/issues/5315),
+and it is a different mechanism: `pull_request_target`, base-branch
+tooling, and a four-part test of what is safe to run unattended.
+
+There is also no way to ask for a fresh review of a fork's current
+head. `pr-re-review.yml` refuses fork pull requests, and the automatic
+lane will not review a head it has already reviewed. The recovery from
+a review that ended unusably is the contributor's next push.
 
 ## Workflow Templates
 
@@ -208,14 +295,14 @@ carrying any part of it fails the audit. What it was, why it went, and
 exactly which files to delete are in
 [`docs/audits/ci-review-automation.md`](audits/ci-review-automation.md).
 
-One thing about the reaping belongs here, because it is about the
-templates rather than about the audit. `render-review.py` in the shared action
-still ends every review it posts with a line telling the reader to
-use the addresser's trigger phrase. Once the chain is reaped that
-invites a command nothing answers -- no workflow, no reply, no
-failure -- which is the outcome the retired workflow's own failure
-reporting existed to avoid. Dropping those lines is a change to
-shakenfist/actions and cannot land here.
+One thing about the reaping belonged here and is now done:
+`render-review.py` in the shared action used to end every review with
+a line telling the reader to use the addresser's trigger phrase, which
+after the reaping invited a command nothing answers -- no workflow, no
+reply, no failure. The rendered footer is now one line naming the
+reviewer, and no trigger phrase reaches a review. That matters twice
+over on an external contribution, whose author may not use any of
+those phrases at all.
 
 ## Shared Actions
 
