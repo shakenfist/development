@@ -88,8 +88,8 @@ code on this project's runners. In detail, per lane:
   the API; as far as the caller can see neither checks out the
   branch. Their steps are one
   repository away, so this page cannot vouch for them. `ci.yml` passes
-  no `allow_external`, so the reusable workflow's same-repository guard
-  skips the review on a fork (see
+  no `allow_external`, so the reusable workflow documents a
+  same-repository guard and no review is expected on a fork (see
   [reviewing an external contribution](ci-review-automation.md#reviewing-an-external-contribution)). The
   comment-triggered workflows (`pr-retest.yml`, `pr-re-review.yml`)
   run only when a maintainer comments.

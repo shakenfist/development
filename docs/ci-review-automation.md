@@ -140,7 +140,11 @@ never runs, and in a project whose test jobs carry fork guards a bare
 reached.
 Applying that label needs write or triage access to the repository,
 and that is the whole of its value: it records that a maintainer has
-read the change. A project that grants triage to outside collaborators
+read the change -- the same read the merge process asks for before
+approving CI on a fork (`templates/merge-process/`), looking above all
+for text addressed to the reviewer in the diff (AGENTS.md,
+ARCHITECTURE.md, README.md, docs, comments, test fixtures) as the
+`merge-process-injection-brief` block describes. A project that grants triage to outside collaborators
 should account for that before opting in, since triage is a weaker bar
 than write. The label belongs to the pull request, not to a head, and
 nothing removes it on a push, so every later head is in scope for the
@@ -149,10 +153,12 @@ later heads only by a per-run approval click that no job can see (the
 repository's approval policy, which must cover all external
 contributors; see [docs/ci.md](ci.md#fork-pull-requests)). Re-reading
 each approved head is the expectation and nothing enforces it, so a
-maintainer who stops reading a contributor's pushes removes the label. Nothing else about
-the flow is automatic on our side. This describes the callee at
-`shakenfist/actions@main`; nothing in this repository pins it, and
-this repository does not itself opt in. Opting in makes the reviewer
+maintainer who stops reading a contributor's pushes removes the label,
+and removes it too when the pull request goes quiet. Nothing else
+about the flow is automatic on our side. This describes the callee as
+proposed in shakenfist/actions#328, at `shakenfist/actions@main` once
+that lands; nothing in this repository pins it, and this repository
+does not itself opt in. Opting in makes the reviewer
 job fork-reachable on a shared pool, so it needs a
 `.github/fork-exposure.json` entry under the declared posture, and the
 fleet's fork-lane verdicts for `automated_reviewer` in
@@ -326,7 +332,8 @@ exactly which files to delete are in
 `render-review.py` in the shared action ends a review with one line
 naming the reviewer, so no review invites a command nothing answers;
 that matters doubly on an external contribution, whose author may use
-none of the trigger phrases.
+none of the trigger phrases. This describes the callee at
+`shakenfist/actions@main`; nothing in this repository pins it.
 
 ## Shared Actions
 

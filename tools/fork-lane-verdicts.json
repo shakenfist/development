@@ -151,7 +151,7 @@
       "fails": [],
       "remedy": "allowlist",
       "remedy_in_place": false,
-      "reason": "Calls ./.github/workflows/pr-auto-review.yml, a workflow in this repository, with `needs: [lint, unit-tests, gitleaks]` and no `if:` of its own; all three needed jobs are skipped on a fork pull request by their same-repository guards, so this job is skipped and never starts the callee. The callee's review job is itself guarded on head.repo.full_name == github.repository. This reading holds only while no caller passes `allow_external: true` to pr-auto-review.yml; nothing checks that. The survey does not evaluate the needs chain, and UNREACHABLE takes precedence over the local-callee reading. The workflow comment describing the lane is not an inventory entry, so the written record is still owed."
+      "reason": "Calls ./.github/workflows/pr-auto-review.yml, a workflow in this repository, with `needs: [lint, unit-tests, gitleaks]` and no `if:` of its own; all three needed jobs are skipped on a fork pull request by their same-repository guards, so this job is skipped and never starts the callee. The callee's review job is itself guarded on head.repo.full_name == github.repository. This reading holds only while the needed jobs keep their fork guards and no caller passes `allow_external: true` with a results-based `if:`; nothing checks either. The survey does not evaluate the needs chain, and UNREACHABLE takes precedence over the local-callee reading. The workflow comment describing the lane is not an inventory entry, so the written record is still owed."
     },
     {
       "repository": "actions",

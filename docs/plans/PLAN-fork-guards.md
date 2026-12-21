@@ -157,10 +157,10 @@ Functional tests and Supply chain all sit `action_required`. The
 checks box is therefore empty rather than saying "waiting", on a
 repository where an internal pull request shows its checks within
 minutes. Meanwhile `shakenfist/actions`' reusable `pr-auto-review.yml`
-refuses forks from the inside unless the caller opts in, so `automated_reviewer` is skipped and
-no bot comments either. A contributor sees nothing from any of the
-three channels and cannot distinguish a deliberate gate from being
-ignored.
+refuses forks from the inside, so `automated_reviewer` is skipped and
+no bot comments either (since then, callers can opt in; see Future
+work). A contributor sees nothing from any of the three channels and
+cannot distinguish a deliberate gate from being ignored.
 
 That is a different failure from the one this plan measures, and it is
 being handled elsewhere -- by the sessions working the external

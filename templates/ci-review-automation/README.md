@@ -531,9 +531,15 @@ in its environment (shakenfist/actions#168), but the job around it
 holds `pull-requests: write`, runs on a shared, long-lived runner
 pool, and feeds the reviewer the PR diff, which is untrusted input --
 so reviewing a fork needs somebody to have read the change first, and
-the label is that record. Only write or triage access can apply one; a
+the label is that record: look for text addressed to the reviewer
+anywhere in the diff, and for changes to AGENTS.md, ARCHITECTURE.md or
+README.md (the `merge-process-injection-brief` block asks the same
+question). Only write or triage access can apply one; a
 project that grants triage to outside collaborators has a weaker gate
 than this page promises and should account for that first.
+
+The callee side is shakenfist/actions#328; do not opt in before it has
+merged, since an unknown `with:` input fails the calling job.
 
 A project opts in by passing `allow_external: true` as a `with:` key on
 the calling job; without it the restriction is absolute, as it was.
@@ -553,6 +559,9 @@ Before doing so:
   contributor's later heads are reviewed with nobody having read them.
   No job can read the setting, so a maintainer confirms it before
   passing `allow_external: true`.
+* **Remove the label when you stop reading.** The label is a standing
+  grant that outlives every push, so remove it when you stop reading
+  a contributor's pushes, and when the pull request goes quiet.
 * **Declare the exposure.** The reviewer job becomes fork-reachable on
   a shared self-hosted pool, so it needs a `.github/fork-exposure.json`
   entry under a posture in `.github/fork-posture.json` that admits it,
