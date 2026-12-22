@@ -344,7 +344,7 @@ Out of scope:
 | 1. Finish the inherit rollout | Complete | development 8df8179 (#209); instar bdc8905 (#617); shakenfist e4c7726 (#4404); occystrap c583d68 (#152); client-python 68f295f (#415); agent-python 4bf7763 (#148); client-python-k3s 03998e0 (#83); clingwrap 125eb20 (#141); divergulent 8a2852e (#125); library-utilities 832d82d (#67); sfui ad0d6a2 (#44) |
 | 2. Make `actions` main require a pull request | Complete | development 951fef7 (#388); development 9bd865d (#392) |
 | 3. Pin third-party actions to a sha | Complete | development 6170a78 (#406); development 528e46c (#407); development 4db8f79 (#409); development 9805498 (#429) |
-| 4. Third-party action pinning criterion | Blocked | |
+| 4. Third-party action pinning criterion | Not started | |
 | 5. Record the policy | Not started | |
 | 6. Shared workflows instead of copied templates | In progress | |
 | 7. Push audit | Not started | |
@@ -2310,7 +2310,12 @@ this was until 2026-11-21. Planned on 2026-11-22, on branch
 `workflow-ref-trust-phase-04-pinning-criterion`, in the commit after
 phase 3's close-out. The survey below re-took the brief's line
 numbers, which were from 2026-11-13, and corrected the brief at
-source. A later step need not redo that.
+source. A later step need not redo that. Re-planned on 2026-12-23,
+on branch `workflow-ref-trust-phase-04-replan`, once the hold had
+expired: that run released the phase, re-surveyed every premise, and
+added decision 4. It changed no step and added none, because the
+2026-11-22 briefs were complete; what it changed is when 4a may
+merge.
 
 **Held** until two weeks after `PLAN-renovate-cadence.md` phase 3's
 fleet sweep has landed, for the reason phase 3's decision 4 gives.
@@ -2320,7 +2325,7 @@ request Renovate opens once it extends the shared preset, and the
 sweep is what makes it extend the preset. On 2026-11-22
 `PLAN-renovate-cadence.md` phase 2 had just turned the fleet
 runner's schedule on (#432) and was still `In progress`, and its
-phase 3 was `Not started`, so this phase is `Blocked`. `plan-blockers`
+phase 3 was `Not started`, so this phase was `Blocked`. `plan-blockers`
 cannot hold a plan on another plan's phase, so the hold is a note
 there rather than a blocker, and it does not clear itself. **The
 clock expires 2026-12-14 09:45 UTC**, measured from the sweep's
@@ -2329,14 +2334,24 @@ last `renovate.yml` deletion to *merge* -- images #62, merged
 out of numeric order" paragraph derives that date and names the
 two earlier readings it corrects.
 
+**The hold has expired, and is released as of 2026-12-23** (survey
+item 8). It did not clear itself, as the paragraph above warned it
+would not. What releases it is not the calendar alone but the thing
+the calendar stood for: `PLAN-renovate-cadence.md`'s phase 3 is
+`Complete`, its sweep's last `renovate.yml` deletion is the one this
+plan already named, and no matrix default branch still carries the
+file. The hold is gone; a different gate replaces it, at the merge
+rather than at the planning, and decision 4 sets it.
+
 The hold reaches past this phase. Phase 5's step 5a links this
 phase's new specification and describes third-party refs as pinned
 under its criterion, so phase 5 cannot land before 4a either. The
 plan stays `In progress` in the index regardless, because work on it
 has begun and not finished, and the blocked state is this phase's to
-carry. Step 4b is not held (decision 2): when it lands this phase
-moves to `In progress`, and the hold on 4a stays until the sweep
-clears it.
+carry. Step 4b is not held (decision 2): when either step lands this
+phase moves to `In progress`. The sweep has now cleared the hold on
+4a, so what remains in front of it is decision 4's merge gate, which
+is not a hold on the work.
 
 **What the survey found** (2026-11-22, against main at 6aefd63).
 
@@ -2388,9 +2403,117 @@ Otherwise the brief's premises hold: `NETWORK_CHECKS` is in
 `CheckTestCase` is in `scripts/tests/base.py`, and
 `tools/audit-snapshot.sh` exists.
 
+**What the survey found** (2026-12-23, against main at 1083407). The
+items above are the dated record of 2026-11-22 and are left as
+written; these supersede them wherever the two disagree.
+
+8. **The hold expired, and the sweep really did finish.** Verified
+   rather than taken from the note: images #62 merged
+   2026-11-30T09:45:06Z, one second later than the `:05` this plan
+   records, and of the 24 `renovate.yml` deletions across the matrix
+   it merged last -- the next most recent is teneral #5 on
+   2026-11-29. No matrix default branch carries the file now, and
+   `PLAN-renovate-cadence.md:373` shows that plan's phase 3
+   `Complete` at `dc530b5` (#508). Measured the other plausible way,
+   from #508's own merge at 2026-12-05 07:29 UTC, the two weeks ran
+   out on 2026-12-19. Both readings are in the past, so the
+   expiry does not turn on which clock is right.
+9. **The ratchet premise holds and decision 1's numbers were
+   stale.** `tools/source-size-baseline` holds
+   `scripts/audit/checks/ci_workflows.py` at 3,312 lines and
+   `scripts/tests/test_ci_workflows.py` at 5,174, and `wc -l`
+   returns exactly those, so headroom is zero on both and the case
+   for a new family module is stronger than when it was made.
+   Decision 1's `2,605` is corrected; survey item 2 keeps it as the
+   dated record of a file that has since grown by 707 lines.
+10. **Six of the brief's line numbers had moved again**, two weeks
+    after the 2026-12-09 pass re-measured them.
+    `workflow_step_blocks()` is at `scripts/audit/text/workflows.py:497`
+    and `step_uses()` at `:534`; `COMPOSITE_ACTION_MANIFESTS` is at
+    `ci_workflows.py:86`. A new `steps_region()` at `workflows.py:451`
+    is what displaced them, from `9d36cbe` on 2026-12-17. Corrected,
+    and the brief already tells its reader to find each symbol by
+    name rather than by address -- which, on the evidence of three
+    successive re-measurements, is the only instruction here that
+    has ever been worth anything.
+11. **`CHECKS` no longer ends where the brief says, for the second
+    time.** The 2026-12-09 pass corrected `github_config` to
+    `source_size`; `scripts/audit/registry.py` now ends
+    `source_size.SourceSizeRatchet()`,
+    `source_size.RustFunctionLengthLint()`, then
+    `contribution.MergeProcess()`. Naming the neighbour has been
+    wrong twice out of two, so the brief now says to append at the
+    end and names no neighbour at all.
+12. **The brief's one open question is settled: `workflow_step_blocks()`
+    does accept a composite manifest's `runs:` indentation.** A probe
+    parsed every `uses:` line in all 13 tracked action manifests in
+    the fleet and the raw and parsed counts matched, so no new helper
+    is needed. The conditional is removed from the brief. The risk
+    that rested on it keeps its `mutation-check` guard, which is what
+    actually catches a walk that passes everything silently.
+13. **The spec's own figure is off by one.** Lines 137-139 of this
+    plan say 540 third-party references, "all by tag except one
+    branch", so the spec should state 539 by tag and one by branch.
+14. **4a would fail 14 repositories today, and not one of them has
+    an open pin pull request.** Thirteen carry
+    `softprops/action-gh-release@v3` in `.github/workflows/release.yml`
+    -- agent-python, andris, client-python, client-python-k3s,
+    client-python-ova, clingwrap, divergulent, hunkydory, instar,
+    kerbside, library-utilities, occystrap and ryll -- and
+    `shakenfist/actions` carries `actions/checkout@v7` in a
+    `mermaid-lint.yml` whose commits all postdate the sweep. The
+    other 16 of the matrix are clean, this repository included, and
+    none of the repositories that `REPO_OVERRIDES` would report
+    `not_applicable` had a finding, so all 14 are in fully audited
+    repositories and all 14 would become filed issues. Each has an
+    unticked `renovate/ci-tooling` dashboard entry waiting on its
+    schedule. For `softprops` the likely cause -- inferred, not
+    established -- is `minimumReleaseAge: 3 days` against a moving
+    `v3`: v3.0.5 published 2026-11-30 04:58, hours before the sweep,
+    and `v3` moved again on 2026-12-13 and 2026-12-17. The next
+    window opens 2027-01-01. Decision 4 answers this.
+15. **4b's method needs two corrections.** Major CI-tooling bumps go
+    to a separate `renovate/major-ci-tooling` branch (#492,
+    2026-11-30), which `--head renovate/ci-tooling` does not match,
+    so the superset check the brief already requires is load-bearing
+    rather than belt-and-braces. And the group is not strictly
+    monthly: #513 was created on Saturday 2026-12-05 and no
+    `ci-tooling` pull request appeared on 2026-12-01. The root
+    `renovate.json`'s Saturday rule for checkout and setup-node could
+    explain that, but the cause was not established and a dashboard
+    tick would do it too, so 4b counts by creation date in the window
+    and does not assume one pull request per month. So far in the
+    December window: #513 alone, and it did move digests; #490
+    (2026-11-30) falls just outside.
+16. **Nothing of this phase's scope has shipped anywhere.** A grep
+    for `action_pinning`, `ActionPinning`, `third-party-action-pinning`
+    and `third_party_action` finds only plan text, in this plan,
+    `PLAN-size-ratchet.md` and `index.md`. There is no module, no
+    spec and no test. `scripts/tests/test_packaging_renovate.py:455`
+    tests the shared preset, which is phase 3's work, not a
+    criterion.
+
+Otherwise the premises hold, including every one the 2026-12-09 pass
+checked: `NETWORK_CHECKS` at `scripts/audit_snapshot.py:42`,
+`CheckTestCase` at `scripts/tests/base.py:303`, `FROZEN_CHECK_ORDER`
+at `scripts/tests/test_metadata.py:467` with its test at 574-576 and
+now listed under "Adding a criterion" at
+`docs/consistency-audits.md:709-715`, which #539 added; this
+repository carrying no unpinned third-party reference and no
+`dtolnay` rule, with `templates/renovate/` down to `README.md` and
+`renovate.json`; and #410 and #435 both still open. Two imprecisions
+are left standing deliberately, because correcting them would make
+the brief longer without making it truer: `repo.workflows()` returns
+file names (`scripts/audit/repo.py:385`) and `repo.workflow(name)`
+reads one (`:405`), where the brief pairs it with `repo.read()`; and
+`JOB_USES_RE` is unanchored with no "outside steps" helper beside
+it, where `jobs_inheriting_secrets()` (`workflows.py:329-359`)
+already solves that problem with shallowest-indent keys and would be
+the better precedent to copy.
+
 **Decisions.**
 
-1. **A new family module, rather than growing a 2,605-line one.**
+1. **A new family module, rather than growing a 3,312-line one.**
    `scripts/audit/checks/action_pinning.py` and
    `scripts/tests/test_action_pinning.py`, rather than raising two
    ratchet baselines. The ratchet asks a pull request that grows a
@@ -2404,8 +2527,9 @@ Otherwise the brief's premises hold: `NETWORK_CHECKS` is in
    but registers nothing, and `release.py` imports its rules. A
    reviewer may prefer the class beside
    `ReusableWorkflowSecrets`, its nearest relative. The counter is
-   that `ci_workflows.py` was already 2,605 lines and the ratchet
-   exists to stop exactly that addition.
+   that `ci_workflows.py` was already 2,605 lines when this was
+   decided, is 3,312 now, and the ratchet exists to stop exactly that
+   addition.
 2. **Observation 6 gets a step of its own**, 4b, which the phase
    lacked: it is a count, not code, and its window closes on a date,
    independent of the sweep. 4a and 4b can land in either order.
@@ -2413,7 +2537,32 @@ Otherwise the brief's premises hold: `NETWORK_CHECKS` is in
    enough to run today, but the criterion would fail every repository
    whose `renovate.json` does not extend the preset yet, and filing
    about 20 issues that only the sweep can close is the noise
-   decision 4 of phase 3 exists to avoid.
+   decision 4 of phase 3 exists to avoid. Spent as written, now that
+   the hold has expired; decision 4 carries what it was protecting.
+4. **4a is held at the merge, not at the planning, and merges after
+   the 2027-01-01 window.** Survey item 14 found 14 repositories that
+   the criterion fails today, with no open pin pull request in any of
+   them -- precisely the state the third risk below says holds the
+   merge. There were three ways out and this phase takes the first:
+   wait for Renovate's grouped pull requests in the January window,
+   which carry the pins; tick the 14 dashboard entries by hand; or
+   land the criterion and accept 14 filed issues. Ticking 14
+   dashboards is a write to 14 repositories and the operator's to
+   make, not a step's. Accepting the issues contradicts the rule this
+   plan has held since phase 3's decision 4, whose whole point was
+   not to file issues that only somebody else's merge can close --
+   and the issue title is the fleet-wide idempotency key, so 14
+   premature issues are 14 that have to be lived with rather than
+   withdrawn. Waiting costs calendar time and nothing else: 4a's work
+   is briefed and may be built, reviewed and left on a branch, and 4b
+   cannot run before February in any case. The asymmetry decides it
+   -- a month's delay on one side, 14 repositories' issue trackers on
+   the other.
+
+   So the gate is the landing. Build 4a whenever suits; before
+   merging it, re-probe, because a `softprops` tag that moves inside
+   `minimumReleaseAge` can hold the pin past the window and the
+   January pull requests are a prediction rather than a fact.
 
 **Why a phase of its own.** Split out of phase 3 on 2026-11-21,
 reversing that phase's back brief answer, so that phase 3 closes on
@@ -2431,8 +2580,8 @@ question 4 and which nothing could shorten. Out: everything phase
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 4a | medium | sonnet | worktree | Held until two weeks after `PLAN-renovate-cadence.md` phase 3's sweep has landed (phase 3's decision 4). Add a `ThirdPartyActionPinning` class in a new family module, `scripts/audit/checks/action_pinning.py`, with a module docstring saying what the family covers (decision 1; `ci_workflows.py` and its tests are at their source-size ratchet baselines), with `id = 'third-party-action-pinning'`, `spec = 'docs/audits/third-party-action-pinning.md'`, `template = None` and `issue_title = 'Third-party action pinning'`. `applies()` returns a reason unless the repository has a workflows directory with files or at least one tracked `action.yml`/`action.yaml` (`audit.files.tracked_paths`, `scripts/audit/files.py:310`). `run()` reads every workflow through `repo.workflows()` and `repo.read()`, splits jobs with `workflow_job_blocks()` (`scripts/audit/text/workflows.py:270`, where every helper named below also lives) and steps with `workflow_step_blocks()` (line 446), takes each step's reference from `step_uses()` (line 483, which already drops a trailing comment and quotes) and each job's reusable-workflow reference from `JOB_USES_RE` (line 326) against the job body outside its steps; then reads every tracked `action.yml`/`action.yaml` and applies the same step splitter to its `runs:` block (`indented_block(body, 'runs')`, line 412). Check that `workflow_step_blocks()` accepts that indentation, and if it does not, add the smallest helper beside it rather than a YAML dependency. Import `COMPOSITE_ACTION_MANIFESTS` from `audit.checks.ci_workflows` (line 85) for the two manifest spellings rather than spelling them again. A reference is a finding when it is remote (not `./` or `docker://`), its owner, compared case-insensitively as the preset's `shakenfist/**` exemption is (`ref.split('/')[0].lower() != 'shakenfist'`), is not `shakenfist`, and the part after `@` is not exactly 40 lowercase hex characters; a missing `@` is a finding too. Report findings as `<file>: <job or action>: <ref>`. The criterion measures `.github/workflows/` and tracked action manifests only, which is what runs: workflow copies under `templates/` and vendored copies elsewhere in a tree are out of its reach. In this repository Renovate's `templates/` file patterns in the root `renovate.json` pin those anyway, and in an adopter the copy is measured where it runs. Say so in the docstring and the spec, so that a pass is not read as every `uses:` in the tree being pinned. Write `docs/audits/third-party-action-pinning.md` following `docs/audits/README.md`, with a `## Projects` section linking `compliance.md#third-party-action-pinning`, with phase 3's decision 5's measured and reviewer-confirmed halves kept apart. Its Why states the 540 third-party references by tag on 2026-10-02 and what a tag can be moved to, the form of a pinned line (`owner/repo@<40 lowercase hex> # <tag>`), and that Renovate pins branch refs and job-level reusable workflows the same way. The spec cites no plan phase, step or decision number, because `plan-phase-references` greps every `.md` under `docs/` for `phase <n>`; it links this plan for the history instead. Its fix section warns that a repository's pin pull request breaks any test that asserts against a real workflow's `uses:` line, and links the `current_ref()`/`uses_clause()` guidance in `docs/consistency-audits.md` and #410. Add `action_pinning` to the `from audit.checks import (...)` list in `scripts/audit/registry.py` and append the instance at the end of `CHECKS`, which closes with the `source_size` entries and not the `github_config` ones (corrected 2026-12-09; the brief named the wrong neighbour), because the registry's docstring says families are appended rather than reshuffled and the results JSON's order is part of its bytes, add the row to `docs/audits/README.md`, and add its entries to `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` **and `FROZEN_CHECK_ORDER`** in `scripts/tests/test_metadata.py`, leaving that file's pinned tool-failure list alone. `FROZEN_CHECK_ORDER` was added by step 6b, after this brief was written, and a new check fails it until it is listed there; the omission was corrected on 2026-12-09. Treat every line number this brief cites as a hint rather than an address -- the set above was re-measured on 2026-12-09 and six of them had moved -- and find each symbol by name. This criterion reaches no network, so `NETWORK_CHECKS` in `scripts/audit_snapshot.py` is **not** edited. Add `ThirdPartyActionPinningTest(CheckTestCase)` in a new `scripts/tests/test_action_pinning.py` covering: a tag ref (finding), a sha with a comment (pass), a sha without one (pass), a branch ref (finding), a commented-out line (not a finding), a quoted ref, a `docker://` ref (not a finding), a `./` ref (not a finding), a `shakenfist/actions/...@main` ref (not a finding), a `Shakenfist/actions/...@main` ref (not a finding: the owner comparison is case-insensitive), a job-level third-party reusable workflow (finding), a job-level first-party reusable workflow at `@main` (not a finding), a composite `action.yml` outside `.github/` with an unpinned step (finding) and with a pinned one (pass), an `action.yaml` with an unpinned step (finding, so both manifest spellings are exercised), a workflow copy under `templates/` with an unpinned ref (not a finding, holding the scope above), a 7-character short sha (finding), a repository with neither workflows nor an action file (`not_applicable`), an empty `.github/workflows/` and no action file (`not_applicable`), and a 40-character upper-case sha (a finding, since GitHub prints lower case and the comparison is exact). Then run the before-and-after procedure in `docs/consistency-audits.md` (`tools/audit-snapshot.sh` then `--diff`) against fresh clones of the matrix, and state in the commit message how many repositories newly fail, including this one, which must pass because 3a's pin pull request merged and the sweep deleted the two files whose `dtolnay/rust-toolchain` phase 3 left unpinned. Any `audit-manage-issues.py` run is `--dry-run`. Commit subject: `Add the third-party-action-pinning criterion.` |
-| 4b | low | sonnet | none | Management session, inline, on or after 2027-02-01, once the January 2027 CI-tooling window has closed; independent of 4a and of the hold. List this repository's grouped pull requests: `gh pr list --repo shakenfist/development --state all --head renovate/ci-tooling --limit 100 --json number,title,createdAt,mergedAt`. That branch name is the one #407 and #426 were opened from, not derived from `groupName`; confirm it against the superset `gh pr list --repo shakenfist/development --state all --search 'head:renovate/' --limit 200 --json number,headRefName,createdAt` before counting, and if the group appears under another branch, count that one and record its name. An empty narrow result while the superset has grouped CI-tooling pull requests in the window is a measurement failure, not a zero. Keep those created from 2026-12-01 to 2027-01-31 inclusive, and for each say whether it moved an action digest (`gh pr diff <n> \| grep -E '^\+.*uses:.*@[0-9a-f]{40}'` prints a line). Record in this section the number, creation date and digest lines of each, the count per month, and whether any digest update arrived outside the group, which is the failure open question 4 asks about (`gh pr list --repo shakenfist/development --state all --author shakenfist-bot --search 'created:2026-12-01..2027-01-31'`, the account that opened #407 and #426, minus the grouped ones). Then put the answer under open question 4 in the Open questions section. Commit subject: `Record the two-window digest volume.` |
+| 4a | medium | sonnet | worktree | Held until two weeks after `PLAN-renovate-cadence.md` phase 3's sweep has landed (phase 3's decision 4). Add a `ThirdPartyActionPinning` class in a new family module, `scripts/audit/checks/action_pinning.py`, with a module docstring saying what the family covers (decision 1; `ci_workflows.py` and its tests are at their source-size ratchet baselines), with `id = 'third-party-action-pinning'`, `spec = 'docs/audits/third-party-action-pinning.md'`, `template = None` and `issue_title = 'Third-party action pinning'`. `applies()` returns a reason unless the repository has a workflows directory with files or at least one tracked `action.yml`/`action.yaml` (`audit.files.tracked_paths`, `scripts/audit/files.py:310`). `run()` reads every workflow through `repo.workflows()` and `repo.read()`, splits jobs with `workflow_job_blocks()` (`scripts/audit/text/workflows.py:270`, where every helper named below also lives) and steps with `workflow_step_blocks()` (line 497), takes each step's reference from `step_uses()` (line 534, which already drops a trailing comment and quotes) and each job's reusable-workflow reference from `JOB_USES_RE` (line 326) against the job body outside its steps; then reads every tracked `action.yml`/`action.yaml` and applies the same step splitter to its `runs:` block (`indented_block(body, 'runs')`, line 412). `workflow_step_blocks()` accepts that indentation -- settled by survey item 12, which parsed every `uses:` line in all 13 tracked manifests in the fleet -- so write no helper for it; the composite-action test and its mutation are what prove the walk is not silently passing everything. Note `steps_region()`, new at `workflows.py:451` on 2026-12-17, and do not mistake it for the splitter. Import `COMPOSITE_ACTION_MANIFESTS` from `audit.checks.ci_workflows` (line 86) for the two manifest spellings rather than spelling them again. A reference is a finding when it is remote (not `./` or `docker://`), its owner, compared case-insensitively as the preset's `shakenfist/**` exemption is (`ref.split('/')[0].lower() != 'shakenfist'`), is not `shakenfist`, and the part after `@` is not exactly 40 lowercase hex characters; a missing `@` is a finding too. Report findings as `<file>: <job or action>: <ref>`. The criterion measures `.github/workflows/` and tracked action manifests only, which is what runs: workflow copies under `templates/` and vendored copies elsewhere in a tree are out of its reach. In this repository Renovate's `templates/` file patterns in the root `renovate.json` pin those anyway, and in an adopter the copy is measured where it runs. Say so in the docstring and the spec, so that a pass is not read as every `uses:` in the tree being pinned. Write `docs/audits/third-party-action-pinning.md` following `docs/audits/README.md`, with a `## Projects` section linking `compliance.md#third-party-action-pinning`, with phase 3's decision 5's measured and reviewer-confirmed halves kept apart. Its Why states the 540 third-party references found on 2026-10-02, of which 539 were by tag and one by branch (survey item 13; this plan's lines 137-139 are the source, and "540 by tag" was a misreading of them), and what a tag can be moved to, the form of a pinned line (`owner/repo@<40 lowercase hex> # <tag>`), and that Renovate pins branch refs and job-level reusable workflows the same way. The spec cites no plan phase, step or decision number, because `plan-phase-references` greps every `.md` under `docs/` for `phase <n>`; it links this plan for the history instead. Its fix section warns that a repository's pin pull request breaks any test that asserts against a real workflow's `uses:` line, and links the `current_ref()`/`uses_clause()` guidance in `docs/consistency-audits.md` and #410. Add `action_pinning` to the `from audit.checks import (...)` list in `scripts/audit/registry.py` and append the instance at the **end** of `CHECKS` and do not reason about which entry it lands beside -- this brief has named that neighbour twice and been wrong twice, `github_config` then `source_size`, and the tail today is `contribution.MergeProcess()` (survey item 11) -- because the registry's docstring says families are appended rather than reshuffled and the results JSON's order is part of its bytes, add the row to `docs/audits/README.md`, and add its entries to `FROZEN_METADATA`, `FROZEN_ISSUE_TITLES` **and `FROZEN_CHECK_ORDER`** in `scripts/tests/test_metadata.py`, leaving that file's pinned tool-failure list alone. `FROZEN_CHECK_ORDER` was added by step 6b, after this brief was written, and a new check fails it until it is listed there; the omission was corrected on 2026-12-09. Treat every line number this brief cites as a hint rather than an address -- the set above was re-measured on 2026-12-09 and six of them had moved -- and find each symbol by name. This criterion reaches no network, so `NETWORK_CHECKS` in `scripts/audit_snapshot.py` is **not** edited. Add `ThirdPartyActionPinningTest(CheckTestCase)` in a new `scripts/tests/test_action_pinning.py` covering: a tag ref (finding), a sha with a comment (pass), a sha without one (pass), a branch ref (finding), a commented-out line (not a finding), a quoted ref, a `docker://` ref (not a finding), a `./` ref (not a finding), a `shakenfist/actions/...@main` ref (not a finding), a `Shakenfist/actions/...@main` ref (not a finding: the owner comparison is case-insensitive), a job-level third-party reusable workflow (finding), a job-level first-party reusable workflow at `@main` (not a finding), a composite `action.yml` outside `.github/` with an unpinned step (finding) and with a pinned one (pass), an `action.yaml` with an unpinned step (finding, so both manifest spellings are exercised), a workflow copy under `templates/` with an unpinned ref (not a finding, holding the scope above), a 7-character short sha (finding), a repository with neither workflows nor an action file (`not_applicable`), an empty `.github/workflows/` and no action file (`not_applicable`), and a 40-character upper-case sha (a finding, since GitHub prints lower case and the comparison is exact). Then run the before-and-after procedure in `docs/consistency-audits.md` (`tools/audit-snapshot.sh` then `--diff`) against fresh clones of the matrix, and state in the commit message how many repositories newly fail, including this one, which must pass because 3a's pin pull request merged and the sweep deleted the two files whose `dtolnay/rust-toolchain` phase 3 left unpinned. Any `audit-manage-issues.py` run is `--dry-run`. Commit subject: `Add the third-party-action-pinning criterion.` |
+| 4b | low | sonnet | none | Management session, inline, on or after 2027-02-01, once the January 2027 CI-tooling window has closed; independent of 4a and of the hold. List this repository's grouped pull requests: `gh pr list --repo shakenfist/development --state all --head renovate/ci-tooling --limit 100 --json number,title,createdAt,mergedAt`. That branch name is the one #407 and #426 were opened from, not derived from `groupName`; confirm it against the superset `gh pr list --repo shakenfist/development --state all --search 'head:renovate/' --limit 200 --json number,headRefName,createdAt` before counting, and if the group appears under another branch, count that one and record its name. Two things survey item 15 established and this brief did not know: major CI-tooling bumps go to a **separate `renovate/major-ci-tooling` branch** (#492, 2026-11-30), which the narrow query does not match and which the superset is how you will find, so say whether a major bump moved a digest as well; and the group is **not strictly monthly** -- #513 was created Saturday 2026-12-05 with no `ci-tooling` pull request on 2026-12-01 -- so count by creation date inside the window and do not expect, or report, one pull request per month. December's window so far holds #513 alone, which did move digests; #490 (2026-11-30) is just outside it. An empty narrow result while the superset has grouped CI-tooling pull requests in the window is a measurement failure, not a zero. Keep those created from 2026-12-01 to 2027-01-31 inclusive, and for each say whether it moved an action digest (`gh pr diff <n> \| grep -E '^\+.*uses:.*@[0-9a-f]{40}'` prints a line). Record in this section the number, creation date and digest lines of each, the count per month, and whether any digest update arrived outside the group, which is the failure open question 4 asks about (`gh pr list --repo shakenfist/development --state all --author shakenfist-bot --search 'created:2026-12-01..2027-01-31'`, the account that opened #407 and #426, minus the grouped ones). Then put the answer under open question 4 in the Open questions section. Commit subject: `Record the two-window digest volume.` |
 
 **Risks and mitigations.**
 
@@ -2454,16 +2603,29 @@ question 4 and which nothing could shorten. Out: everything phase
   4a's commit states the count from `tools/audit-snapshot.sh`. If any
   failing repository is not explained by an open pin pull request, the
   management session holds the merge and lists them, because each one
-  becomes an auto-filed issue.
+  becomes an auto-filed issue. **This has now happened**: survey item
+  14 found 14 such repositories on 2026-12-23 and an open pin pull
+  request in none of them, so the rule is firing as designed rather
+  than being tested. Decision 4 is the answer, and the probe under
+  the definition of done is how the gate is read rather than
+  remembered.
 - *4b's date passes unnoticed.* Nothing in this plan's hold watches
   2027-02-01, and 4b is the one step the hold does not excuse. A
   dated `plan-blockers` note carries the date. A slip delays the
   answer rather than losing it: `gh pr list` with a `created:` range
   answers as well in March as in February.
 
-**Back brief gate.** Decision 1 is cheap to change now and costly
-once 4a has written the module, its tests and its registration.
-Confirm a new `action_pinning` family before 4a runs.
+**Back brief gate.** Two gates.
+
+1. Decision 1 is cheap to change now and costly once 4a has written
+   the module, its tests and its registration. Confirm a new
+   `action_pinning` family before 4a runs.
+2. Decision 4 decides when 4a merges, not whether it is written, so
+   it gates the pull request rather than the step. Before merging 4a,
+   run the probe below and report its count to the operator. A
+   non-empty result is not a reason to rewrite the criterion; it is a
+   reason to wait, or to be told to go anyway. Do not let a long
+   review cycle turn that into an implicit yes.
 
 **Definition of done.**
 
@@ -2486,6 +2648,21 @@ Confirm a new `action_pinning` family before 4a runs.
   the first scheduled audit after it reports that number.
 - This repository passes `third-party-action-pinning` on the day step
   4a lands.
+- Every repository the criterion fails on the day 4a merges has a pin
+  pull request open or merged, which decision 4 expects the January
+  2027 window to supply. This is read rather than recalled, and the
+  instrument is one that already exists: once 4a is written, run
+  `tools/audit-snapshot.sh` and `--diff` against fresh clones of the
+  matrix, which the brief requires anyway, and read the
+  `third-party-action-pinning` column. The criterion is its own best
+  probe, so no throwaway script is committed for this and 4a's file
+  list does not grow. Before 4a is written, the same question is
+  answered by walking each default branch's `.github/workflows/` with
+  `gh api` and applying 4a's own finding rule -- remote reference,
+  owner not `shakenfist` case-insensitively, the part after `@` not
+  40 lowercase hex characters -- which is how survey item 14's count
+  of 14 was taken. The gate is met when that count is zero, or when
+  every repository in it has a pin pull request.
 - `.github/workflows/renovate.yml` and
   `templates/renovate/renovate.yml` no longer exist, and the root
   `renovate.json` rule that kept their `dtolnay/rust-toolchain`
