@@ -41,6 +41,7 @@ CHECKS = [
     docs_content.DocsExternalLinks(),
     docs_content.DiagramFormat(),
     docs_content.DocsLineReferences(),
+    docs_content.ReadingGuide(),
     mermaid_lint.MermaidLintCi(),
     plans.PlanPhaseReferences(),
     plans.PlanSourceReferences(),

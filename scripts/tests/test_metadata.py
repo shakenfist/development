@@ -94,6 +94,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/docs-line-references.md',
         'template': None,
     },
+    'reading-guide': {
+        'spec': 'docs/audits/reading-guide.md',
+        'template': None,
+    },
     'mermaid-lint-ci': {
         'spec': 'docs/audits/mermaid-lint-ci.md',
         'template': 'templates/mermaid-lint/',
@@ -382,6 +386,7 @@ FROZEN_ISSUE_TITLES = {
     'diagram-format': 'Diagram format',
     'docs-line-references': (
         'Documentation names code by symbol, not line number'),
+    'reading-guide': 'Reading guide',
     'mermaid-lint-ci': 'Mermaid diagrams linted in CI',
     'release-process': 'Release process',
     'ci-review-automation': 'CI review automation',
@@ -475,6 +480,7 @@ FROZEN_CHECK_ORDER = [
     'docs-external-links',
     'diagram-format',
     'docs-line-references',
+    'reading-guide',
     'mermaid-lint-ci',
     'plan-phase-references',
     'plan-source-references',
@@ -883,7 +889,8 @@ class ContractTest(unittest.TestCase):
             'mach33labs-homepage', 'merge-process', 'merge-queue-config',
             'mermaid-lint-ci',
             'plan-history-in-source', 'plan-source-references',
-            'pyproject-usage', 'security-policy', 'source-size-ratchet',
+            'pyproject-usage', 'reading-guide', 'security-policy',
+            'source-size-ratchet',
         ], failed)
 
     def test_a_docs_only_repository_produces_a_valid_result(self):

@@ -77,6 +77,113 @@ class ReadmeStructureTest(CheckTestCase):
         self.assert_fail(result)
 
 
+class ReadingGuideTest(CheckTestCase):
+    check_class = docs_content.ReadingGuide
+
+    GUIDE = '# Reading it\n\n' + ('A line about a file.\n' * 60)
+
+    def _check(self, guide=None, readme=None, sources=20, **props):
+        """Build a checkout with `sources` tracked source files.
+
+        A real checkout, because the criterion asks git what the index
+        holds rather than walking the tree: a file written and not
+        added is not source code the repository has.
+        """
+        self.fresh_fixture()
+        self.fixture.init_git()
+        self.fixture.write_all({
+            f'src/module{n}.py': 'x = 1\n' for n in range(sources)
+        })
+        self.fixture.write_all({
+            'docs/reading-guide.md': guide,
+            'README.md': readme,
+        })
+        self.fixture.commit()
+        return self.check(**props)
+
+    def _readme(self, target='https://github.com/shakenfist/x/blob/'
+                             'develop/docs/reading-guide.md'):
+        return f'# Project\n\nA pitch.\n\n[reading guide]({target})\n'
+
+    def test_not_applicable_when_docs_only(self):
+        self.assert_skip(self._check(sources=40, is_docs_only=True),
+                         containing='Docs-only')
+
+    def test_not_applicable_under_the_source_threshold(self):
+        self.assert_skip(self._check(sources=10), containing='10 non-test')
+
+    def test_tests_do_not_count_towards_the_threshold(self):
+        """A repository whose test suite is what puts it over the line.
+
+        Thirty files, all of them tests, is twenty-four source files
+        and so under the threshold -- which is the distinction the
+        count exists to make.
+        """
+        self.fresh_fixture()
+        self.fixture.init_git()
+        self.fixture.write_all({
+            f'src/tests/test_module{n}.py': 'x = 1\n' for n in range(30)
+        })
+        self.fixture.write_all({
+            f'src/module{n}.py': 'x = 1\n' for n in range(24)
+        })
+        self.fixture.commit()
+        self.assert_skip(self.check(), containing='24 non-test')
+
+    def test_guide_and_readme_link_passes(self):
+        self.assert_pass(
+            self._check(self.GUIDE, self._readme(), sources=30))
+
+    def test_relative_readme_link_counts(self):
+        """readme-absolute-links is the criterion that insists on absolute.
+
+        Two criteria failing one README for one link would have the
+        repository fix it twice.
+        """
+        self.assert_pass(
+            self._check(self.GUIDE, self._readme('docs/reading-guide.md'),
+                        sources=30))
+
+    def test_missing_guide_fails(self):
+        self.assert_fail(
+            self._check(None, self._readme(), sources=30),
+            containing='no docs/reading-guide.md')
+
+    def test_readme_without_a_link_fails(self):
+        self.assert_fail(
+            self._check(self.GUIDE, '# Project\n\nA pitch.\n',
+                        sources=30),
+            containing='does not link docs/reading-guide.md')
+
+    def test_link_in_a_code_block_does_not_count(self):
+        readme = (
+            '# Project\n\nA pitch.\n\n'
+            '```\n[reading guide](docs/reading-guide.md)\n```\n'
+        )
+        self.assert_fail(self._check(self.GUIDE, readme, sources=30),
+                         containing='does not link')
+
+    def test_placeholder_guide_fails(self):
+        self.assert_fail(
+            self._check('# Reading it\n\nTODO.\n', self._readme(),
+                        sources=30),
+            containing='under the 40')
+
+    def test_missing_readme_fails(self):
+        self.assert_fail(self._check(self.GUIDE, None, sources=30),
+                         containing='no README.md')
+
+    def test_both_halves_are_reported_together(self):
+        result = self.assert_fail(self._check(None, None, sources=30))
+        self.assertIn('no docs/reading-guide.md', result['details'])
+        self.assertIn('no README.md', result['details'])
+
+    def test_an_unlistable_index_is_a_tool_failure(self):
+        self.fresh_fixture()
+        self.fixture.write('README.md', self._readme())
+        self.assert_tool_failure(self.check)
+
+
 class DocsExternalLinksTest(CheckTestCase):
     check_class = docs_content.DocsExternalLinks
 
