@@ -1,0 +1,102 @@
+# Audit: Third-party action pinning
+
+## What we check
+
+### Measured
+
+These are the requirements the check decides a pass or a failure on,
+and the only ones that produce an issue.
+
+* Every remote `uses:` reference whose owner is not `shakenfist` ends
+  in `@` and exactly 40 lowercase hex characters. That covers a step's
+  action and a job's reusable workflow alike. A tag, a branch, a short
+  sha, an upper-case sha and a reference with no `@` are all findings.
+
+The owner is compared without regard to case, so `Shakenfist/` is
+first party too. A `./` path and a `docker://` image are not remote
+references to somebody's repository, and a commented-out line is not a
+reference at all.
+
+The files read are the workflows under `.github/workflows/` and every
+tracked `action.yml` or `action.yaml`, wherever it sits, because those
+are what runs. Workflow copies under `templates/`, and vendored workflow
+copies elsewhere in a tree, are not read, so **a pass does not mean that every
+`uses:` in the tree is pinned**. A template copy is measured in the
+repository that adopts it, where it runs.
+
+Steps are read as a YAML block sequence, which is how the fleet writes
+them. A step in flow style -- `- {uses: owner/repo@v1}` -- is not read,
+so an unpinned reference written that way would pass. No workflow in
+the fleet uses flow style today. The checker is line based throughout,
+by design, and widening it to flow style would mean parsing YAML; until
+something in the fleet needs it, this is recorded rather than fixed.
+
+A repository with no workflow file and no tracked action manifest is
+`not_applicable`.
+
+### Required, but confirmed by a reviewer
+
+* The sha carries a trailing comment naming what it stands for, which
+  Renovate writes and maintains:
+
+  ```yaml
+  - uses: owner/repo@<40 lowercase hex> # <tag>
+  ```
+
+  The comment is whatever Renovate writes, so it may name a full
+  release, a major tag such as `v7`, or a branch.
+
+* The pins are kept current by the fleet Renovate preset,
+  `renovate-fleet.json`, which carries
+  `helpers:pinGitHubActionDigests`. The
+  [renovate](renovate.md) criterion is what measures that a repository
+  extends it.
+
+## Why
+
+A tag or a branch is a pointer its owner can move. Whoever controls
+the action's repository, or gains control of it, can point `v4` at any
+commit, and the next run of every workflow naming `v4` executes that
+code with the job's token and whatever secrets the job holds. Nothing
+in the calling repository changes, so nothing is reviewed. A full
+commit sha names one tree and cannot be moved.
+
+A survey on 2026-10-02 found 540 third-party references across the
+fleet's default branches: 539 by tag, one by branch, and none by sha.
+
+Renovate pins a branch ref, and a job-level reusable workflow, the
+same way it pins a tagged action, so there is one rule with no
+carve-out, for GitHub's own actions included.
+
+The fleet's own `shakenfist/` references are exempt on purpose. They
+are consumed at a moving ref so that a fix to a shared action reaches
+every repository at once, and the
+[moving-ref-source-protection](moving-ref-source-protection.md)
+criterion is what protects the branch they point at.
+
+The history of the decision is in
+[PLAN-workflow-ref-trust.md](../plans/PLAN-workflow-ref-trust.md).
+
+## Fixing a finding
+
+A repository that extends the fleet preset gets a pull request from
+Renovate which pins its references; merge it. A reference written by
+hand takes the same form, with the sha of the release it was using.
+
+A pin pull request breaks any test that asserts against the literal
+`uses:` line of a real workflow or template, and the digest moves
+again at later updates. Such a test should derive the reference with
+`current_ref()` or `uses_clause()`, as
+[consistency-audits.md](../consistency-audits.md#testing-a-change)
+describes; see also
+[shakenfist/development#410](https://github.com/shakenfist/development/issues/410).
+
+## Template
+
+None.
+
+## Projects
+
+Per-project compliance for this criterion is regenerated
+on every run of the consistency audit: see
+[the compliance page](compliance.md#third-party-action-pinning).
