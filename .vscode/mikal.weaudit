@@ -1319,6 +1319,38 @@
     {
       "path": ".github",
       "author": "mikal"
+    },
+    {
+      "path": "tools/fork-lane-verdicts.json",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/ci-review-automation/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/ci-review-automation",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/ci.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/automated-pr-review.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/ci-review-automation.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/ci-review-automation.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
