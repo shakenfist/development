@@ -516,6 +516,14 @@ first step rather than the last.
   behind the `transcode` feature. Phase 3 has to decide whether the
   criterion reads a feature-gated definition, which it will, since it
   reads source rather than a live exposition.
+- The phase leaves one thing to phase 3 that the definition of done
+  reads as settled, and it is not: the contract states the rule that
+  a stem must not be a differently-spelled variant of a reserved one,
+  and names the two near-variants that are deliberate, but what
+  counts as a variant -- case, plural, word order, or an edit
+  distance -- is the check's algorithm rather than the contract's
+  rule. Phase 3 chooses it, and the block's two deliberate pairs are
+  the cases it must not flag.
 
 ### 2. A Rust comment masker
 
