@@ -68,6 +68,13 @@ the documents suite enforces both halves of that.
 Each problem names the block it is about and, where the fix is a
 copy, the file here to copy it from.
 
+`metric-naming` is in this directory, and no criterion requires it
+in any file yet. The criterion that will require it, in each
+component's own metrics documentation, is a planned `metric-naming`
+consistency check. Until then it is the case "Updating a block" step
+2 describes: edit it in place rather than bumping the version,
+because no copy exists to go stale.
+
 `plan-phase-landing` has been enforced since 2026-09-20, the day
 after it was written, rather than left advisory for repositories to
 pick up. An advisory rule is adopted by the repositories that were
