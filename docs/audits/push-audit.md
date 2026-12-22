@@ -182,10 +182,26 @@ generated compliance page from that date rather than from any change
 of their own. The fix is a verbatim copy of
 `templates/shared-blocks/source-file-size.md` from
 `shakenfist/development`, markers included;
-`templates/shared-blocks/README.md` describes the copy
-discipline, and the reasoning for enforcing it with a backlog
-open rather than after the sweep is D1 and D2 of
-[PLAN-review-unit-size.md](../plans/PLAN-review-unit-size.md).
+`templates/shared-blocks/README.md` describes the copy discipline, and
+says under *Requiring a block in a document* why a block here is
+enforced with a backlog open rather than after a sweep.
+
+**Where 800 and 1,500 came from.** Both were read off the fleet's own
+distribution in September 2026 rather than taken from a style guide:
+across the five repositories cloned locally then -- `actions`,
+`development`, `divergulent`, `kerbside` and `ryll` -- 58 source files
+were longer than 800 lines, 18 longer than 1,500 and 9 longer than
+2,000, the largest being ryll's `src/app.rs` at 6,131. 800 is low
+enough to reach the real cases and high enough that a reviewer is not
+raising it weekly; 1,500 is where a file is unusual enough to owe a
+reason. The cost those figures stand for was measured here over the
+six months to 2026-09: the 56 Python files under `scripts/` carried
+268,288 line-reads of re-review obligation at length times landings,
+and the eight files over 1,000 lines carried 63% of it, from 14% of
+the files. A survey of this kind has to exclude vendored and generated
+trees, and that is not a detail -- the first pass of that one
+surfaced a 114,409-line `encoding_rs/data.rs` out of a `.cargo-cache/`,
+which is nobody's review unit.
 
 ## Template
 

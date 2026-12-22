@@ -58,7 +58,9 @@ pre-commit run --all-files
 
 The hooks are configured in `.pre-commit-config.yaml`. Python is
 wrapped at 120 characters, configured in `.flake8`; self-hosted runner
-labels are declared in `.github/actionlint.yaml`.
+labels are declared in `.github/actionlint.yaml`. Nothing under
+`scripts/` is type annotated and new code here does not start:
+`PUSH-AUDIT.md` says why, in *2a. Code quality*.
 
 `git commit` only runs the hooks in a clone where they are installed,
 which is per clone and not carried in the repository:

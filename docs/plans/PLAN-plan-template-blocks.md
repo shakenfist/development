@@ -361,7 +361,7 @@ as work below.
   titles frozen at `scripts/tests/test_metadata.py:359` and `:362`.
   [`PLAN-audit-scripts-restructure`](https://github.com/shakenfist/development/blob/3291b198f41b04508b0d7c0620ea28405a156613/docs/plans/PLAN-audit-scripts-restructure.md) did that move and is `Complete`.
 * **The block list is ten, not nine.** `plan-phase-landing` was
-  added on 2026-09-19 (`9bfc0e8`), by `PLAN-review-unit-size`.
+  added on 2026-09-19 (`9bfc0e8`), by [`PLAN-review-unit-size`](https://github.com/shakenfist/development/blob/8dfd4286926536ad3aab175d9f29d96001e003d5/docs/plans/PLAN-review-unit-size.md).
 * **#49 and #50 are already audited.** They are phases 1 and 2 of
   `PLAN-push-audit-phase`, whose own push audit read both
   (`PLAN-push-audit-phase.md:239-240` and its decision 1).

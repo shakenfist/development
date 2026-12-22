@@ -651,7 +651,7 @@ table**, with whose record covers each:
   audited them.
 * [`PLAN-audit-scripts-restructure.md`](https://github.com/shakenfist/development/blob/3291b198f41b04508b0d7c0620ea28405a156613/docs/plans/PLAN-audit-scripts-restructure.md): #79, which moved every check
   out of `audit-check.py`.
-* `PLAN-review-unit-size.md`: #160.
+* [`PLAN-review-unit-size.md`](https://github.com/shakenfist/development/blob/8dfd4286926536ad3aab175d9f29d96001e003d5/docs/plans/PLAN-review-unit-size.md): #160.
 * `PLAN-consistency-audits-v2.md`: #47 (`e3d1333`) as a whole,
   including `ba3876a`. That commit taught `stamp` to refuse a stale
   stamp, and it is the one review-tracking change inside a PR that

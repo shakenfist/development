@@ -562,11 +562,11 @@ class StaleBlocksTest(unittest.TestCase):
         """A fenced marker is sample text, like every other reader here.
 
         A plan drafts a block before it is canonical, or quotes an
-        older version on purpose to reason about what changed.
-        `PLAN-review-unit-size.md` fences its draft of
-        `source-file-size` v1 and says in its prose why. Reporting it
-        offers one fix -- overwrite the quotation -- which destroys the
-        record the fence exists to keep.
+        older version on purpose to reason about what changed. The
+        case this was written for fenced a draft of `source-file-size`
+        v1 and said in its prose why. Reporting it offers one fix --
+        overwrite the quotation -- which destroys the record the fence
+        exists to keep.
         """
         self.assertEqual([], self._stale(
             'Draft block, fenced because it carries its own markers:\n'

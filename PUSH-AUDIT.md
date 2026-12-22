@@ -434,6 +434,18 @@ canonical copy lives in shakenfist/development at
   `constraints.python` in `renovate.json` all move together.
 <!-- shared-block-end -->
 
+**The typing half of that block has a standing exception here, and a
+diff is not the place to start closing it.** No function under
+`scripts/` carries a parameter or return annotation -- 5,123 of them,
+none annotated -- and no `mypy` runs in `pre-commit` or in CI. A
+change that annotates the functions it happens to touch leaves the
+package annotated enough to look checked and not enough to be, which
+is worse than either end, so annotating is a change of its own and is
+tracked as
+[#613](https://github.com/shakenfist/development/issues/613). Raise it
+against a diff only where that diff adds a module large enough to be
+annotated whole.
+
 Report findings as a bullet list. For each, state the file, line,
 and whether it is blocking or advisory.
 

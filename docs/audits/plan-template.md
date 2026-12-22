@@ -170,10 +170,9 @@ generated compliance page from that date rather than from any change
 of their own. The fix is a verbatim copy of
 `templates/shared-blocks/plan-phase-landing.md` from
 `shakenfist/development`, markers included;
-`templates/shared-blocks/README.md` describes the copy
-discipline, and the reasoning for enforcing it with a backlog
-open rather than after the sweep is D1 and D2 of
-[PLAN-review-unit-size.md](../plans/PLAN-review-unit-size.md).
+`templates/shared-blocks/README.md` describes the copy discipline, and
+says under *Requiring a block in a document* why a block here is
+enforced with a backlog open rather than after a sweep.
 
 ## Template
 
