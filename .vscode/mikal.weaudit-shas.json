@@ -129,6 +129,10 @@
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
       "date": "2026-12-18"
     },
+    "docs/audits/ci-review-automation.md": {
+      "sha": "e17c92fcb4d118522fdeaccbfba68a1c6f862b25",
+      "date": "2026-12-23"
+    },
     "docs/audits/cloud-runner-size.md": {
       "sha": "b9308a6f870e386ee8bbb751902cd5f617e76b7b",
       "date": "2026-12-03"
@@ -404,6 +408,18 @@
     "docs/audits/workflow-standards.md": {
       "sha": "de5111b2455b538d03f1ec7fccbb86c1669e492a",
       "date": "2026-12-01"
+    },
+    "docs/automated-pr-review.md": {
+      "sha": "ca9666af8806ce98797cc0f9ef5deb71d9bd16d8",
+      "date": "2026-12-23"
+    },
+    "docs/ci-review-automation.md": {
+      "sha": "d54f6494b7d308ee8e8638350a54604ed2b964ee",
+      "date": "2026-12-23"
+    },
+    "docs/ci.md": {
+      "sha": "552538aaaccd122975a9e69e33e66c02a62a4a76",
+      "date": "2026-12-23"
     },
     "docs/code-review-tracking.md": {
       "sha": "1570d3de012bb3f70dd2a1b4c0b10ad22f20918b",
@@ -877,6 +893,10 @@
       "sha": "c330c764b067f2ea8bf6316a40303317bd0bcdc1",
       "date": "2026-12-03"
     },
+    "templates/ci-review-automation/README.md": {
+      "sha": "e040ceee465dc62ade615f32192a723cfad04f7f",
+      "date": "2026-12-23"
+    },
     "templates/ci-review-automation/pr-re-review.yml": {
       "sha": "0f38d90143c93506f8c823ca6baf6ed2c7eef132",
       "date": "2026-11-17"
@@ -1212,6 +1232,10 @@
     "tools/fork-lane-survey.py": {
       "sha": "9d2bae3d4f64aeaac0d48ecc89c9d5be2692aced",
       "date": "2026-12-21"
+    },
+    "tools/fork-lane-verdicts.json": {
+      "sha": "7fa82fbb937ab97b6edc0308b6b45c5622904adb",
+      "date": "2026-12-23"
     },
     "tools/mermaid-lint.sh": {
       "sha": "7b989e8578bf69f11e727548429fc254bc838a72",
