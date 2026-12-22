@@ -291,35 +291,99 @@ repositories and is driven by the issues phase 3's first run files.
 
 ### 1. The naming contract
 
-Plan at high effort. This phase is mostly argument, and it produces
-documentation rather than code: the shared block, the specification
-of what a conforming name looks like, and a recorded decision for
-each of the three collisions Situation names.
+Planned at high effort. This phase is argument, and it produces
+documentation rather than code. No metric is renamed here: the
+renames the contract implies are counted in phase 4's list.
 
-Settle ack-window stalling first, because it is the case that
-decides whether this is a contract or a style guide. Kerbside counts
-one stall concept per channel; andris splits the wait by which gate
-caused it, and that split is the number's value rather than an
-accident of implementation. Either kerbside's concept grows the
-split, or the split is accepted as andris's alone and the contract
-says the two are not the same number. Both are defensible; what is
-not defensible is a contract that names them alike and means
-different things, which is precisely the failure a reader holding
-two expositions side by side would be misled by.
+**What it produces.**
 
-The other two are easier and should be done after it, not before:
-bytes on the wire differ in whether a channel label exists, and live
-sessions differ in whether a proxy connection is a session.
+* `templates/shared-blocks/metric-naming.md` at v1, the normative
+  rule. The mechanical constraints on a block file are asserted by
+  `CanonicalSharedBlocksTest` in
+  `scripts/tests/test_plan_documents.py`: one block whose name
+  matches the filename, prose wrapped at 70 columns with table rows
+  exempt, ` -- ` rather than an em dash, and the do-not-edit notice
+  naming its own path followed by a blank line. Nothing requires a
+  block to have a consumer, so the block lands here and phase 3 is
+  what requires it anywhere.
+* A recorded decision, with its reasoning, for each of the three
+  collisions, in this section.
+* The host file in each component, named here and edited in phase 4:
+  andris's `docs/running.md`, whose Prometheus metrics section
+  already carries the table and the no-session-label reasoning, and
+  kerbside's `docs/configuration.md`, whose logging and monitoring
+  section lists every `kerbside_proxy_*` name in prose.
+* The reserved-stem list. Phase 3's check asserts that a name is not
+  a differently-spelled variant of a reserved stem, and reads this
+  list to do it; left implicit here, phase 3 invents it.
 
-Beyond the collisions the contract settles unit suffixes (`_total`,
-`_seconds_total`, `_bytes`), the per-component prefix, label names
-and their value sets, that process cost uses the standard `process_*`
-namespace rather than `andris_process_cpu_seconds_total`, and that
-session identity is never a label in any component.
+Agreeing the contract with andris and kerbside has no third party in
+it -- all three repositories are ours. It means a decision recorded
+here and the matching rename accepted in those repositories, which is
+phase 4 rather than a consultation.
 
-Andris and kerbside agree the contract in this phase, not in
-phase 4. A rule written here and discovered there is the shape of
-failure this phase exists to avoid.
+**Ack-window stalling.** Kerbside follows spice-server's window from
+the wire and cannot see which gate paced anything. Andris knows, and
+splits `window_wait` from `budget_wait` because which gate paced the
+link is the number's value. The contract declares them not the same
+measurement and renames neither: kerbside keeps
+`kerbside_proxy_ack_window_stalls_total{channel}` as a figure
+observed from outside, andris exports its two waits under their own
+stems, and the contract says in writing that a reader must not add
+them. A contract has to be able to say that two things differ;
+settling this one by alignment would be the point at which it became
+a style guide.
+
+**Live sessions.** A semantic collision rather than a naming one, and
+the measurement is wrong in kerbside today.
+`kerbside_proxy_active_connections` is incremented once per accepted
+stream, in `handle_connection` (`rust/kerbside-proxy/src/`
+`session.rs:166`), and SPICE opens a connection per channel, so a
+four-channel client is one `andris_sessions_live` and about four of
+these. Its help string says "Secure SPICE sessions currently being
+relayed", which is not what it counts. The contract reserves
+`sessions_live` for sessions, leaves a gauge of connections named for
+connections, and the help-string fix goes in phase 4's list.
+
+**Bytes on the wire.** `andris_channel_bytes_total{channel}` against
+`kerbside_proxy_bytes_relayed_total{direction}`. Both are bytes on
+the SPICE wire, and where either carries a channel label its values
+are already the lowercase SPICE channel names, so the two trees
+agree on that vocabulary without having been asked to. One stem,
+`bytes_total`, with `channel` and `direction` as labels a component
+adds where it has the dimension: andris writes in one direction,
+kerbside relays in two.
+
+**What else the block settles.** The per-component prefix and the
+registry of prefixes; the unit suffixes (`_total`, `_seconds_total`,
+`_bytes`, and no suffix on a gauge of a count); label names and
+their value sets; that process cost uses the standard `process_*`
+namespace, which andris violates twice today
+(`andris_process_cpu_seconds_total` and
+`andris_process_resident_memory_bytes`); and that session identity is
+never a label in any component, which `andris/docs/running.md` has
+already reasoned out and the contract records rather than
+re-derives.
+
+| Step | Effort | Model | Isolation | Brief for sub-agent |
+|------|--------|-------|-----------|---------------------|
+| 1a | high | opus | none | Write the ack-window and live-sessions reasoning of this section against the sources: `kerbside/docs/performance/ack-window.md`, `kerbside/rust/kerbside-proxy/src/metrics.rs:175-200` and `session.rs:166`, andris's `StatsSnapshot` waits in `andris/src/server/stats.rs`, and the "Three of the summary's figures are deliberately absent" paragraph in `andris/docs/running.md`. The decisions are taken; the step is to ground them or report that a source says otherwise |
+| 1b | medium | sonnet | none | The reserved-stem list and the bytes decision: enumerate every stem the contract reserves, each with the component that defines it today, from the two metrics modules |
+| 1c | medium | sonnet | none | Write `templates/shared-blocks/metric-naming.md`, mirroring `comment-proportion.md`'s shape, to the four mechanical constraints above and the decisions this section records |
+| 1d | low | haiku | none | Add the block to the inventory in `templates/shared-blocks/README.md` as one no check requires yet, naming phase 3 as what will require it |
+
+**Definition of done.** `pre-commit run --all-files` passes, which
+is what runs `CanonicalSharedBlocksTest`. The block states what
+phase 3 implements without phase 3 having to decide anything. Every
+rename the contract implies is listed in phase 4 and counted: on
+today's trees that is andris's two `process_*` metrics, kerbside's
+help string, and whatever the bytes decision costs.
+
+**The risk.** The way this phase fails is by producing a style
+guide: a page that sounds normative, implies both components mean
+the same thing by the same name, and is never held to a case where
+they do not. Ack-window stalling is the case, which is why it is the
+first step rather than the last.
 
 ### 2. A Rust comment masker
 
