@@ -122,7 +122,8 @@ and they live in exactly two files, counted from the trees on
   registered through four local helpers (`counter`,
   `seconds_counter`, `gauge`, `register`) and a labelled-vector
   helper over `IntCounterVec::new(Opts::new(name, help), &[label])`.
-* `kerbside/rust/kerbside-proxy/src/metrics.rs` -- twelve, all
+* `kerbside/rust/kerbside-proxy/src/metrics.rs` -- twelve in
+  source and eleven in a default build, all
   `kerbside_proxy_*`, registered through `IntCounter::new`,
   `IntCounterVec::new(Opts::new(...))` and a local
   `int_counter_vec(...)`, into a process-wide `Registry` held in a
@@ -322,48 +323,142 @@ it -- all three repositories are ours. It means a decision recorded
 here and the matching rename accepted in those repositories, which is
 phase 4 rather than a consultation.
 
-**Ack-window stalling.** Kerbside follows spice-server's window from
-the wire and cannot see which gate paced anything. Andris knows, and
-splits `window_wait` from `budget_wait` because which gate paced the
-link is the number's value. The contract declares them not the same
-measurement and renames neither: kerbside keeps
-`kerbside_proxy_ack_window_stalls_total{channel}` as a figure
-observed from outside, andris exports its two waits under their own
-stems, and the contract says in writing that a reader must not add
-them. A contract has to be able to say that two things differ;
-settling this one by alignment would be the point at which it became
-a style guide.
+**Ack-window stalling.** The two sides do not share a vantage point,
+a server, a threshold or an error direction, and the contract
+declares them different measurements rather than aligning them.
 
-**Live sessions.** A semantic collision rather than a naming one, and
-the measurement is wrong in kerbside today.
+Kerbside reconstructs spice-server's message window from the
+`SET_ACK`, `ACK_SYNC` and `ACK` messages it relays unchanged
+(`rust/kerbside-proxy/src/ackwindow.rs:1-39`). It observes one gate,
+the message ceiling of a server it does not run, and what it cannot
+separate is that gate's stall from its own read-side backpressure:
+the relay counts a message once it has read the whole of it, where
+spice-server counted it on handing it to the socket, so the figures
+are a lower bound by construction. Andris is itself the server being
+gated, and its two waits are its own sender's
+(`andris/src/server/channel.rs:726-729` and `:777-779`). Their
+predicates differ as well: spice-server blocks above `2W`, where `W`
+is 20 or 40, while andris blocks at a fixed
+`MAX_UNACKED_MESSAGES = 41` whatever window it asked for
+(`channel.rs:43-47`), and its display channel asks for 4
+(`display.rs:181`). The split between `window_wait` and
+`budget_wait` is deliberate and the reason is in the source: "a
+frame can be held by either gate, and one figure covering both would
+not say which of them paces a link" (`stats.rs:322-326`). The byte
+budget is andris's own invention, and spice-server flow-controls in
+messages rather than bytes, so kerbside has no second gate to
+confuse. The contract therefore reserves stems for both waits,
+records that a reader must not add either to kerbside's stall
+figures, and records in the same breath that a per-channel seconds
+total sums across channels and can exceed the interval it covers
+(`stats.rs:302-306`), which is true of kerbside's labelled seconds
+once a reader adds the labels.
+
+One thing the plan believed, from `andris/docs/running.md:1221-1226`,
+is false: the waits are not means over a session. That paragraph
+lists them with `capture`, `encode`, `ack lag` and `ping` as means
+that do not add across sessions and would want histograms, but the
+summary prints the waits as a count and a whole-millisecond total
+(`stats.rs:673-676`) and uses `mean()` only for the others. So the
+waits do add across sessions, and they are exportable as the same
+`_total` plus `_seconds_total` pair kerbside already uses. The
+consequences are the contract's: the unit is seconds, not the
+milliseconds the log prints; exporting them is new code in andris
+rather than a rename, because `Stats` is one session's and the waits
+have no process-wide mirror the way `bytes_sent` does; and
+`running.md`'s sentence is wrong and is in phase 4's list.
+
+**Live sessions.** A semantic collision rather than a naming one,
+and the measurement is misdescribed in kerbside today.
 `kerbside_proxy_active_connections` is incremented once per accepted
-stream, in `handle_connection` (`rust/kerbside-proxy/src/`
-`session.rs:166`), and SPICE opens a connection per channel, so a
-four-channel client is one `andris_sessions_live` and about four of
-these. Its help string says "Secure SPICE sessions currently being
-relayed", which is not what it counts. The contract reserves
-`sessions_live` for sessions, leaves a gauge of connections named for
-connections, and the help-string fix goes in phase 4's list.
+TLS stream, before the link message is read
+(`rust/kerbside-proxy/src/listen.rs:184-207` into
+`session.rs:159-166`), and one stream is one channel:
+`handle_connection` reads one link message and maps one channel type
+(`session.rs:168-193`), and the session registry's own doc comment
+says "A SPICE session is several channels, each its own
+connection/task" (`session.rs:49-66`). Andris's `andris_sessions_live`
+is `SessionRegistry::len()` read at scrape time
+(`andris/src/server/metrics.rs:414-418`), where a session is one
+client holding the desktop and its channels link to the existing
+session rather than making one (`session.rs:604-614`). A
+four-channel client is therefore one `andris_sessions_live` and four
+of kerbside's, and not reliably four at that: a load balancer may
+place other channels of the same session on another node
+(`session.rs:60-64`), so one node's gauge is not a whole number of
+sessions even in principle.
 
-**Bytes on the wire.** `andris_channel_bytes_total{channel}` against
-`kerbside_proxy_bytes_relayed_total{direction}`. Both are bytes on
-the SPICE wire, and where either carries a channel label its values
-are already the lowercase SPICE channel names, so the two trees
-agree on that vocabulary without having been asked to. One stem,
-`bytes_total`, with `channel` and `direction` as labels a component
-adds where it has the dimension: andris writes in one direction,
-kerbside relays in two.
+The help string, "Secure SPICE sessions currently being relayed", is
+wrong twice: it counts channel connections rather than sessions, and
+it counts them from TLS accept through teardown, including
+connections that fail the handshake, are refused for missing
+capabilities or have their ticket denied, none of which relays a
+byte. The module's own doc comment already says the accurate thing.
+The contract reserves `sessions` and `sessions_live` for sessions,
+leaves a gauge of connections named for connections, and phase 4
+carries a help-string fix and a rename -- but **not** a change to
+what is incremented, because the shutdown drain waits on this gauge
+reaching zero (`metrics.rs:329-333`) and needs a count of
+connections.
 
-**What else the block settles.** The per-component prefix and the
-registry of prefixes; the unit suffixes (`_total`, `_seconds_total`,
-`_bytes`, and no suffix on a gauge of a count); label names and
-their value sets; that process cost uses the standard `process_*`
-namespace, which andris violates twice today
-(`andris_process_cpu_seconds_total` and
-`andris_process_resident_memory_bytes`); and that session identity is
-never a label in any component, which `andris/docs/running.md` has
-already reasoned out and the contract records rather than
-re-derives.
+**Bytes on the wire.** `andris_channel_bytes_total{channel}` and
+`kerbside_proxy_bytes_relayed_total{direction}` count the same
+thing, and count it the same way: framed SPICE messages including
+the 6-byte mini header, from the same protocol crate, with no TLS or
+TCP framing (`andris/src/server/channel.rs:405-409`,
+`kerbside/rust/kerbside-proxy/src/relay.rs:388-391`). Andris counts
+every framed message it writes; kerbside counts only frames it
+forwards, so a firewalled drop is bytes on no wire and is absent
+from both. One stem, with `channel` and `direction` as labels a
+component carries where it has the dimension: andris writes in one
+direction, kerbside relays in two, and kerbside's relay already
+takes its channel type (`relay.rs:110-118`) so the label is
+reachable there without new plumbing. The stem is `bytes` rather
+than `bytes_relayed`, which is also the more honest name under the
+`transcode` feature, where the server-to-client bytes on a
+transcoded display channel are messages the transcoder generated
+rather than bytes relayed from the backend.
+
+**What else the block settles.**
+
+* The per-component prefix and the registry of prefixes: `andris_`
+  and `kerbside_proxy_` today.
+* The unit suffixes. The legal set is `_total`, `_seconds_total`,
+  `_bytes`, `_bytes_total`, and no suffix on a gauge of a count.
+  `_bytes_total` has to be in the set: four of the fleet's thirty
+  names already end that way, it is the Prometheus convention for a
+  counter of bytes, and the first draft of this plan left it out and
+  thereby made its own bytes decision unspellable.
+* The stem-boundary rule, because phase 3's variant check needs one:
+  a name is prefix, stem and the longest trailing match from the
+  suffix set, with the stem kept whole and neither singularised nor
+  reordered. Under that rule the thirty metrics have thirty distinct
+  stems and no stem is spelled by both components -- every overlap
+  in this section is conceptual rather than literal.
+* The reserved-stem list, which is those thirty plus the two andris
+  waits, reserved though nothing defines them yet. Two pairs in it
+  are near-variants by construction and the contract has to say they
+  are deliberate: `ack_window_stalls` against
+  `ack_window_stalled`, which are a count and a duration of one
+  thing, and andris's plural counts against its singular modifiers
+  (`draws` against `draw_bytes`, `streams_created` against
+  `stream_frames`).
+* Label names and their value sets. A `channel` label takes the
+  lowercase SPICE channel names as `ChannelType::name()` spells
+  them, and each metric documents its own subset rather than the
+  contract enumerating one set that is right for neither component:
+  andris's five are fixed, kerbside's firewall label takes any of
+  the eleven, and its ack-window label takes `display` and `cursor`.
+  No label value set in either component is unbounded today, and the
+  contract forbids one that is.
+* That process cost uses the standard `process_*` namespace, which
+  andris violates twice.
+* That session identity is never a label in any component, which
+  `andris/docs/running.md` has already reasoned out and the contract
+  records rather than re-derives.
+* That containment is not addition: `draw_bytes` and `stream_bytes`
+  are subsets of `channel_bytes`, so a reader summing them with it
+  double counts.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
@@ -375,15 +470,42 @@ re-derives.
 **Definition of done.** `pre-commit run --all-files` passes, which
 is what runs `CanonicalSharedBlocksTest`. The block states what
 phase 3 implements without phase 3 having to decide anything. Every
-rename the contract implies is listed in phase 4 and counted: on
-today's trees that is andris's two `process_*` metrics, kerbside's
-help string, and whatever the bytes decision costs.
+rename the contract implies is listed in phase 4 and counted.
 
 **The risk.** The way this phase fails is by producing a style
 guide: a page that sounds normative, implies both components mean
 the same thing by the same name, and is never held to a case where
 they do not. Ack-window stalling is the case, which is why it is the
 first step rather than the last.
+
+**Execution notes** (2026-12-23, AEDT).
+
+- Back brief answered: the contract declares ack-window stalling two
+  different measurements and renames neither; the criterion lands
+  failing, so phase 3 runs before phase 4; the contract governs the
+  exposition only, not the structured record's field names; and it is
+  canonical as a shared block embedded in each component's own
+  documentation. Open questions 2 and 4 were taken at their defaults
+  without being asked: renaming is an accepted break, and the weekly
+  criterion is worth building.
+- Steps 1a and 1b ran in parallel. Neither writes to the worktree --
+  each reported into its own scratch file and the management session
+  wrote the prose -- so the rule that two steps sharing one tree run
+  in sequence did not bind them. 1c and 1d write to the tree and ran
+  after both, in sequence.
+- 1a disproved one of this section's own claims and one of
+  `running.md`'s. The waits are a count and a total rather than
+  means, so they are exportable as counters; and this section's
+  reason for kerbside's blindness was wrong, since the server it
+  watches has no byte gate to be blind to.
+- 1b disproved the first draft's bytes decision: `_bytes_total` was
+  not in the suffix set the same paragraph relied on. The set now
+  carries it.
+- The twelve kerbside metrics are twelve in source and eleven in a
+  default build: `kerbside_proxy_transcode_unsupported_total` is
+  behind the `transcode` feature. Phase 3 has to decide whether the
+  criterion reads a feature-gated definition, which it will, since it
+  reads source rather than a live exposition.
 
 ### 2. A Rust comment masker
 
@@ -464,6 +586,34 @@ branch as part of the pull request that lands it, per
 `plan-push-audit-phase`. The driver is the consistency issue the
 first scheduled run after phase 3 files in each, closed through
 `consistency-fix`, rather than a sweep somebody has to remember.
+
+Phase 1 counted what the contract costs those two repositories: three
+renames and four documentation fixes, plus the block itself in each
+component's host file.
+
+* andris: `andris_process_cpu_seconds_total` and
+  `andris_process_resident_memory_bytes` become the standard
+  `process_cpu_seconds_total` and `process_resident_memory_bytes`.
+* kerbside: `kerbside_proxy_bytes_relayed_total` becomes
+  `kerbside_proxy_bytes_total`, gaining the `channel` label the
+  relay can already supply (`relay.rs:110-118`).
+* andris: the sentence in `docs/running.md` listing the waits among
+  the means. They are a count and a total, so the reason they are
+  absent from the exposition is that nothing mirrors them to the
+  registry, not that they would want a histogram.
+* kerbside: the help string on `kerbside_proxy_active_connections`,
+  which says sessions and relayed and means channel connections from
+  TLS accept through teardown. The value it counts does not change.
+* kerbside: the `rule` label's values in the doc comment above
+  `FIREWALL_VERDICTS_TOTAL`, which lists two where `Rule` has four
+  (`size_cap` and `rate_cap` arrived later), and the same metric in
+  `docs/configuration.md`, which documents no label values at all.
+
+The two waits are not in this list. Exporting them is new code in
+andris, since `Stats` is per-session and they have no process-wide
+mirror, and that belongs to `PLAN-telemetry` rather than here; what
+this plan does is reserve their stems so that the export, when it
+comes, has one spelling to use.
 
 Andris's `docs/plans/PLAN-telemetry.md` is amended in the same work:
 its phase 4 states the Rust-and-Python premise this plan disproves,
