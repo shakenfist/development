@@ -17,7 +17,8 @@ import urllib.parse
 
 from audit.check import Check
 from audit.files import (
-    iter_doc_content_files, iter_docs_markdown_files, require_tracked_paths,
+    WALK_SKIP, iter_doc_content_files, iter_docs_markdown_files,
+    require_tracked_paths, template_python_blobs,
 )
 from audit.text.markdown import (
     MD_LINK_RE, MD_REFDEF_RE, blank_generated_blocks, iter_fenced_blocks,
@@ -109,6 +110,13 @@ READING_GUIDE_PATH = 'docs/reading-guide.md'
 #: Shell is deliberately absent. A tree of helper scripts in tools/ is
 #: not a codebase anybody reads in order, and counting it would put
 #: repositories whose only "source" is CI glue over the threshold.
+#:
+#: The list is a snapshot, not a judgment: it is the languages the
+#: in-scope repositories were measured in, and .tsx, .jsx, .hpp, .cxx
+#: and the other spellings in source-size-ratchet's SOURCE_EXTENSIONS
+#: are absent only because nothing measured uses them. A repository
+#: written in one of them is undercounted and reports N/A, so extend
+#: the list when one is adopted.
 READING_GUIDE_SOURCE_GLOBS = (
     '*.c', '*.cc', '*.cpp', '*.go', '*.h', '*.js', '*.py', '*.rs', '*.ts',
 )
@@ -548,9 +556,12 @@ class ReadingGuide(Check):
 
         tracked = require_tracked_paths(
             repo.path, *READING_GUIDE_SOURCE_GLOBS)
+        templates = template_python_blobs()
         source = [
             path for path in tracked
             if not READING_GUIDE_TEST_PATH_RE.search(path)
+            and not WALK_SKIP.intersection(path.split('/'))
+            and repo.read_blob(path) not in templates
         ]
         if len(source) < READING_GUIDE_MIN_SOURCE_FILES:
             return self.skip(
@@ -580,7 +591,7 @@ class ReadingGuide(Check):
                 'there is no README.md the audit can read, so nothing '
                 'tells a reader arriving at the repository that the '
                 'guide exists')
-        elif not self._readme_links_guide(readme):
+        elif not self._readme_links_guide(repo, readme):
             problems.append(
                 f'README.md does not link {READING_GUIDE_PATH}; a guide '
                 f'nobody is told about is a guide nobody reads')
@@ -591,22 +602,29 @@ class ReadingGuide(Check):
             f'{READING_GUIDE_PATH} exists and README.md links it')
 
     @staticmethod
-    def _readme_links_guide(readme):
-        """Does the README link the reading guide?
+    def _readme_links_guide(repo, readme):
+        """Does the README link this repository's own reading guide?
 
         A link rather than a mention, and the link may be relative or
         absolute: readme-absolute-links is the criterion that insists
-        on absolute, and both spellings end in the same path, so a
-        substring test over the link targets answers either.
+        on absolute, and the audit has to accept both. The target must
+        end at the guide's path (a #fragment is allowed), and an
+        absolute one must name this repository, so another project's
+        guide, which this README is likely to link as an example, does
+        not satisfy it.
 
         Code blocks are stripped for the reason ReadmeStructure strips
         them: a path shown as an example of how to do something is not
         a link a reader can follow.
         """
-        scannable = strip_markdown_code(readme)
+        scannable = blank_generated_blocks(strip_markdown_code(readme))
         targets = [
             match.group(1) for match in MD_LINK_RE.finditer(scannable)
         ] + [
             match.group(1) for match in MD_REFDEF_RE.finditer(scannable)
         ]
-        return any(READING_GUIDE_PATH in target for target in targets)
+        own = re.compile(
+            r'^(?:(?:\./)?|https?://github\.com/[^/]+/'
+            + re.escape(repo.name) + r'/blob/[^/]+/)'
+            + re.escape(READING_GUIDE_PATH) + r'(?:#[^/]*)?$')
+        return any(own.match(target.strip()) for target in targets)

@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import docs_content  # noqa: E402
 from audit.checks import llm_docs as llm_docs_module  # noqa: E402
-from tests.base import CheckTestCase, repo_file  # noqa: E402
+from tests.base import CheckTestCase, repo_file, repo_text  # noqa: E402
 
 
 class ReadmeStructureTest(CheckTestCase):
@@ -101,7 +101,7 @@ class ReadingGuideTest(CheckTestCase):
         self.fixture.commit()
         return self.check(**props)
 
-    def _readme(self, target='https://github.com/shakenfist/x/blob/'
+    def _readme(self, target='https://github.com/shakenfist/testrepo/blob/'
                              'develop/docs/reading-guide.md'):
         return f'# Project\n\nA pitch.\n\n[reading guide]({target})\n'
 
@@ -115,9 +115,9 @@ class ReadingGuideTest(CheckTestCase):
     def test_tests_do_not_count_towards_the_threshold(self):
         """A repository whose test suite is what puts it over the line.
 
-        Thirty files, all of them tests, is twenty-four source files
-        and so under the threshold -- which is the distinction the
-        count exists to make.
+        Fifty-four tracked files, thirty of them tests, is twenty-four
+        source files and so under the threshold -- which is the
+        distinction the count exists to make.
         """
         self.fresh_fixture()
         self.fixture.init_git()
@@ -177,6 +177,77 @@ class ReadingGuideTest(CheckTestCase):
         result = self.assert_fail(self._check(None, None, sources=30))
         self.assertIn('no docs/reading-guide.md', result['details'])
         self.assertIn('no README.md', result['details'])
+
+    def test_shell_does_not_count_towards_the_threshold(self):
+        self.fresh_fixture()
+        self.fixture.init_git()
+        self.fixture.write_all({
+            f'tools/step{n}.sh': 'true\n' for n in range(30)
+        })
+        self.fixture.commit()
+        self.assert_skip(self.check(), containing='0 non-test')
+
+    def test_vendored_and_template_copies_do_not_count(self):
+        self.fresh_fixture()
+        self.fixture.init_git()
+        self.fixture.write_all({
+            f'vendor/lib/mod{n}.py': 'x = 1\n' for n in range(20)
+        })
+        self.fixture.write_all({
+            f'src/module{n}.py': 'x = 1\n' for n in range(10)
+        })
+        self.fixture.commit()
+        self.assert_skip(self.check(), containing='10 non-test')
+
+    def test_reference_style_readme_link_counts(self):
+        readme = ('# Project\n\nA pitch, see the [guide].\n\n'
+                  '[guide]: docs/reading-guide.md\n')
+        self.assert_pass(self._check(self.GUIDE, readme, sources=30))
+
+    def test_a_fragment_on_the_link_counts(self):
+        self.assert_pass(
+            self._check(self.GUIDE,
+                        self._readme('docs/reading-guide.md#start'),
+                        sources=30))
+
+    def test_another_repositorys_guide_does_not_count(self):
+        readme = self._readme('https://github.com/shakenfist/andris/blob/'
+                              'develop/docs/reading-guide.md')
+        self.assert_fail(self._check(self.GUIDE, readme, sources=30),
+                         containing='does not link')
+
+    def test_a_path_that_only_starts_like_the_guide_does_not_count(self):
+        self.assert_fail(
+            self._check(self.GUIDE,
+                        self._readme('docs/reading-guide.md.bak'),
+                        sources=30),
+            containing='does not link')
+
+    def test_an_unreadable_guide_is_reported_as_absent(self):
+        self.fresh_fixture()
+        self.fixture.init_git()
+        self.fixture.write_all({
+            f'src/module{n}.py': 'x = 1\n' for n in range(30)
+        })
+        self.fixture.write('README.md', self._readme())
+        os.makedirs(os.path.join(self.fixture.path,
+                                 'docs', 'reading-guide.md'))
+        self.fixture.commit()
+        self.assert_fail(
+            self.check(),
+            containing='no docs/reading-guide.md that the audit can read')
+
+    def test_the_thresholds_match_the_specification(self):
+        spec = repo_text('docs', 'audits', 'reading-guide.md')
+        self.assertIn(f'**{docs_content.READING_GUIDE_MIN_LINES} lines**',
+                      spec)
+        self.assertIn(
+            f'**{docs_content.READING_GUIDE_MIN_SOURCE_FILES} or more '
+            f'tracked', spec)
+
+    def test_the_criterion_is_listed_in_the_index(self):
+        index = repo_text('docs', 'audits', 'README.md')
+        self.assertIn('[reading-guide.md](reading-guide.md)', index)
 
     def test_an_unlistable_index_is_a_tool_failure(self):
         self.fresh_fixture()

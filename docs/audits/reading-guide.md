@@ -33,6 +33,13 @@ opening the four files, and a document about it would be ceremony. A
 docs-only repository reports N/A too -- there is no codebase to read
 in order.
 
+Vendored trees (`vendor/`, `third_party/`, `node_modules/`) and
+byte-identical copies of the fleet's own tooling are not counted
+either: they are not the repository's code to read. The extension list
+is the languages the in-scope repositories were measured in, not a
+judgment about others; add `.tsx`, `.hpp` and the like when a
+repository written in them is adopted.
+
 Shell is deliberately not counted. A tree of helper scripts in
 `tools/` is not a codebase anybody reads in order, and counting it
 would put repositories whose only source is CI glue over the
@@ -114,6 +121,18 @@ pitch. The `reading-guide-discipline` shared block carries it, in the
 documentation-review section of each repository's `PUSH-AUDIT.md` (see
 the [push-audit](push-audit.md) audit), and carries the refactor rule
 above with it.
+
+## Rollout cost
+
+Measured on 2026-12-23, the threshold puts ten repositories in scope
+and leaves thirteen out. This repository is one of the ten: it has
+well over 25 tracked non-test source files under `scripts/`, no
+`docs/reading-guide.md` and no README link, so it fails the criterion
+from the first scheduled run and gets a `Reading guide` issue like any
+other. Writing its guide is tracked separately from the change that
+adds the criterion. Which of the other nine already comply is not
+recorded here: the compliance page below is the count, and it is
+regenerated on every run.
 
 ## Template
 
