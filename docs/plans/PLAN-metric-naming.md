@@ -413,8 +413,12 @@ from both. One stem, with `channel` and `direction` as labels a
 component carries where it has the dimension: andris writes in one
 direction, kerbside relays in two, and kerbside's relay already
 takes its channel type (`relay.rs:110-118`) so the label is
-reachable there without new plumbing. The stem is `bytes` rather
-than `bytes_relayed`, which is also the more honest name under the
+reachable there without new plumbing. The stem is the one andris
+already spells, `channel`, and kerbside's name becomes
+`kerbside_proxy_channel_bytes_total`. Writing it as
+`kerbside_proxy_bytes_total` instead, which this plan said first,
+leaves no stem at all once `_bytes_total` is stripped. Taking
+andris's spelling is also the more honest name under the
 `transcode` feature, where the server-to-client bytes on a
 transcoded display channel are messages the transcoder generated
 rather than bytes relayed from the backend.
@@ -432,17 +436,22 @@ rather than bytes relayed from the backend.
 * The stem-boundary rule, because phase 3's variant check needs one:
   a name is prefix, stem and the longest trailing match from the
   suffix set, with the stem kept whole and neither singularised nor
-  reordered. Under that rule the thirty metrics have thirty distinct
-  stems and no stem is spelled by both components -- every overlap
-  in this section is conceptual rather than literal.
-* The reserved-stem list, which is those thirty plus the two andris
-  waits, reserved though nothing defines them yet. Two pairs in it
-  are near-variants by construction and the contract has to say they
-  are deliberate: `ack_window_stalls` against
-  `ack_window_stalled`, which are a count and a duration of one
-  thing, and andris's plural counts against its singular modifiers
-  (`draws` against `draw_bytes`, `streams_created` against
-  `stream_frames`).
+  reordered. The suffix carries the unit, so the stem of
+  `andris_channel_bytes_total` is `channel`. Under that rule the
+  thirty metrics reserve twenty-seven stems: two reserve nothing
+  under a component prefix, being the ones that move to the
+  standard `process_*` namespace, and one predates the rule and is
+  renamed onto a stem already reserved. No stem is spelled by both
+  components today, so every overlap in this section is conceptual
+  rather than literal.
+* The reserved-stem list, which is those twenty-seven plus the two
+  andris waits, reserved though nothing defines them yet: twenty-nine
+  rows. Two pairs in it are near-variants by construction and the
+  contract has to say they are deliberate, or a later reader will
+  tidy one away: `ack_window_stalls` against `ack_window_stalled`,
+  which are a count and a duration of one thing, and andris's plural
+  counts against the singulars that carry their size (`draws`
+  against `draw`, `streams_created` against `stream`).
 * Label names and their value sets. A `channel` label takes the
   lowercase SPICE channel names as `ChannelType::name()` spells
   them, and each metric documents its own subset rather than the
@@ -456,8 +465,9 @@ rather than bytes relayed from the backend.
 * That session identity is never a label in any component, which
   `andris/docs/running.md` has already reasoned out and the contract
   records rather than re-derives.
-* That containment is not addition: `draw_bytes` and `stream_bytes`
-  are subsets of `channel_bytes`, so a reader summing them with it
+* That containment is not addition: `andris_draw_bytes_total` and
+  `andris_stream_bytes_total` are subsets of
+  `andris_channel_bytes_total`, so a reader summing them with it
   double counts.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
@@ -595,8 +605,9 @@ component's host file.
   `andris_process_resident_memory_bytes` become the standard
   `process_cpu_seconds_total` and `process_resident_memory_bytes`.
 * kerbside: `kerbside_proxy_bytes_relayed_total` becomes
-  `kerbside_proxy_bytes_total`, gaining the `channel` label the
-  relay can already supply (`relay.rs:110-118`).
+  `kerbside_proxy_channel_bytes_total`, the stem andris already
+  spells, gaining the `channel` label the relay can already supply
+  (`relay.rs:110-118`) and keeping its `direction`.
 * andris: the sentence in `docs/running.md` listing the waits among
   the means. They are a count and a total, so the reason they are
   absent from the exposition is that nothing mirrors them to the

@@ -1,0 +1,106 @@
+<!-- shared-block: metric-naming v1 -->
+Metric naming (shared block; do not edit -- the canonical
+copy lives in shakenfist/development at
+`templates/shared-blocks/metric-naming.md`):
+
+- This rule gives every component's Prometheus exposition one
+  vocabulary, so a reader holding two expositions side by side can
+  tell which numbers are the same number and which only look alike.
+  It governs the exposition only, not the field names of any
+  structured log record.
+- A name is `<prefix><stem><unit suffix>`. The legal unit suffixes
+  are `_total` for a counter, `_seconds_total` for a counter of
+  time, `_bytes_total` for a counter of bytes, `_bytes` for a gauge
+  of bytes, and no suffix on a gauge of a count. The suffix is the
+  longest trailing match from that set, so the stem of
+  `andris_channel_bytes_total` is `channel`. The stem is what
+  remains, kept whole: neither singularised nor reordered.
+- The registered prefixes are `andris_` and `kerbside_proxy_`. A
+  new component registers its own by amending the canonical copy of
+  this block, never its own copy of it.
+- Every label's value set is a closed enumeration; an unbounded or
+  random value is forbidden. A `channel` label takes the lowercase
+  SPICE channel names as the protocol crate's `ChannelType::name()`
+  spells them, and each metric documents its own subset rather than
+  this block enumerating one set. Session identity is never a
+  label: a session id is random and a server sees many, so a label
+  of one grows the series set without bound. The exposition names
+  no secret.
+- Process cost uses the standard bare `process_*` namespace
+  (`process_cpu_seconds_total`, `process_resident_memory_bytes`),
+  not a component prefix in front of it.
+- A new stem must not be a differently-spelled variant of a
+  reserved one. Reserved stems, with the component that defines
+  each today:
+
+  | Stem | A name using it | Defined by |
+  |------|-----------------|------------|
+  | `frames` | `andris_frames_total` | andris |
+  | `refreshes` | `andris_refreshes_total` | andris |
+  | `streams_created` | `andris_streams_created_total` | andris |
+  | `streams_destroyed` | `andris_streams_destroyed_total` | andris |
+  | `stream_frames` | `andris_stream_frames_total` | andris |
+  | `stream` | `andris_stream_bytes_total` | andris |
+  | `stream_server_drops` | `andris_stream_server_drops_total` | andris |
+  | `audio_frames` | `andris_audio_frames_total` | andris |
+  | `audio_drops` | `andris_audio_drops_total` | andris |
+  | `audio_starts` | `andris_audio_starts_total` | andris |
+  | `audio_stops` | `andris_audio_stops_total` | andris |
+  | `sessions` | `andris_sessions_total` | andris |
+  | `sessions_live` | `andris_sessions_live` | andris |
+  | `draws` | `andris_draws_total` | andris |
+  | `draw` | `andris_draw_bytes_total` | andris |
+  | `channel` | `andris_channel_bytes_total` | andris |
+  | `window_wait` | none yet | andris (reserved, undefined) |
+  | `budget_wait` | none yet | andris (reserved, undefined) |
+  | `active_connections` | `kerbside_proxy_active_connections` | kerbside_proxy |
+  | `connections` | `kerbside_proxy_connections_total` | kerbside_proxy |
+  | `authorized` | `kerbside_proxy_authorized_total` | kerbside_proxy |
+  | `denied` | `kerbside_proxy_denied_total` | kerbside_proxy |
+  | `firewall_verdicts` | `kerbside_proxy_firewall_verdicts_total` | kerbside_proxy |
+  | `ack_window_set` | `kerbside_proxy_ack_window_set_total` | kerbside_proxy |
+  | `ack_window_messages` | `kerbside_proxy_ack_window_messages_total` | kerbside_proxy |
+  | `ack_window_acks` | `kerbside_proxy_ack_window_acks_total` | kerbside_proxy |
+  | `ack_window_stalls` | `kerbside_proxy_ack_window_stalls_total` | kerbside_proxy |
+  | `ack_window_stalled` | `kerbside_proxy_ack_window_stalled_seconds_total` | kerbside_proxy |
+  | `transcode_unsupported` | `kerbside_proxy_transcode_unsupported_total` | kerbside_proxy |
+
+  One name predates this rule and is not reserved:
+  `kerbside_proxy_bytes_relayed_total` counts what `channel` names,
+  spelled backwards and without the channel label its relay already
+  knows. It is renamed to the reserved stem, and until it is the
+  audit reports it.
+
+  Two near-variants are deliberate; do not "fix" them.
+  `ack_window_stalls` and `ack_window_stalled` are a count and a
+  duration of one thing. andris's plural counts, `draws` and
+  `streams_created`, sit beside the singulars `draw` and `stream`,
+  which are the bytes of the same things: the plural counts them
+  and the singular carries their size.
+- Some names look alike and are different measurements. A reader
+  must not equate them:
+  - Ack-window stalling. kerbside's `ack_window_stalls` and
+    `ack_window_stalled` are an observed lower bound, inferred from
+    the wire by a relay that does not run the server it watches.
+    andris's `window_wait` and `budget_wait` are the server's own
+    sender waits, against its own thresholds. Never add one to the
+    other. A per-channel seconds total sums across channels, so it
+    can exceed the interval it covers.
+  - Sessions against channel connections. A session is one client
+    holding the desktop and has several channels. A gauge of
+    connections is named for connections, and `sessions` and
+    `sessions_live` are reserved for sessions.
+  - Containment, not addition. `andris_draw_bytes_total` and
+    `andris_stream_bytes_total` are subsets of
+    `andris_channel_bytes_total`, because draw bodies and video
+    frames are written on the display channel; summing them with
+    it double counts.
+- To add a metric: pick the component's prefix; check the stem is
+  not a variant of a reserved one; use a legal suffix; make every
+  label's value set closed; keep session identity out of labels;
+  and document the metric in the component's own metrics
+  documentation.
+- What this rule cannot do: it cannot assert that two components
+  mean the same thing by the same name. Only review can, and a name
+  that passes every rule here can still be the wrong name.
+<!-- shared-block-end -->
