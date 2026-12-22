@@ -973,8 +973,12 @@ script, whichever identity pushes it.
 
 It commits to the branch rather than raising a pull request, which
 is the one place this automation writes without review. Prune is
-fail-safe by construction -- it can only remove marks, never add or
-refresh them -- and a pull request would leave `REVIEWS.md` wrong
+fail-safe by construction. `prune` can only remove marks, and
+`import`, which the same workflow runs and commits alongside it, only
+records a mark whose signed introducing commit it has verified in this
+repository (`REVIEWS.md` shows any `--no-verify` escape). The
+attestation lives in the signed stamp commits, not in the automation's
+commit. A pull request would leave `REVIEWS.md` wrong
 for as long as it waited to merge, which is the whole of what the
 automation exists to correct. An open pull request touching
 `.vscode/*.weaudit*` also conflicts with any review session

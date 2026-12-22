@@ -114,13 +114,22 @@ second is the common ordering rather than the exception.
 Never edit an embedded copy directly; fix the canonical file and
 re-copy it.
 
+A canonical block edited *without* a version bump is misattributed
+rather than missed: `validate_shared_blocks` compares versions and
+wording in an if/elif, so equal versions fall through to the text
+comparison and every repository carrying the old wording is told its
+copy has drifted, accused of a local edit it never made when the fix
+is to pull the canonical file. `ff92357` is the worked example, and
+[shakenfist/development#615](https://github.com/shakenfist/development/issues/615)
+tracks it.
+
 ## Requiring a block in a document
 
 Adding a name to `PUSH_AUDIT_BLOCKS` or `PLAN_TEMPLATE_BLOCKS` in
 `scripts/audit/checks/plans.py` is what makes a block compulsory, and
 it is the line of such a change with the widest consequence: every
 repository not already embedding the block fails the criterion on the
-next morning's run. Four guards in `scripts/tests/test_plans.py` hold
+next scheduled run. Four guards in `scripts/tests/test_plans.py` hold
 the rest of the change in step with it -- the canonical file has to
 exist, the criterion's specification page and this README have to name
 the block, and the test fixture has to carry it.
@@ -146,7 +155,7 @@ is a requirement `development` does not yet meet, and the branch fails
 its own criterion between two of its own commits.
 
 Nothing sweeps the fleet afterwards. The enforcing change ships the
-requirement and the daily run files one issue per repository, each
+requirement and the scheduled run files one issue per repository, each
 closed by a verbatim copy and naming the file to copy it from; the
 `standards-alignment` skill covers the fix. Opening pull requests from
 the enforcing branch instead would put that branch's own push audit in

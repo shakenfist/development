@@ -944,8 +944,9 @@ what the suites use.
 
 Moving a class onto `CheckTestCase` removes duplicated scaffolding,
 not bulk, and no reduction in these files' length should be expected
-of it. The migration of September 2026 moved 30 classes across and cut
-the suite's `TemporaryDirectory()` sites from 112 to 21, while
+of it. Measured over the migration of September 2026 (figures are
+from then, not today's), which moved 30 classes across and cut the
+suite's `TemporaryDirectory()` sites from 112 to 21, while
 `test_plans.py` fell 35 lines and `test_packaging.py` 129. The count
 of per-class `_check` helpers went *up* over it, 20 to 24, on purpose:
 each migrated class keeps one thin helper holding what a compliant

@@ -88,7 +88,8 @@ version of each of:
   carrier even though the audit found plenty. v1 granted the free
   pass only where the audit found nothing, so a plan in the inverted
   ordering had to argue the carve-out in prose outside the conditions
-  the block stated, which one plan's push audit duly did (#163).
+  the block stated, which one plan's push audit duly did
+  ([shakenfist/development#163](https://github.com/shakenfist/development/issues/163)).
 
 Every embedded block must be verbatim and at the current version.
 
