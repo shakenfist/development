@@ -3009,6 +3009,11 @@ class PushAuditTest(CheckTestCase):
             'Code plan reference wording.\n'
             '<!-- shared-block-end -->\n'
         )
+        self.reading_guide_block = (
+            '<!-- shared-block: reading-guide-discipline v1 -->\n'
+            'Reading guide wording.\n'
+            '<!-- shared-block-end -->\n'
+        )
         for name, block in (
             ('readme-discipline', self.readme_block),
             ('llm-doc-discipline', self.llm_doc_block),
@@ -3020,6 +3025,7 @@ class PushAuditTest(CheckTestCase):
             ('path-traversal-review', self.path_block),
             ('python-version-discipline', self.python_block),
             ('functional-test-coverage', self.tests_block),
+            ('reading-guide-discipline', self.reading_guide_block),
         ):
             with open(
                 os.path.join(self.blocks_dir, f'{name}.md'), 'w'
@@ -3031,7 +3037,7 @@ class PushAuditTest(CheckTestCase):
             f'{self.size_block}\n{self.code_refs_block}\n'
             f'{self.phase_block}\n'
             f'{self.path_block}\n{self.python_block}\n'
-            f'{self.tests_block}'
+            f'{self.tests_block}\n{self.reading_guide_block}'
         )
 
     def _check(self, files):
@@ -3277,6 +3283,14 @@ class PushAuditTest(CheckTestCase):
         # Like source-file-size, naming the block here marks every
         # repository carrying a PUSH-AUDIT.md without it non-compliant.
         self.assertIn('plan-references-in-code', PUSH_AUDIT_BLOCKS)
+
+    def test_reading_guide_discipline_is_required(self):
+        # Named here for the same reason and at the same cost: the
+        # block carries the half of the reading-guide criterion no
+        # grep can reach -- whether the guide still describes the
+        # code, and whether what it had to explain should have been
+        # refactored instead.
+        self.assertIn('reading-guide-discipline', PUSH_AUDIT_BLOCKS)
 
     def test_every_required_block_has_a_canonical_copy(self):
         # A name in the list with no file under

@@ -96,18 +96,24 @@ Nothing else in the fleet forces somebody to state, in order and in
 prose, what each part of the system is for; and a design that cannot
 survive being stated that way has already told you something. The
 audit cannot measure this -- it is exactly the judgment the proxies
-above stand in for -- so it is the guide's author who is asked to
-notice, and `docs/audits/README.md` under "Beyond the audits" is the
-standing invitation to act on it with a large refactor rather than a
-footnote.
+above stand in for -- so it is asked of a person instead: the
+`reading-guide-discipline` shared block puts it to the documentation
+reviewer on every push, as a finding to size and place rather than a
+blocker on the branch in hand. `docs/audits/README.md` under "Beyond
+the audits" is the standing invitation to act on it with a large
+refactor rather than a footnote.
 
 ## What this does not cover
 
 Whether the guide is current, whether its order is the useful one, and
 whether it covers the code that matters are all unmeasured. A guide
-rots the way any document does; keeping it honest is a review
-question, and the same push-time review that holds `README.md` to its
-pitch is where a change that invalidates the guide should be caught.
+rots the way any document does, and a guide describing files a branch
+moved is worse than none -- so keeping it honest is a review question,
+delegated to the same push-time review that holds `README.md` to its
+pitch. The `reading-guide-discipline` shared block carries it, in the
+documentation-review section of each repository's `PUSH-AUDIT.md` (see
+the [push-audit](push-audit.md) audit), and carries the refactor rule
+above with it.
 
 ## Template
 

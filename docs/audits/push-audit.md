@@ -9,9 +9,10 @@ Repositories that carry a pre-push audit runbook must:
   before pushing rather than a template that gets copied, and
   `-TEMPLATE` is reserved for true templates like `PLAN-TEMPLATE.md`;
 * embed the current **`readme-discipline`**, **`llm-doc-discipline`**,
-  **`diagram-discipline`** and **`plan-phase-references`** shared
-  blocks in its documentation-review section (see the
-  `readme-structure`, `llm-doc-structure`, `diagram-format` and
+  **`diagram-discipline`**, **`reading-guide-discipline`** and
+  **`plan-phase-references`** shared blocks in its
+  documentation-review section (see the `readme-structure`,
+  `llm-doc-structure`, `diagram-format`, `reading-guide` and
   `plan-phase-references` audits for the policies they enforce);
 * embed the current **`comment-proportion`** shared block in its
   code-quality review section;
@@ -109,6 +110,24 @@ documentation reviewer that "`README.md` reflects any new features",
 which is the exact feedback loop that bloats READMEs.
 
 ### Recently enforced
+
+**`reading-guide-discipline` became a required block on 2026-12-23**,
+with the [reading-guide](reading-guide.md) criterion that it carries
+the judgment half of. That criterion can see whether
+`docs/reading-guide.md` exists and whether `README.md` links it; it
+cannot see whether the guide still describes the code, and a guide
+describing files a branch moved is worse than none. So the block
+puts the guide in front of the documentation reviewer on every push,
+and carries one rule that is not about documentation at all: if the
+guide has to explain something that makes no sense, the finding is in
+the code, and the refactor is raised as a finding of its own rather
+than written around. A reading guide is the cheapest structural
+review a project gets, and that is the point at which the review
+happens. The fix for a non-compliant repository is a verbatim copy of
+`templates/shared-blocks/reading-guide-discipline.md`, and a
+repository too small for the `reading-guide` criterion still carries
+the block: the push audit is where it would find out that it has
+grown past it.
 
 **`comment-proportion` moved to v2** under
 [PLAN-comment-discipline.md](../plans/PLAN-comment-discipline.md).
