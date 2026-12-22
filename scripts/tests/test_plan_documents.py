@@ -797,7 +797,7 @@ class PlanPhaseLandingBlockTest(unittest.TestCase):
 
     v1 granted that only where the audit found nothing, and assumed
     the findings pull request lands after the audit phase merges so it
-    can carry the cell. PLAN-review-coverage's phase 6 inverted the
+    can carry the cell. One plan's push audit inverted the
     ordering -- both findings pull requests landed while the audit
     phase was still in review -- which left the last row Complete with
     an empty cell and no carrier, and the carve-out had to be argued
