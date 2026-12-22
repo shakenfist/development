@@ -329,10 +329,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/review-coverage.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/review-scope-completeness.md",
       "author": "mikal"
     },
@@ -502,10 +498,6 @@
     },
     {
       "path": "docs/audits/plan-retirement.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/plan-audit-phase.md",
       "author": "mikal"
     },
     {
@@ -749,10 +741,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_plan_blocks.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_templates.py",
       "author": "mikal"
     },
@@ -766,10 +754,6 @@
     },
     {
       "path": "scripts/audit/checks/plan_blocks.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/plan-shared-blocks.md",
       "author": "mikal"
     },
     {
@@ -818,10 +802,6 @@
     },
     {
       "path": "docs/audits/moving-ref-source-protection.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/plan-template.md",
       "author": "mikal"
     },
     {
@@ -977,10 +957,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/push-audit.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/renovate-measurement.md",
       "author": "mikal"
     },
@@ -1025,10 +1001,6 @@
       "author": "mikal"
     },
     {
-      "path": "PUSH-AUDIT.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/github_config.py",
       "author": "mikal"
     },
@@ -1054,10 +1026,6 @@
     },
     {
       "path": "scripts/tests/test_mach33labs_links.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/code-review-tracking.md",
       "author": "mikal"
     },
     {
@@ -1106,10 +1074,6 @@
     },
     {
       "path": "docs/audits/source-size-ratchet.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/consistency-audits.md",
       "author": "mikal"
     },
     {
@@ -1169,14 +1133,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/shared-blocks",
-      "author": "mikal"
-    },
-    {
       "path": "templates/source-size-ratchet/README.md",
       "author": "mikal"
     },
@@ -1214,10 +1170,6 @@
     },
     {
       "path": "scripts/tests/test_metadata.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_plan_documents.py",
       "author": "mikal"
     },
     {
@@ -1261,10 +1213,6 @@
       "author": "mikal"
     },
     {
-      "path": "ARCHITECTURE.md",
-      "author": "mikal"
-    },
-    {
       "path": "tools/fork-lane-survey.py",
       "author": "mikal"
     },
@@ -1286,10 +1234,6 @@
     },
     {
       "path": ".pre-commit-config.yaml",
-      "author": "mikal"
-    },
-    {
-      "path": "AGENTS.md",
       "author": "mikal"
     },
     {
@@ -1330,10 +1274,6 @@
     },
     {
       "path": "templates/ci-review-automation",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {

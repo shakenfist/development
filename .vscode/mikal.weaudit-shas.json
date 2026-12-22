@@ -97,21 +97,9 @@
       "sha": "be7f546270bb8d566680611aa92de49fb19acbe0",
       "date": "2026-12-21"
     },
-    "AGENTS.md": {
-      "sha": "e6db6e9c765fad88932bd88cb157ea469300dc5d",
-      "date": "2026-12-21"
-    },
-    "ARCHITECTURE.md": {
-      "sha": "d2cc5402cf3e1b19399342e1e90d9fa7d796bd06",
-      "date": "2026-12-21"
-    },
     "PLAN-TEMPLATE.md": {
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
-    },
-    "PUSH-AUDIT.md": {
-      "sha": "4b4894d16b611023e42f686aa9469eb19780eafe",
-      "date": "2026-12-18"
     },
     "README.md": {
       "sha": "7890bfd5883f3c7652e238ee88fe8d95c2ecec5a",
@@ -257,10 +245,6 @@
       "sha": "df7aea389e9120a7e2474dbab10e7a05b302c962",
       "date": "2026-10-05"
     },
-    "docs/audits/plan-audit-phase.md": {
-      "sha": "6e82d2b8322c35161c22f44585caedfc5264f458",
-      "date": "2026-11-15"
-    },
     "docs/audits/plan-history-in-source.md": {
       "sha": "3370f0b20bc11a943a7aaaf8601dad73e737f544",
       "date": "2026-12-01"
@@ -277,25 +261,13 @@
       "sha": "62dc2c35d559d5b87a82c999ed4e1cd10e6e5b25",
       "date": "2026-11-15"
     },
-    "docs/audits/plan-shared-blocks.md": {
-      "sha": "47e379a23d06c74b9efc1c7c256a1b586071ee68",
-      "date": "2026-12-03"
-    },
     "docs/audits/plan-source-references.md": {
       "sha": "f4a5692ebc7df73e1408d526523d5b407ea851e4",
       "date": "2026-10-12"
     },
-    "docs/audits/plan-template.md": {
-      "sha": "05de0594d116b7f24a05e4b5c1dddf1b435c35a1",
-      "date": "2026-12-03"
-    },
     "docs/audits/pre-commit-node-version.md": {
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
-    },
-    "docs/audits/push-audit.md": {
-      "sha": "098d440dba27a4217097727cdfebed08229e79a2",
-      "date": "2026-12-11"
     },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
@@ -340,10 +312,6 @@
     "docs/audits/reusable-workflow-secrets.md": {
       "sha": "2ebc5177a729dd8b6025ea36afdd1b305f7b536f",
       "date": "2026-10-05"
-    },
-    "docs/audits/review-coverage.md": {
-      "sha": "f709bf895e4d9128dd372a7af7405ccfbb40e4b6",
-      "date": "2026-10-19"
     },
     "docs/audits/review-scope-completeness.md": {
       "sha": "69d0195f65c8f013a8002447e85574320e355617",
@@ -420,14 +388,6 @@
     "docs/ci.md": {
       "sha": "552538aaaccd122975a9e69e33e66c02a62a4a76",
       "date": "2026-12-23"
-    },
-    "docs/code-review-tracking.md": {
-      "sha": "1570d3de012bb3f70dd2a1b4c0b10ad22f20918b",
-      "date": "2026-12-18"
-    },
-    "docs/consistency-audits.md": {
-      "sha": "0a49d8cdc71e91de4b40520d10fe57ec0079d685",
-      "date": "2026-12-21"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
@@ -813,14 +773,6 @@
       "sha": "4477ff162d7fd9a3ffb14e31b5979850e23e514f",
       "date": "2026-10-21"
     },
-    "scripts/tests/test_plan_blocks.py": {
-      "sha": "1d04c0a7dba6599bb673106ef72b9dfa6660d511",
-      "date": "2026-12-03"
-    },
-    "scripts/tests/test_plan_documents.py": {
-      "sha": "6801614e23dd9a53f6b91bc5c1a28e1705e95a1b",
-      "date": "2026-12-21"
-    },
     "scripts/tests/test_plans.py": {
       "sha": "f4eff7eb1b460f30da0623595649393b1e43f012",
       "date": "2026-12-03"
@@ -1052,10 +1004,6 @@
     "templates/security-policy/SECURITY.md": {
       "sha": "e3c8a9248dd797a020555aa71c9d528ff2b60243",
       "date": "2026-12-09"
-    },
-    "templates/shared-blocks/README.md": {
-      "sha": "9e0870f896efcf51f4d4d7d3fc30101f66620582",
-      "date": "2026-12-21"
     },
     "templates/shared-blocks/comment-proportion.md": {
       "sha": "a0414b6960766e6f3e6a6a1166088e1921f14d0a",
