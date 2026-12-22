@@ -58,7 +58,9 @@ pre-commit run --all-files
 
 The hooks are configured in `.pre-commit-config.yaml`. Python is
 wrapped at 120 characters, configured in `.flake8`; self-hosted runner
-labels are declared in `.github/actionlint.yaml`.
+labels are declared in `.github/actionlint.yaml`. Nothing under
+`scripts/` is type annotated and new code here does not start:
+`PUSH-AUDIT.md` says why, in *2a. Code quality*.
 
 `git commit` only runs the hooks in a clone where they are installed,
 which is per clone and not carried in the repository:
@@ -128,9 +130,9 @@ blocks are deliberately *not* diagrams.
 code quality, tests, documentation and security. Its briefs are
 written for this repository's blast radius -- a defect here breaks
 twenty other repositories quietly rather than breaking a service. It
-is being made the last phase of every master plan -- see
-`docs/plans/PLAN-push-audit-phase.md`, which is rolling that out;
-drop this qualifier once the sweep has landed.
+is the last phase of every master plan, which the `plan-audit-phase`
+criterion holds in place -- see `docs/audits/plan-audit-phase.md` for
+what that check reads and what it deliberately does not.
 
 `REVIEWS.md` is owned by the `prune-reviews` workflow. In a pull
 request that changes code or documentation, do not run `prune` or
@@ -173,8 +175,7 @@ whose bytes were reviewed here, recording them in
 `ARCHITECTURE.md` describes the shape of the review tracking system
 and where its pieces live; the conventions it enforces are in
 `docs/code-review-tracking.md`. When implementing later phases of
-`docs/plans/PLAN-code-review-tracking.md` or its steady-state
-follow-on `docs/plans/PLAN-review-coverage.md`, read the plan's
+`docs/plans/PLAN-code-review-tracking.md`, read the plan's
 analysis section first -- several design constraints
 (sidecar rather than fields in weAudit's JSON, no stamping from CI)
 exist for non-obvious verified reasons, and the plan's "Back brief"

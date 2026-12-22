@@ -114,6 +114,53 @@ second is the common ordering rather than the exception.
 Never edit an embedded copy directly; fix the canonical file and
 re-copy it.
 
+A canonical block edited *without* a version bump is misattributed
+rather than missed: `validate_shared_blocks` compares versions and
+wording in an if/elif, so equal versions fall through to the text
+comparison and every repository carrying the old wording is told its
+copy has drifted, accused of a local edit it never made when the fix
+is to pull the canonical file. `ff92357` is the worked example, and
+[shakenfist/development#615](https://github.com/shakenfist/development/issues/615)
+tracks it.
+
+## Requiring a block in a document
+
+Adding a name to `PUSH_AUDIT_BLOCKS` or `PLAN_TEMPLATE_BLOCKS` in
+`scripts/audit/checks/plans.py` is what makes a block compulsory, and
+it is the line of such a change with the widest consequence: every
+repository not already embedding the block fails the criterion on the
+next scheduled run. Four guards in `scripts/tests/test_plans.py` hold
+the rest of the change in step with it -- the canonical file has to
+exist, the criterion's specification page and this README have to name
+the block, and the test fixture has to carry it.
+
+The two lists are not symmetrical in that last one. `PlanTemplateTest`
+builds its fixture by looping over `PLAN_TEMPLATE_BLOCKS`, so a name
+added there needs no fixture change; `PushAuditTest` spells each block
+out as a named attribute, so a name added to `PUSH_AUDIT_BLOCKS` fails
+`test_the_fixture_covers_every_required_block` until the attribute is
+written. That failure is the guard working, and the fixture is what
+changes, never the assertion: a block the fixture omits is a block
+none of that class's cases exercise.
+
+Enforcement does not bump the version. It changes who is measured, not
+what they are measured against, and a bump marks every repository
+already carrying the current wording non-compliant over text nobody
+has rewritten.
+
+The order inside the branch matters, because this repository is in its
+own audit matrix: the canonical file and this repository's own
+embedded copy land before the list entry does. Named first, the block
+is a requirement `development` does not yet meet, and the branch fails
+its own criterion between two of its own commits.
+
+Nothing sweeps the fleet afterwards. The enforcing change ships the
+requirement and the scheduled run files one issue per repository, each
+closed by a verbatim copy and naming the file to copy it from; the
+`standards-alignment` skill covers the fix. Opening pull requests from
+the enforcing branch instead would put that branch's own push audit in
+the position of auditing nine repositories' diffs.
+
 ## Blocks required in MERGE-TEMPLATE.md
 
 Two sets of blocks are required in `MERGE-TEMPLATE.md`, the runbook
