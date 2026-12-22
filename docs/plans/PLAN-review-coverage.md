@@ -721,7 +721,7 @@ request, and this plan is not complete until each is resolved or
 declined in writing in this section; development#138, which phase
 5 D5.2 declined on blast-radius grounds and which nothing here
 reopens; and giving `PUSH-AUDIT.md` an explicit range variable,
-which `PLAN-push-audit-phase` step 5a already owns (D6.6).
+which [`PLAN-push-audit-phase`](https://github.com/shakenfist/development/blob/98d88b3b19e9ec3791a2d98aa0fe87457feb7132/docs/plans/PLAN-push-audit-phase.md) step 5a already owns (D6.6).
 
 #### What the survey found
 
@@ -816,7 +816,7 @@ diffstat of +17 -3. D6.4 scopes it by path.
 
 **`PUSH-AUDIT.md` still writes every diff command as
 `main...HEAD`.** `grep -c AUDIT_RANGE PUSH-AUDIT.md` returns 0, so
-`PLAN-push-audit-phase` step 5a has not landed. Against work that
+[`PLAN-push-audit-phase`](https://github.com/shakenfist/development/blob/98d88b3b19e9ec3791a2d98aa0fe87457feb7132/docs/plans/PLAN-push-audit-phase.md) step 5a has not landed. Against work that
 merged six weeks ago every one of those commands is empty and
 returns nothing, which is indistinguishable from a clean audit.
 Every brief below therefore states its range explicitly and is
@@ -918,7 +918,7 @@ the runbook, and phase 5's equivalent decision went the other way
 -- [`PLAN-scope-coverage`](https://github.com/shakenfist/development/blob/8dfd4286926536ad3aab175d9f29d96001e003d5/docs/plans/PLAN-scope-coverage.md) D5.3 repaired the runbook mid-audit. The
 difference is ownership: there the stale prose was unowned and
 described the exact thing being audited, whereas here
-`PLAN-push-audit-phase` step 5a is already written, names
+[`PLAN-push-audit-phase`](https://github.com/shakenfist/development/blob/98d88b3b19e9ec3791a2d98aa0fe87457feb7132/docs/plans/PLAN-push-audit-phase.md) step 5a is already written, names
 `AUDIT_RANGE`, and enumerates all sixteen literals. Two plans
 editing the same sixteen lines in the same week is how one of them
 silently loses. This phase's briefs carry their ranges inline and
@@ -1223,7 +1223,7 @@ development#138, which is a different problem in the same file.
 the asymmetry "confirmed": that `defuse()` was applied only on the
 compliance-page path, to `details`, and not on the issue path at
 all. That was true of the tree the audit read at 07:37 AEST and
-false twenty-nine minutes later. `PLAN-push-audit-phase.md`'s own
+false twenty-nine minutes later. [`PLAN-push-audit-phase.md`](https://github.com/shakenfist/development/blob/98d88b3b19e9ec3791a2d98aa0fe87457feb7132/docs/plans/PLAN-push-audit-phase.md)'s own
 push audit found the same asymmetry independently and closed it:
 `d60b58a` routes `details` through `defuse()`, now at
 `scripts/audit-manage-issues.py:285`, and `2766610` adds the
@@ -1356,7 +1356,7 @@ scope pre-commit too or drop the cost argument.
 
 D6.6 held: the ranges were substituted by hand in every brief, and
 at the time the audit ran `PUSH-AUDIT.md` still wrote `main...HEAD`
-sixteen times with `PLAN-push-audit-phase` step 5a as the owner.
+sixteen times with [`PLAN-push-audit-phase`](https://github.com/shakenfist/development/blob/98d88b3b19e9ec3791a2d98aa0fe87457feb7132/docs/plans/PLAN-push-audit-phase.md) step 5a as the owner.
 Every agent reported its file count, which is the compensating
 control, and every count matched. *Corrected on 2026-09-20: step 5a
 has since landed as `4873e95`, so a reader of the current runbook

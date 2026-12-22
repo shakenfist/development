@@ -347,7 +347,7 @@ This table was added on 2026-10-24, when Phases 0--4 were closed
 out together. Until then the plan carried no status table and every
 phase section still read as if work were outstanding. The `Merged`
 cells for Phases 1 and 2 come from the reconstruction that
-`PLAN-push-audit-phase` added to Phase 5. Phase 4's landings were
+[`PLAN-push-audit-phase`](https://github.com/shakenfist/development/blob/98d88b3b19e9ec3791a2d98aa0fe87457feb7132/docs/plans/PLAN-push-audit-phase.md) added to Phase 5. Phase 4's landings were
 never recorded, and Phase 5 reconstructs them.
 
 ### Phase 0: Trial weAudit
@@ -630,7 +630,7 @@ These are the diffstats the audit must reproduce:
 | 14 | `f624d26^1..f624d26` | #236, 2026-10-09 | `next` picks from a subtree, in scope order | 3 | +204 -7 |
 
 The total is 63 file-diffs, +2,799 -345. Ranges 1 and 2 repeat the
-reconstruction that `PLAN-push-audit-phase` wrote here in August,
+reconstruction that [`PLAN-push-audit-phase`](https://github.com/shakenfist/development/blob/98d88b3b19e9ec3791a2d98aa0fe87457feb7132/docs/plans/PLAN-push-audit-phase.md) wrote here in August,
 which this section's earlier text recorded as four direct commits.
 They are written as one `first^..last` range because the four commits
 are consecutive on `main`. Range 5 is a local merge with two parents,

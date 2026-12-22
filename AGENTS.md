@@ -130,9 +130,9 @@ blocks are deliberately *not* diagrams.
 code quality, tests, documentation and security. Its briefs are
 written for this repository's blast radius -- a defect here breaks
 twenty other repositories quietly rather than breaking a service. It
-is being made the last phase of every master plan -- see
-`docs/plans/PLAN-push-audit-phase.md`, which is rolling that out;
-drop this qualifier once the sweep has landed.
+is the last phase of every master plan, which the `plan-audit-phase`
+criterion holds in place -- see `docs/audits/plan-audit-phase.md` for
+what that check reads and what it deliberately does not.
 
 `REVIEWS.md` is owned by the `prune-reviews` workflow. In a pull
 request that changes code or documentation, do not run `prune` or

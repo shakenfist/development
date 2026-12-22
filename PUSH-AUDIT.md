@@ -49,6 +49,14 @@ to export: an unset bare `$AUDIT_RANGE` diffs the working tree
 instead, which is empty on a clean checkout, and every check
 then passes over nothing.
 
+A SHA measured on a branch is re-checked with
+`git merge-base --is-ancestor <sha> origin/main` before it is
+written into a plan or into this file. A rebase replaces every
+commit it moves, so a SHA recorded from the branch resolves in
+the clone that measured it and nowhere else, and the reader who
+follows it later finds nothing. This has happened once, to the
+commit that gave this runbook its range rule.
+
 One consequence matters for wave 2, because it is silent. A
 sub-agent runs in its own shell and inherits nothing, so a brief
 handed over with the expansion in it expands to the default --
@@ -197,6 +205,17 @@ Exit condition: wave 1 passes when `pre-commit` is clean and
 each grep has either no hits or hits the management session has
 looked at and accepted. The greps report; they do not block.
 
+Two of them over-fire by design, and neither is worth
+tightening: the import grep hits an expanded first-party import
+(`from audit.text.markdown import ...`) as readily as a new
+dependency, and the suppression grep hits a pre-existing
+`# noqa` riding along on a line rewritten for an unrelated
+reason. A blunt grep costs the reviewer one glance; one taught
+to tell a first-party import from a third-party, or a new
+suppression from a moved one, is harder to read and easier to
+make silently wrong. The verdict column is where the judgement
+goes.
+
 If the diff touches `templates/shared-blocks/`, confirm the
 version bump is deliberate before going further. Bumping a block
 marks every repository carrying the old version non-compliant on
@@ -219,6 +238,14 @@ describes.
 ## Wave 2: Deeper review
 
 Only run wave 2 after wave 1 passes.
+
+The judgment agents are scoped to a diff on purpose, and running
+them over the whole tree is not wanted. Their briefs are written
+against what a change did, their findings carry no identity that
+would let a second run tell a new finding from one already
+triaged, and the whole-codebase niche is deliberately occupied by
+human file-by-file review, which is attested and tracked
+(`docs/code-review-tracking.md`).
 
 ### 2a. Code quality
 
