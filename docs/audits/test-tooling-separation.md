@@ -20,7 +20,9 @@ leaves them where they were.
 
 A repository with no `pyproject.toml`, one that is documentation only,
 one where Python is incidental, and one with no test module inside a
-Python package are N/A. That covers `actions` and `development`, whose
+Python package are N/A. A module is inside a package when a tracked
+`__init__.py` sits above its `tests/` directory, so a repository using
+namespace packages without one is N/A too. That covers `actions` and `development`, whose
 product is tooling, so there are no two kinds of test to separate.
 
 ## Why

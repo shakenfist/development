@@ -20,6 +20,10 @@ from audit.text.python_source import mask_strings
 #: tests of the repository's own tooling.
 TOOLING_DIRECTORY = 'tools'
 
+#: Repository-root directories a tooling test reaches into. Not
+#: TOOLING_DIRECTORY, which is beneath a package's tests.
+TOOLING_ROOTS = ('tools', '.github')
+
 #: A functional suite, which is run by CI against a deployment and is
 #: not itself what is deployed: `shakenfist/deploy/shakenfist_ci/`,
 #: `deploy/occystrap_ci/`.
@@ -79,13 +83,13 @@ def code_strings(tree):
 def names_tooling(tree, ci_suites):
     """Does the code hold a path into the repository's own tooling?
 
-    `tools` and `.github` count only as the first component, because
+    `TOOLING_ROOTS` count only as the first component, because
     either may be an ordinary word further into a path. A functional
     suite's name is distinctive and counts anywhere.
     """
     for value in code_strings(tree):
         parts = value.removeprefix('./').split('/')
-        if parts[0] in ('tools', '.github') or ci_suites.intersection(parts):
+        if parts[0] in TOOLING_ROOTS or ci_suites.intersection(parts):
             return True
     return False
 
@@ -186,6 +190,8 @@ class ToolingSeparation(Check):
             return self.skip('No test modules inside a Python package')
 
         packages = tooling_packages(tests)
+        # Only suites holding tracked Python are seen, which is every
+        # suite the fleet has; `tracked` is narrowed to `*.py`.
         ci_suites = {match.group(1) for path in tracked
                      for match in CI_SUITE_RE.finditer(path)}
 
@@ -194,10 +200,13 @@ class ToolingSeparation(Check):
             if test.is_tooling:
                 continue
             content = repo.read(test.path)
+            if content is None:
+                unread.append(test.path)
+                continue
             try:
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore')
-                    tree = ast.parse(content if content is not None else '\0')
+                    tree = ast.parse(content)
             except (SyntaxError, ValueError, RecursionError):
                 unread.append(test.path)
                 continue

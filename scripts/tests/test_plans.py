@@ -3306,6 +3306,11 @@ class PushAuditTest(CheckTestCase):
         # refactored instead.
         self.assertIn('reading-guide-discipline', PUSH_AUDIT_BLOCKS)
 
+    def test_test_tooling_separation_is_required(self):
+        # Naming the block here marks every repository carrying a
+        # PUSH-AUDIT.md without it non-compliant.
+        self.assertIn('test-tooling-separation', PUSH_AUDIT_BLOCKS)
+
     def test_every_required_block_has_a_canonical_copy(self):
         # A name in the list with no file under
         # templates/shared-blocks would report every repository as

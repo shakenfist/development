@@ -6,7 +6,9 @@ Run with: python3 -m unittest discover -s scripts/tests -t scripts
 """
 
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -25,8 +27,9 @@ class ToolingSeparationTest(CheckTestCase):
     def _check(self, files, **props):
         """Run the check over a committed `widget` package plus files.
 
-        A fresh fixture each time, because several cases call this in a
-        loop and one case's module must not be there for the next.
+        A fresh fixture each time, because a case calling this twice
+        (`test_a_ci_suite_is_tooling_only_where_the_repository_has_one`)
+        must not see the first call's modules in the second.
         """
         self.fresh_fixture()
         tree = {
@@ -163,6 +166,27 @@ class ToolingSeparationTest(CheckTestCase):
 
     def test_an_unparsable_test_is_named_and_not_failed(self):
         result = self.assert_pass(self._check({'widget/tests/test_x.py': 'def (\n'}))
+        self.assertIn('1 could not be read or parsed: widget/tests/test_x.py', result['details'])
+
+    def test_an_unreadable_test_is_named_and_not_failed(self):
+        # A tracked module that is now a link out of the clone, which
+        # the audit will not read.
+        outside = os.path.join(tempfile.mkdtemp(), 'outside.py')
+        self.addCleanup(shutil.rmtree, os.path.dirname(outside))
+        with open(outside, 'w') as f:
+            f.write(TOOLING)
+        self.fresh_fixture()
+        self.fixture.init_git()
+        self.fixture.commit_files({
+            'pyproject.toml': '[project]\nname = "widget"\n',
+            'widget/__init__.py': '',
+            'widget/tests/__init__.py': '',
+            'widget/tests/test_x.py': '',
+        })
+        link = os.path.join(self.fixture.path, 'widget/tests/test_x.py')
+        os.remove(link)
+        os.symlink(outside, link)
+        result = self.assert_pass(self.check())
         self.assertIn('1 could not be read or parsed: widget/tests/test_x.py', result['details'])
 
     def test_a_long_list_is_summarised(self):
