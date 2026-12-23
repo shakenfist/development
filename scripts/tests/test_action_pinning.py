@@ -139,11 +139,21 @@ class ThirdPartyActionPinningTest(CheckTestCase):
         content = workflow(f'other/action@{SHA}') + '        with:\n          uses: a/b@v1\n'
         self.assert_pass(self.check_workflow(content))
 
-    def test_a_with_input_named_uses_alone_is_read_as_a_call(self):
-        """The recorded blind spot: with no step-level `uses:`, the input is taken for one."""
+    def test_a_with_input_named_uses_alone_is_not_a_call(self):
         content = ('on: push\njobs:\n  build:\n    steps:\n      - name: x\n        run: y\n'
                    '        with:\n          uses: a/b@v1\n')
-        self.assert_findings(self.check_workflow(content), ['.github/workflows/ci.yml: build: a/b@v1'])
+        self.assert_pass(self.check_workflow(content))
+
+    def test_a_uses_line_inside_a_run_script_is_not_a_call(self):
+        content = ('on: push\njobs:\n  build:\n    steps:\n      - name: x\n        run: |\n'
+                   '          cat > w.yml <<EOF\n          - uses: actions/checkout@v7\n          EOF\n')
+        self.assert_pass(self.check_workflow(content))
+
+    def test_an_expression_ref_with_a_trailing_comment_drops_the_comment(self):
+        ref = 'owner/repo@${{ env.REF }}'
+        self.assert_findings(
+            self.check_workflow(workflow(f'{ref}  # resolved at dispatch')),
+            [f'.github/workflows/ci.yml: build: {ref}'])
 
     def test_an_expression_ref_is_a_finding_however_it_is_spaced(self):
         for ref in ('owner/repo@${{ env.REF }}', 'owner/repo@${{env.REF}}'):
@@ -207,6 +217,9 @@ class ThirdPartyActionPinningTest(CheckTestCase):
     def test_empty_workflows_directory_and_no_action(self):
         self.fixture.workflows({})
         self.assert_skip(self.check(), containing='No workflow files')
+
+    def test_action_in_a_vendored_directory(self):
+        self.assert_fail(self.check_files({'vendor/thing/action.yml': manifest('actions/cache@v4')}))
 
     def test_action_in_a_directory_named_like_build_output(self):
         self.assert_fail(self.check_files({'build/action.yml': manifest('actions/cache@v4')}))

@@ -22,7 +22,7 @@ from audit.check import Check
 from audit.checks.ci_workflows import COMPOSITE_ACTION_MANIFESTS
 from audit.files import require_tracked_paths
 from audit.text.workflows import (
-    indented_block, job_level_keys, step_uses, strip_yaml_comments, unquote, workflow_job_blocks, workflow_step_blocks,
+    indented_block, job_level_keys, step_keys, strip_yaml_comments, unquote, workflow_job_blocks, workflow_step_blocks,
 )
 
 
@@ -53,23 +53,15 @@ def job_call(body):
     return unquote(job_level_keys(body).get('uses', '')) or None
 
 
-#: A `uses:` line whose value holds a space inside an expression, which
-#: step_uses() cannot read as one token.
-SPACED_EXPRESSION_USES_RE = re.compile(r'^\s*(?:-\s+)?uses:\s*(\S*\$\{\{.*)$', re.MULTILINE)
-
-
 def step_reference(step):
     """The action a step invokes, or None for a step that runs a script.
 
-    An expression with spaces in it (`owner/repo@${{ env.REF }}`) is not
-    one token, so step_uses() drops the step. It is returned whole here,
-    and is_unpinned() then rejects it: what runs cannot be read.
+    Only the step's own keys are read, so a `uses:` line inside a `run:`
+    script or a `with:` input of that name is not a reference. An
+    expression with spaces in it (`owner/repo@${{ env.REF }}`) comes back
+    whole, and is_unpinned() rejects it: what runs cannot be read.
     """
-    ref = step_uses(step)
-    if ref is None:
-        match = SPACED_EXPRESSION_USES_RE.search(strip_yaml_comments(step))
-        ref = match.group(1).strip() if match else None
-    return ref
+    return unquote(step_keys(step).get('uses', '')) or None
 
 
 def step_references(body):
@@ -80,14 +72,9 @@ def step_references(body):
 def action_manifests(repo):
     """The tracked composite action manifests, as repository paths.
 
-    git is asked only when the tree holds a manifest. With none on disk
-    there is nothing to read, and a repository with no action is then
-    answered without depending on the index. The walk prunes nothing
-    but .git, and WALK_SKIP is deliberately not used: a manifest under
-    vendor/ or templates/ is still an action, and skipping it would hide
-    a tracked manifest. A vendored copy is therefore measured too, and
-    its fix is to re-vendor or drop the copy, not to edit upstream's
-    file. The answer is kept on the Repo, so applies() and
+    git is asked only when the tree holds a manifest, so a repository
+    with no action is answered without depending on the index.
+    The answer is kept on the Repo, so applies() and
     run() share one walk.
     """
     if 'action-manifests' not in repo.memo:
@@ -96,6 +83,14 @@ def action_manifests(repo):
 
 
 def find_action_manifests(repo):
+    """Walk for a manifest, and only then ask git which are tracked.
+
+    The walk prunes nothing but .git, and WALK_SKIP is deliberately not
+    used: a manifest under vendor/ or templates/ is still an action, and
+    skipping it would hide a tracked manifest. A vendored copy is
+    therefore measured too, and its fix is to re-vendor or drop the copy,
+    not to edit upstream's file.
+    """
     for _, directories, files in os.walk(repo.path):
         directories[:] = [name for name in directories if name != '.git']
         if any(name in files for name in COMPOSITE_ACTION_MANIFESTS):

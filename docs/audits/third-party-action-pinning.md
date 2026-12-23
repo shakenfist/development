@@ -35,6 +35,10 @@ the fleet uses flow style today. The checker is line based throughout,
 by design, and widening it to flow style would mean parsing YAML; until
 something in the fleet needs it, this is recorded rather than fixed.
 
+A step's reference is read from the step's own `uses:` key, so a `uses:`
+line inside a `run:` script, or a `with:` input of that name, is not a
+reference and is not a finding.
+
 A repository with no workflow file and no tracked action manifest is
 `not_applicable`.
 
@@ -86,6 +90,10 @@ The history of the decision is in
 A repository that extends the fleet preset gets a pull request from
 Renovate which pins its references; merge it. A reference written by
 hand takes the same form, with the sha of the release it was using.
+
+A finding in a vendored or copied `action.yml` is fixed by re-vendoring
+from a pinned upstream or deleting the copy, not by hand-editing somebody
+else's file.
 
 A pin pull request breaks any test that asserts against the literal
 `uses:` line of a real workflow or template, and the digest moves
