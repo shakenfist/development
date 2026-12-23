@@ -34,8 +34,11 @@ copy lives in shakenfist/development at
 - Process cost uses the standard bare `process_*` namespace
   (`process_cpu_seconds_total`, `process_resident_memory_bytes`),
   not a component prefix in front of it. Names in that namespace
-  are exempt from the prefix and stem rules and reserve no stem, so
-  a conforming exposition carries both namespaces.
+  are the upstream convention, not this rule's to spell, so they
+  are exempt from the prefix, suffix and stem rules (including
+  suffixes outside the legal set, such as
+  `process_start_time_seconds`) and reserve no stem. A conforming
+  exposition carries both namespaces.
 - A new stem must not be a differently-spelled variant of a
   reserved one. Reserved stems, with the component that defines
   each today:
@@ -86,7 +89,9 @@ copy lives in shakenfist/development at
   `sessions_live` and `connections` beside `active_connections`
   are likewise deliberate: each pair is a total and a gauge. The
   variant rule binds new stems only; every pair already in the
-  table is grandfathered.
+  table is grandfathered. Of the two live-gauge spellings, a new
+  gauge of a count takes the `sessions_live` form: the total's
+  stem with `_live` after it.
 - Some names look alike and are different measurements. A reader
   must not equate them:
   - Ack-window stalling. kerbside's `ack_window_stalls` and
@@ -111,8 +116,12 @@ copy lives in shakenfist/development at
   document the metric in the component's own metrics documentation;
   and add its stem to the reserved table in the canonical copy of
   this block, which is also how a deliberate near-variant is
-  exempted.
+  exempted. A stem two components define is written once, with
+  both in its 'Defined by' cell, comma separated.
 - What this rule cannot do: it cannot assert that two components
   mean the same thing by the same name. Only review can, and a name
-  that passes every rule here can still be the wrong name.
+  that passes every rule here can still be the wrong name. Nor can
+  it assert that a label's value set is closed: that is a property
+  of the code that sets the label, so only review catches an
+  unbounded one.
 <!-- shared-block-end -->

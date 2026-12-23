@@ -114,9 +114,11 @@ use them rather than argue with the block.
 
 ## Situation
 
-Thirty metrics exist in the whole fleet. Every one of them is Rust,
-and they live in exactly two files, counted from the trees on
-2026-12-23:
+Thirty metrics exist in the three repositories read (andris,
+kerbside and ryll), counted from their trees on 2026-12-23. Every
+one is Rust and they live in exactly two files. The other
+in-scope repositories were not searched for this plan; phase 3
+states the fleet-wide count from a real run.
 
 * `andris/andris/src/server/metrics.rs` -- eighteen, all `andris_*`,
   registered through four local helpers (`counter`,
@@ -174,8 +176,9 @@ wrappers `mask_comments_and_strings` and `mask_strings`), and the
 Python checks mostly match code, so they mask both. This check
 matches string literals and so needs comments masked and strings
 kept, and reads its exemption marker from the opposite view. There
-is no Rust masker in `scripts/audit/text/` at all -- the directory holds markdown, patterns, pre-commit, Python
-source, release jobs, shared blocks and workflows.
+is no Rust masker in `scripts/audit/text/` at all -- the
+directory holds markdown, patterns, pre-commit, Python source,
+release jobs, shared blocks and workflows.
 
 This repository has nothing about metrics today: no criterion in
 `scripts/audit/registry.py`, no page in `docs/audits/`, no helper
@@ -214,8 +217,9 @@ field names of the per-session record that `PLAN-telemetry`'s phase 2
 adds is open question 3, and the default is no.
 
 **Blast radius.** The criterion is `not_applicable` to every audited
-repository that defines no metric, which on today's trees is all of
-them but two. It applies to andris and kerbside, and it fails both on
+repository that defines no metric, which on the three trees read is all
+of them but two, and phase 3 confirms for the rest. It applies to
+andris and kerbside, and it fails both on
 the day it lands unless the renames land first -- open question 1.
 This repository defines no metric and is not failed by its own
 criterion, which is the uncomfortable case the template warns about:
@@ -553,9 +557,14 @@ first step rather than the last.
 `/* */` -- the block form nests in Rust, so the masker counts depth
 rather than searching for the first `*/` -- and keeps string
 literals, including raw strings (`r"..."`, `r#"..."#` with any
-number of hashes) and byte strings. Masking preserves offsets, as
+number of hashes) and byte strings. A `'` is not a string
+opener as it is in Python: a char literal (`'x'`, `'\''`, `b'x'`)
+is string-like and kept, while a `'` followed by an identifier and
+no closing quote is a lifetime and is passed over. Masking
+preserves offsets, as
 `python_source.mask_source` does, so a finding can still cite a line
-number. Like `python_source.py` it is
+number. Fixtures cover `&'a str`, `'/'` and `'"'` beside the
+nested-comment and raw-string ones. Like `python_source.py` it is
 `mask_source(content, comments=True, strings=True)` with both flags
 and three wrappers, because phase 3 needs two views the Python
 wrappers do not both give: `mask_comments_and_strings` (code only),
@@ -585,14 +594,16 @@ the first is a clean bill of health for a file nobody opened.
 Four decisions the phase plan takes:
 
 * **How the metrics module is found.** By the index rather than by a
-  declaration: `require_tracked_paths(repo.path, '*metrics.rs')` filtered to
-  `os.path.basename(path) == 'metrics.rs'`, so `no_metrics.rs` and
-  fixtures do not match,
-  which raises `ToolFailure` -- and so reports `error` -- where git
+  declaration: `require_tracked_paths(repo.path, '*metrics.rs')`
+  and `'*/metrics/mod.rs'`, filtered to a basename of `metrics.rs`
+  or a path ending `metrics/mod.rs`, so `no_metrics.rs` and
+  fixtures do not match. The listing raises `ToolFailure` -- and so
+  reports `error` -- where git
   cannot answer, rather than reporting a pass for a repository
   nobody listed. A repository with no match and no constructor use
   anywhere is `not_applicable`, which is how ryll is skipped rather
-  than failed.
+  than failed. One with constructors and no module is a finding
+  naming those files, never `not_applicable`.
 * **What a name is matched in.** String literals, in the metrics
   module, at the `prometheus` constructors: `IntCounter::new`,
   `IntCounterVec::new`, `IntGauge::new`, `Counter::new` and
@@ -616,8 +627,8 @@ The specification page says what the criterion cannot assert. It can
 assert that a name sits under the agreed prefix, carries a legal
 unit suffix, matches the grammar, is defined in the metrics module,
 and is not a differently-spelled variant of a reserved stem. Names
-matching `process_*` are exempt from the prefix and stem checks and
-reserve no stem. It cannot assert that two repositories mean the
+matching `process_*` are exempt from the prefix, suffix and stem
+checks and reserve no stem. It cannot assert that two repositories mean the
 same thing by the same name, nor that a label's value set is a
 bounded enumeration, which is a property of the code that sets the
 label rather than of a string literal; only review can. The stem
@@ -641,7 +652,8 @@ itself rather than joining `PUSH_AUDIT_BLOCKS` or
 `PLAN_TEMPLATE_BLOCKS`. The variant check's tests run over the real
 reserved table, enumerating every pair it flags, the `process_*`
 exemption has its own case beside the doc-comment fixture, and the
-masker's fixtures include a nested block comment and a raw string containing
+masker's fixtures include a nested block comment and a raw string
+containing
 `*/` or `//`.
 
 ### 4. Adoption in andris and kerbside
@@ -656,7 +668,7 @@ first scheduled run after phase 3 files in each, closed through
 
 Phase 1 counted what the contract costs those two repositories: three
 renames and four documentation fixes, plus the block itself in each
-component's host file.
+component's host file, and the table edit and version bump below.
 
 * andris: `andris_process_cpu_seconds_total` and
   `andris_process_resident_memory_bytes` become the standard
@@ -665,10 +677,18 @@ component's host file.
   registers under its `process` feature, so andris hand-rolls both
   and keeps that feature off, or adopts the collector and deletes
   the pair; it never registers both. The pull request says which.
+  Adopting the collector brings its other names with it, such as
+  `process_start_time_seconds`, which the block exempts from its
+  suffix rule.
 * kerbside: `kerbside_proxy_bytes_relayed_total` becomes
   `kerbside_proxy_channel_bytes_total`, the stem andris already
   spells, gaining the `channel` label the relay can already supply
-  (`relay.rs:110-118`) and keeping its `direction`.
+  (`relay.rs:110-118`) and keeping its `direction`. `channel` is
+  then defined by both components, so the reserved table's
+  `channel` row becomes `andris, kerbside_proxy` and the block
+  goes to v2 in the canonical copy. That bump marks andris's
+  freshly landed copy stale until it re-copies, so the block edit
+  lands first and both components embed v2.
 * andris: the sentence in `docs/running.md` listing the waits among
   the means. They are a count and a total, so the reason they are
   absent from the exposition is that nothing mirrors them to the
