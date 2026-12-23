@@ -656,9 +656,10 @@ character, and `'\''` is a fixture.
    string's body to `x` characters rather than blanking it, which is
    the opposite of what an offset-preserving masker wants. All three
    stay in `source_size.py` and import the primitives.
-3. **Three wrappers, each named for what it keeps.** `mask_comments`
-   keeps strings, so phase 3 reads name literals; `mask_strings`
-   keeps comments, so it reads the `audit-ok: metric-naming` marker.
+3. **Three wrappers, each named for what it masks.** `mask_comments`
+   blanks comments and keeps strings, so phase 3 reads name literals;
+   `mask_strings` blanks strings and keeps comments, so it reads the
+   `audit-ok: metric-naming` marker.
    Confusing the two views is phase 3's worst failure, and the names
    are the guard against it.
 4. **Linearity is held by review and by fixtures that terminate, not
