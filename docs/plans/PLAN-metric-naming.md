@@ -694,6 +694,23 @@ reads both and runs last.
   move; `mask_string`, `mask_attribute` and `rust_attributes` stay
   with the criterion whose policy they are. Corrected before 2a ran,
   so no step was briefed against it.
+- 2a had to change a third file, which the step did not plan:
+  `scripts/tests/test_audit_snapshot.py`. Its network-reachability
+  scan keyed symbol bodies by bare name across every module under
+  `scripts/audit/`, so the new module's `mask_source` and its
+  wrappers collided with `python_source.py`'s and the last module
+  walked won. The test carried an assertion against exactly that
+  collision, with its own docstring calling the bare-name table the
+  weakness. The table was fixed rather than the names: a name now
+  maps to every definition of it, and any one of them reaching the
+  network is enough. Renaming the new wrappers was the alternative
+  and was declined, because the parallel names are what tell a reader
+  the two modules answer one question of two languages, and phase 3
+  reads both.
+- The widened `CHAR_LITERAL_RE` leaves `rust_attributes` returning
+  identical results over 614 tracked `.rs` files in andris, kerbside,
+  ryll and instar, checked by running both patterns over each file.
+  `'\''` now matches; `&'a str` still does not.
 
 **Back brief gate.** One question is cheap to ask and expensive to
 undo, so it is asked before 2a runs: whether to extract at all.
@@ -1483,6 +1500,12 @@ message, which is not a place anybody reads:
   table cross-check further than the one sentence phase 3 carries.
 - Move phase 1's drafting history out of this plan's normative prose,
   so that a reader of the contract is not reading a diary.
+- Four tests in `scripts/tests/test_audit_update_docs.py` pass when
+  the suite is run from the repository root, as the pre-commit hook
+  runs it, and fail when it is run from `scripts/`. They read
+  repository files by a path relative to the working directory. The
+  failure looks like a regression to whoever runs the suite the other
+  way, which is how it cost a review round here.
 
 **Bugs found, not yet fixed.** `CHAR_LITERAL_RE`
 (`scripts/audit/checks/source_size.py:348`) does not match `'\''`,
