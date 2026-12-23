@@ -117,14 +117,20 @@ gh workflow run pr-review-publish.yml --repo shakenfist/<repo> -f run_id=<run id
 
 A dispatch cannot tell you whether `workflows:` is right: it bypasses
 the `workflow_run` filter entirely, so it runs whatever that line says.
-What tests the line is the next pull request's CI run completing -- the
-publisher either appears in the Actions tab or it does not, and a
-repository's own pull request will do, because the job gates on the
-triggering run's event being `pull_request` and not on its head being a
-fork. Such a run stages no bundle, so the publisher reaches the callee
-and reports that there is nothing to publish; that is the pass. The two
-together localise a fault: if a dispatch posts and the automatic path
-never fires, the line is wrong.
+What tests the line is the next pull request's CI run completing -- a
+run of the named workflow must actually have happened, so check the
+Actions tab shows it before reading the publisher's absence as a fault
+(a path-filtered workflow does not run on every pull request). Then the
+publisher either appears there or it does not, and a repository's own
+pull request will do, because the job gates on the triggering run's
+event being `pull_request` and not on its head being a fork. Such a run
+stages no bundle, so the publisher reaches the callee and reports that
+there is nothing to publish; that is the pass.
+
+The two together localise a fault: if a dispatch posts and the automatic
+path never fires, the line is wrong. The dispatch half needs a run that
+staged a bundle, which only a labelled fork pull request produces; until
+one exists, the automatic-path check stands alone.
 
 ## Syncing deployed copies
 
