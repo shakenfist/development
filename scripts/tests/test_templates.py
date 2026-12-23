@@ -265,6 +265,14 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         self.assertIn(
             "github.event.workflow_run.event == 'pull_request'", body)
 
+    def test_job_is_not_gated_on_the_head_repository(self):
+        # The template README tells deployers a repository's own pull
+        # request is enough to test the workflows: line; a fork gate in the
+        # job's if: would make that false.
+        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
+            body = f.read()
+        self.assertNotRegex(body, r'head_repository|head\.repo')
+
     def test_inputs_are_wired_to_the_triggering_run(self):
         with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
             body = f.read()
