@@ -295,8 +295,8 @@ repositories and is driven by the issues phase 3's first run files.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. The naming contract | In progress | |
-| 2. A Rust comment masker | Not started | |
+| 1. The naming contract | Complete | `52866eb` |
+| 2. A Rust comment masker | In progress | |
 | 3. The `metric-naming` criterion | Not started | |
 | 4. Adoption in andris and kerbside | Not started | |
 | 5. Push audit | Not started | |
