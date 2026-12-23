@@ -14,9 +14,12 @@ copy lives in shakenfist/development at
   of bytes, and no suffix on a gauge of a count. The suffix is the
   longest trailing match from that set, so the stem of
   `andris_channel_bytes_total` is `channel`. The stem is what
-  remains, kept whole: neither singularised nor reordered. The set
-  is deliberately closed; extending it (a `_seconds` gauge, say) is
-  an amendment to the canonical copy of this block.
+  remains, kept whole: neither singularised nor reordered. The stem
+  is non-empty, so a name that is a prefix and a suffix alone, such
+  as `andris_bytes_total`, does not conform. The set is deliberately
+  closed, which leaves histograms out of scope at v1: a `_seconds`
+  histogram base name or gauge is an amendment to the canonical copy
+  of this block.
 - The registered prefixes are `andris_` and `kerbside_proxy_`. A
   new component registers its own by amending the canonical copy of
   this block, never its own copy of it.
@@ -74,7 +77,7 @@ copy lives in shakenfist/development at
   spelled backwards and without the channel label its relay already
   knows. Its old spelling is superseded by the reserved stem.
 
-  Two near-variants are deliberate; do not "fix" them.
+  Some near-variants in the table are deliberate; do not "fix" them.
   `ack_window_stalls` and `ack_window_stalled` are a count and a
   duration of one thing. andris's plural counts, `draws` and
   `streams_created`, sit beside the singulars `draw` and `stream`,
@@ -105,8 +108,10 @@ copy lives in shakenfist/development at
 - To add a metric: pick the component's prefix; check the stem is
   not a variant of a reserved one; use a legal suffix; make every
   label's value set closed; keep session identity out of labels;
-  and document the metric in the component's own metrics
-  documentation.
+  document the metric in the component's own metrics documentation;
+  and add its stem to the reserved table in the canonical copy of
+  this block, which is also how a deliberate near-variant is
+  exempted.
 - What this rule cannot do: it cannot assert that two components
   mean the same thing by the same name. Only review can, and a name
   that passes every rule here can still be the wrong name.

@@ -461,12 +461,14 @@ rather than bytes relayed from the backend.
   rather than literal.
 * The reserved-stem list, which is those twenty-seven plus the two
   andris waits, reserved though nothing defines them yet: twenty-nine
-  rows. Two pairs in it are near-variants by construction and the
+  rows. Several pairs in it are near-variants by construction and the
   contract has to say they are deliberate, or a later reader will
   tidy one away: `ack_window_stalls` against `ack_window_stalled`,
-  which are a count and a duration of one thing, and andris's plural
+  which are a count and a duration of one thing, andris's plural
   counts against the singulars that carry their size (`draws`
-  against `draw`, `streams_created` against `stream`).
+  against `draw`, `streams_created` against `stream`), and the
+  total-and-gauge pairs `sessions`/`sessions_live` and
+  `connections`/`active_connections`.
 * Label names and their value sets. A `channel` label takes the
   lowercase SPICE channel names as `ChannelType::name()` spells
   them, and each metric documents its own subset rather than the
@@ -537,12 +539,11 @@ first step rather than the last.
   and names the two near-variants that are deliberate, but what
   counts as a variant -- case, plural, word order, or an edit
   distance -- is the check's algorithm rather than the contract's
-  rule. Phase 3 chooses it, and must enumerate, under whichever
-  definition it picks, every pair already in the reserved table
-  that the definition would flag and either exempt or re-spell
-  each: the two declared deliberate groups, and also candidates
-  such as `sessions`/`sessions_live` and
-  `connections`/`active_connections`.
+  rule. Phase 3 chooses it. The contract has already grandfathered
+  every pair in the reserved table, so phase 3's job is to pick the
+  definition and assert over the real table that no new stem
+  escapes it; enumerating the pairs it flags is a test fixture, not
+  a decision.
 
 ### 2. A Rust comment masker
 
@@ -614,9 +615,15 @@ Four decisions the phase plan takes:
 The specification page says what the criterion cannot assert. It can
 assert that a name sits under the agreed prefix, carries a legal
 unit suffix, matches the grammar, is defined in the metrics module,
-and is not a differently-spelled variant of a reserved stem. It
-cannot assert that two repositories mean the same thing by the same
-name; only review can. A page implying coverage it lacks is worse
+and is not a differently-spelled variant of a reserved stem. Names
+matching `process_*` are exempt from the prefix and stem checks and
+reserve no stem. It cannot assert that two repositories mean the
+same thing by the same name, nor that a label's value set is a
+bounded enumeration, which is a property of the code that sets the
+label rather than of a string literal; only review can. The stem
+must also be non-empty, and the check compares the table both ways:
+every stem found defined must be in it, and every row marked
+defined today must be found. A page implying coverage it lacks is worse
 than no page.
 
 The phase states, before it lands, how many repositories it newly
@@ -632,8 +639,9 @@ the audit uses these" naming the host file per component. No test
 fails when it goes stale, because this criterion requires the block
 itself rather than joining `PUSH_AUDIT_BLOCKS` or
 `PLAN_TEMPLATE_BLOCKS`. The variant check's tests run over the real
-reserved table, enumerating every pair it flags, and the masker's
-fixtures include a nested block comment and a raw string containing
+reserved table, enumerating every pair it flags, the `process_*`
+exemption has its own case beside the doc-comment fixture, and the
+masker's fixtures include a nested block comment and a raw string containing
 `*/` or `//`.
 
 ### 4. Adoption in andris and kerbside
@@ -653,6 +661,10 @@ component's host file.
 * andris: `andris_process_cpu_seconds_total` and
   `andris_process_resident_memory_bytes` become the standard
   `process_cpu_seconds_total` and `process_resident_memory_bytes`.
+  These are the names the `prometheus` crate's `ProcessCollector`
+  registers under its `process` feature, so andris hand-rolls both
+  and keeps that feature off, or adopts the collector and deletes
+  the pair; it never registers both. The pull request says which.
 * kerbside: `kerbside_proxy_bytes_relayed_total` becomes
   `kerbside_proxy_channel_bytes_total`, the stem andris already
   spells, gaining the `channel` label the relay can already supply
