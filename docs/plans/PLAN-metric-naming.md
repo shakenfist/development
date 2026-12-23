@@ -711,6 +711,25 @@ reads both and runs last.
   identical results over 614 tracked `.rs` files in andris, kerbside,
   ryll and instar, checked by running both patterns over each file.
   `'\''` now matches; `&'a str` still does not.
+- 2c found what it was put in the plan to find. Its first run of 36
+  mutants left thirteen survivors, every one of them in a branch the
+  attribute reader's ninety-one tests had never reached: the masking
+  of an unterminated comment or string, and the guard that stops an
+  identifier ending in `r` opening a raw string. Eight tests closed
+  them, and the re-run killed all thirty-four -- thirty-one outright
+  and three by timing out, which counts as killed. The management
+  session re-ran the same mutants file and got the same result, with
+  no mutant killed by the wrong tests.
+- Two mutants are equivalent rather than uncaught, and are recorded
+  as such: stepping over the newline after a line comment changes
+  nothing, because a newline is never blanked and opens nothing; and
+  narrowing the char literal's second branch differs only on input
+  that is not Rust.
+- An unterminated block comment whose last two characters are an
+  inner `*/` keeps those two characters unmasked, because the closer
+  is recognised by its text rather than by the depth count. Nothing
+  reads it, and `*/` carries no name, so it is left as it is and
+  stated here.
 
 **Back brief gate.** One question is cheap to ask and expensive to
 undo, so it is asked before 2a runs: whether to extract at all.

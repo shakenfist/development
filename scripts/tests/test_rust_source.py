@@ -106,6 +106,10 @@ class CommentTest(unittest.TestCase):
         self.assertIn('let live = 1;', masked)
         self.assertNotIn('host', masked)
 
+    def test_an_unterminated_block_comment_is_masked_to_the_end(self):
+        self.assertEqual('/*' + ' ' * 12, mask_comments_and_strings('/* never close'))
+        self.assertEqual('/* ', mask_comments_and_strings('/*/'))
+
     def test_delimiters_survive_so_the_construct_is_still_visible(self):
         masked = mask_comments_and_strings('/* x */ // y\n')
         self.assertTrue(masked.startswith('/*'))
@@ -173,6 +177,33 @@ class StringTest(unittest.TestCase):
         masked = mask_comments(source)
         self.assertIn('not_a_comment', masked)
         self.assertIn('let live = 1;', masked)
+
+    def test_a_raw_string_opener_needs_a_boundary_before_it(self):
+        # A backslash is literal in a raw string, so the same text ends
+        # earlier than it does as an ordinary string.
+        body = 'x\\"; code'
+        for prefix in ('bar', '_', 'a1'):
+            masked = mask_comments_and_strings(prefix + 'r"' + body + '"')
+            self.assertEqual(prefix + 'r"' + ' ' * len(body) + '"', masked, prefix)
+
+    def test_a_raw_string_may_open_at_the_start_of_the_file(self):
+        self.assertEqual('r"  " y"', mask_comments_and_strings('r"x\\" y"'))
+
+    def test_a_byte_raw_string_ends_at_its_first_quote(self):
+        self.assertEqual('br"  " y"', mask_comments_and_strings('br"x\\" y"'))
+
+    def test_an_unterminated_raw_string_is_masked_to_the_end(self):
+        self.assertEqual('r#"' + ' ' * 9 + '\n' + ' ' * 6, mask_comments_and_strings('r#"never end\nx // y'))
+
+    def test_an_unterminated_string_is_masked_to_the_end(self):
+        self.assertEqual('let s = "' + ' ' * 3, mask_comments_and_strings('let s = "abc'))
+
+    def test_a_string_ending_in_a_backslash_is_masked_to_the_end(self):
+        self.assertEqual('let s = "' + ' ' * 4, mask_comments_and_strings('let s = "abc\\'))
+
+    def test_an_escaped_quote_char_does_not_swallow_the_next_char_literal(self):
+        masked = mask_comments_and_strings('[\'\\\'\',\'"\']; let s = "x";')
+        self.assertEqual('[\'\\\'\',\'"\']; let s = " ";', masked)
 
 
 class ViewTest(unittest.TestCase):
