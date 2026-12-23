@@ -168,10 +168,12 @@ One trap is already in the tree. `kerbside/rust/kerbside-proxy/`
 `src/transcode/mod.rs:337` names `kerbside_proxy_bytes_relayed_total`
 inside a doc comment, so a scanner that reads comments counts it as a
 definition. The existing text helpers mask the wrong thing for this
-job: `scripts/audit/text/python_source.py` offers
-`mask_comments_and_strings` because the Python checks match code,
-while this check matches string literals and so needs comments masked
-and strings kept. There is no Rust masker in `scripts/audit/text/` at
+job: `scripts/audit/text/python_source.py` is parameterised
+(`mask_source(content, comments=True, strings=True)`, with the
+wrappers `mask_comments_and_strings` and `mask_strings`), and the
+Python checks mostly match code, so they mask both. This check
+matches string literals and so needs comments masked and strings
+kept, and reads its exemption marker from the opposite view. There is no Rust masker in `scripts/audit/text/` at
 all -- the directory holds markdown, patterns, pre-commit, Python
 source, release jobs, shared blocks and workflows.
 
@@ -301,10 +303,13 @@ renames the contract implies are counted in phase 4's list.
 * `templates/shared-blocks/metric-naming.md` at v1, the normative
   rule. The mechanical constraints on a block file are asserted by
   `CanonicalSharedBlocksTest` in
-  `scripts/tests/test_plan_documents.py`: one block whose name
-  matches the filename, prose wrapped at 70 columns with table rows
-  exempt, ` -- ` rather than an em dash, and the do-not-edit notice
-  naming its own path followed by a blank line. Nothing requires a
+  `scripts/tests/test_plan_documents.py` for every block file: a
+  block whose name matches the filename, prose wrapped at 70
+  columns with table rows exempt, and ` -- ` rather than an em
+  dash. That the file holds exactly one block and that the
+  do-not-edit notice names its own path and is followed by a blank
+  line are conventions held by review for a block outside the
+  `merge-process-` family. Nothing requires a
   block to have a consumer, so the block lands here and phase 3 is
   what requires it anywhere.
 * A recorded decision, with its reasoning, for each of the three
@@ -396,7 +401,7 @@ capabilities or have their ticket denied, none of which relays a
 byte. The module's own doc comment already says the accurate thing.
 The contract reserves `sessions` and `sessions_live` for sessions,
 leaves a gauge of connections named for connections, and phase 4
-carries a help-string fix and a rename -- but **not** a change to
+carries a help-string fix -- but no rename, and **not** a change to
 what is incremented, because the shutdown drain waits on this gauge
 reaching zero (`metrics.rs:329-333`) and needs a count of
 connections.
@@ -522,8 +527,12 @@ first step rather than the last.
   and names the two near-variants that are deliberate, but what
   counts as a variant -- case, plural, word order, or an edit
   distance -- is the check's algorithm rather than the contract's
-  rule. Phase 3 chooses it, and the block's two deliberate pairs are
-  the cases it must not flag.
+  rule. Phase 3 chooses it, and must enumerate, under whichever
+  definition it picks, every pair already in the reserved table
+  that the definition would flag and either exempt or re-spell
+  each: the two declared deliberate groups, and also candidates
+  such as `sessions`/`sessions_live` and
+  `connections`/`active_connections`.
 
 ### 2. A Rust comment masker
 
@@ -535,7 +544,11 @@ rather than searching for the first `*/` -- and keeps string
 literals, including raw strings (`r"..."`, `r#"..."#` with any
 number of hashes) and byte strings. Masking preserves offsets, as
 `python_source.mask_source` does, so a finding can still cite a line
-number.
+number. Like `python_source.py` it is
+`mask_source(content, comments=True, strings=True)` with both flags
+and the two wrappers `mask_comments_and_strings` and
+`mask_strings`, because phase 3 needs both views: comments masked
+to read names, strings masked to read the marker.
 
 It is written and tested before the check that depends on it,
 because it is the only real code risk in this plan, and its fixtures

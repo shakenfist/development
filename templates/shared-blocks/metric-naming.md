@@ -14,7 +14,9 @@ copy lives in shakenfist/development at
   of bytes, and no suffix on a gauge of a count. The suffix is the
   longest trailing match from that set, so the stem of
   `andris_channel_bytes_total` is `channel`. The stem is what
-  remains, kept whole: neither singularised nor reordered.
+  remains, kept whole: neither singularised nor reordered. The set
+  is deliberately closed; extending it (a `_seconds` gauge, say) is
+  an amendment to the canonical copy of this block.
 - The registered prefixes are `andris_` and `kerbside_proxy_`. A
   new component registers its own by amending the canonical copy of
   this block, never its own copy of it.
@@ -63,13 +65,13 @@ copy lives in shakenfist/development at
   | `ack_window_acks` | `kerbside_proxy_ack_window_acks_total` | kerbside_proxy |
   | `ack_window_stalls` | `kerbside_proxy_ack_window_stalls_total` | kerbside_proxy |
   | `ack_window_stalled` | `kerbside_proxy_ack_window_stalled_seconds_total` | kerbside_proxy |
-  | `transcode_unsupported` | `kerbside_proxy_transcode_unsupported_total` | kerbside_proxy |
+  | `transcode_unsupported` | `kerbside_proxy_transcode_unsupported_total` | kerbside_proxy (`transcode` feature) |
 
   One name predates this rule and is not reserved:
   `kerbside_proxy_bytes_relayed_total` counts what `channel` names,
   spelled backwards and without the channel label its relay already
-  knows. It is renamed to the reserved stem, and until it is the
-  audit reports it.
+  knows. It is renamed to the reserved stem, and until it is this
+  block is the only record of the discrepancy.
 
   Two near-variants are deliberate; do not "fix" them.
   `ack_window_stalls` and `ack_window_stalled` are a count and a
