@@ -290,8 +290,9 @@ class Repo:
         self.org = org
         self.github = github if github is not None else GhCli()
         self.web = web if web is not None else HttpWeb()
-        # Answers fetched from outside the clone, kept for the life of
-        # this Repo so that several criteria share one fetch.
+        # Answers that are expensive to work out, from outside the clone
+        # or from a tree walk, kept for the life of this Repo so that
+        # several criteria share one computation.
         self.memo = {}
         self.props = (props if props is not None
                       else detect_repo_properties(path, name))

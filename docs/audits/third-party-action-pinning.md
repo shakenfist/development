@@ -15,7 +15,10 @@ and the only ones that produce an issue.
 The owner is compared without regard to case, so `Shakenfist/` is
 first party too. A `./` path and a `docker://` image are not remote
 references to somebody's repository, and a commented-out line is not a
-reference at all.
+reference at all. A reference whose ref is a GitHub Actions expression
+(`owner/repo@${{ env.REF }}`) is a finding, because what runs cannot be
+read from the file; resolve the expression, or pin the action at the
+step.
 
 Workflows are read only from `.github/workflows/`, so workflow copies
 under `templates/` or vendored elsewhere in a tree are not read, and **a

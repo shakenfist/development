@@ -22,7 +22,7 @@ from audit.check import Check
 from audit.checks.ci_workflows import COMPOSITE_ACTION_MANIFESTS
 from audit.files import require_tracked_paths
 from audit.text.workflows import (
-    JOB_USES_RE, indented_block, step_uses, strip_yaml_comments, workflow_job_blocks, workflow_step_blocks,
+    indented_block, job_level_keys, step_uses, strip_yaml_comments, unquote, workflow_job_blocks, workflow_step_blocks,
 )
 
 
@@ -49,22 +49,8 @@ def is_unpinned(ref):
 
 
 def job_call(body):
-    """The reusable workflow a job calls, or None.
-
-    Only the job's own keys, the shallowest in its body, are read: a
-    `uses:` any deeper belongs to a step or to a `with:` input.
-    """
-    lines = [line for line in strip_yaml_comments(body).splitlines() if line.strip()]
-    if not lines:
-        return None
-    indent = min(len(line) - len(line.lstrip()) for line in lines)
-    for line in lines:
-        if len(line) - len(line.lstrip()) != indent:
-            continue
-        match = JOB_USES_RE.match(line.lstrip())
-        if match:
-            return match.group(1)
-    return None
+    """The reusable workflow a job calls, or None, read from the job's own keys only."""
+    return unquote(job_level_keys(body).get('uses', '')) or None
 
 
 def step_references(body):

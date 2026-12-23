@@ -2644,7 +2644,7 @@ question 4 and which nothing could shorten. Out: everything phase
   `test_composite_action_unpinned`. One mutant -- the job call read at
   any depth -- survived the first pass because the test could not
   distinguish it, and the test was rewritten rather than the mutant
-  excused. 31 tests in `scripts/tests/test_action_pinning.py`.
+  excused. 34 tests in `scripts/tests/test_action_pinning.py`.
 - This repository has no tracked action manifest at all, so the
   composite-action path is exercised here only by the step's own
   fixtures. `shakenfist/actions` has manifests and is in the matrix,

@@ -132,9 +132,7 @@ class ThirdPartyActionPinningTest(CheckTestCase):
 
     def test_a_tracked_manifest_that_cannot_be_read_is_reported(self):
         oversize = manifest(f'a/b@{SHA}') + '# ' + 'x' * (3 * 1024 * 1024) + '\n'
-        result = self.check_files({'action.yml': oversize})
-        self.assert_fail(result)
-        self.assertIn('action.yml', result['details'])
+        self.assert_unreadable(self.check_files({'action.yml': oversize}), 'action.yml')
 
     def test_a_with_input_named_uses_is_not_a_call(self):
         content = workflow(f'other/action@{SHA}') + '        with:\n          uses: a/b@v1\n'
