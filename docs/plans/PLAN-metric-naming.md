@@ -553,38 +553,167 @@ first step rather than the last.
 
 ### 2. A Rust comment masker
 
-`scripts/audit/text/rust_source.py`, with tests in
-`scripts/tests/test_rust_source.py` following
-`test_python_source.py`'s shape. It masks `//`, `///`, `//!` and
-`/* */` -- the block form nests in Rust, so the masker counts depth
-rather than searching for the first `*/` -- and keeps string
-literals, including raw strings (`r"..."`, `r#"..."#` with any
-number of hashes) and byte strings. A `'` is not a string
-opener as it is in Python: a char literal (`'x'`, `'\''`, `b'x'`)
-is string-like and kept, while a `'` followed by an identifier and
-no closing quote is a lifetime and is passed over. Masking
-preserves offsets, as
-`python_source.mask_source` does, so a finding can still cite a line
-number. Fixtures cover `&'a str`, `'/'` and `'"'` beside the
-nested-comment and raw-string ones, and two pathological inputs: a long
-run of unterminated `r#` hashes and a file of nested `/*` with no
-close. The masker is a single-pass scanner with no backtracking
-construct, because it reads arbitrary Rust from every repository
-inside a job with no timeout (the quadratic link regex behind
-`PLAN_LINK_MAX_CHARS` is the precedent). Like `python_source.py` it is
-`mask_source(content, comments=True, strings=True)` with both flags
-and three wrappers, because phase 3 needs two views the Python
-wrappers do not both give: `mask_comments_and_strings` (code only),
-`mask_strings` (strings masked, comments kept, to read the marker)
-and `mask_comments` (comments masked, strings kept, to read name
-literals). Python has no `mask_comments`; the Rust one is the new
-view.
+Planned at high effort, which the master plan already calls the only
+real code risk in it. The phase is one module and its tests, and it
+moves no criterion's verdict.
 
-It is written and tested before the check that depends on it,
-because it is the only real code risk in this plan, and its fixtures
-include the shape already in the tree: a doc comment naming a metric
-(`kerbside/rust/kerbside-proxy/src/transcode/mod.rs:337`), which a
-scanner that reads comments counts as a definition.
+**What the survey found, and it changes the phase's shape.** The
+scanner this section was written to create already exists, inside a
+check. `scripts/audit/checks/source_size.py:341-500` holds
+`CHAR_LITERAL_RE`, `RAW_STRING_RE`, `is_raw_string_start`,
+`skip_raw_string`, `skip_block_comment`, `skip_string`,
+`mask_string`, `mask_attribute` and `rust_attributes`, and
+`rust_attributes` is a single-pass scan over arbitrary Rust that
+already understands line comments, nested block comments counted by
+depth, strings, raw and byte strings with any number of hashes, and
+a char literal against a lifetime. It was written for
+`rust-function-length-lint` (`source_size.py:580`), which reads
+`#[...]` attributes. So this phase is an extraction rather than a new
+scanner, and `docs/consistency-audits.md:612` settles where it goes:
+parsing used by more than one family lives in `audit/text/`. Rust
+parsing had one family until now, which is why it sits in a check;
+`metrics` is the second.
+
+What the existing scanner does not do, and this phase adds: it does
+not preserve offsets, it masks only within an attribute, and it
+rewrites a string's body to `x` characters rather than blanking it,
+so a finding cannot cite the line a name sits on. It also has no
+direct tests. `scripts/tests/test_source_size_checks.py` exercises it
+only through `RustFunctionLengthLint`, and none of that file's
+ninety-one tests names a raw string or a nested comment outside an
+attribute.
+
+Three claims this section made are wrong, and are corrected here
+rather than carried:
+
+* `python_source.py` has **two** wrappers, not three:
+  `mask_comments_and_strings` (`:77`) and `mask_strings` (`:82`).
+  The new module has three, and `mask_comments` is the view Python
+  has no equivalent of -- which this section already said, while
+  miscounting the model it cites.
+* The audit does **not** run without a timeout. The `audit` job
+  carries `timeout-minutes: 30`
+  (`.github/workflows/consistency-audit.yml:46`), and so do
+  `lint-and-test` and `audit-smoke` (`ci.yml:146`, `ci.yml:195`).
+  The claim was copied from the comment at
+  `scripts/audit/checks/plans.py:322-330`, which describes an older
+  state. The case for a linear scanner survives it and is stronger:
+  a pathological file does not fail one repository, it kills the
+  matrix leg, and the cap is there precisely so a poisoned input
+  cannot hold the matrix open.
+* `PLAN_LINK_MAX_CHARS` (`plans.py:330`) caps a regex quantifier at
+  512 characters. It is a precedent for bounding untrusted input,
+  not for scanner design: a single-pass scanner has no quantifier to
+  bound. Cite it for the former only.
+
+**One bug the extraction inherits.** `CHAR_LITERAL_RE` does not match
+`'\''`, because its escape branch is `\\[^']+` and cannot contain the
+quote being escaped. In `rust_attributes` that is harmless: an
+unmatched quote is stepped over as a lifetime is, and the attribute
+after it is still found, which I confirmed both ways against the real
+module. In a masker that keeps char literals it is not harmless,
+because the literal's closing quote then reads as an opening one. The
+fix is an escape branch that accepts any escaped character, and
+`'\''` is a fixture.
+
+**What it produces.**
+
+* `scripts/audit/text/rust_source.py`: the nine helpers above, moved
+  rather than copied, plus
+  `mask_source(content, comments=True, strings=True)` and three
+  wrappers -- `mask_comments_and_strings`, `mask_strings` and
+  `mask_comments`. Masking blanks per character and never blanks a
+  newline, as `python_source.mask_source` does
+  (`python_source.py:20-75`), so an offset and a line number still
+  address the original.
+* `scripts/audit/checks/source_size.py` importing them from there,
+  with no behaviour change. That file's criteria keep their tests,
+  and those tests passing with no edit to them is the extraction's
+  own regression test.
+* `scripts/tests/test_rust_source.py` to `test_python_source.py`'s
+  shape: inline sources in a class-level `SOURCES` tuple, `subTest`
+  over them, and assertions on preserved length and newline offsets
+  beside the content ones.
+* No documentation change. No page enumerates `audit/text/`'s
+  modules, and `docs/consistency-audits.md:601-612` names
+  `mask_source()` as an example of the package's most testable code,
+  which a second one does not falsify.
+
+**Decisions.**
+
+1. **Extract rather than duplicate.** Two scanners over one language
+   would each have to decide `'"'`, a raw string containing `*/`,
+   and a lifetime before a char literal, and nothing would hold them
+   to the same answer. The cost is that this phase edits a shipped
+   criterion's module, which is why those tests passing untouched is
+   a definition-of-done item rather than an expectation.
+2. **`rust_attributes` stays where it is.** It returns the offset of
+   each `#` with the attribute's masked text, which is not a masker's
+   interface and is used by one family. Only the primitives move; the
+   function imports them.
+3. **Three wrappers, each named for what it keeps.** `mask_comments`
+   keeps strings, so phase 3 reads name literals; `mask_strings`
+   keeps comments, so it reads the `audit-ok: metric-naming` marker.
+   Confusing the two views is phase 3's worst failure, and the names
+   are the guard against it.
+4. **Linearity is held by review and by fixtures that terminate, not
+   by a timing assertion.** A wall-clock assertion in a unit test is
+   flaky on a shared runner. The pathological fixtures -- 64 KiB of
+   `r#` openers with no close, and 64 KiB of nested `/*` with no
+   close -- assert that the call returns and that length is
+   preserved; a quadratic scanner would not finish inside the job's
+   thirty minutes, so the suite's own runtime is the real guard.
+   `skip_raw_string` and `skip_block_comment` already return
+   `len(text)` on an unterminated opener, which is what makes the
+   first of those linear today.
+5. **Char literals are kept, not masked.** A char literal is code: it
+   cannot carry a metric name, and masking it would lose `'"'`, which
+   is the case that makes a naive masker read the rest of a file as
+   one string.
+
+| Step | Effort | Model | Isolation | Brief for sub-agent |
+|------|--------|-------|-----------|---------------------|
+| 2a | high | opus | none | Move the nine helpers from `scripts/audit/checks/source_size.py:341-500` into a new `scripts/audit/text/rust_source.py`, add the offset-preserving `mask_source` and its three wrappers, fix `CHAR_LITERAL_RE` so `'\''` matches, and import the helpers back into `source_size.py`. `scripts/tests/test_source_size_checks.py` must pass with no edit to it |
+| 2b | medium | sonnet | none | Write `scripts/tests/test_rust_source.py` to `test_python_source.py`'s shape, covering every fixture this section names. The doc comment at `kerbside/rust/kerbside-proxy/src/transcode/mod.rs:337` goes in as copied text, not as a line citation that rots |
+| 2c | medium | sonnet | none | Mutation-check the new module with the `mutation-check` helper: break each branch of the scanner in turn under `timeout`, confirm a named test fails, and fix the tests rather than the code. Report every survivor with why it survived |
+
+2a and 2b both write to the worktree, so they run in sequence; 2c
+reads both and runs last.
+
+**Back brief gate.** One question is cheap to ask and expensive to
+undo, so it is asked before 2a runs: whether to extract at all.
+Decision 1 says yes, and the alternative is a second scanner in
+`audit/text/` with `source_size.py` left untouched, which is a
+smaller diff, a lower risk to a shipped criterion, and two scanners
+to keep in agreement from then on.
+
+**Definition of done.**
+
+* `python3 -m unittest discover -s scripts/tests -t scripts` passes,
+  and `test_source_size_checks.py` still reports ninety-one tests
+  with no edit to that file.
+* `mask_source` over every fixture returns a string of the same
+  length, with newlines at the same offsets.
+* Each of the nine moved helpers is defined once in `scripts/`.
+* `'\''`, `'"'`, `&'a str`, `b"..."`, a raw string containing `*/`,
+  a hashed raw string, a nested block comment and a doc comment
+  naming a metric are each a fixture with an assertion on it.
+* Every mutant of the scanner's branches is killed by a named test,
+  or the survivor is recorded with the reason.
+* `pre-commit run --all-files` passes, the source-size ratchet
+  included: `rust_source.py` stays under 1500 lines and its `#`
+  comment runs under sixteen
+  (`tools/source-size-ratchet.py:134-139`).
+* `python3 scripts/audit-check.py --repo-path . --repo-name
+  development` reports the same verdicts as it does on `main`.
+
+**The risk.** The way this phase fails is by changing
+`rust-function-length-lint` while claiming to move code. The move
+touches a criterion that is live in the fleet, and its tests are
+indirect: they drive it through findings rather than over the
+scanner. A mutation run over the new module is how the phase learns
+whether those ninety-one tests ever covered the branches it now
+depends on, which is why 2c is a step rather than a nicety.
 
 ### 3. The `metric-naming` criterion
 
@@ -1317,3 +1446,31 @@ Before executing any step of this plan, please back brief the
 operator as to your understanding of the plan and how the work you
 intend to do aligns with that plan.
 <!-- shared-block-end -->
+
+**In this repository.** Future work, as of writing. Each of these was
+declined in a review round of phase 1 and recorded only in a commit
+message, which is not a place anybody reads:
+
+- Split the reserved-stem registry out of the canonical block into a
+  file the check parses. Declined three times in phase 1's review as
+  a design change best taken with phase 3, which writes the parser.
+  Phase 3 either makes the split or records that the table stays in
+  the block, and does not leave it unstated a fourth time.
+- Pin the reserved table's grammar with a test: its column count and
+  the shape of a cell. Declined for the same reason, and the test
+  belongs beside phase 3's parser.
+- A guard that fails when `templates/shared-blocks/README.md` stops
+  describing a block accurately. Nothing fails today when that
+  paragraph goes stale, which phase 3's own text admits of the
+  paragraph it rewrites.
+- Reshape the reserved table's "Defined by" column, and take the
+  table cross-check further than the one sentence phase 3 carries.
+- Move phase 1's drafting history out of this plan's normative prose,
+  so that a reader of the contract is not reading a diary.
+
+**Bugs found, not yet fixed.** `CHAR_LITERAL_RE`
+(`scripts/audit/checks/source_size.py:341`) does not match `'\''`,
+because its escape branch cannot contain the quote being escaped.
+`rust-function-length-lint` has never been wrong because of it -- an
+unmatched quote is stepped over as a lifetime is -- so this is phase
+2's to fix as it extracts the scanner, not a bug to fix first.
