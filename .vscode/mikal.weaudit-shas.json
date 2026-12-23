@@ -101,10 +101,6 @@
       "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
       "date": "2026-12-10"
     },
-    "README.md": {
-      "sha": "7890bfd5883f3c7652e238ee88fe8d95c2ecec5a",
-      "date": "2026-12-21"
-    },
     "SECURITY.md": {
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
@@ -373,10 +369,6 @@
       "sha": "ca9666af8806ce98797cc0f9ef5deb71d9bd16d8",
       "date": "2026-12-23"
     },
-    "docs/ci-review-automation.md": {
-      "sha": "d54f6494b7d308ee8e8638350a54604ed2b964ee",
-      "date": "2026-12-23"
-    },
     "docs/ci.md": {
       "sha": "552538aaaccd122975a9e69e33e66c02a62a4a76",
       "date": "2026-12-23"
@@ -392,10 +384,6 @@
     "docs/renovate-measurement.md": {
       "sha": "572fbde53242252f65005ca978368e7a57179852",
       "date": "2026-12-11"
-    },
-    "docs/templates.md": {
-      "sha": "83e4ecdb658a4a0fbad718158e5663cafa1eb041",
-      "date": "2026-12-21"
     },
     "renovate-fleet.json": {
       "sha": "0f1b2c854868db0ed13968e0528b50c2fa62083a",
@@ -601,10 +589,6 @@
       "sha": "3e4f59a1b4729b6369d29ce802a7a18baa4f5fc1",
       "date": "2026-12-21"
     },
-    "scripts/tests/test_audit_snapshot.py": {
-      "sha": "d788c3ae861d9af82140fd0c092d96b05ac914e7",
-      "date": "2026-12-18"
-    },
     "scripts/tests/test_audit_update_docs.py": {
       "sha": "0419d4a8d18b67b54dc834a7387eccbb956489eb",
       "date": "2026-10-18"
@@ -796,14 +780,6 @@
     "scripts/tests/test_source_size_ratchet.py": {
       "sha": "6e014ca4a166bcd8ea23e8d4543ab8b90f1d0a63",
       "date": "2026-12-08"
-    },
-    "scripts/tests/test_templates.py": {
-      "sha": "c330c764b067f2ea8bf6316a40303317bd0bcdc1",
-      "date": "2026-12-03"
-    },
-    "templates/ci-review-automation/README.md": {
-      "sha": "e040ceee465dc62ade615f32192a723cfad04f7f",
-      "date": "2026-12-23"
     },
     "templates/ci-review-automation/pr-re-review.yml": {
       "sha": "0f38d90143c93506f8c823ca6baf6ed2c7eef132",

@@ -737,10 +737,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_templates.py",
-      "author": "mikal"
-    },
-    {
       "path": ".github/exported-config/ruleset-protect-default-branch-history.json",
       "author": "mikal"
     },
@@ -1033,10 +1029,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_audit_snapshot.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/merge-process.md",
       "author": "mikal"
     },
@@ -1046,10 +1038,6 @@
     },
     {
       "path": "docs/audits/fork-inventory.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/templates.md",
       "author": "mikal"
     },
     {
@@ -1197,10 +1185,6 @@
       "author": "mikal"
     },
     {
-      "path": "README.md",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/renovate-fleet.yml",
       "author": "mikal"
     },
@@ -1217,14 +1201,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/ci-review-automation/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/ci-review-automation",
-      "author": "mikal"
-    },
-    {
       "path": "docs/ci.md",
       "author": "mikal"
     },
@@ -1234,10 +1210,6 @@
     },
     {
       "path": "docs/audits/ci-review-automation.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/ci-review-automation.md",
       "author": "mikal"
     }
   ],
