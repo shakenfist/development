@@ -53,9 +53,28 @@ def job_call(body):
     return unquote(job_level_keys(body).get('uses', '')) or None
 
 
+#: A `uses:` line whose value holds a space inside an expression, which
+#: step_uses() cannot read as one token.
+SPACED_EXPRESSION_USES_RE = re.compile(r'^\s*(?:-\s+)?uses:\s*(\S*\$\{\{.*)$', re.MULTILINE)
+
+
+def step_reference(step):
+    """The action a step invokes, or None for a step that runs a script.
+
+    An expression with spaces in it (`owner/repo@${{ env.REF }}`) is not
+    one token, so step_uses() drops the step. It is returned whole here,
+    and is_unpinned() then rejects it: what runs cannot be read.
+    """
+    ref = step_uses(step)
+    if ref is None:
+        match = SPACED_EXPRESSION_USES_RE.search(strip_yaml_comments(step))
+        ref = match.group(1).strip() if match else None
+    return ref
+
+
 def step_references(body):
     """The actions invoked by the `steps:` of a job or a `runs:` block."""
-    return [ref for ref in map(step_uses, workflow_step_blocks(body)) if ref is not None]
+    return [ref for ref in map(step_reference, workflow_step_blocks(body)) if ref is not None]
 
 
 def action_manifests(repo):
@@ -66,7 +85,9 @@ def action_manifests(repo):
     answered without depending on the index. The walk prunes nothing
     but .git, and WALK_SKIP is deliberately not used: a manifest under
     vendor/ or templates/ is still an action, and skipping it would hide
-    a tracked manifest. The answer is kept on the Repo, so applies() and
+    a tracked manifest. A vendored copy is therefore measured too, and
+    its fix is to re-vendor or drop the copy, not to edit upstream's
+    file. The answer is kept on the Repo, so applies() and
     run() share one walk.
     """
     if 'action-manifests' not in repo.memo:
@@ -109,6 +130,8 @@ class ThirdPartyActionPinning(Check):
             path = os.path.join('.github', 'workflows', name)
             content = repo.read(path)
             if content is None:
+                # Defensive: repo.workflows() lists only names workflow() will read. Manifests come from
+                # the index, which can name a path read() declines, so that branch reports it.
                 continue
             for job, body in workflow_job_blocks(content):
                 refs = [job_call(body)] + step_references(body)
@@ -127,8 +150,9 @@ class ThirdPartyActionPinning(Check):
             action = os.path.basename(os.path.dirname(path)) or repo.name
             findings.extend(f'{path}: {action}: {ref}' for ref in step_references(runs) if is_unpinned(ref))
 
-        # One fix clears every repeat, so the count below is of distinct
-        # references, not occurrences.
+        # The same reference repeated inside one job is one finding; the
+        # same one in another job or file is reported again, so a
+        # maintainer gets every site.
         findings = list(dict.fromkeys(findings))
         if findings:
             return self.fail(

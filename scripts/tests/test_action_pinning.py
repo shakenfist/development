@@ -134,9 +134,31 @@ class ThirdPartyActionPinningTest(CheckTestCase):
         oversize = manifest(f'a/b@{SHA}') + '# ' + 'x' * (3 * 1024 * 1024) + '\n'
         self.assert_unreadable(self.check_files({'action.yml': oversize}), 'action.yml')
 
-    def test_a_with_input_named_uses_is_not_a_call(self):
+    def test_the_first_uses_in_a_step_is_its_action(self):
+        """A `with:` input named `uses` after the step's own `uses:` is not read."""
         content = workflow(f'other/action@{SHA}') + '        with:\n          uses: a/b@v1\n'
         self.assert_pass(self.check_workflow(content))
+
+    def test_a_with_input_named_uses_alone_is_read_as_a_call(self):
+        """The recorded blind spot: with no step-level `uses:`, the input is taken for one."""
+        content = ('on: push\njobs:\n  build:\n    steps:\n      - name: x\n        run: y\n'
+                   '        with:\n          uses: a/b@v1\n')
+        self.assert_findings(self.check_workflow(content), ['.github/workflows/ci.yml: build: a/b@v1'])
+
+    def test_an_expression_ref_is_a_finding_however_it_is_spaced(self):
+        for ref in ('owner/repo@${{ env.REF }}', 'owner/repo@${{env.REF}}'):
+            with self.subTest(ref=ref):
+                self.assert_findings(
+                    self.check_workflow(workflow(ref)), [f'.github/workflows/ci.yml: build: {ref}'])
+                self.assert_findings(
+                    self.check_workflow(job_call(ref)), [f'.github/workflows/ci.yml: call: {ref}'])
+
+    def test_the_same_reference_in_two_jobs_is_two_findings(self):
+        content = workflow('actions/checkout@v7') + '  other:\n    steps:\n      - uses: actions/checkout@v7\n'
+        self.assertEqual(2, len(self.check_workflow(content)['findings']))
+
+    def test_a_manifest_with_no_steps_passes(self):
+        self.assert_pass(self.check_files({'action.yml': 'name: thing\nruns:\n  using: node20\n'}))
 
     def test_composite_action_unpinned(self):
         self.assert_findings(
