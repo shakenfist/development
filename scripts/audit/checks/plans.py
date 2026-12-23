@@ -271,7 +271,7 @@ PUSH_AUDIT_BLOCKS = [
     'source-file-size', 'plan-references-in-code',
     'plan-phase-references',
     'path-traversal-review', 'python-version-discipline',
-    'functional-test-coverage',
+    'functional-test-coverage', 'reading-guide-discipline',
 ]
 
 

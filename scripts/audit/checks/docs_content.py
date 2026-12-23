@@ -1,11 +1,14 @@
 """The criteria about documentation content.
 
 What README.md is for, where its links point, whether pages under
-docs/ link outward absolutely, and how diagrams are drawn.
+docs/ link outward absolutely, how diagrams are drawn, and whether
+there is a guide to reading the code at all.
 
-The common thread is that all five judge prose a person wrote, so all
-five have to know which parts of a page were generated and must not be
-judged at all.
+Five of the six judge prose a person wrote, so all five have to know
+which parts of a page were generated and must not be judged at all.
+The sixth, reading-guide, asks instead whether a document exists and
+whether the README points at it, which is why it is the one here that
+counts source files.
 """
 
 import os
@@ -13,7 +16,10 @@ import re
 import urllib.parse
 
 from audit.check import Check
-from audit.files import iter_doc_content_files, iter_docs_markdown_files
+from audit.files import (
+    WALK_SKIP, iter_doc_content_files, iter_docs_markdown_files,
+    require_tracked_paths, template_python_blobs,
+)
 from audit.text.markdown import (
     MD_LINK_RE, MD_REFDEF_RE, blank_generated_blocks, iter_fenced_blocks,
     iter_lines_outside_fences, link_target, link_target_is_relative,
@@ -86,6 +92,64 @@ LINE_REFERENCE_RE = re.compile(
 LINE_ANCHOR_RE = re.compile(r'/blob/(?![0-9a-f]{40}/)[^\s)#]+#L\d+')
 
 DOCS_LINE_REFERENCES_OK = 'audit-ok: docs-line-references'
+
+
+#: Where a reading guide lives. One name across the fleet, for the
+#: same reason AGENTS.md has one name: the guide exists for somebody
+#: who has never opened this repository, and a path they have to
+#: search for is a path they will not find. See
+#: docs/audits/reading-guide.md.
+READING_GUIDE_PATH = 'docs/reading-guide.md'
+
+
+#: The file types counted as code to read. Extensions rather than a
+#: language detector, because the only question being asked is how
+#: much of this repository somebody would have to read their way into,
+#: and that is answered well enough by counting files.
+#:
+#: Shell is deliberately absent. A tree of helper scripts in tools/ is
+#: not a codebase anybody reads in order, and counting it would put
+#: repositories whose only "source" is CI glue over the threshold.
+#:
+#: The list is a snapshot, not a judgment: it is the languages the
+#: in-scope repositories were measured in, and .tsx, .jsx, .hpp, .cxx
+#: and the other spellings in source-size-ratchet's SOURCE_EXTENSIONS
+#: are absent only because nothing measured uses them. A repository
+#: written in one of them is undercounted and reports N/A, so extend
+#: the list when one is adopted.
+READING_GUIDE_SOURCE_GLOBS = (
+    '*.c', '*.cc', '*.cpp', '*.go', '*.h', '*.js', '*.py', '*.rs', '*.ts',
+)
+
+
+#: Test code, which the count leaves out. A reading guide is a route
+#: through the code under test; the tests themselves are read beside
+#: whatever they test, and a repository whose test suite is larger
+#: than its source -- which several here are -- should not cross the
+#: threshold on the strength of it.
+READING_GUIDE_TEST_PATH_RE = re.compile(
+    r'(^|/)tests?/'
+    r'|(^|/)test_[^/]+$'
+    r'|(^|/)[^/]*_test\.[^/.]+$'
+    r'|(^|/)[^/]*\.(?:test|spec)\.[^/.]+$'
+)
+
+
+#: How much code makes a reading guide worth the work. Below it the
+#: criterion reports not applicable with the count as the reason: a
+#: reader can get their bearings in a four-file project by opening the
+#: four files, and asking for a document about it would be ceremony.
+#: Measured across the fleet on 2026-12-23, this scopes the criterion
+#: to ten repositories and leaves thirteen out.
+READING_GUIDE_MIN_SOURCE_FILES = 25
+
+
+#: The floor under a guide's length, which is all that is measured
+#: about its content. Whether the guide is any good is a judgment call
+#: the specification leaves with a reviewer; this only catches the
+#: placeholder committed to close the issue, and is set well under the
+#: shortest real guide in the fleet (instar's, at 486 lines).
+READING_GUIDE_MIN_LINES = 40
 
 
 def is_ascii_diagram(lang, lines):
@@ -443,3 +507,124 @@ class DocsLineReferences(Check):
                 f'{shown}{more}')
         return self.ok('No line-number references to code in the '
                        'documentation')
+
+
+class ReadingGuide(Check):
+    id = 'reading-guide'
+    spec = 'docs/audits/reading-guide.md'
+    template = None
+    issue_title = 'Reading guide'
+
+    def run(self, repo):
+        """Check for a reading guide, and a README link to it.
+
+        A reading guide is an order to read the code in and what to
+        look at in each file: the document that turns a repository
+        from a pile of files into something a newcomer can work
+        through. instar's Lions-style commentary was where the idea
+        came from and andris has one of its own, and andris is also
+        why the criterion has two halves rather than one: its guide is
+        as good as any in the fleet and its README does not mention
+        it, so nobody who was not told found it. The guide exists at a
+        path that is the same everywhere, and the README says so.
+
+        Both halves are reported together rather than as two criteria.
+        They are one piece of work, and a repository that has neither
+        should get one issue describing it rather than two that each
+        describe half.
+
+        Applicability is decided here rather than in `applies()`,
+        because deciding it means counting the repository's source
+        files, and that is a measurement rather than the cheap
+        identity question `applies()` is for -- it can fail, and a
+        `git ls-files` that could not answer has to report `error`
+        rather than a verdict.
+
+        A `docs/reading-guide.md` the audit cannot read -- a
+        directory, a link out of the clone, a file over the cap -- is
+        reported as the absence of a guide rather than through
+        `unreadable()`, and the wording says "that the audit can
+        read" so that it stays true either way. Nothing told this
+        criterion the file was there: its absence is the finding it
+        exists to make, so there is no gate for a read to disagree
+        with.
+        """
+        if repo.props.get('is_docs_only'):
+            return self.skip(
+                'Docs-only repository: there is no codebase to read '
+                'in order')
+
+        tracked = require_tracked_paths(
+            repo.path, *READING_GUIDE_SOURCE_GLOBS)
+        templates = template_python_blobs()
+        source = [
+            path for path in tracked
+            if not READING_GUIDE_TEST_PATH_RE.search(path)
+            and not WALK_SKIP.intersection(path.split('/'))
+            and repo.read_blob(path) not in templates
+        ]
+        if len(source) < READING_GUIDE_MIN_SOURCE_FILES:
+            return self.skip(
+                f'{len(source)} non-test source file(s), under the '
+                f'{READING_GUIDE_MIN_SOURCE_FILES} at which a reading '
+                f'guide earns its keep')
+
+        problems = []
+        guide = repo.read(READING_GUIDE_PATH)
+        if guide is None:
+            problems.append(
+                f'there is no {READING_GUIDE_PATH} that the audit can '
+                f'read, so a reader of {len(source)} source files has no '
+                f'stated order to read them in')
+        else:
+            lines = len(guide.splitlines())
+            if lines < READING_GUIDE_MIN_LINES:
+                problems.append(
+                    f'{READING_GUIDE_PATH} is {lines} lines, under the '
+                    f'{READING_GUIDE_MIN_LINES} a guide to {len(source)} '
+                    f'source files takes; a placeholder closes the issue '
+                    f'without helping the reader it is for')
+
+        readme = repo.read('README.md')
+        if readme is None:
+            problems.append(
+                'there is no README.md the audit can read, so nothing '
+                'tells a reader arriving at the repository that the '
+                'guide exists')
+        elif not self._readme_links_guide(repo, readme):
+            problems.append(
+                f'README.md does not link {READING_GUIDE_PATH}; a guide '
+                f'nobody is told about is a guide nobody reads')
+
+        if problems:
+            return self.fail('; '.join(problems))
+        return self.ok(
+            f'{READING_GUIDE_PATH} exists and README.md links it')
+
+    @staticmethod
+    def _readme_links_guide(repo, readme):
+        """Does the README link this repository's own reading guide?
+
+        A link rather than a mention, and the link may be relative or
+        absolute: readme-absolute-links is the criterion that insists
+        on absolute, and the audit has to accept both. The target must
+        end at the guide's path (a #fragment is allowed), and an
+        absolute one must name this repository, so another project's
+        guide, which this README is likely to link as an example, does
+        not satisfy it.
+
+        Code blocks are stripped for the reason ReadmeStructure strips
+        them: a path shown as an example of how to do something is not
+        a link a reader can follow.
+        """
+        scannable = blank_generated_blocks(strip_markdown_code(readme))
+        targets = [
+            match.group(1) for match in MD_LINK_RE.finditer(scannable)
+        ] + [
+            match.group(1) for match in MD_REFDEF_RE.finditer(scannable)
+        ]
+        own = re.compile(
+            r'^(?:(?:\./)?|https?://github\.com/[^/]+/'
+            + re.escape(repo.name) + r'/blob/[^/]+/)'
+            + re.escape(READING_GUIDE_PATH) + r'(?:#[^/]*)?$')
+        return any(own.match(target.strip()) for target in targets)

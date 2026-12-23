@@ -39,8 +39,8 @@ the documents suite enforces both halves of that.
   `comment-proportion`, `source-file-size`,
   `plan-references-in-code`, `plan-phase-references`,
   `path-traversal-review`,
-  `python-version-discipline` and `functional-test-coverage` in
-  `PUSH-AUDIT.md`;
+  `python-version-discipline`, `functional-test-coverage` and
+  `reading-guide-discipline` in `PUSH-AUDIT.md`;
   `plan-file-conventions`, `plan-status-vocabulary`,
   `subagent-execution-model`, `plan-planning-effort`,
   `subagent-step-guidance`, `subagent-model-roster`,
