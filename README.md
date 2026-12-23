@@ -62,7 +62,8 @@ says which, why, and how the convention is held:
 - [`templates/release-automation-rust/`](https://github.com/shakenfist/development/tree/main/templates/release-automation-rust) --
   `release.yml` workflow and release scripts for Rust projects
 - [`templates/ci-review-automation/`](https://github.com/shakenfist/development/tree/main/templates/ci-review-automation) --
-  Bot-triggered workflows for PR review and retest, and the lane that publishes a staged review
+  Bot-triggered workflows for PR review and retest, and the lane that
+  publishes a staged review
 - [`templates/test-drift-fix/`](https://github.com/shakenfist/development/tree/main/templates/test-drift-fix) --
   Automatic test fixing with Claude Code (for projects with large
   test suites)

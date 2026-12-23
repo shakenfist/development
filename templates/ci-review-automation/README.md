@@ -1,7 +1,8 @@
 # CI Review Automation Templates
 
 These templates set up the bot-triggered workflows for Shaken Fist
-projects, and the lane that publishes a staged review. `pr-re-review.yml` and `pr-retest.yml` copy directly into
+projects, and the lane that publishes a staged review.
+`pr-re-review.yml` and `pr-retest.yml` copy directly into
 `.github/workflows/` with no modifications: everything they need lives
 in the shared actions, so there are no helper scripts to copy alongside
 them and nothing to edit per project. `pr-review-publish.yml` is the
@@ -75,10 +76,13 @@ project's own CI workflow, written literally as its `name:` is. A
 there, so unlike `RETEST_WORKFLOW` this cannot be moved out of the
 file. A copy therefore differs from the template by that single line,
 and nothing byte-compares it: no audit criterion measures this file
-yet. Its Files row is written so that `template-resync` lists it as a
-manual step (a Destination cell that is not a single code span is never
-copied or compared), so a resync of this file is by hand, keeping the
-`workflows:` line. Nothing else holds its copies in step.
+yet, and nothing else holds its copies in step. Its Files row is
+written so that `template-resync` lists it as a manual step (a
+Destination cell that is not a single code span is never copied or
+compared), so resync this file by hand, keeping the `workflows:` line.
+That relies on `template-resync` (private, in llm-setup) honouring the
+row; its earlier behaviour was to overwrite the line, so check its fix
+has shipped before trusting it.
 
 **What it trusts.** The bundle comes from a run whose workflow
 definition a fork controls, so nothing in it is trusted. The stub

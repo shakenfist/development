@@ -143,9 +143,17 @@ step of its own, so layer 4 has nothing to apply to. It treats the
 bundle as untrusted data instead: the validation lives in
 `shakenfist/actions`' `tools/publish-pr-review.sh`, which refuses a
 bundle unless the pull request it names carries the commit it says it
-reviewed, checks that commit against the producing run's head, and
+reviewed, when the publishing run has a `workflow_run` payload checks that
+commit against the producing run's head (a `workflow_dispatch`, which
+needs write access, relies on the commit-in-pull-request check alone), and
 resolves its file paths rather than following them. The bundle is
 never executed.
+
+These checks aim the bundle at the right pull request; they do not make
+its contents trustworthy. A fork controls what its CI run writes, so a
+posted review is evidence that the lane ran, not that the reviewer wrote
+its text. It is not a gate or an attestation, and a maintainer still
+reads the diff (see "What the label records").
 
 See the [GitHub Security Lab article](https://securitylab.github.com/research/github-actions-preventing-pwn-requests/)
 for background on `issue_comment` trigger security.
@@ -188,9 +196,11 @@ about the flow is automatic on our side.
 
 ### Status of the callee and the inventory
 
-This describes the callee as proposed in shakenfist/actions#328, at
-`shakenfist/actions@main` once that lands; nothing in this repository
-pins it, and this repository does not itself opt in. Opting in makes
+This describes the reviewer callee as proposed in shakenfist/actions#328,
+at `shakenfist/actions@main` once that lands. The publish callee
+(`pr-review-publish.yml` and `tools/publish-pr-review.sh`) has landed, in
+shakenfist/actions#330, #331 and #335. Nothing in this repository
+pins either, and this repository does not itself opt in. Opting in makes
 the reviewer job fork-reachable on a shared pool, so it needs a
 `.github/fork-exposure.json` entry under the declared posture, and the
 fleet's fork-lane verdicts for `automated_reviewer` in
@@ -310,6 +320,7 @@ trigger's `workflows:` list takes no expression or variable, so it has
 to name the CI workflow literally. It is only useful where the
 reviewer stages a review rather than posting it, which today means a
 pull request from a fork.
+
 `pr-retest.yml` dispatches `functional-tests.yml` unless the `RETEST_WORKFLOW`
 repository variable names another workflow; see the
 [template README](https://github.com/shakenfist/development/tree/main/templates/ci-review-automation/README.md#choosing-what-a-retest-dispatches).

@@ -19,9 +19,12 @@ Run with: python3 scripts/tests/test_templates.py
 
 import os
 import re
+import sys
 import unittest
 
-import yaml
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from audit.text.workflows import indented_block, workflow_header  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
@@ -211,37 +214,65 @@ class ConvertedTemplatesTest(unittest.TestCase):
 
 
 class ReviewPublisherTemplateTest(unittest.TestCase):
-    """pr-review-publish.yml must keep the properties its README tells adopters not to edit.
+    """pr-review-publish.yml must keep what its README says not to edit.
 
-    The file is not byte-compared anywhere and no audit criterion measures
-    it, so a template edit that added a `branches:` filter would silently
-    drop fork pull requests, the whole population the lane serves, in
-    every repository that copied it afterwards.
+    Nothing byte-compares the file, so an edit adding a `branches:`
+    filter would drop fork pull requests, the whole population the lane
+    serves, in every repository that copied it afterwards.
     """
 
-    TEMPLATE = os.path.join('templates', 'ci-review-automation', 'pr-review-publish.yml')
-    SCOPES = {'actions': 'read', 'contents': 'read', 'pull-requests': 'write', 'issues': 'write'}
+    TEMPLATE = os.path.join(
+        'templates', 'ci-review-automation', 'pr-review-publish.yml')
 
-    def _load(self):
+    def _header(self):
         with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            data = yaml.safe_load(f)
-        # YAML 1.1 reads the bare key `on` as True.
-        return data, data.get('on', data.get(True))
+            return workflow_header(f.read())
+
+    def _block(self, key):
+        block = indented_block(self._header(), key)
+        self.assertIsNotNone(block, 'the template has no %s: block' % key)
+        return block
 
     def test_no_branch_filter(self):
-        _, triggers = self._load()
-        run = triggers['workflow_run']
-        for key in ('branches', 'branches-ignore'):
-            self.assertNotIn(key, run, 'a %s filter drops fork pull requests' % key)
+        run = self._block('workflow_run')
+        self.assertNotRegex(run, r'(?m)^\s*branches(-ignore)?:',
+                            'a branches filter drops fork pull requests')
+
+    def test_workflows_is_a_literal_list(self):
+        run = self._block('workflow_run')
+        match = re.search(r'(?m)^\s*workflows:\s*\[(.+)\]\s*$', run)
+        self.assertTrue(match, 'workflows: must be a literal flow list')
+        self.assertNotIn('${{', match.group(1))
+        self.assertTrue(re.search(r'(?m)^\s*types:\s*\[completed\]\s*$', run))
 
     def test_permissions_are_exactly_the_four_scopes(self):
-        data, _ = self._load()
-        self.assertEqual(self.SCOPES, data['permissions'])
+        scopes = dict(
+            line.strip().split(': ', 1)
+            for line in self._block('permissions').splitlines()
+            if line.strip())
+        self.assertEqual(
+            {'actions': 'read', 'contents': 'read',
+             'pull-requests': 'write', 'issues': 'write'}, scopes)
+
+    def test_dispatch_takes_a_required_run_id(self):
+        inputs = self._block('workflow_dispatch')
+        self.assertRegex(inputs, r'(?m)^\s*run_id:')
+        self.assertRegex(inputs, r'(?m)^\s*required: true')
 
     def test_job_is_gated_on_pull_request_runs(self):
-        data, _ = self._load()
-        condition = data['jobs']['publish']['if']
-        self.assertIn("github.event.workflow_run.event == 'pull_request'", condition)
+        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
+            body = f.read()
+        self.assertIn(
+            "github.event.workflow_run.event == 'pull_request'", body)
+
+    def test_inputs_are_wired_to_the_triggering_run(self):
+        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
+            body = f.read()
+        self.assertIn(
+            'run_id: ${{ github.event.workflow_run.id || inputs.run_id }}',
+            body)
+        self.assertIn(
+            'event_head_sha: ${{ github.event.workflow_run.head_sha }}', body)
 
 
 if __name__ == '__main__':

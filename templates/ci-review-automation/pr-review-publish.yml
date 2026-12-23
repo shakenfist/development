@@ -16,7 +16,7 @@ name: Publish the automated review
 on:
   workflow_run:
     # Replace with the `name:` of this repository's CI workflow.
-    workflows: ["CI"]
+    workflows: ['CI']
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -37,7 +37,7 @@ permissions:
 
 jobs:
   publish:
-    name: "Publish review"
+    name: 'Publish review'
     # A workflow_run fires for every event the CI workflow runs on; only a
     # pull request's run can have staged a review. A dispatch has no
     # triggering event and always proceeds. Every conclusion is accepted on
