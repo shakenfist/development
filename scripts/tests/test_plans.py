@@ -3019,6 +3019,11 @@ class PushAuditTest(CheckTestCase):
             'Reading guide wording.\n'
             '<!-- shared-block-end -->\n'
         )
+        self.separation_block = (
+            '<!-- shared-block: test-tooling-separation v1 -->\n'
+            'Separation wording.\n'
+            '<!-- shared-block-end -->\n'
+        )
         for name, block in (
             ('readme-discipline', self.readme_block),
             ('llm-doc-discipline', self.llm_doc_block),
@@ -3032,6 +3037,7 @@ class PushAuditTest(CheckTestCase):
             ('log-context', self.log_block),
             ('functional-test-coverage', self.tests_block),
             ('reading-guide-discipline', self.reading_guide_block),
+            ('test-tooling-separation', self.separation_block),
         ):
             with open(
                 os.path.join(self.blocks_dir, f'{name}.md'), 'w'
@@ -3044,7 +3050,8 @@ class PushAuditTest(CheckTestCase):
             f'{self.phase_block}\n'
             f'{self.log_block}\n'
             f'{self.path_block}\n{self.python_block}\n'
-            f'{self.tests_block}\n{self.reading_guide_block}'
+            f'{self.tests_block}\n{self.reading_guide_block}\n'
+            f'{self.separation_block}'
         )
 
     def _check(self, files):
@@ -3298,6 +3305,11 @@ class PushAuditTest(CheckTestCase):
         # code, and whether what it had to explain should have been
         # refactored instead.
         self.assertIn('reading-guide-discipline', PUSH_AUDIT_BLOCKS)
+
+    def test_test_tooling_separation_is_required(self):
+        # Naming the block here marks every repository carrying a
+        # PUSH-AUDIT.md without it non-compliant.
+        self.assertIn('test-tooling-separation', PUSH_AUDIT_BLOCKS)
 
     def test_every_required_block_has_a_canonical_copy(self):
         # A name in the list with no file under

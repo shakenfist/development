@@ -379,6 +379,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/third-party-action-pinning.md',
         'template': None,
     },
+    'test-tooling-separation': {
+        'spec': 'docs/audits/test-tooling-separation.md',
+        'template': None,
+    },
 }
 
 FROZEN_ISSUE_TITLES = {
@@ -465,6 +469,7 @@ FROZEN_ISSUE_TITLES = {
     'rust-function-length-lint': 'Rust function length lint',
     'merge-process': 'External contribution merge process',
     'third-party-action-pinning': 'Third-party action pinning',
+    'test-tooling-separation': 'Tooling tests kept apart from product tests',
 }
 
 #: The order of CHECKS, frozen. The module docstring of
@@ -557,6 +562,7 @@ FROZEN_CHECK_ORDER = [
     'rust-function-length-lint',
     'merge-process',
     'third-party-action-pinning',
+    'test-tooling-separation',
 ]
 
 FROZEN_COLUMN_NAMES = {
