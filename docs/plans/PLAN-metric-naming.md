@@ -173,8 +173,8 @@ job: `scripts/audit/text/python_source.py` is parameterised
 wrappers `mask_comments_and_strings` and `mask_strings`), and the
 Python checks mostly match code, so they mask both. This check
 matches string literals and so needs comments masked and strings
-kept, and reads its exemption marker from the opposite view. There is no Rust masker in `scripts/audit/text/` at
-all -- the directory holds markdown, patterns, pre-commit, Python
+kept, and reads its exemption marker from the opposite view. There
+is no Rust masker in `scripts/audit/text/` at all -- the directory holds markdown, patterns, pre-commit, Python
 source, release jobs, shared blocks and workflows.
 
 This repository has nothing about metrics today: no criterion in
@@ -233,6 +233,7 @@ leaving it to be discovered.
    how a sweep gets driven, and `consistency-fix` is the tool that
    closes them. Phase 4 then exists to be driven rather than to be
    remembered.
+   *Decided (2026-12-23): the default, confirmed in the phase 1 back brief.*
 
 2. **Is renaming a metric a breaking change we accept?** No consumer
    of either exposition has been found: no dashboard, no recording
@@ -241,6 +242,7 @@ leaving it to be discovered.
    *Default: accept the break, state the grep that looked, and
    rename freely.* If a dashboard does exist somewhere, the contract
    needs a deprecation path and this plan is substantially bigger.
+   *Decided (2026-12-23): the default, taken without being asked.*
 
 3. **Does the contract govern the structured session record's field
    names too?** `PLAN-telemetry`'s phase 2 adds a per-session record
@@ -250,6 +252,7 @@ leaving it to be discovered.
    without being audited for it.* Decide before andris's phase 2 is
    planned, not after: a record built against no rule is a second
    vocabulary, and the point of this plan is that there is one.
+   *Decided (2026-12-23): the default, confirmed in the back brief.*
 
 4. **Is a weekly fleet criterion proportionate to thirty metrics in
    two files?** Honestly, not yet. *Default: build it anyway*, on
@@ -260,6 +263,7 @@ leaving it to be discovered.
    than leaving it implied, because a criterion whose
    proportionality is never argued is one that gets deleted in a
    year by somebody who cannot see why it was added.
+   *Decided (2026-12-23): the default, taken without being asked.*
 
 5. **Where is the contract canonical, and who requires the copy?**
    *Default: a shared block, `templates/shared-blocks/`*
@@ -276,6 +280,7 @@ leaving it to be discovered.
    and phase 1 picks it. The alternative -- a page here that the
    components link to -- is less work and leaves each component's
    own operator documentation silent about the rule it is held to.
+   *Decided (2026-12-23): the default, confirmed in the back brief.*
 
 ## Execution
 
@@ -286,7 +291,7 @@ repositories and is driven by the issues phase 3's first run files.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. The naming contract | Not started | |
+| 1. The naming contract | In progress | |
 | 2. A Rust comment masker | Not started | |
 | 3. The `metric-naming` criterion | Not started | |
 | 4. Adoption in andris and kerbside | Not started | |
@@ -321,7 +326,12 @@ renames the contract implies are counted in phase 4's list.
   section lists every `kerbside_proxy_*` name in prose.
 * The reserved-stem list. Phase 3's check asserts that a name is not
   a differently-spelled variant of a reserved stem, and reads this
-  list to do it; left implicit here, phase 3 invents it.
+  list to do it; left implicit here, phase 3 invents it. Phase 3
+  parses the table out of the canonical block rather than
+  re-spelling it, so there is one copy of the 29 stems; the parse
+  uses a named constant for the table's heading and a guard that
+  raises where the table is missing, as `ScopeParseError` and
+  `UNMEASURED_ANCHOR` do, not a bare `split()`.
 
 Agreeing the contract with andris and kerbside has no third party in
 it -- all three repositories are ours. It means a decision recorded
@@ -421,8 +431,8 @@ takes its channel type (`relay.rs:110-118`) so the label is
 reachable there without new plumbing. The stem is the one andris
 already spells, `channel`, and kerbside's name becomes
 `kerbside_proxy_channel_bytes_total`. Writing it as
-`kerbside_proxy_bytes_total` instead, which this plan said first,
-leaves no stem at all once `_bytes_total` is stripped. Taking
+`kerbside_proxy_bytes_total` instead would leave no stem at all
+once `_bytes_total` is stripped. Taking
 andris's spelling is also the more honest name under the
 `transcode` feature, where the server-to-client bytes on a
 transcoded display channel are messages the transcoder generated
@@ -435,9 +445,9 @@ rather than bytes relayed from the backend.
 * The unit suffixes. The legal set is `_total`, `_seconds_total`,
   `_bytes`, `_bytes_total`, and no suffix on a gauge of a count.
   `_bytes_total` has to be in the set: four of the fleet's thirty
-  names already end that way, it is the Prometheus convention for a
-  counter of bytes, and the first draft of this plan left it out and
-  thereby made its own bytes decision unspellable.
+  names already end that way, and it is the Prometheus convention
+  for a counter of bytes. Without it the bytes decision above would
+  be unspellable.
 * The stem-boundary rule, because phase 3's variant check needs one:
   a name is prefix, stem and the longest trailing match from the
   suffix set, with the stem kept whole and neither singularised nor
@@ -546,9 +556,12 @@ number of hashes) and byte strings. Masking preserves offsets, as
 `python_source.mask_source` does, so a finding can still cite a line
 number. Like `python_source.py` it is
 `mask_source(content, comments=True, strings=True)` with both flags
-and the two wrappers `mask_comments_and_strings` and
-`mask_strings`, because phase 3 needs both views: comments masked
-to read names, strings masked to read the marker.
+and three wrappers, because phase 3 needs two views the Python
+wrappers do not both give: `mask_comments_and_strings` (code only),
+`mask_strings` (strings masked, comments kept, to read the marker)
+and `mask_comments` (comments masked, strings kept, to read name
+literals). Python has no `mask_comments`; the Rust one is the new
+view.
 
 It is written and tested before the check that depends on it,
 because it is the only real code risk in this plan, and its fixtures
@@ -571,7 +584,9 @@ the first is a clean bill of health for a file nobody opened.
 Four decisions the phase plan takes:
 
 * **How the metrics module is found.** By the index rather than by a
-  declaration: `require_tracked_paths(repo.path, '*metrics.rs')`,
+  declaration: `require_tracked_paths(repo.path, '*metrics.rs')` filtered to
+  `os.path.basename(path) == 'metrics.rs'`, so `no_metrics.rs` and
+  fixtures do not match,
   which raises `ToolFailure` -- and so reports `error` -- where git
   cannot answer, rather than reporting a pass for a repository
   nobody listed. A repository with no match and no constructor use
@@ -606,7 +621,20 @@ than no page.
 
 The phase states, before it lands, how many repositories it newly
 fails and which, and -- per open question 4 -- argues on the page
-why a weekly fleet criterion is proportionate to two files.
+why a weekly fleet criterion is proportionate to two files, and
+that a new component's first metric fails until its prefix is
+registered in the canonical block, which is intended.
+
+Phase 3 also rewrites the paragraph in
+`templates/shared-blocks/README.md` that calls `metric-naming`
+required by no criterion and edited in place, into an entry in "How
+the audit uses these" naming the host file per component. No test
+fails when it goes stale, because this criterion requires the block
+itself rather than joining `PUSH_AUDIT_BLOCKS` or
+`PLAN_TEMPLATE_BLOCKS`. The variant check's tests run over the real
+reserved table, enumerating every pair it flags, and the masker's
+fixtures include a nested block comment and a raw string containing
+`*/` or `//`.
 
 ### 4. Adoption in andris and kerbside
 

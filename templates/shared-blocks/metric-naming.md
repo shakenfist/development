@@ -30,7 +30,9 @@ copy lives in shakenfist/development at
   no secret.
 - Process cost uses the standard bare `process_*` namespace
   (`process_cpu_seconds_total`, `process_resident_memory_bytes`),
-  not a component prefix in front of it.
+  not a component prefix in front of it. Names in that namespace
+  are exempt from the prefix and stem rules and reserve no stem, so
+  a conforming exposition carries both namespaces.
 - A new stem must not be a differently-spelled variant of a
   reserved one. Reserved stems, with the component that defines
   each today:
@@ -70,15 +72,18 @@ copy lives in shakenfist/development at
   One name predates this rule and is not reserved:
   `kerbside_proxy_bytes_relayed_total` counts what `channel` names,
   spelled backwards and without the channel label its relay already
-  knows. It is renamed to the reserved stem, and until it is this
-  block is the only record of the discrepancy.
+  knows. Its old spelling is superseded by the reserved stem.
 
   Two near-variants are deliberate; do not "fix" them.
   `ack_window_stalls` and `ack_window_stalled` are a count and a
   duration of one thing. andris's plural counts, `draws` and
   `streams_created`, sit beside the singulars `draw` and `stream`,
   which are the bytes of the same things: the plural counts them
-  and the singular carries their size.
+  and the singular carries their size. `sessions` beside
+  `sessions_live` and `connections` beside `active_connections`
+  are likewise deliberate: each pair is a total and a gauge. The
+  variant rule binds new stems only; every pair already in the
+  table is grandfathered.
 - Some names look alike and are different measurements. A reader
   must not equate them:
   - Ack-window stalling. kerbside's `ack_window_stalls` and
