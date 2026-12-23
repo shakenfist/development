@@ -657,10 +657,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/docs_content.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/check.py",
       "author": "mikal"
     },
@@ -769,19 +765,11 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/plans.py",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/plan-push-audit-phase.md",
       "author": "mikal"
     },
     {
       "path": "templates/shared-blocks/plan-phase-landing.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_plans.py",
       "author": "mikal"
     },
     {
@@ -794,10 +782,6 @@
     },
     {
       "path": "docs/plan-retirement.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_docs_content.py",
       "author": "mikal"
     },
     {
@@ -1069,10 +1053,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/source-size-ratchet.md",
       "author": "mikal"
     },
@@ -1169,10 +1149,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_metadata.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_source_size_checks.py",
       "author": "mikal"
     },
@@ -1206,10 +1182,6 @@
     },
     {
       "path": "scripts/audit/github.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/registry.py",
       "author": "mikal"
     },
     {

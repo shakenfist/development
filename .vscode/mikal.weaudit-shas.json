@@ -109,10 +109,6 @@
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
     },
-    "docs/audits/README.md": {
-      "sha": "d22f13a2cf444bf81d923291753004c20b0f0923",
-      "date": "2026-12-21"
-    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
       "date": "2026-12-18"
@@ -457,10 +453,6 @@
       "sha": "4f0f4391251374a00b66c7ad711b00e32dc2ad3d",
       "date": "2026-10-14"
     },
-    "scripts/audit/checks/docs_content.py": {
-      "sha": "02082e60aae1ca03db283cac3429b198c1212902",
-      "date": "2026-12-01"
-    },
     "scripts/audit/checks/github_config.py": {
       "sha": "45f8133cb233374d6f1c3d3b1982935f3c1ff4bd",
       "date": "2026-12-18"
@@ -487,10 +479,6 @@
     },
     "scripts/audit/checks/plan_blocks.py": {
       "sha": "0040878eb4f110cfa90374d9df971d144d9df3a4",
-      "date": "2026-12-03"
-    },
-    "scripts/audit/checks/plans.py": {
-      "sha": "e748b116eb57c4e767696c5e310599ed44890d42",
       "date": "2026-12-03"
     },
     "scripts/audit/checks/release.py": {
@@ -524,10 +512,6 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
-    },
-    "scripts/audit/registry.py": {
-      "sha": "ed91aaaa52796a713763e55183578a45763451c4",
-      "date": "2026-12-21"
     },
     "scripts/audit/repo.py": {
       "sha": "98ee63b61f345f18ffad29b814901bbdcc9cedce",
@@ -685,10 +669,6 @@
       "sha": "6b651ae5d0f23436f91ccfb243802bbe854c538f",
       "date": "2026-10-14"
     },
-    "scripts/tests/test_docs_content.py": {
-      "sha": "bf4f84f165eda6953df27e91f7c596d1f7807552",
-      "date": "2026-12-03"
-    },
     "scripts/tests/test_fork_lane_survey.py": {
       "sha": "5366481a387a9a8ef60d87212718a4e4d8813a10",
       "date": "2026-12-21"
@@ -745,10 +725,6 @@
       "sha": "3daea1489d6ecd83f7110743a09f75a4655ca1c2",
       "date": "2026-12-10"
     },
-    "scripts/tests/test_metadata.py": {
-      "sha": "d3f71d813cd4c72ce9d21b987031de9df0777408",
-      "date": "2026-12-21"
-    },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
       "date": "2026-11-26"
@@ -772,10 +748,6 @@
     "scripts/tests/test_patterns.py": {
       "sha": "4477ff162d7fd9a3ffb14e31b5979850e23e514f",
       "date": "2026-10-21"
-    },
-    "scripts/tests/test_plans.py": {
-      "sha": "f4eff7eb1b460f30da0623595649393b1e43f012",
-      "date": "2026-12-03"
     },
     "scripts/tests/test_pre_commit.py": {
       "sha": "0111894d5b9d552062558ecb4beae6bb906d2cc0",
