@@ -375,6 +375,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/merge-process.md',
         'template': 'templates/merge-process/',
     },
+    'third-party-action-pinning': {
+        'spec': 'docs/audits/third-party-action-pinning.md',
+        'template': None,
+    },
 }
 
 FROZEN_ISSUE_TITLES = {
@@ -460,6 +464,7 @@ FROZEN_ISSUE_TITLES = {
     'source-size-ratchet': 'Source size ratchet',
     'rust-function-length-lint': 'Rust function length lint',
     'merge-process': 'External contribution merge process',
+    'third-party-action-pinning': 'Third-party action pinning',
 }
 
 #: The order of CHECKS, frozen. The module docstring of
@@ -551,6 +556,7 @@ FROZEN_CHECK_ORDER = [
     'source-size-ratchet',
     'rust-function-length-lint',
     'merge-process',
+    'third-party-action-pinning',
 ]
 
 FROZEN_COLUMN_NAMES = {

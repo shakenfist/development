@@ -23,8 +23,8 @@ import traceback
 
 from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
-    ci_workflows, contribution, distros, docs_content, github_config, llm_docs, mach33labs_links, mermaid_lint,
-    npm_dependencies, packaging, plan_blocks, plans, release, review, runners, source_size,
+    action_pinning, ci_workflows, contribution, distros, docs_content, github_config, llm_docs, mach33labs_links,
+    mermaid_lint, npm_dependencies, packaging, plan_blocks, plans, release, review, runners, source_size,
 )
 
 
@@ -112,6 +112,7 @@ CHECKS = [
     source_size.SourceSizeRatchet(),
     source_size.RustFunctionLengthLint(),
     contribution.MergeProcess(),
+    action_pinning.ThirdPartyActionPinning(),
 ]
 
 
