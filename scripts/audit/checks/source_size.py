@@ -33,6 +33,10 @@ from audit.files import (
 )
 from audit.repo import DEVELOPMENT_ROOT, READ_MAX_BYTES, read_within
 from audit.text.pre_commit import item_value, scan_pre_commit_yaml
+from audit.text.rust_source import (
+    CHAR_LITERAL_RE, is_raw_string_start, skip_block_comment, skip_raw_string,
+    skip_string,
+)
 
 
 #: The template an adopter copies, and the path it copies it to. The
@@ -342,60 +346,6 @@ TOO_MANY_LINES_LINT = (
 #: from the root, and exempting the member on its strength would
 #: exempt it from the lint.
 OWN_WORKSPACE_RE = re.compile(r'(?m)^[ \t]*\[workspace\]')
-
-#: A character literal, as opposed to a lifetime, which also starts with
-#: a quote. Needed so that `'"'` is not read as opening a string.
-CHAR_LITERAL_RE = re.compile(r"'(?:\\[^']+|[^\\'])'")
-
-#: An opening raw string, `r"`, `r#"`, `br##"` and so on.
-RAW_STRING_RE = re.compile(r'b?r(#*)"')
-
-
-def is_raw_string_start(text, pos):
-    """Does a raw string literal open at pos, rather than an identifier?"""
-    if not RAW_STRING_RE.match(text, pos):
-        return False
-    return pos == 0 or not (text[pos - 1].isalnum() or text[pos - 1] == '_')
-
-
-def skip_raw_string(text, pos):
-    """The offset after the raw string opening at pos, and its body."""
-    opening = RAW_STRING_RE.match(text, pos)
-    closer = '"' + opening.group(1)
-    close = text.find(closer, opening.end())
-    if close == -1:
-        return len(text), text[opening.end():]
-    return close + len(closer), text[opening.end():close]
-
-
-def skip_block_comment(text, pos):
-    """The offset after the (nestable) block comment starting at pos."""
-    depth = 0
-    while pos < len(text):
-        if text.startswith('/*', pos):
-            depth += 1
-            pos += 2
-        elif text.startswith('*/', pos):
-            depth -= 1
-            pos += 2
-            if depth == 0:
-                return pos
-        else:
-            pos += 1
-    return pos
-
-
-def skip_string(text, pos):
-    """The offset after the string literal whose opening quote is at pos."""
-    pos += 1
-    while pos < len(text):
-        if text[pos] == '\\':
-            pos += 2
-        elif text[pos] == '"':
-            return pos + 1
-        else:
-            pos += 1
-    return len(text)
 
 
 def mask_string(body):

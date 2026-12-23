@@ -257,42 +257,43 @@ class NetworkCheckListTest(unittest.TestCase):
         return sources
 
     def _symbols(self, sources):
-        """Split every module into {symbol: body} and {class: bases}.
+        """Split every module into {symbol: [(body, bases), ...]}.
 
         Classes and functions together: a check is a class whose body
         makes the call, and the module-level helpers it reaches it
         through are functions.
 
-        Base classes are recorded separately because a subclass body
-        never names them. An intermediate base such as
+        Base classes are recorded beside each body because a subclass
+        body never names them. An intermediate base such as
         `NpmPackageCheck` holds an `applies()` that every subclass
         runs, so a scan that does not follow the inheritance edge
         cannot see what that method does.
 
-        The tables are keyed by bare name across every module, so two
-        same-named top-level symbols would silently overwrite each
-        other and `_reaches_network` would examine the wrong body --
-        a wrong answer rather than a missing one, which the `unread`
-        assertion cannot see. Returns the collisions so the caller can
-        fail on them; there are none today.
+        A name maps to a list, because two modules may define the same
+        top-level symbol: audit/text/'s per-language readers are a
+        mask_source() each, named alike because they answer the same
+        question of different languages. Keeping one body per name
+        meant the last module walked won, and `_reaches_network`
+        examined the wrong body -- a wrong answer rather than a
+        missing one, which the `unread` assertion cannot see. Every
+        definition of a name is examined instead, and any of them
+        reaching the network is enough. That errs towards saying a
+        check reaches it, which this test fails on rather than
+        passing quietly.
         """
-        bodies = {}
-        bases = {}
-        duplicates = set()
+        symbols = {}
         for source in sources:
-            name = None
-            body = []
+            name, body, bases = None, [], []
             for line in source.splitlines():
                 match = re.match(r'^(?:def|class) (\w+)', line)
                 if match:
                     if name:
-                        if name in bodies:
-                            duplicates.add(name)
-                        bodies[name] = '\n'.join(body)
+                        symbols.setdefault(name, []).append(
+                            ('\n'.join(body), bases))
                     name = match.group(1)
                     body = []
                     inherits = re.match(r'^class \w+\(([^)]*)\)', line)
-                    bases[name] = [
+                    bases = [
                         base.strip()
                         for base in (inherits.group(1).split(',')
                                      if inherits else [])
@@ -301,41 +302,31 @@ class NetworkCheckListTest(unittest.TestCase):
                 elif name:
                     body.append(line)
             if name:
-                if name in bodies:
-                    duplicates.add(name)
-                bodies[name] = '\n'.join(body)
-        return bodies, bases, sorted(duplicates)
+                symbols.setdefault(name, []).append(
+                    ('\n'.join(body), bases))
+        return symbols
 
-    def _reaches_network(self, bodies, bases, name, seen=None):
+    def _reaches_network(self, symbols, name, seen=None):
         seen = seen if seen is not None else set()
         if name in seen:
             return False
         seen.add(name)
-        body = bodies.get(name, '')
-        if re.search(r"_github\(|repo\.github|repo\.web|GhCli\(|'clone'", body):
-            return True
-        for other in bases.get(name, []):
-            if self._reaches_network(bodies, bases, other, seen):
+        for body, bases in symbols.get(name, []):
+            if re.search(
+                    r"_github\(|repo\.github|repo\.web|GhCli\(|'clone'",
+                    body):
                 return True
-        for other in bodies:
-            if other != name and re.search(rf'\b{other}\s*\(', body):
-                if self._reaches_network(bodies, bases, other, seen):
+            for other in bases:
+                if self._reaches_network(symbols, other, seen):
                     return True
+            for other in symbols:
+                if other != name and re.search(rf'\b{other}\s*\(', body):
+                    if self._reaches_network(symbols, other, seen):
+                        return True
         return False
 
     def test_network_checks_matches_the_checker(self):
-        bodies, bases, duplicates = self._symbols(self._sources())
-
-        # A bare-name table cannot tell two same-named top-level
-        # symbols apart, and the survivor is whichever module was
-        # walked last. Fail on the collision rather than on whatever
-        # it makes the network scan conclude.
-        self.assertEqual(
-            duplicates, [],
-            'these top-level symbol names are defined in more than one '
-            'module under scripts/audit/, so the body examined for a '
-            'network call may belong to the wrong one',
-        )
+        symbols = self._symbols(self._sources())
 
         # Map check id to the class that implements it, taken from the
         # registry rather than matched out of the source. An earlier
@@ -361,7 +352,7 @@ class NetworkCheckListTest(unittest.TestCase):
         # what the test looks at.
         unread = sorted(
             check_id for check_id, symbol in scheduled.items()
-            if symbol not in bodies)
+            if symbol not in symbols)
         self.assertEqual(
             unread, [],
             'no class body was found under scripts/audit/ for these '
@@ -371,7 +362,7 @@ class NetworkCheckListTest(unittest.TestCase):
 
         derived = {
             check_id for check_id, symbol in scheduled.items()
-            if self._reaches_network(bodies, bases, symbol)
+            if self._reaches_network(symbols, symbol)
         }
         self.assertEqual(
             derived, set(audit_snapshot.NETWORK_CHECKS),
