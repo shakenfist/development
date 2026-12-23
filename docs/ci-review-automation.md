@@ -69,8 +69,9 @@ every repository.
 
 ## Security Model
 
-These workflows use `issue_comment` triggers, which run with
-elevated permissions. Security is enforced through multiple layers:
+These workflows run with elevated permissions, from an
+`issue_comment` trigger or, for `pr-review-publish.yml`, a
+`workflow_run` trigger. Security is enforced through multiple layers:
 
 1. **Authorization** -- only repository collaborators with write
    access can trigger commands, and only on pull requests whose head
@@ -134,6 +135,18 @@ elevated permissions. Security is enforced through multiple layers:
 6. **Just-in-time auth** -- `gh auth setup-git` is used only when
    pushing, not during the entire workflow
 
+`pr-review-publish.yml` is elevated for a different reason: it runs
+from the default branch with `pull-requests: write` and `issues: write`
+and consumes an artifact written by a run whose workflow definition a
+fork controls. Like `pr-retest.yml` it checks nothing out and runs no
+step of its own, so layer 4 has nothing to apply to. It treats the
+bundle as untrusted data instead: the validation lives in
+`shakenfist/actions`' `tools/publish-pr-review.sh`, which refuses a
+bundle unless the pull request it names carries the commit it says it
+reviewed, checks that commit against the producing run's head, and
+resolves its file paths rather than following them. The bundle is
+never executed.
+
 See the [GitHub Security Lab article](https://securitylab.github.com/research/github-actions-preventing-pwn-requests/)
 for background on `issue_comment` trigger security.
 
@@ -194,6 +207,22 @@ flowchart TD
     review --> contributor[Contributor pushes a fix]
     contributor --> read
     read -->|stops reading| remove[Removes external-review-ok]
+```
+
+The reviewer does not post from that run. A fork's `pull_request` run
+holds a read-only token, so it stages the review as a
+`pr-review-bundle` artifact, and `pr-review-publish.yml` -- a
+`workflow_run` stub on the default branch, see the
+[template README](https://github.com/shakenfist/development/blob/main/templates/ci-review-automation/README.md#publishing-the-automated-review)
+-- posts it with a token that can write. A project which passes
+`allow_external: true` without copying that file gets reviews that are
+staged and never appear, with no failed run to say so.
+
+```mermaid
+flowchart LR
+    review[Automated reviewer] --> stage[Stages pr-review-bundle]
+    stage --> publish[pr-review-publish.yml<br/>on the default branch]
+    publish --> post[Posts the review]
 ```
 
 Why a label rather than the approval click: no workflow can tell an

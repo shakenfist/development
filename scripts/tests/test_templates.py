@@ -21,6 +21,8 @@ import os
 import re
 import unittest
 
+import yaml
+
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 
@@ -206,6 +208,40 @@ class ConvertedTemplatesTest(unittest.TestCase):
             'CONVERTED_TEMPLATES must name exactly the templates that '
             'are caller stubs; append a template here in the pull '
             'request that converts it')
+
+
+class ReviewPublisherTemplateTest(unittest.TestCase):
+    """pr-review-publish.yml must keep the properties its README tells adopters not to edit.
+
+    The file is not byte-compared anywhere and no audit criterion measures
+    it, so a template edit that added a `branches:` filter would silently
+    drop fork pull requests, the whole population the lane serves, in
+    every repository that copied it afterwards.
+    """
+
+    TEMPLATE = os.path.join('templates', 'ci-review-automation', 'pr-review-publish.yml')
+    SCOPES = {'actions': 'read', 'contents': 'read', 'pull-requests': 'write', 'issues': 'write'}
+
+    def _load(self):
+        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
+            data = yaml.safe_load(f)
+        # YAML 1.1 reads the bare key `on` as True.
+        return data, data.get('on', data.get(True))
+
+    def test_no_branch_filter(self):
+        _, triggers = self._load()
+        run = triggers['workflow_run']
+        for key in ('branches', 'branches-ignore'):
+            self.assertNotIn(key, run, 'a %s filter drops fork pull requests' % key)
+
+    def test_permissions_are_exactly_the_four_scopes(self):
+        data, _ = self._load()
+        self.assertEqual(self.SCOPES, data['permissions'])
+
+    def test_job_is_gated_on_pull_request_runs(self):
+        data, _ = self._load()
+        condition = data['jobs']['publish']['if']
+        self.assertIn("github.event.workflow_run.event == 'pull_request'", condition)
 
 
 if __name__ == '__main__':
