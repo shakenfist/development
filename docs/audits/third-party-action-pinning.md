@@ -17,12 +17,13 @@ first party too. A `./` path and a `docker://` image are not remote
 references to somebody's repository, and a commented-out line is not a
 reference at all.
 
-The files read are the workflows under `.github/workflows/` and every
-tracked `action.yml` or `action.yaml`, wherever it sits, because those
-are what runs. Workflow copies under `templates/`, and vendored workflow
-copies elsewhere in a tree, are not read, so **a pass does not mean that every
-`uses:` in the tree is pinned**. A template copy is measured in the
-repository that adopts it, where it runs.
+Workflows are read only from `.github/workflows/`, so workflow copies
+under `templates/` or vendored elsewhere in a tree are not read, and **a
+pass does not mean that every workflow `uses:` in the tree is pinned**. A
+template copy is measured in the repository that adopts it, where it
+runs. Every tracked `action.yml` or `action.yaml` is read wherever it
+sits, including under `templates/` and in a vendored tree, because a
+manifest beside its code is the action.
 
 Steps are read as a YAML block sequence, which is how the fleet writes
 them. A step in flow style -- `- {uses: owner/repo@v1}` -- is not read,

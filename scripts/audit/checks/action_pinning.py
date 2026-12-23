@@ -6,11 +6,13 @@ third-party `uses:` names a commit sha. The fleet's own `shakenfist/`
 references are exempt, as they are in the Renovate preset: they are
 consumed at a moving ref on purpose.
 
-What is measured is what runs: the files under .github/workflows/ and the
-tracked composite action manifests (action.yml and action.yaml, wherever
-they sit). Workflow copies elsewhere in a tree, under templates/ or
-vendored, are not read, so a pass does not mean every `uses:` in the tree
-is pinned. A template copy is measured in the repository that adopts it.
+What is measured is what runs. Workflows are read only from
+.github/workflows/, so a workflow copy under templates/ or vendored is not
+read, and a pass does not mean every workflow `uses:` in the tree is
+pinned; a template copy is measured in the repository that adopts it.
+Every tracked composite action manifest (action.yml, action.yaml) is read
+wherever it sits, templates/ and vendored trees included, because a
+manifest beside its code is the action.
 """
 
 import os
@@ -76,16 +78,26 @@ def action_manifests(repo):
     git is asked only when the tree holds a manifest. With none on disk
     there is nothing to read, and a repository with no action is then
     answered without depending on the index. The walk prunes nothing
-    but .git, so that it cannot hide a tracked manifest.
+    but .git, and WALK_SKIP is deliberately not used: a manifest under
+    vendor/ or templates/ is still an action, and skipping it would hide
+    a tracked manifest. The answer is kept on the Repo, so applies() and
+    run() share one walk.
     """
+    if 'action-manifests' not in repo.memo:
+        repo.memo['action-manifests'] = find_action_manifests(repo)
+    return repo.memo['action-manifests']
+
+
+def find_action_manifests(repo):
     for _, directories, files in os.walk(repo.path):
         directories[:] = [name for name in directories if name != '.git']
         if any(name in files for name in COMPOSITE_ACTION_MANIFESTS):
             break
     else:
         return []
+    pathspec = [f'{prefix}{name}' for name in COMPOSITE_ACTION_MANIFESTS for prefix in ('', '*/')]
     return sorted(
-        path for path in require_tracked_paths(repo.path)
+        path for path in require_tracked_paths(repo.path, *pathspec)
         if os.path.basename(path) in COMPOSITE_ACTION_MANIFESTS)
 
 
@@ -119,7 +131,7 @@ class ThirdPartyActionPinning(Check):
         for path in action_manifests(repo):
             content = repo.read(path)
             if content is None:
-                continue
+                return self.unreadable(repo, path)
             # Trailing comments go first: indented_block() does not
             # recognise a `runs:` key which carries one, and the manifest
             # would then pass unread.
@@ -129,12 +141,14 @@ class ThirdPartyActionPinning(Check):
             action = os.path.basename(os.path.dirname(path)) or repo.name
             findings.extend(f'{path}: {action}: {ref}' for ref in step_references(runs) if is_unpinned(ref))
 
+        # One fix clears every repeat, so the count below is of distinct
+        # references, not occurrences.
         findings = list(dict.fromkeys(findings))
         if findings:
             return self.fail(
                 f'{len(findings)} third-party "uses:" reference(s) not '
-                f'pinned to a commit sha. A tag or branch can be moved to '
-                f'other code by whoever owns it. Write each as '
-                f'owner/repo@<40 lowercase hex> # <tag>',
+                'pinned to a commit sha. A tag or branch can be moved to '
+                'other code by whoever owns it. Write each as '
+                'owner/repo@<40 lowercase hex> # <tag>',
                 findings=findings)
         return self.ok('Every third-party "uses:" is pinned to a commit sha')

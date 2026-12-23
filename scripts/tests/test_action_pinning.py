@@ -55,9 +55,9 @@ class ThirdPartyActionPinningTest(CheckTestCase):
         self.assertEqual(result['findings'], findings)
 
     def assert_unpinned(self, ref):
+        expected = ref.strip('"')
         self.assert_findings(
-            self.check_workflow(workflow(ref)),
-            [f'.github/workflows/ci.yml: build: {ref.strip(chr(34))}'])
+            self.check_workflow(workflow(ref)), [f'.github/workflows/ci.yml: build: {expected}'])
 
     def test_tag_ref(self):
         self.assert_unpinned('actions/checkout@v7')
@@ -119,6 +119,22 @@ class ThirdPartyActionPinningTest(CheckTestCase):
     def test_first_party_reusable_workflow(self):
         self.assert_pass(self.check_workflow(
             job_call('shakenfist/actions/.github/workflows/x.yml@main')))
+
+    def test_a_flow_style_step_is_not_read(self):
+        """The blind spot recorded in the spec's flow-style paragraph: such a step passes."""
+        content = 'on: push\njobs:\n  build:\n    steps:\n      - {uses: actions/checkout@v7}\n'
+        self.assert_pass(self.check_workflow(content))
+
+    def test_a_repeated_unpinned_reference_is_one_finding(self):
+        self.assert_findings(
+            self.check_workflow(workflow('actions/checkout@v7', 'actions/checkout@v7')),
+            ['.github/workflows/ci.yml: build: actions/checkout@v7'])
+
+    def test_a_tracked_manifest_that_cannot_be_read_is_reported(self):
+        oversize = manifest(f'a/b@{SHA}') + '# ' + 'x' * (3 * 1024 * 1024) + '\n'
+        result = self.check_files({'action.yml': oversize})
+        self.assert_fail(result)
+        self.assertIn('action.yml', result['details'])
 
     def test_a_with_input_named_uses_is_not_a_call(self):
         content = workflow(f'other/action@{SHA}') + '        with:\n          uses: a/b@v1\n'
