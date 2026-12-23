@@ -138,15 +138,18 @@ These workflows run with elevated permissions, from an
 `pr-review-publish.yml` is elevated for a different reason: it runs
 from the default branch with `pull-requests: write` and `issues: write`
 and consumes an artifact written by a run whose workflow definition a
-fork controls. Like `pr-retest.yml` it checks nothing out and runs no
-step of its own, so layer 4 has nothing to apply to. It treats the
+fork controls. Like `pr-retest.yml` it checks nothing out, and unlike it the stub
+runs no step of its own, so layer 4 has nothing to apply to. It treats the
 bundle as untrusted data instead: the validation lives in
-`shakenfist/actions`' `tools/publish-pr-review.sh`, which refuses a
-bundle unless the pull request it names carries the commit it says it
-reviewed, when the publishing run has a `workflow_run` payload checks that
-commit against the producing run's head (a `workflow_dispatch`, which
-needs write access, relies on the commit-in-pull-request check alone), and
-resolves its file paths rather than following them. The bundle is
+`shakenfist/actions`' `tools/publish-pr-review.sh`, which makes three checks.
+
+1. The named pull request's commits must include the commit the bundle says
+   it reviewed.
+2. On a `workflow_run`, that commit must also equal the producing run's head.
+   A `workflow_dispatch` (write access required) relies on check 1 alone.
+3. Manifest file paths are resolved rather than followed.
+
+The bundle is
 never executed.
 
 These checks aim the bundle at the right pull request; they do not make
