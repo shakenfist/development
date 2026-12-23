@@ -107,14 +107,24 @@ Leave the rest alone, in particular:
 
 Both triggers need the file on the default branch first. Once it is
 there, `workflow_dispatch` exercises the publish path without waiting
-for a CI run to complete, for instance to check that `workflows:` has
-not been mistyped, using the id of a run that staged a bundle. A
-dispatch has no `workflow_run` payload, so the head comparison is
+for a CI run to complete, using the id of a run that staged a bundle.
+A dispatch has no `workflow_run` payload, so the head comparison is
 skipped:
 
 ```bash
 gh workflow run pr-review-publish.yml --repo shakenfist/<repo> -f run_id=<run id>
 ```
+
+A dispatch cannot tell you whether `workflows:` is right: it bypasses
+the `workflow_run` filter entirely, so it runs whatever that line says.
+What tests the line is the next pull request's CI run completing -- the
+publisher either appears in the Actions tab or it does not, and a
+repository's own pull request will do, because the job gates on the
+triggering run's event being `pull_request` and not on its head being a
+fork. Such a run stages no bundle, so the publisher reaches the callee
+and reports that there is nothing to publish; that is the pass. The two
+together localise a fault: if a dispatch posts and the automatic path
+never fires, the line is wrong.
 
 ## Syncing deployed copies
 
