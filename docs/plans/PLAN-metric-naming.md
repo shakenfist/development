@@ -559,7 +559,7 @@ moves no criterion's verdict.
 
 **What the survey found, and it changes the phase's shape.** The
 scanner this section was written to create already exists, inside a
-check. `scripts/audit/checks/source_size.py:341-500` holds
+check. `scripts/audit/checks/source_size.py:344-509` holds
 `CHAR_LITERAL_RE`, `RAW_STRING_RE`, `is_raw_string_start`,
 `skip_raw_string`, `skip_block_comment`, `skip_string`,
 `mask_string`, `mask_attribute` and `rust_attributes`, and
@@ -606,19 +606,21 @@ rather than carried:
   not for scanner design: a single-pass scanner has no quantifier to
   bound. Cite it for the former only.
 
-**One bug the extraction inherits.** `CHAR_LITERAL_RE` does not match
-`'\''`, because its escape branch is `\\[^']+` and cannot contain the
-quote being escaped. In `rust_attributes` that is harmless: an
-unmatched quote is stepped over as a lifetime is, and the attribute
-after it is still found, which I confirmed both ways against the real
-module. In a masker that keeps char literals it is not harmless,
-because the literal's closing quote then reads as an opening one. The
-fix is an escape branch that accepts any escaped character, and
-`'\''` is a fixture.
+**One bug the extraction inherits.** `CHAR_LITERAL_RE` (`:348`) does
+not match `'\''`, because its escape branch is `\\[^']+` and cannot
+contain the quote being escaped. In `rust_attributes` that is
+harmless: an unmatched quote is stepped over as a lifetime is, and
+the attribute after it is still found, confirmed both ways against
+the module itself. In a masker that keeps char literals it is not
+harmless, because the literal's closing quote then reads as an
+opening one. The fix is an escape branch that accepts any escaped
+character, and `'\''` is a fixture.
 
 **What it produces.**
 
-* `scripts/audit/text/rust_source.py`: the nine helpers above, moved
+* `scripts/audit/text/rust_source.py`: the six scanning primitives
+  above -- `CHAR_LITERAL_RE`, `RAW_STRING_RE`, `is_raw_string_start`,
+  `skip_raw_string`, `skip_block_comment` and `skip_string` -- moved
   rather than copied, plus
   `mask_source(content, comments=True, strings=True)` and three
   wrappers -- `mask_comments_and_strings`, `mask_strings` and
@@ -647,10 +649,13 @@ fix is an escape branch that accepts any escaped character, and
    to the same answer. The cost is that this phase edits a shipped
    criterion's module, which is why those tests passing untouched is
    a definition-of-done item rather than an expectation.
-2. **`rust_attributes` stays where it is.** It returns the offset of
-   each `#` with the attribute's masked text, which is not a masker's
-   interface and is used by one family. Only the primitives move; the
-   function imports them.
+2. **The attribute reader stays where it is.** `rust_attributes`
+   returns the offset of each `#` with the attribute's masked text,
+   which is not a masker's interface and is used by one family, and
+   `mask_attribute` and `mask_string` are its policy: they rewrite a
+   string's body to `x` characters rather than blanking it, which is
+   the opposite of what an offset-preserving masker wants. All three
+   stay in `source_size.py` and import the primitives.
 3. **Three wrappers, each named for what it keeps.** `mask_comments`
    keeps strings, so phase 3 reads name literals; `mask_strings`
    keeps comments, so it reads the `audit-ok: metric-naming` marker.
@@ -673,12 +678,22 @@ fix is an escape branch that accepts any escaped character, and
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 2a | high | opus | none | Move the nine helpers from `scripts/audit/checks/source_size.py:341-500` into a new `scripts/audit/text/rust_source.py`, add the offset-preserving `mask_source` and its three wrappers, fix `CHAR_LITERAL_RE` so `'\''` matches, and import the helpers back into `source_size.py`. `scripts/tests/test_source_size_checks.py` must pass with no edit to it |
+| 2a | high | opus | none | Move the six scanning primitives from `scripts/audit/checks/source_size.py:344-399` into a new `scripts/audit/text/rust_source.py`, add the offset-preserving `mask_source` and its three wrappers, fix `CHAR_LITERAL_RE` so `'\''` matches, and import the helpers back into `source_size.py`. `scripts/tests/test_source_size_checks.py` must pass with no edit to it |
 | 2b | medium | sonnet | none | Write `scripts/tests/test_rust_source.py` to `test_python_source.py`'s shape, covering every fixture this section names. The doc comment at `kerbside/rust/kerbside-proxy/src/transcode/mod.rs:337` goes in as copied text, not as a line citation that rots |
 | 2c | medium | sonnet | none | Mutation-check the new module with the `mutation-check` helper: break each branch of the scanner in turn under `timeout`, confirm a named test fails, and fix the tests rather than the code. Report every survivor with why it survived |
 
 2a and 2b both write to the worktree, so they run in sequence; 2c
 reads both and runs last.
+
+**Execution notes** (2026-12-23, AEDT).
+
+- Back brief answered: extract, as decision 1 takes it, rather than
+  writing a second scanner beside the live criterion.
+- This section first said nine helpers move while decision 2 said the
+  attribute reader stays, which cannot both be true. Six primitives
+  move; `mask_string`, `mask_attribute` and `rust_attributes` stay
+  with the criterion whose policy they are. Corrected before 2a ran,
+  so no step was briefed against it.
 
 **Back brief gate.** One question is cheap to ask and expensive to
 undo, so it is asked before 2a runs: whether to extract at all.
@@ -694,7 +709,8 @@ to keep in agreement from then on.
   with no edit to that file.
 * `mask_source` over every fixture returns a string of the same
   length, with newlines at the same offsets.
-* Each of the nine moved helpers is defined once in `scripts/`.
+* Each of the six moved primitives is defined once in `scripts/`,
+  and `rust_attributes` reaches them by import.
 * `'\''`, `'"'`, `&'a str`, `b"..."`, a raw string containing `*/`,
   a hashed raw string, a nested block comment and a doc comment
   naming a metric are each a fixture with an assertion on it.
@@ -1469,7 +1485,7 @@ message, which is not a place anybody reads:
   so that a reader of the contract is not reading a diary.
 
 **Bugs found, not yet fixed.** `CHAR_LITERAL_RE`
-(`scripts/audit/checks/source_size.py:341`) does not match `'\''`,
+(`scripts/audit/checks/source_size.py:348`) does not match `'\''`,
 because its escape branch cannot contain the quote being escaped.
 `rust-function-length-lint` has never been wrong because of it -- an
 unmatched quote is stepped over as a lifetime is -- so this is phase
