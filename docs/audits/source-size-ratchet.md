@@ -19,10 +19,12 @@ as the comment pass not being adopted: it counts the oversize comment
 blocks, prints a note and passes. A repository with every other row in
 place, and no comment baseline, therefore enforces the length ratchet
 and nothing about comments -- the state fifteen of the fleet's
-repositories were found in when this row was added. A link or a
-special file at the name is reported separately, as not a regular
-file: the script refuses to read one, so its hook fails on every
-commit until whatever occupies the name is removed.
+repositories were found in when this row was added. Something the audit
+cannot read at the name (a dangling link, a link out of the checkout,
+a directory, or a file over the read cap) is reported separately, as
+not a regular file. A link or a directory also makes the script's own
+hook fail on every commit, and `--init comments` refuses to write
+until it is replaced.
 
 The hook and the lane are required together, and each is judged on its
 own. A repository with a lane and no hook is told only that the hook is

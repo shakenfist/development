@@ -257,21 +257,23 @@ class SourceSizeRatchet(Check):
         elif copy != canonical:
             problems.append(f'{RATCHET_COPY} differs from {RATCHET_TEMPLATE}')
 
-        # isfile() rather than lexists(): a dangling link, a link out of
-        # the clone, a directory or an oversize file is no baseline the
-        # audit can read. A link that stays inside the clone is read
-        # through here, where the script refuses it; that repository's
-        # hook fails on every commit, so CI says so rather than this.
-        if repo.isfile(COMMENT_BASELINE):
-            pass
-        elif os.path.lexists(repo.join(COMMENT_BASELINE)):
-            problems.append(
-                f'{COMMENT_BASELINE} is not a regular file, so the script '
-                f'refuses to use it and the hook fails on every commit')
-        else:
-            problems.append(
-                f'{COMMENT_BASELINE} is missing, so the comment-block pass '
-                f'counts oversize comment blocks and enforces nothing')
+        # isfile() decides, lexists() says which cause. A link that
+        # stays inside the clone is read through here, where the
+        # script refuses it; that repository's hook fails on every
+        # commit, so CI says so rather than this.
+        if not repo.isfile(COMMENT_BASELINE):
+            if os.path.lexists(repo.join(COMMENT_BASELINE)):
+                problems.append(
+                    f'{COMMENT_BASELINE} is not a regular file the audit '
+                    f'will read (a dangling link, a link out of the '
+                    f'checkout, a directory, or over '
+                    f'{READ_MAX_BYTES // (1024 * 1024)} MiB), and '
+                    f'must be replaced before a baseline is written there')
+            else:
+                problems.append(
+                    f'{COMMENT_BASELINE} is missing, so the comment-block '
+                    f'pass counts oversize comment blocks and enforces '
+                    f'nothing')
 
         hook_ids = ratchet_hook_ids(repo)
         if not hook_ids:

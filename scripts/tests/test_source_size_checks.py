@@ -457,8 +457,36 @@ repos:
 class SourceSizeRatchetTest(CheckTestCase):
     check_class = source_size.SourceSizeRatchet
 
+    def place_shape(self, fixture, path, shape):
+        """Put one of the four unreadable shapes at `path`."""
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if shape == 'dangling':
+            os.symlink(os.path.join(fixture.path, 'tools', 'gone.py'), path)
+        elif shape == 'outside':
+            # A regular file outside the checkout that no change to
+            # this repository's tools/ can turn into a dangling link.
+            # For the copy it is the template itself, so that the
+            # bytes would satisfy the byte-identity comparison if the
+            # link were followed: what must refuse it is the checkout
+            # boundary, not the content.
+            target = os.path.join(REPO_ROOT, 'templates',
+                                  'source-size-ratchet',
+                                  'source-size-ratchet.py')
+            self.assertTrue(os.path.isfile(target))
+            os.symlink(target, path)
+        elif shape == 'directory':
+            os.makedirs(path)
+            with open(os.path.join(path, 'keep.py'), 'w') as f:
+                f.write('# git tracks files, not directories\n')
+        elif shape == 'oversize':
+            with open(path, 'wb') as f:
+                f.write(b'#\n' * (READ_MAX_BYTES // 2 + 1))
+        else:
+            raise AssertionError(f'unknown shape {shape!r}')
+
     def build(self, script=SCRIPT, config=CONFIG, workflows=None,
-              source=True, shape=None, comment_baseline=COMMENT_BASELINE):
+              source=True, shape=None, comment_baseline=COMMENT_BASELINE,
+              baseline_shape=None):
         """Write a fixture and make it a checkout the index can be read from.
 
         `script` is bytes so that a case can differ from the template
@@ -469,11 +497,16 @@ class SourceSizeRatchetTest(CheckTestCase):
         'oversize'. They are spelled here, in one place, so that the
         message and the cases cannot enumerate different sets.
         `comment_baseline` is the text of tools/comment-block-baseline,
-        and None leaves it out.
+        and None leaves it out; `baseline_shape` puts one of the same
+        shapes there instead.
         """
         fixture = self.fixture
         fixture.write('README.md', '# fixture\n')
-        if comment_baseline is not None:
+        if baseline_shape is not None:
+            self.place_shape(fixture, os.path.join(
+                fixture.path, 'tools', 'comment-block-baseline'),
+                baseline_shape)
+        elif comment_baseline is not None:
             fixture.write('tools/comment-block-baseline', comment_baseline)
         if source:
             fixture.write('src/app.py', 'print("hello")\n')
@@ -483,26 +516,7 @@ class SourceSizeRatchetTest(CheckTestCase):
             fixture.workflow(name, content)
         copy = os.path.join(fixture.path, 'tools', 'source-size-ratchet.py')
         if shape is not None:
-            os.makedirs(os.path.dirname(copy), exist_ok=True)
-            if shape == 'dangling':
-                os.symlink(os.path.join(fixture.path, 'tools', 'gone.py'), copy)
-            elif shape == 'outside':
-                # The template itself, so that the bytes would satisfy
-                # the byte-identity comparison if the link were
-                # followed. What must refuse it is the checkout
-                # boundary, not the content.
-                os.symlink(os.path.join(REPO_ROOT, 'templates',
-                                        'source-size-ratchet',
-                                        'source-size-ratchet.py'), copy)
-            elif shape == 'directory':
-                os.makedirs(copy)
-                with open(os.path.join(copy, 'keep.py'), 'w') as f:
-                    f.write('# git tracks files, not directories\n')
-            elif shape == 'oversize':
-                with open(copy, 'wb') as f:
-                    f.write(b'#\n' * (READ_MAX_BYTES // 2 + 1))
-            else:
-                raise AssertionError(f'unknown shape {shape!r}')
+            self.place_shape(fixture, copy, shape)
         elif script is not None:
             os.makedirs(os.path.dirname(copy), exist_ok=True)
             with open(copy, 'wb') as f:
@@ -557,17 +571,19 @@ class SourceSizeRatchetTest(CheckTestCase):
             comment_baseline='# header only\n',
             workflows={'ci.yml': PRE_COMMIT_WORKFLOW}))
 
-    def test_a_comment_baseline_link_out_of_the_checkout_fails(self):
-        """The script refuses a link at the baseline, so it is no baseline."""
-        fixture = self.build(comment_baseline=None,
-                             workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        outside = os.path.join(REPO_ROOT, 'templates', 'source-size-ratchet',
-                               'source-size-ratchet.py')
-        self.assertTrue(os.path.isfile(outside))
-        os.symlink(outside, os.path.join(fixture.path, 'tools',
-                                         'comment-block-baseline'))
-        self.assert_fail(self.check(),
-                         'tools/comment-block-baseline is not a regular file')
+    def test_an_unreadable_comment_baseline_is_one_finding(self):
+        """Each of the four shapes, never reported as merely missing."""
+        for shape in ('dangling', 'outside', 'directory', 'oversize'):
+            with self.subTest(shape):
+                self.fresh_fixture()
+                self.build(baseline_shape=shape,
+                           workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
+                result = self.assert_fail(
+                    self.check(),
+                    'tools/comment-block-baseline is not a regular file '
+                    'the audit will read')
+                self.assertNotIn('is missing', result['details'])
+                self.assertEqual(len(self.findings(result)), 1)
 
     def test_a_missing_copy_fails(self):
         self.build(script=None, workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
