@@ -29,10 +29,11 @@ sits, including under `templates/` and in a vendored tree, because a
 manifest beside its code is the action.
 
 Steps are read as a YAML block sequence, which is how the fleet writes
-them. A step in flow style -- `- {uses: owner/repo@v1}` -- is not read,
-so an unpinned reference written that way would pass. No workflow in
-the fleet uses flow style today. The checker is line based throughout,
-by design, and widening it to flow style would mean parsing YAML; until
+them. Two spellings are not read, so an unpinned reference written
+either way would pass: a step in flow style (`- {uses: owner/repo@v1}`),
+and a `uses:` whose value is wrapped onto the following line. No
+workflow in the fleet writes either today. The checker is line based
+throughout, by design, and reading them would mean parsing YAML; until
 something in the fleet needs it, this is recorded rather than fixed.
 
 A step's reference is read from the step's own `uses:` key, so a `uses:`
@@ -105,7 +106,8 @@ describes; see also
 
 ## Template
 
-None.
+No template -- the pins arrive as a Renovate pull request in a repository that extends the fleet
+preset; there is no file to copy.
 
 ## Projects
 

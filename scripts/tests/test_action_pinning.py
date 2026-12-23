@@ -125,6 +125,11 @@ class ThirdPartyActionPinningTest(CheckTestCase):
         content = 'on: push\njobs:\n  build:\n    steps:\n      - {uses: actions/checkout@v7}\n'
         self.assert_pass(self.check_workflow(content))
 
+    def test_a_wrapped_scalar_step_is_not_read(self):
+        """The second blind spot in the spec: a `uses:` whose value is on the next line passes."""
+        content = 'on: push\njobs:\n  build:\n    steps:\n      - uses:\n          actions/checkout@v7\n'
+        self.assert_pass(self.check_workflow(content))
+
     def test_a_repeated_unpinned_reference_is_one_finding(self):
         self.assert_findings(
             self.check_workflow(workflow('actions/checkout@v7', 'actions/checkout@v7')),

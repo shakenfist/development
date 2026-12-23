@@ -135,6 +135,7 @@ class ThirdPartyActionPinning(Check):
         for path in action_manifests(repo):
             content = repo.read(path)
             if content is None:
+                # An unreadable manifest wins over the workflow findings collected above.
                 return self.unreadable(repo, path)
             # Trailing comments go first: indented_block() does not
             # recognise a `runs:` key which carries one, and the manifest
