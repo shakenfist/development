@@ -25,6 +25,7 @@ from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
     action_pinning, ci_workflows, contribution, distros, docs_content, github_config, llm_docs, mach33labs_links,
     mermaid_lint, npm_dependencies, packaging, plan_blocks, plans, release, review, runners, source_size,
+    suite_layout,
 )
 
 
@@ -113,6 +114,7 @@ CHECKS = [
     source_size.RustFunctionLengthLint(),
     contribution.MergeProcess(),
     action_pinning.ThirdPartyActionPinning(),
+    suite_layout.ToolingSeparation(),
 ]
 
 

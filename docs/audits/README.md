@@ -291,6 +291,7 @@ attached rather than quietly disappearing from the table.
 | [rust-function-length-lint.md](rust-function-length-lint.md) | Rust projects lint against over-long functions, and explain each exemption |
 | [merge-process.md](merge-process.md) | A repository that has ever had a pull request opened from a fork carries MERGE-TEMPLATE.md, with the current shared blocks and a Wave 0 step naming tools it has |
 | [third-party-action-pinning.md](third-party-action-pinning.md) | Every third-party `uses:` in a workflow or composite action names a full commit sha |
+| [test-tooling-separation.md](test-tooling-separation.md) | Tests of a repository's own tooling are kept apart from tests of what it ships |
 
 ## Beyond the audits
 

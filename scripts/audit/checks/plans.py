@@ -272,6 +272,7 @@ PUSH_AUDIT_BLOCKS = [
     'plan-phase-references', 'log-context',
     'path-traversal-review', 'python-version-discipline',
     'functional-test-coverage', 'reading-guide-discipline',
+    'test-tooling-separation',
 ]
 
 
