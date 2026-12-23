@@ -543,11 +543,13 @@ first step rather than the last.
   and names the two near-variants that are deliberate, but what
   counts as a variant -- case, plural, word order, or an edit
   distance -- is the check's algorithm rather than the contract's
-  rule. Phase 3 chooses it. The contract has already grandfathered
-  every pair in the reserved table, so phase 3's job is to pick the
-  definition and assert over the real table that no new stem
-  escapes it; enumerating the pairs it flags is a test fixture, not
-  a decision.
+  rule. Phase 3 chooses it. The contract states the sanctioned
+  constructions (`_live`, `active_`, `s`/`ed`, plural against
+  singular) as rules and says a table row records a stem rather than
+  exempting it, so phase 3's job is to implement those rules and
+  the `(deliberate variant of <stem>)` marker, and assert over the
+  real table that every near-variant pair is one of them;
+  enumerating the pairs it flags is a test fixture, not a decision.
 
 ### 2. A Rust comment masker
 
@@ -582,9 +584,10 @@ scanner that reads comments counts as a definition.
 ### 3. The `metric-naming` criterion
 
 A new family, `scripts/audit/checks/metrics.py`, and all six of a
-criterion's files plus the three frozen tables in
-`scripts/tests/test_metadata.py`. `ConsoleLogging`
-(`scripts/audit/checks/packaging.py:1917`) is the model to copy, and
+criterion's files, the sixth being its lines in `FROZEN_METADATA`,
+`FROZEN_ISSUE_TITLES` and `FROZEN_CHECK_ORDER` in
+`scripts/tests/test_metadata.py`. `ConsoleLogging` in
+`scripts/audit/checks/packaging.py` is the model to copy, and
 not only for structure: it distinguishes "no entry points declared"
 from "declared, none found in this checkout" and skips with the
 accurate one. The equivalent here is "no metrics module" against "a
@@ -626,7 +629,12 @@ Four decisions the phase plan takes:
 The specification page says what the criterion cannot assert. It can
 assert that a name sits under the agreed prefix, carries a legal
 unit suffix, matches the grammar, is defined in the metrics module,
-and is not a differently-spelled variant of a reserved stem. Names
+and is not a differently-spelled variant of a reserved stem. The
+suffix check catches a suffix outside the legal set, and a missing
+suffix where the constructor names the type (`IntCounter::new`,
+`IntGauge::new`); an unsuffixed name reached through `Opts::new`,
+which both types use, or a local wrapper is unverifiable and left to
+review, alongside the two limits below. Names
 matching `process_*` are exempt from the prefix, suffix and stem
 checks and reserve no stem. It cannot assert that two repositories mean the
 same thing by the same name, nor that a label's value set is a
@@ -634,7 +642,10 @@ bounded enumeration, which is a property of the code that sets the
 label rather than of a string literal; only review can. The stem
 must also be non-empty, and the check compares the table both ways:
 every stem found defined must be in it, and every row marked
-defined today must be found. A page implying coverage it lacks is worse
+defined today must be found, the reverse direction scoped to the
+rows naming the component under audit. The repository-to-prefix
+mapping is a constant in `scripts/audit/checks/metrics.py`, pinned
+by a test against the registered prefixes. A page implying coverage it lacks is worse
 than no page.
 
 The phase states, before it lands, how many repositories it newly

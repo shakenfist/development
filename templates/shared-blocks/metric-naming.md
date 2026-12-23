@@ -40,8 +40,10 @@ copy lives in shakenfist/development at
   `process_start_time_seconds`) and reserve no stem. A conforming
   exposition carries both namespaces.
 - A new stem must not be a differently-spelled variant of a
-  reserved one. Reserved stems, with the component that defines
-  each today:
+  reserved one, except by the sanctioned constructions below. A
+  table row records a stem; it is not an exemption from this
+  rule. Reserved stems, with the component that defines each
+  today:
 
   | Stem | A name using it | Defined by |
   |------|-----------------|------------|
@@ -80,18 +82,21 @@ copy lives in shakenfist/development at
   spelled backwards and without the channel label its relay already
   knows. Its old spelling is superseded by the reserved stem.
 
-  Some near-variants in the table are deliberate; do not "fix" them.
-  `ack_window_stalls` and `ack_window_stalled` are a count and a
-  duration of one thing. andris's plural counts, `draws` and
-  `streams_created`, sit beside the singulars `draw` and `stream`,
-  which are the bytes of the same things: the plural counts them
-  and the singular carries their size. `sessions` beside
-  `sessions_live` and `connections` beside `active_connections`
-  are likewise deliberate: each pair is a total and a gauge. The
-  variant rule binds new stems only; every pair already in the
-  table is grandfathered. Of the two live-gauge spellings, a new
-  gauge of a count takes the `sessions_live` form: the total's
-  stem with `_live` after it.
+  Three constructions are sanctioned, and the table holds
+  examples of each rather than a list to be extended by hand:
+  - A gauge of a count takes the total's stem with `_live` after
+    it (`sessions_live` beside `sessions`), or `active_` before
+    it where the noun is a connection (`active_connections`
+    beside `connections`).
+  - A count and a duration of one thing differ by `s` and `ed`
+    (`ack_window_stalls` beside `ack_window_stalled`).
+  - A plural stem counts things and the singular carries their
+    size in bytes (`draws` beside `draw`, `streams_created`
+    beside `stream`).
+  Any other near-variant is admitted only by a row whose Stem
+  cell ends `(deliberate variant of <stem>)`. The rule binds new
+  stems; every pair already in the table is a sanctioned
+  construction.
 - Some names look alike and are different measurements. A reader
   must not equate them:
   - Ack-window stalling. kerbside's `ack_window_stalls` and
@@ -115,8 +120,7 @@ copy lives in shakenfist/development at
   label's value set closed; keep session identity out of labels;
   document the metric in the component's own metrics documentation;
   and add its stem to the reserved table in the canonical copy of
-  this block, which is also how a deliberate near-variant is
-  exempted. A stem two components define is written once, with
+  this block. A stem two components define is written once, with
   both in its 'Defined by' cell, comma separated.
 - What this rule cannot do: it cannot assert that two components
   mean the same thing by the same name. Only review can, and a name
