@@ -1,10 +1,13 @@
 # CI Review Automation Templates
 
 These templates set up the bot-triggered workflows for Shaken Fist
-projects. Both files copy directly into `.github/workflows/` with no
-modifications: everything they need lives in the shared actions, so
-there are no helper scripts to copy alongside them and nothing to edit
-per project.
+projects. `pr-re-review.yml` and `pr-retest.yml` copy directly into
+`.github/workflows/` with no modifications: everything they need lives
+in the shared actions, so there are no helper scripts to copy alongside
+them and nothing to edit per project. `pr-review-publish.yml` is the
+exception: one line must name the project's own CI workflow, so its
+copies are **not** byte-identical across projects (see "Publishing the
+automated review" below).
 
 The comment addresser used to ship from here as a third workflow and
 three helper scripts. It is retired -- see "The comment addresser is
@@ -20,6 +23,7 @@ suites), see the separate
 |------|-------------|-------------|
 | `pr-re-review.yml` | `.github/workflows/pr-re-review.yml` | Manual re-review trigger |
 | `pr-retest.yml` | `.github/workflows/pr-retest.yml` | Manual test re-run (dispatches the `RETEST_WORKFLOW` repository variable, default `functional-tests.yml`; see below) |
+| `pr-review-publish.yml` | `.github/workflows/pr-review-publish.yml` | Posts the review a CI run staged, from a `workflow_run` trigger (one edit: the CI workflow's name; see below) |
 
 ## Choosing what a retest dispatches
 
@@ -53,6 +57,44 @@ request's gating lanes instead is recorded as future work in
 [the review import plan](https://github.com/shakenfist/development/blob/main/docs/plans/PLAN-review-import.md);
 the variable only chooses which workflow is dispatched.
 
+## Publishing the automated review
+
+`pr-review-publish.yml` posts the review that a pull request's CI run
+staged as a `pr-review-bundle` artifact. It exists because that run
+cannot post: on a public repository a `pull_request` run whose head is
+a fork holds a read-only token whatever it is granted. The stub is
+raised by the repository against its own default branch, so its token
+can write, and it calls the reusable
+`shakenfist/actions/.github/workflows/pr-review-publish.yml@main`.
+The trigger has to be a file in each adopter because `workflow_run`
+fires only from a workflow on the repository's own default branch.
+
+**The one edit.** `workflows:` under `workflow_run` must name the
+project's own CI workflow, written literally as its `name:` is. A
+`workflow_run` trigger does not accept an expression or a variable
+there, so unlike `RETEST_WORKFLOW` this cannot be moved out of the
+file. A copy therefore differs from the template by that single line,
+and nothing byte-compares it: no audit criterion measures this file
+yet, so drift in its copies is caught only by re-syncing from this
+template (the `template-resync` skill), with that line preserved.
+
+Leave the rest alone, in particular:
+
+* **No `branches:` filter.** A fork's head branch is named whatever
+  the contributor chose, so a filter silently drops the pull requests
+  the lane is for. The job's `if:` gates on
+  `github.event.workflow_run.event == 'pull_request'` instead.
+* **The four `permissions:` scopes.** A called workflow cannot hold
+  more than its caller, so granting less fails the call with an error
+  that names the wrong file.
+
+To try it before it is on the default branch, run it by hand with
+`workflow_dispatch` and the id of a CI run that staged a bundle:
+
+```bash
+gh workflow run pr-review-publish.yml --repo shakenfist/<repo> -f run_id=<run id>
+```
+
 ## Syncing deployed copies
 
 Everything in this directory runs ahead of the deployments. The
@@ -60,7 +102,7 @@ Everything in this directory runs ahead of the deployments. The
 shakenfist/actions#22, which was the first time these files were read
 adversarially rather than copied, and it found defects in the templates
 themselves rather than in that deployment. **Assume every deployment
-is running pre-fix copies of the two workflows in this directory
+is running pre-fix copies of `pr-re-review.yml` and `pr-retest.yml`
 unless you have checked that one.** development's own
 `.github/workflows/pr-re-review.yml` is the exception, kept in step
 with the template because the README points at this repository as the

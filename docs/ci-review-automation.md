@@ -273,8 +273,14 @@ Templates are in
 |----------|---------------|-------------|
 | `pr-re-review.yml` | None | Manual re-review trigger |
 | `pr-retest.yml` | `RETEST_WORKFLOW` repository variable, if the test workflow is not `functional-tests.yml` | Manual test re-run |
+| `pr-review-publish.yml` | The `workflows:` list must name this repository's CI workflow | Posts a review the CI run staged as an artifact |
 
-Both files are project-agnostic and can be copied directly.
+`pr-re-review.yml` and `pr-retest.yml` are project-agnostic and copy
+directly. `pr-review-publish.yml` carries one edit: a `workflow_run`
+trigger's `workflows:` list takes no expression or variable, so it has
+to name the CI workflow literally. It is only useful where the
+reviewer stages a review rather than posting it, which today means a
+pull request from a fork.
 `pr-retest.yml` dispatches `functional-tests.yml` unless the `RETEST_WORKFLOW`
 repository variable names another workflow; see the
 [template README](https://github.com/shakenfist/development/tree/main/templates/ci-review-automation/README.md#choosing-what-a-retest-dispatches).
@@ -294,6 +300,9 @@ templates which provide `pr-fix-tests.yml` and
 cp /path/to/development/templates/ci-review-automation/pr-re-review.yml \
     .github/workflows/
 cp /path/to/development/templates/ci-review-automation/pr-retest.yml \
+    .github/workflows/
+# Only where the reviewer stages reviews, and edit its workflows: list:
+cp /path/to/development/templates/ci-review-automation/pr-review-publish.yml \
     .github/workflows/
 ```
 

@@ -42,6 +42,8 @@ CONVERTED_TEMPLATES = {
         'shakenfist/actions/.github/workflows/export-repo-config.yml@main',
     'issue-link-check/issue-link-check.yml':
         'shakenfist/actions/.github/workflows/issue-link-check.yml@main',
+    'ci-review-automation/pr-review-publish.yml':
+        'shakenfist/actions/.github/workflows/pr-review-publish.yml@main',
 }
 
 #: A step's `run:` key, at the start of a line and optionally the first

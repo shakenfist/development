@@ -1,0 +1,50 @@
+# Posts the automated review that a pull request's CI run staged as a
+# "pr-review-bundle" artifact. The staging run cannot post (a fork's
+# pull_request token is read-only); this one runs against the default
+# branch, where the token can write. The trigger lives here and not in
+# shakenfist/actions because workflow_run fires only from a workflow file on
+# the repository's own default branch.
+#
+# One edit: `workflows:` must name this repository's CI workflow exactly as
+# its `name:` is written; it takes no expression or variable.
+#
+# No `branches:` filter: a fork's head branch is whatever the contributor
+# named it, so one would drop the pull requests this exists for.
+# Template source: shakenfist/development/templates/ci-review-automation/
+
+name: Publish the automated review
+
+on:
+  workflow_run:
+    # Replace with the `name:` of this repository's CI workflow.
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'The id of the CI run whose staged review is posted'
+        required: true
+        type: string
+
+# A called workflow cannot hold more scope than its caller, so these are
+# the scopes shakenfist/actions' pr-review-publish.yml asks for. Granting
+# less here fails the call with an error that points at that file.
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  publish:
+    name: "Publish review"
+    # A workflow_run fires for every event the CI workflow runs on; only a
+    # pull request's run can have staged a review. A dispatch has no
+    # triggering event and always proceeds.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.event == 'pull_request'
+    uses: shakenfist/actions/.github/workflows/pr-review-publish.yml@main
+    with:
+      run_id: ${{ github.event.workflow_run.id || inputs.run_id }}
+      event_head_sha: ${{ github.event.workflow_run.head_sha }}
