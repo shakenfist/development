@@ -53,7 +53,7 @@ kerbside decide what the names mean, because a rule written here
 without them produces a criterion whose issue nobody can close, and
 the fleet then carries it indefinitely.
 
-Every count in Situation was taken from the two trees on 2026-12-23
+Every count in Situation was taken from the three trees on 2026-12-23
 and is the kind of claim that goes stale. Re-read before trusting one,
 and in particular before repeating the correction Situation makes to
 `PLAN-telemetry`: if a component acquires a Python exporter, the
@@ -495,7 +495,7 @@ rather than bytes relayed from the backend.
 |------|--------|-------|-----------|---------------------|
 | 1a | high | opus | none | Write the ack-window and live-sessions reasoning of this section against the sources: `kerbside/docs/performance/ack-window.md`, `kerbside/rust/kerbside-proxy/src/metrics.rs:175-200` and `session.rs:166`, andris's `StatsSnapshot` waits in `andris/src/server/stats.rs`, and the "Three of the summary's figures are deliberately absent" paragraph in `andris/docs/running.md`. The decisions are taken; the step is to ground them or report that a source says otherwise |
 | 1b | medium | sonnet | none | The reserved-stem list and the bytes decision: enumerate every stem the contract reserves, each with the component that defines it today, from the two metrics modules |
-| 1c | medium | sonnet | none | Write `templates/shared-blocks/metric-naming.md`, mirroring `comment-proportion.md`'s shape, to the four mechanical constraints above and the decisions this section records |
+| 1c | medium | sonnet | none | Write `templates/shared-blocks/metric-naming.md`, mirroring `comment-proportion.md`'s shape, to the three mechanical constraints and two review conventions above and the decisions this section records |
 | 1d | low | haiku | none | Add the block to the inventory in `templates/shared-blocks/README.md` as one no check requires yet, naming phase 3 as what will require it |
 
 **Definition of done.** `pre-commit run --all-files` passes, which
@@ -566,7 +566,12 @@ no closing quote is a lifetime and is passed over. Masking
 preserves offsets, as
 `python_source.mask_source` does, so a finding can still cite a line
 number. Fixtures cover `&'a str`, `'/'` and `'"'` beside the
-nested-comment and raw-string ones. Like `python_source.py` it is
+nested-comment and raw-string ones, and two pathological inputs: a long
+run of unterminated `r#` hashes and a file of nested `/*` with no
+close. The masker is a single-pass scanner with no backtracking
+construct, because it reads arbitrary Rust from every repository
+inside a job with no timeout (the quadratic link regex behind
+`PLAN_LINK_MAX_CHARS` is the precedent). Like `python_source.py` it is
 `mask_source(content, comments=True, strings=True)` with both flags
 and three wrappers, because phase 3 needs two views the Python
 wrappers do not both give: `mask_comments_and_strings` (code only),
@@ -643,7 +648,15 @@ label rather than of a string literal; only review can. The stem
 must also be non-empty, and the check compares the table both ways:
 every stem found defined must be in it, and every row marked
 defined today must be found, the reverse direction scoped to the
-rows naming the component under audit. The repository-to-prefix
+rows naming the component under audit. The table is read with
+`load_canonical_block('metric-naming')` in
+`scripts/audit/text/shared_blocks.py`, the one allowlisted reader of
+this repository's own templates, so no allowlist entry is needed. A
+stem beginning `process_` under a component prefix is reported as a
+breach of the process-namespace rule, naming the fix, rather than as an
+absent stem; a suffix outside the legal set is reported as either a
+mistake or an amendment to the canonical block, naming its file. The
+repository-to-prefix
 mapping is a constant in `scripts/audit/checks/metrics.py`, pinned
 by a test against the registered prefixes. A page implying coverage it lacks is worse
 than no page.

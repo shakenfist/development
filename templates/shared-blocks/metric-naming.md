@@ -77,22 +77,26 @@ copy lives in shakenfist/development at
   | `ack_window_stalled` | `kerbside_proxy_ack_window_stalled_seconds_total` | kerbside_proxy |
   | `transcode_unsupported` | `kerbside_proxy_transcode_unsupported_total` | kerbside_proxy (`transcode` feature) |
 
-  One name predates this rule and is not reserved:
+  One name does not conform and is not reserved:
   `kerbside_proxy_bytes_relayed_total` counts what `channel` names,
   spelled backwards and without the channel label its relay already
-  knows. Its old spelling is superseded by the reserved stem.
+  knows. It is renamed to `kerbside_proxy_channel_bytes_total`.
+  Predating this rule is not an exemption: a name that still
+  carries an old spelling is a finding.
 
   Three constructions are sanctioned, and the table holds
   examples of each rather than a list to be extended by hand:
   - A gauge of a count takes the total's stem with `_live` after
-    it (`sessions_live` beside `sessions`), or `active_` before
-    it where the noun is a connection (`active_connections`
-    beside `connections`).
+    it (`sessions_live` beside `sessions`). `active_<stem>`
+    (`active_connections` beside `connections`) is kerbside's
+    existing spelling and is not used for a new metric.
   - A count and a duration of one thing differ by `s` and `ed`
     (`ack_window_stalls` beside `ack_window_stalled`).
   - A plural stem counts things and the singular carries their
-    size in bytes (`draws` beside `draw`, `streams_created`
-    beside `stream`).
+    size in bytes (`draws` beside `draw`). The `stream` family is
+    the same construction with longer count stems: each
+    `stream*` count stem (`streams_created`, `stream_frames`)
+    sits beside the singular `stream`, which carries bytes.
   Any other near-variant is admitted only by a row whose Stem
   cell ends `(deliberate variant of <stem>)`. The rule binds new
   stems; every pair already in the table is a sanctioned
@@ -121,7 +125,14 @@ copy lives in shakenfist/development at
   document the metric in the component's own metrics documentation;
   and add its stem to the reserved table in the canonical copy of
   this block. A stem two components define is written once, with
-  both in its 'Defined by' cell, comma separated.
+  both in its 'Defined by' cell, comma separated. Table cells
+  have a fixed grammar: 'Defined by' is component names, comma
+  separated, optionally followed by one parenthetical annotation
+  that is not a component; the annotation `(reserved, undefined)`
+  means no component exports the stem yet, so the row is exempt
+  from the check that a defined stem is found. The Stem cell is a
+  stem, optionally followed by `(deliberate variant of <stem>)`,
+  which is an annotation and not part of the stem.
 - What this rule cannot do: it cannot assert that two components
   mean the same thing by the same name. Only review can, and a name
   that passes every rule here can still be the wrong name. Nor can
