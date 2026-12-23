@@ -2989,6 +2989,11 @@ class PushAuditTest(CheckTestCase):
             'Python wording.\n'
             '<!-- shared-block-end -->\n'
         )
+        self.log_block = (
+            '<!-- shared-block: log-context v1 -->\n'
+            'Log context wording.\n'
+            '<!-- shared-block-end -->\n'
+        )
         self.tests_block = (
             '<!-- shared-block: functional-test-coverage v1 -->\n'
             'Testing wording.\n'
@@ -3024,6 +3029,7 @@ class PushAuditTest(CheckTestCase):
             ('plan-phase-references', self.phase_block),
             ('path-traversal-review', self.path_block),
             ('python-version-discipline', self.python_block),
+            ('log-context', self.log_block),
             ('functional-test-coverage', self.tests_block),
             ('reading-guide-discipline', self.reading_guide_block),
         ):
@@ -3036,6 +3042,7 @@ class PushAuditTest(CheckTestCase):
             f'{self.diagram_block}\n{self.comment_block}\n'
             f'{self.size_block}\n{self.code_refs_block}\n'
             f'{self.phase_block}\n'
+            f'{self.log_block}\n'
             f'{self.path_block}\n{self.python_block}\n'
             f'{self.tests_block}\n{self.reading_guide_block}'
         )

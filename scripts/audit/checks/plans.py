@@ -269,7 +269,7 @@ PUSH_AUDIT_BLOCKS = [
     'readme-discipline', 'llm-doc-discipline',
     'diagram-discipline', 'comment-proportion',
     'source-file-size', 'plan-references-in-code',
-    'plan-phase-references',
+    'plan-phase-references', 'log-context',
     'path-traversal-review', 'python-version-discipline',
     'functional-test-coverage', 'reading-guide-discipline',
 ]

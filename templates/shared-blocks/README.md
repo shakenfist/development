@@ -38,7 +38,7 @@ the documents suite enforces both halves of that.
   `llm-doc-discipline`, `diagram-discipline`,
   `comment-proportion`, `source-file-size`,
   `plan-references-in-code`, `plan-phase-references`,
-  `path-traversal-review`,
+  `log-context`, `path-traversal-review`,
   `python-version-discipline`, `functional-test-coverage` and
   `reading-guide-discipline` in `PUSH-AUDIT.md`;
   `plan-file-conventions`, `plan-status-vocabulary`,

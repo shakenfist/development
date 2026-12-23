@@ -31,6 +31,10 @@ Repositories that carry a pre-push audit runbook must:
   stand in for; a plan link survives only for work not yet built
   (see the [plan-source-references](plan-source-references.md) audit,
   which checks that such links resolve);
+* embed the current **`log-context`** shared block in the same section
+  -- a warning or error about a request, connection or object says
+  which one it was and who asked, as structured fields bound once
+  where the request arrives;
 * embed the current **`path-traversal-review`**,
   **`python-version-discipline`** and **`functional-test-coverage`**
   shared blocks, which carry the three criteria delegated to the
@@ -86,6 +90,14 @@ code-quality judgment agent, which is why `comment-proportion` is
 shared wording for a sub-agent brief rather than a check in
 `audit-check.py`.
 
+### Why log context is a judgment check
+
+A grep can find a log call with no structured fields, but not whether
+it had any context to give: a refused connection which does not name
+the client is a defect, and a startup error about a configuration file
+is not, and the two calls look alike. `log-context` therefore puts the
+question to the code-quality agent, which can see what was in scope.
+
 ### Shared blocks
 
 Shared blocks are canonical wording embedded verbatim across
@@ -110,6 +122,15 @@ documentation reviewer that "`README.md` reflects any new features",
 which is the exact feedback loop that bloats READMEs.
 
 ### Recently enforced
+
+**`log-context` became a required block on 2026-12-23.** It was
+prompted by kerbside's gRPC servicer, which was handed the client's
+address and connection reference with every authorization request and
+logged its denials without them, so the log said that somebody had been
+refused and not who. Every repository with a `PUSH-AUDIT.md` is
+non-compliant from the next run, and the fix is a verbatim copy of
+`templates/shared-blocks/log-context.md`. The block applies to the
+change under review; it does not ask for a sweep of existing log calls.
 
 **`reading-guide-discipline` became a required block on 2026-12-23**,
 with the [reading-guide](reading-guide.md) criterion that it carries
