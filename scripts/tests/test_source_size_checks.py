@@ -38,8 +38,9 @@ SCRIPT = repo_file('templates', 'source-size-ratchet',
 CI_JOB = repo_file('templates', 'source-size-ratchet',
                    'ci-job.yaml').decode('utf-8')
 
-#: What --init comments writes into a repository with no oversize block:
-#: a header and nothing else, which the script enforces.
+#: Stand-in content for tools/comment-block-baseline. The criterion
+#: reads only whether the file is a regular file, so the text need not
+#: be the header --init writes.
 COMMENT_BASELINE = '# Source files with a comment block over 15 lines.\n'
 
 #: The hook stanza as the template ships it, reduced to the keys the
@@ -560,10 +561,13 @@ class SourceSizeRatchetTest(CheckTestCase):
         """The script refuses a link at the baseline, so it is no baseline."""
         fixture = self.build(comment_baseline=None,
                              workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        outside = os.path.join(REPO_ROOT, 'tools', 'comment-block-baseline')
+        outside = os.path.join(REPO_ROOT, 'templates', 'source-size-ratchet',
+                               'source-size-ratchet.py')
+        self.assertTrue(os.path.isfile(outside))
         os.symlink(outside, os.path.join(fixture.path, 'tools',
                                          'comment-block-baseline'))
-        self.assert_fail(self.check(), 'tools/comment-block-baseline is missing')
+        self.assert_fail(self.check(),
+                         'tools/comment-block-baseline is not a regular file')
 
     def test_a_missing_copy_fails(self):
         self.build(script=None, workflows={'ci.yml': PRE_COMMIT_WORKFLOW})

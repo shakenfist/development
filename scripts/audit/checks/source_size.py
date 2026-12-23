@@ -257,14 +257,21 @@ class SourceSizeRatchet(Check):
         elif copy != canonical:
             problems.append(f'{RATCHET_COPY} differs from {RATCHET_TEMPLATE}')
 
-        # isfile() is what the script would be able to read: it refuses
-        # a link or a special file at the name, so neither enforces
-        # anything either.
-        if not repo.isfile(COMMENT_BASELINE):
+        # isfile() rather than lexists(): a dangling link, a link out of
+        # the clone, a directory or an oversize file is no baseline the
+        # audit can read. A link that stays inside the clone is read
+        # through here, where the script refuses it; that repository's
+        # hook fails on every commit, so CI says so rather than this.
+        if repo.isfile(COMMENT_BASELINE):
+            pass
+        elif os.path.lexists(repo.join(COMMENT_BASELINE)):
             problems.append(
-                f'{COMMENT_BASELINE} is missing or not a regular file, so '
-                f'the comment-block pass counts oversize comment blocks '
-                f'and enforces nothing')
+                f'{COMMENT_BASELINE} is not a regular file, so the script '
+                f'refuses to use it and the hook fails on every commit')
+        else:
+            problems.append(
+                f'{COMMENT_BASELINE} is missing, so the comment-block pass '
+                f'counts oversize comment blocks and enforces nothing')
 
         hook_ids = ratchet_hook_ids(repo)
         if not hook_ids:
