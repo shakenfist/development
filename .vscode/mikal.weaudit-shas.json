@@ -349,10 +349,6 @@
       "sha": "1e63efd183af8da9cbfbaaacfb0f295332b741c5",
       "date": "2026-10-18"
     },
-    "docs/audits/source-size-ratchet.md": {
-      "sha": "8431db9ad19d3b6102879fb8719078bd2e807689",
-      "date": "2026-12-21"
-    },
     "docs/audits/test-coverage.md": {
       "sha": "54f7bfcad8af5ac2edd635cee6d6818e45d30bc0",
       "date": "2026-08-29"
@@ -497,10 +493,6 @@
       "sha": "1919b1e2dd181c5e559f7b889e4a98c1cc49052a",
       "date": "2026-12-03"
     },
-    "scripts/audit/checks/source_size.py": {
-      "sha": "c572a6d06285f91ff55b26807d36c08d8332105d",
-      "date": "2026-12-21"
-    },
     "scripts/audit/files.py": {
       "sha": "ba5846fdda2b52e4535ccc2b9b67cd7337cbf90d",
       "date": "2026-12-09"
@@ -512,10 +504,6 @@
     "scripts/audit/markers.py": {
       "sha": "ef1d4a20156613830ec787fde806cbf955e9501e",
       "date": "2026-09-02"
-    },
-    "scripts/audit/repo.py": {
-      "sha": "98ee63b61f345f18ffad29b814901bbdcc9cedce",
-      "date": "2026-12-18"
     },
     "scripts/audit/scope.py": {
       "sha": "8963b56866f597ff5c8c10ef91b274b766643e42",
@@ -804,10 +792,6 @@
     "scripts/tests/test_runners.py": {
       "sha": "347e875bf146e47a5ccd61e43e6ff93a6d0e58e0",
       "date": "2026-12-03"
-    },
-    "scripts/tests/test_source_size_checks.py": {
-      "sha": "04c0d47b4eb24edbf3e5aae91f49e9e908e3b741",
-      "date": "2026-12-21"
     },
     "scripts/tests/test_source_size_ratchet.py": {
       "sha": "6e014ca4a166bcd8ea23e8d4543ab8b90f1d0a63",
@@ -1108,10 +1092,6 @@
     "templates/shared-blocks/subagent-step-guidance.md": {
       "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
-    },
-    "templates/source-size-ratchet/README.md": {
-      "sha": "98acc1522c223290322a3239ebb54023195e46e4",
-      "date": "2026-12-21"
     },
     "templates/source-size-ratchet/ci-job.yaml": {
       "sha": "b329b72c55dbf11da7a11d23f39e06ae083d0eef",

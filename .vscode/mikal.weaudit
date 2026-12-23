@@ -993,10 +993,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/repo.py",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/check-responder-environment.yml",
       "author": "mikal"
     },
@@ -1050,10 +1046,6 @@
     },
     {
       "path": "docs/audits/fork-inventory.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/source-size-ratchet.md",
       "author": "mikal"
     },
     {
@@ -1113,14 +1105,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/source-size-ratchet/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/source-size-ratchet",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/base.py",
       "author": "mikal"
     },
@@ -1149,10 +1133,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_source_size_checks.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit_snapshot.py",
       "author": "mikal"
     },
@@ -1174,10 +1154,6 @@
     },
     {
       "path": "scripts/audit/checks/contribution.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/source_size.py",
       "author": "mikal"
     },
     {
