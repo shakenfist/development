@@ -119,8 +119,9 @@ Leave the rest alone, in particular:
   the publish callee files an issue per actionable item (the automatic
   reviewer does not, which is why its calling job needs no
   `issues: write`). They sit on the job, under a top-level
-  `permissions: {}` that the `workflow-permissions` criterion
-  requires, so that a second job added later starts with no scope.
+  `permissions: {}`. The `workflow-permissions` criterion asks only
+  for some top-level `permissions:` block; `{}` is this template's
+  choice, so that a second job added later starts with no scope.
 * **`format()` around `run_id`.** The callee declares the input a
   string and `github.event.workflow_run.id` is a number, so the
   expression is wrapped rather than passed through.
@@ -130,7 +131,11 @@ Leave the rest alone, in particular:
   to retry it. The group is named `publish-caller-<run id>` and must
   stay distinct from the callee's own `pr-review-publish-<run id>`: a
   caller job holds its group for the whole call, so a shared string
-  queues the callee behind the job waiting for it.
+  queues the callee behind the job waiting for it. At most one publish
+  waits per group, so a third request is dropped rather than queued;
+  that costs nothing, because every publish of a run id posts the same
+  bundle and a pending job has posted nothing. The callee's group is set
+  in `.github/workflows/pr-review-publish.yml` in shakenfist/actions.
 
 Both triggers need the file on the default branch first. Once it is
 there, `workflow_dispatch` exercises the publish path without waiting
@@ -500,6 +505,16 @@ table and hold it to the outputs callers receive.
 The criterion measures neither shape, so a copy that still carries the
 old steps is not filed against: they are redundant beside the action's
 check rather than wrong, and re-syncing is a convenience.
+
+### The publisher stub is hardened (2026-12-24)
+
+`pr-review-publish.yml` gained three things, backported from the copy
+deployed in shakenfist/shakenfist. A copy without them still works, so
+nothing will tell you: the four scopes sit on the job under a top-level
+`permissions: {}` (an older copy has them at the top level), `run_id` is
+wrapped in `format()`, and the job has a non-cancelling
+`publish-caller-<run id>` concurrency group. Diff your copy against
+the template.
 
 ### The fork guard
 

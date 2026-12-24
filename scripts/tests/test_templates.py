@@ -263,15 +263,16 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
             {'actions': 'read', 'contents': 'read',
              'pull-requests': 'write', 'issues': 'write'}, scopes)
 
-    def test_the_scopes_are_the_jobs_and_not_the_workflows(self):
+    def test_the_scopes_sit_on_the_job_not_the_workflow(self):
         self.assertIsNone(
             indented_block(self._header(), 'permissions'),
             'scopes on the workflow are inherited by a job added later; '
             'they belong on the publishing job alone')
 
     def test_the_workflow_keeps_an_empty_top_level_permissions_block(self):
-        # The workflow-permissions audit criterion looks for this line in
-        # every adopter's copy.
+        # The workflow-permissions criterion accepts any top-level
+        # permissions block; `{}` is this template's choice, so that a job
+        # added later starts with no scope.
         self.assertRegex(self._content(), r'(?m)^permissions: \{\}\s*$')
 
     def test_the_run_id_is_passed_as_a_string(self):
@@ -313,9 +314,11 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
 
     def test_inputs_are_wired_to_the_triggering_run(self):
         body = self._content()
-        self.assertIn(
-            "run_id: ${{ format('{0}', github.event.workflow_run.id "
-            '|| inputs.run_id) }}', body)
+        self.assertRegex(
+            body,
+            r"run_id:\s*\$\{\{\s*format\('\{0\}',\s*"
+            r'github\.event\.workflow_run\.id\s*\|\|\s*inputs\.run_id\)'
+            r'\s*\}\}')
         self.assertIn(
             'event_head_sha: ${{ github.event.workflow_run.head_sha }}', body)
 

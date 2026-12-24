@@ -4,7 +4,8 @@
 # workflow_run fires only from a file on the repository's own default branch.
 #
 # One edit: `workflows:` must name this repository's CI workflow exactly as
-# its `name:` is written; it takes no expression or variable.
+# its `name:` is written; it takes no expression or variable. The comment
+# above it may also be rewritten for the repository.
 # No `branches:` filter: a fork's branch is named by the contributor, so one
 # would drop the pull requests this exists for.
 # The bundle is untrusted (a fork controls the run that wrote it): this stub
@@ -57,7 +58,8 @@ jobs:
       issues: write
     # The callee holds `pr-review-publish-<run id>` itself, and a caller job
     # holds its group for the whole call, so reusing that string would queue
-    # the callee behind its own caller. Keep this prefix distinct.
+    # the callee behind its own caller. Keep this prefix distinct. The callee's
+    # group is set in shakenfist/actions' pr-review-publish.yml.
     concurrency:
       group: publish-caller-${{ github.event.workflow_run.id || inputs.run_id }}
       cancel-in-progress: false
