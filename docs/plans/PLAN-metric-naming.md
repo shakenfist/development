@@ -1272,8 +1272,9 @@ A brief written to prevent a failure can reintroduce it. Before
 writing a verification step, name each file it tests and say why
 that file is quiet when the work did nothing. A file whose bytes
 the run itself changes, because it carries a timestamp or the very
-data the run bumps, can never report "nothing moved", so it does
-not belong in a did-anything-change test.
+data the run bumps, can never report "nothing moved" as a whole
+file, so it belongs in a did-anything-change test only if the
+brief says which part of it is excluded.
 
 The better the brief, the lower the effort level needed and the
 lighter the model that can succeed.

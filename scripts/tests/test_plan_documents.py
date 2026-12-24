@@ -792,29 +792,6 @@ def anchored(case, text, anchor, where, start=0):
     return found
 
 
-SUBAGENT_STEP_GUIDANCE_RULES = {
-    'a verification step names the files it tests':
-        'name each file it tests',
-    'each file must be quiet when the work did nothing':
-        'why that file is quiet when the work did nothing',
-    'a file the run rewrites cannot signal no change':
-        'can never report "nothing moved"',
-}
-
-
-class SubagentStepGuidanceBlockTest(unittest.TestCase):
-    """docs/audits/plan-template.md restates the v2 rule; the block holds it."""
-
-    def test_canonical_block_still_states_each_rule(self):
-        canonical = load_canonical_block('subagent-step-guidance')
-        self.assertIsNotNone(canonical)
-        _, text = canonical
-        flat = ' '.join(text.split())
-        for rule, phrase in SUBAGENT_STEP_GUIDANCE_RULES.items():
-            with self.subTest(rule=rule):
-                self.assertIn(phrase, flat)
-
-
 class PlanPhaseLandingBlockTest(unittest.TestCase):
     """The block decides when the push-audit row may omit its Merged cell.
 
@@ -862,6 +839,56 @@ class PlanPhaseLandingBlockTest(unittest.TestCase):
 
     def test_plan_templates_must_carry_the_block(self):
         self.assertIn('plan-phase-landing', PLAN_TEMPLATE_BLOCKS)
+
+
+# Phrases chosen to be the rule itself rather than its example: the
+# brief that produced v2 named a file the run stamps, so what must
+# survive a reflow is the file-it-tests, quiet-when-idle and
+# whole-file-masking rules, not the timestamp illustration.
+SUBAGENT_STEP_GUIDANCE_RULES = {
+    'a verification step names the files it tests':
+        'name each file it tests',
+    'each file must be quiet when the work did nothing':
+        'why that file is quiet when the work did nothing',
+    'a file the run rewrites cannot signal no change':
+        'can never report "nothing moved" as a whole file',
+    'masking the volatile part keeps the file in the test':
+        'only if the brief says which part of it is excluded',
+}
+
+
+class SubagentStepGuidanceBlockTest(unittest.TestCase):
+    """v2 of the block stops a verification step testing a file the run rewrites.
+
+    A brief's did-anything-change check read a file the run itself
+    stamps, so it passed whether or not the work happened. The block
+    holds the rule; docs/audits/plan-template.md restates it, and
+    both are pinned so neither can revert to v1 with the suite green.
+    """
+
+    SPEC_ANCHOR = '**`subagent-step-guidance`**'
+
+    def test_canonical_block_still_states_each_rule(self):
+        canonical = load_canonical_block('subagent-step-guidance')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        flat = ' '.join(text.split())
+        for rule, phrase in SUBAGENT_STEP_GUIDANCE_RULES.items():
+            with self.subTest(rule=rule):
+                self.assertIn(phrase, flat)
+
+    def test_audit_spec_restates_the_rule(self):
+        spec = ' '.join(repo_text('docs', 'audits',
+                                  'plan-template.md').split())
+        start = anchored(self, spec, self.SPEC_ANCHOR,
+                         'docs/audits/plan-template.md')
+        end = spec.find('* **`', start + 1)
+        passage = spec[start:end if end != -1 else None]
+        for phrase in ('names the files it tests',
+                       'quiet when the work did nothing',
+                       'did-anything-change test'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, passage)
 
 
 class SharedBlocksReadmeExceptionTest(unittest.TestCase):

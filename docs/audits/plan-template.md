@@ -31,11 +31,12 @@ version of each of:
 * **`plan-planning-effort`** -- the master plan is planned at high
   effort, and each phase plan states its own planning effort;
 * **`subagent-step-guidance`** -- the step table, the effort ladder
-  (`low` through `max`), and what makes a good sub-agent brief. Since
-  v2 a verification step must also name the files it reads and say
-  why each is quiet when the work did nothing, and a file the run
-  itself rewrites -- a timestamp, or the data the run bumps -- is
-  excluded from a did-anything-change test;
+  (`low` through `max`), and what makes a good sub-agent brief,
+  including that a verification step names the files it tests and
+  says why each is quiet when the work did nothing, and that a file
+  the run itself rewrites -- a timestamp, or the data the run bumps
+  -- is excluded from a did-anything-change test unless the brief
+  says which part of it is masked;
 * **`subagent-model-roster`** -- which models sub-agents may be given,
   what each is for, their context windows, and the
   skew-to-the-more-capable-model rule;
