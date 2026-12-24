@@ -792,6 +792,29 @@ def anchored(case, text, anchor, where, start=0):
     return found
 
 
+SUBAGENT_STEP_GUIDANCE_RULES = {
+    'a verification step names the files it tests':
+        'name each file it tests',
+    'each file must be quiet when the work did nothing':
+        'why that file is quiet when the work did nothing',
+    'a file the run rewrites cannot signal no change':
+        'can never report "nothing moved"',
+}
+
+
+class SubagentStepGuidanceBlockTest(unittest.TestCase):
+    """docs/audits/plan-template.md restates the v2 rule; the block holds it."""
+
+    def test_canonical_block_still_states_each_rule(self):
+        canonical = load_canonical_block('subagent-step-guidance')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        flat = ' '.join(text.split())
+        for rule, phrase in SUBAGENT_STEP_GUIDANCE_RULES.items():
+            with self.subTest(rule=rule):
+                self.assertIn(phrase, flat)
+
+
 class PlanPhaseLandingBlockTest(unittest.TestCase):
     """The block decides when the push-audit row may omit its Merged cell.
 
