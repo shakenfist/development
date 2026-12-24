@@ -4,8 +4,10 @@
 # workflow_run fires only from a file on the repository's own default branch.
 #
 # One edit: `workflows:` must name this repository's CI workflow exactly as
-# its `name:` is written; it takes no expression or variable. The comment
-# above it may also be rewritten for the repository.
+# its `name:` is written; it takes no expression or variable. Rename that
+# workflow and this must follow, or the publisher stops firing without saying
+# so. The one-line comment above `workflows:` may be rewritten for the
+# repository.
 # No `branches:` filter: a fork's branch is named by the contributor, so one
 # would drop the pull requests this exists for.
 # The bundle is untrusted (a fork controls the run that wrote it): this stub
@@ -16,10 +18,7 @@ name: Publish the automated review
 
 on:
   workflow_run:
-    # Replace with the `name:` of this repository's CI workflow -- the one
-    # that runs the reviewer, which is not always the only one with a
-    # similar name. Rename that workflow and this must follow, or the
-    # publisher stops firing without saying so.
+    # Replace with the `name:` of this repository's CI workflow, the one that runs the reviewer.
     workflows: ['CI']
     types: [completed]
   workflow_dispatch:

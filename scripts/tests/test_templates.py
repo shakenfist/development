@@ -275,21 +275,16 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         # added later starts with no scope.
         self.assertRegex(self._content(), r'(?m)^permissions: \{\}\s*$')
 
-    def test_the_run_id_is_passed_as_a_string(self):
-        self.assertRegex(
-            self._jobs(),
-            r"run_id:\s*\$\{\{\s*format\('\{0\}',",
-            'the callee declares run_id a string and workflow_run.id is a '
-            'number, so it is passed through format()')
-
     def test_the_job_serialises_per_run_without_cancelling(self):
         group = self._block('concurrency', self._jobs())
         self.assertIn('workflow_run.id', group)
         self.assertIn('inputs.run_id', group)
-        self.assertNotIn(
-            'group: pr-review-publish-', group,
-            "shakenfist/actions' callee holds that exact group, and a caller "
-            'job holds its group for the whole call, so sharing it deadlocks')
+        self.assertRegex(
+            group, r'group: publish-caller-\$\{\{',
+            'the README names this group; it must stay distinct from '
+            "shakenfist/actions' callee group pr-review-publish-<run id>, "
+            'because a caller job holds its group for the whole call, so '
+            'sharing it deadlocks')
         self.assertRegex(
             group, r'cancel-in-progress:\s*false',
             'cancelling a publish mid-post can leave a review unposted '
@@ -313,14 +308,16 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         self.assertNotRegex(body, r'head_repository|head\.repo')
 
     def test_inputs_are_wired_to_the_triggering_run(self):
-        body = self._content()
         self.assertRegex(
-            body,
+            self._jobs(),
             r"run_id:\s*\$\{\{\s*format\('\{0\}',\s*"
             r'github\.event\.workflow_run\.id\s*\|\|\s*inputs\.run_id\)'
-            r'\s*\}\}')
+            r'\s*\}\}',
+            'the callee declares run_id a string and workflow_run.id is a '
+            'number, so it is passed through format()')
         self.assertIn(
-            'event_head_sha: ${{ github.event.workflow_run.head_sha }}', body)
+            'event_head_sha: ${{ github.event.workflow_run.head_sha }}',
+            self._jobs())
 
 
 if __name__ == '__main__':

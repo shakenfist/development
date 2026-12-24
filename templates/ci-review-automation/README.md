@@ -124,7 +124,9 @@ Leave the rest alone, in particular:
   choice, so that a second job added later starts with no scope.
 * **`format()` around `run_id`.** The callee declares the input a
   string and `github.event.workflow_run.id` is a number, so the
-  expression is wrapped rather than passed through.
+  expression is wrapped rather than passed through. Whether an
+  unwrapped copy fails the call with a type error or is coerced was not
+  tested; the wrapper keeps it correct either way.
 * **The job's `concurrency` group**, keyed by the run id, with
   `cancel-in-progress: false`. Two publishes of one run would race,
   and cancelling one mid-post can leave a review unposted with nothing
@@ -132,8 +134,8 @@ Leave the rest alone, in particular:
   stay distinct from the callee's own `pr-review-publish-<run id>`: a
   caller job holds its group for the whole call, so a shared string
   queues the callee behind the job waiting for it. At most one publish
-  waits per group, so a third request is dropped rather than queued;
-  that costs nothing, because every publish of a run id posts the same
+  waits per group: a later request takes the pending slot and the one
+  already waiting is cancelled. That costs nothing, because every publish of a run id posts the same
   bundle and a pending job has posted nothing. The callee's group is set
   in `.github/workflows/pr-review-publish.yml` in shakenfist/actions.
 
@@ -509,12 +511,14 @@ check rather than wrong, and re-syncing is a convenience.
 ### The publisher stub is hardened (2026-12-24)
 
 `pr-review-publish.yml` gained three things, backported from the copy
-deployed in shakenfist/shakenfist. A copy without them still works, so
-nothing will tell you: the four scopes sit on the job under a top-level
-`permissions: {}` (an older copy has them at the top level), `run_id` is
-wrapped in `format()`, and the job has a non-cancelling
-`publish-caller-<run id>` concurrency group. Diff your copy against
-the template.
+deployed in shakenfist/shakenfist. A copy without the scope move or
+the concurrency group still works, so nothing will tell you: the four
+scopes sit on the job under a top-level `permissions: {}` (an older copy
+has them at the top level), and the job has a non-cancelling
+`publish-caller-<run id>` concurrency group. `run_id` is also wrapped in
+`format()`; an unwrapped copy may fail the call with a type error rather
+than work silently, which was not tested. Diff your copy against the
+template.
 
 ### The fork guard
 
