@@ -224,12 +224,21 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
     TEMPLATE = os.path.join(
         'templates', 'ci-review-automation', 'pr-review-publish.yml')
 
-    def _header(self):
+    def _content(self):
         with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            return workflow_header(f.read())
+            return f.read()
 
-    def _block(self, key):
-        block = indented_block(self._header(), key)
+    def _header(self):
+        return workflow_header(self._content())
+
+    def _jobs(self):
+        content = self._content()
+        self.assertIn('\njobs:', content, 'the template has no jobs: key')
+        return content.split('\njobs:', 1)[1]
+
+    def _block(self, key, body=None):
+        block = indented_block(
+            self._header() if body is None else body, key)
         self.assertIsNotNone(block, 'the template has no %s: block' % key)
         return block
 
@@ -248,11 +257,32 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
     def test_permissions_are_exactly_the_four_scopes(self):
         scopes = dict(
             line.strip().split(': ', 1)
-            for line in self._block('permissions').splitlines()
+            for line in self._block('permissions', self._jobs()).splitlines()
             if line.strip())
         self.assertEqual(
             {'actions': 'read', 'contents': 'read',
              'pull-requests': 'write', 'issues': 'write'}, scopes)
+
+    def test_the_scopes_are_the_jobs_and_not_the_workflows(self):
+        self.assertIsNone(
+            indented_block(self._header(), 'permissions'),
+            'scopes on the workflow are inherited by a job added later; '
+            'they belong on the publishing job alone')
+
+    def test_the_run_id_is_passed_as_a_string(self):
+        self.assertRegex(
+            self._jobs(),
+            r"run_id:\s*\$\{\{\s*format\('\{0\}',",
+            'the callee declares run_id a string and workflow_run.id is a '
+            'number, so it is passed through format()')
+
+    def test_the_job_serialises_per_run_without_cancelling(self):
+        group = self._block('concurrency', self._jobs())
+        self.assertIn('workflow_run.id', group)
+        self.assertRegex(
+            group, r'cancel-in-progress:\s*false',
+            'cancelling a publish mid-post can leave a review unposted '
+            'with nothing to retry it')
 
     def test_dispatch_takes_a_required_run_id(self):
         inputs = self._block('workflow_dispatch')
@@ -277,8 +307,8 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
             body = f.read()
         self.assertIn(
-            'run_id: ${{ github.event.workflow_run.id || inputs.run_id }}',
-            body)
+            "run_id: ${{ format('{0}', github.event.workflow_run.id "
+            '|| inputs.run_id) }}', body)
         self.assertIn(
             'event_head_sha: ${{ github.event.workflow_run.head_sha }}', body)
 
