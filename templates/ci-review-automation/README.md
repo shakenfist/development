@@ -78,10 +78,11 @@ file. Nothing byte-compares a copy: no audit criterion measures this
 file yet, and nothing else holds its copies in step. A copy may also
 carry a comment written for its own repository -- naming the CI
 workflow it points at, or the local documentation -- so expect the
-`workflows:` line and its comment to differ, and nothing else. Its Files row is
-written so that `template-resync` lists it as a manual step (a
-Destination cell that is not a single code span is never copied or
-compared), so resync this file by hand, keeping the `workflows:` line.
+`workflows:` line and its comment to differ, and nothing else. Its
+Files row is written so that `template-resync` lists it as a manual
+step (a Destination cell that is not a single code span is never
+copied or compared), so resync this file by hand, keeping the
+`workflows:` line.
 That relies on `template-resync` (private, in llm-setup) honouring the
 row; its earlier behaviour was to overwrite the line, so check its fix
 has shipped before trusting it.
@@ -114,17 +115,22 @@ Leave the rest alone, in particular:
 * **The four `permissions:` scopes, on the job.** A called workflow
   cannot hold more than its caller, so granting less fails the call
   with an error that names the wrong file. `issues: write` stays
-  because `gh pr comment` posts through the issues API, and because a
-  review files issues for its actionable items. They sit on the job
-  rather than the workflow so that a second job added later starts
-  with no scope at all.
+  because `gh pr comment` posts through the issues API, and because
+  the publish callee files an issue per actionable item (the automatic
+  reviewer does not, which is why its calling job needs no
+  `issues: write`). They sit on the job, under a top-level
+  `permissions: {}` that the `workflow-permissions` criterion
+  requires, so that a second job added later starts with no scope.
 * **`format()` around `run_id`.** The callee declares the input a
   string and `github.event.workflow_run.id` is a number, so the
   expression is wrapped rather than passed through.
 * **The job's `concurrency` group**, keyed by the run id, with
   `cancel-in-progress: false`. Two publishes of one run would race,
   and cancelling one mid-post can leave a review unposted with nothing
-  to retry it.
+  to retry it. The group is named `publish-caller-<run id>` and must
+  stay distinct from the callee's own `pr-review-publish-<run id>`: a
+  caller job holds its group for the whole call, so a shared string
+  queues the callee behind the job waiting for it.
 
 Both triggers need the file on the default branch first. Once it is
 there, `workflow_dispatch` exercises the publish path without waiting

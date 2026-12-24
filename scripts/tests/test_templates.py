@@ -269,6 +269,11 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
             'scopes on the workflow are inherited by a job added later; '
             'they belong on the publishing job alone')
 
+    def test_the_workflow_keeps_an_empty_top_level_permissions_block(self):
+        # The workflow-permissions audit criterion looks for this line in
+        # every adopter's copy.
+        self.assertRegex(self._content(), r'(?m)^permissions: \{\}\s*$')
+
     def test_the_run_id_is_passed_as_a_string(self):
         self.assertRegex(
             self._jobs(),
@@ -279,6 +284,11 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
     def test_the_job_serialises_per_run_without_cancelling(self):
         group = self._block('concurrency', self._jobs())
         self.assertIn('workflow_run.id', group)
+        self.assertIn('inputs.run_id', group)
+        self.assertNotIn(
+            'group: pr-review-publish-', group,
+            "shakenfist/actions' callee holds that exact group, and a caller "
+            'job holds its group for the whole call, so sharing it deadlocks')
         self.assertRegex(
             group, r'cancel-in-progress:\s*false',
             'cancelling a publish mid-post can leave a review unposted '
@@ -290,8 +300,7 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         self.assertRegex(inputs, r'(?m)^\s*required: true')
 
     def test_job_is_gated_on_pull_request_runs(self):
-        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            body = f.read()
+        body = self._content()
         self.assertIn(
             "github.event.workflow_run.event == 'pull_request'", body)
 
@@ -299,13 +308,11 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         # The template README tells deployers a repository's own pull
         # request is enough to test the workflows: line; a fork gate in the
         # job's if: would make that false.
-        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            body = f.read()
+        body = self._content()
         self.assertNotRegex(body, r'head_repository|head\.repo')
 
     def test_inputs_are_wired_to_the_triggering_run(self):
-        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            body = f.read()
+        body = self._content()
         self.assertIn(
             "run_id: ${{ format('{0}', github.event.workflow_run.id "
             '|| inputs.run_id) }}', body)
