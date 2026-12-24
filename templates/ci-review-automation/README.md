@@ -74,12 +74,15 @@ fires only from a workflow on the repository's own default branch.
 project's own CI workflow, written literally as its `name:` is. A
 `workflow_run` trigger does not accept an expression or a variable
 there, so unlike `RETEST_WORKFLOW` this cannot be moved out of the
-file. A copy therefore differs from the template by that single line,
-and nothing byte-compares it: no audit criterion measures this file
-yet, and nothing else holds its copies in step. Its Files row is
-written so that `template-resync` lists it as a manual step (a
-Destination cell that is not a single code span is never copied or
-compared), so resync this file by hand, keeping the `workflows:` line.
+file. Nothing byte-compares a copy: no audit criterion measures this
+file yet, and nothing else holds its copies in step. A copy may also
+carry a comment written for its own repository -- naming the CI
+workflow it points at, or the local documentation -- so expect the
+`workflows:` line and its comment to differ, and nothing else. Its
+Files row is written so that `template-resync` lists it as a manual
+step (a Destination cell that is not a single code span is never
+copied or compared), so resync this file by hand, keeping the
+`workflows:` line.
 That relies on `template-resync` (private, in llm-setup) honouring the
 row; its earlier behaviour was to overwrite the line, so check its fix
 has shipped before trusting it.
@@ -94,16 +97,47 @@ when `event_head_sha` is passed, that commit matches the run's head.
 The manifest paths are resolved and compared rather than followed, and
 the bundle is read as data, never executed.
 
+Those checks were run against the live API for the first time on
+2026-12-24, publishing a hand-staged bundle in shakenfist/shakenfist:
+the callee downloaded a `pr-review-bundle` from another run under
+`actions: read`, refused a bundle whose head was not a commit of the
+pull request it named, and posted one whose head was. Marker-based
+suppression of a repeated comment was not covered, and neither was a
+real fork's read-only token, which remains measured only from the run
+that first showed the token cannot post.
+
 Leave the rest alone, in particular:
 
 * **No `branches:` filter.** A fork's head branch is named whatever
   the contributor chose, so a filter silently drops the pull requests
   the lane is for. The job's `if:` gates on
   `github.event.workflow_run.event == 'pull_request'` instead.
-* **The four `permissions:` scopes.** A called workflow cannot hold
-  more than its caller, so granting less fails the call with an error
-  that names the wrong file. `issues: write` stays because
-  `gh pr comment` posts through the issues API.
+* **The four `permissions:` scopes, on the job.** A called workflow
+  cannot hold more than its caller, so granting less fails the call
+  with an error that names the wrong file. `issues: write` stays
+  because `gh pr comment` posts through the issues API, and because
+  the publish callee files an issue per actionable item (the automatic
+  reviewer does not, which is why its calling job needs no
+  `issues: write`). They sit on the job, under a top-level
+  `permissions: {}`. The `workflow-permissions` criterion asks only
+  for some top-level `permissions:` block; `{}` is this template's
+  choice, so that a second job added later starts with no scope.
+* **`format()` around `run_id`.** The callee declares the input a
+  string and `github.event.workflow_run.id` is a number, so the
+  expression is wrapped rather than passed through. Whether an
+  unwrapped copy fails the call with a type error or is coerced was not
+  tested; the wrapper keeps it correct either way.
+* **The job's `concurrency` group**, keyed by the run id, with
+  `cancel-in-progress: false`. Two publishes of one run would race,
+  and cancelling one mid-post can leave a review unposted with nothing
+  to retry it. The group is named `publish-caller-<run id>` and must
+  stay distinct from the callee's own `pr-review-publish-<run id>`: a
+  caller job holds its group for the whole call, so a shared string
+  queues the callee behind the job waiting for it. At most one publish
+  waits per group: a later request takes the pending slot and the one
+  already waiting is cancelled. That costs nothing, because every publish of a run id posts the same
+  bundle and a pending job has posted nothing. The callee's group is set
+  in `.github/workflows/pr-review-publish.yml` in shakenfist/actions.
 
 Both triggers need the file on the default branch first. Once it is
 there, `workflow_dispatch` exercises the publish path without waiting
@@ -473,6 +507,18 @@ table and hold it to the outputs callers receive.
 The criterion measures neither shape, so a copy that still carries the
 old steps is not filed against: they are redundant beside the action's
 check rather than wrong, and re-syncing is a convenience.
+
+### The publisher stub is hardened (2026-12-24)
+
+`pr-review-publish.yml` gained three things, backported from the copy
+deployed in shakenfist/shakenfist. A copy without the scope move or
+the concurrency group still works, so nothing will tell you: the four
+scopes sit on the job under a top-level `permissions: {}` (an older copy
+has them at the top level), and the job has a non-cancelling
+`publish-caller-<run id>` concurrency group. `run_id` is also wrapped in
+`format()`; an unwrapped copy may fail the call with a type error rather
+than work silently, which was not tested. Diff your copy against the
+template.
 
 ### The fork guard
 

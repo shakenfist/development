@@ -224,12 +224,21 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
     TEMPLATE = os.path.join(
         'templates', 'ci-review-automation', 'pr-review-publish.yml')
 
-    def _header(self):
+    def _content(self):
         with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            return workflow_header(f.read())
+            return f.read()
 
-    def _block(self, key):
-        block = indented_block(self._header(), key)
+    def _header(self):
+        return workflow_header(self._content())
+
+    def _jobs(self):
+        content = self._content()
+        self.assertIn('\njobs:', content, 'the template has no jobs: key')
+        return content.split('\njobs:', 1)[1]
+
+    def _block(self, key, body=None):
+        block = indented_block(
+            self._header() if body is None else body, key)
         self.assertIsNotNone(block, 'the template has no %s: block' % key)
         return block
 
@@ -248,11 +257,38 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
     def test_permissions_are_exactly_the_four_scopes(self):
         scopes = dict(
             line.strip().split(': ', 1)
-            for line in self._block('permissions').splitlines()
+            for line in self._block('permissions', self._jobs()).splitlines()
             if line.strip())
         self.assertEqual(
             {'actions': 'read', 'contents': 'read',
              'pull-requests': 'write', 'issues': 'write'}, scopes)
+
+    def test_the_scopes_sit_on_the_job_not_the_workflow(self):
+        self.assertIsNone(
+            indented_block(self._header(), 'permissions'),
+            'scopes on the workflow are inherited by a job added later; '
+            'they belong on the publishing job alone')
+
+    def test_the_workflow_keeps_an_empty_top_level_permissions_block(self):
+        # The workflow-permissions criterion accepts any top-level
+        # permissions block; `{}` is this template's choice, so that a job
+        # added later starts with no scope.
+        self.assertRegex(self._content(), r'(?m)^permissions: \{\}\s*$')
+
+    def test_the_job_serialises_per_run_without_cancelling(self):
+        group = self._block('concurrency', self._jobs())
+        self.assertIn('workflow_run.id', group)
+        self.assertIn('inputs.run_id', group)
+        self.assertRegex(
+            group, r'group: publish-caller-\$\{\{',
+            'the README names this group; it must stay distinct from '
+            "shakenfist/actions' callee group pr-review-publish-<run id>, "
+            'because a caller job holds its group for the whole call, so '
+            'sharing it deadlocks')
+        self.assertRegex(
+            group, r'cancel-in-progress:\s*false',
+            'cancelling a publish mid-post can leave a review unposted '
+            'with nothing to retry it')
 
     def test_dispatch_takes_a_required_run_id(self):
         inputs = self._block('workflow_dispatch')
@@ -260,8 +296,7 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         self.assertRegex(inputs, r'(?m)^\s*required: true')
 
     def test_job_is_gated_on_pull_request_runs(self):
-        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            body = f.read()
+        body = self._content()
         self.assertIn(
             "github.event.workflow_run.event == 'pull_request'", body)
 
@@ -269,18 +304,20 @@ class ReviewPublisherTemplateTest(unittest.TestCase):
         # The template README tells deployers a repository's own pull
         # request is enough to test the workflows: line; a fork gate in the
         # job's if: would make that false.
-        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            body = f.read()
+        body = self._content()
         self.assertNotRegex(body, r'head_repository|head\.repo')
 
     def test_inputs_are_wired_to_the_triggering_run(self):
-        with open(os.path.join(REPO_ROOT, self.TEMPLATE)) as f:
-            body = f.read()
+        self.assertRegex(
+            self._jobs(),
+            r"run_id:\s*\$\{\{\s*format\('\{0\}',\s*"
+            r'github\.event\.workflow_run\.id\s*\|\|\s*inputs\.run_id\)'
+            r'\s*\}\}',
+            'the callee declares run_id a string and workflow_run.id is a '
+            'number, so it is passed through format()')
         self.assertIn(
-            'run_id: ${{ github.event.workflow_run.id || inputs.run_id }}',
-            body)
-        self.assertIn(
-            'event_head_sha: ${{ github.event.workflow_run.head_sha }}', body)
+            'event_head_sha: ${{ github.event.workflow_run.head_sha }}',
+            self._jobs())
 
 
 if __name__ == '__main__':

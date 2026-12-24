@@ -4,7 +4,10 @@
 # workflow_run fires only from a file on the repository's own default branch.
 #
 # One edit: `workflows:` must name this repository's CI workflow exactly as
-# its `name:` is written; it takes no expression or variable.
+# its `name:` is written; it takes no expression or variable. Rename that
+# workflow and this must follow, or the publisher stops firing without saying
+# so. The one-line comment above `workflows:` may be rewritten for the
+# repository.
 # No `branches:` filter: a fork's branch is named by the contributor, so one
 # would drop the pull requests this exists for.
 # The bundle is untrusted (a fork controls the run that wrote it): this stub
@@ -15,7 +18,7 @@ name: Publish the automated review
 
 on:
   workflow_run:
-    # Replace with the `name:` of this repository's CI workflow.
+    # Replace with the `name:` of this repository's CI workflow, the one that runs the reviewer.
     workflows: ['CI']
     types: [completed]
   workflow_dispatch:
@@ -25,15 +28,8 @@ on:
         required: true
         type: string
 
-# A called workflow cannot hold more scope than its caller, so these are
-# the scopes shakenfist/actions' pr-review-publish.yml asks for. Granting
-# less here fails the call with an error that points at that file.
-# issues: write is what `gh pr comment` posts the explanation through.
-permissions:
-  actions: read
-  contents: read
-  pull-requests: write
-  issues: write
+# Grants a job added later nothing; the publishing job names its own scopes.
+permissions: {}
 
 jobs:
   publish:
@@ -42,14 +38,37 @@ jobs:
     # pull request's run can have staged a review. A dispatch has no
     # triggering event and always proceeds. Every conclusion is accepted on
     # purpose: a review staged before a later job failed should still post,
-    # and a run that staged no bundle is a green no-op in the callee.
+    # and a run that staged no bundle is a green no-op in the callee. A
+    # re-run or repeat dispatch is serialised per run id by the group below.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.event == 'pull_request'
+    # A called workflow cannot hold more scope than its caller, so these are
+    # the scopes shakenfist/actions' pr-review-publish.yml asks for. Granting
+    # less here fails the call with an error that points at that file.
+    # pull-requests: write posts the review; issues: write is for the
+    # explanation comment and the issues a review files for its actionable
+    # items. They sit on the job, with `permissions: {}` above, so a job
+    # added later starts with no scope.
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+      issues: write
+    # The callee holds `pr-review-publish-<run id>` itself, and a caller job
+    # holds its group for the whole call, so reusing that string would queue
+    # the callee behind its own caller. Keep this prefix distinct. The callee's
+    # group is set in shakenfist/actions' pr-review-publish.yml.
+    concurrency:
+      group: publish-caller-${{ github.event.workflow_run.id || inputs.run_id }}
+      cancel-in-progress: false
     uses: shakenfist/actions/.github/workflows/pr-review-publish.yml@main
     with:
-      run_id: ${{ github.event.workflow_run.id || inputs.run_id }}
-      # Empty on a dispatch, which has no workflow_run payload. The callee
-      # then skips the head comparison and relies on the bundle's commit
-      # being in the pull request's commit list.
+      # The callee declares a string; workflow_run.id is a number.
+      run_id: ${{ format('{0}', github.event.workflow_run.id || inputs.run_id) }}
+      # For a pull_request run this is the pull request head, which is also
+      # what the bundle records (not the merge commit the staging run checked
+      # out). Empty on a dispatch, which has no workflow_run payload: the
+      # callee then skips the head comparison and relies on the bundle's
+      # commit being in the pull request's commit list.
       event_head_sha: ${{ github.event.workflow_run.head_sha }}
