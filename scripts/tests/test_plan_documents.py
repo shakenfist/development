@@ -852,7 +852,7 @@ SUBAGENT_STEP_GUIDANCE_RULES = {
         'why that file is quiet when the work did nothing',
     'a file the run rewrites cannot signal no change':
         'can never report "nothing moved" as a whole file',
-    'masking the volatile part keeps the file in the test':
+    'excluding the volatile part keeps the file in the test':
         'only if the brief says which part of it is excluded',
 }
 
@@ -867,6 +867,7 @@ class SubagentStepGuidanceBlockTest(unittest.TestCase):
     """
 
     SPEC_ANCHOR = '**`subagent-step-guidance`**'
+    SPEC_NEXT_BULLET = '**`subagent-model-roster`**'
 
     def test_canonical_block_still_states_each_rule(self):
         canonical = load_canonical_block('subagent-step-guidance')
@@ -882,11 +883,13 @@ class SubagentStepGuidanceBlockTest(unittest.TestCase):
                                   'plan-template.md').split())
         start = anchored(self, spec, self.SPEC_ANCHOR,
                          'docs/audits/plan-template.md')
-        end = spec.find('* **`', start + 1)
-        passage = spec[start:end if end != -1 else None]
+        end = anchored(self, spec, self.SPEC_NEXT_BULLET,
+                       'docs/audits/plan-template.md', start + 1)
+        passage = spec[start:end]
         for phrase in ('names the files it tests',
                        'quiet when the work did nothing',
-                       'did-anything-change test'):
+                       'did-anything-change test',
+                       'which part of it is excluded'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, passage)
 
