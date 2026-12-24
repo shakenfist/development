@@ -95,6 +95,12 @@ the same reasoning to the guidance itself: a file over 1,500 lines
 may no longer grow without a reviewed baseline edit (see
 `docs/audits/push-audit.md`).
 
+`subagent-step-guidance` v2 added the rule that a verification step
+names the files it tests and does not use a file the run itself
+rewrites as a whole-file did-anything-change witness, after a brief
+whose check read a file the run stamps passed whether or not the work
+happened.
+
 Read `plan-phase-landing` together with `plan-push-audit-phase`: the
 first lets the push-audit phase record no `Merged` cell, which is the
 one exception to the second's account of that column. The exception
