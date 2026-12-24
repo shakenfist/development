@@ -857,17 +857,12 @@ functions for the new object", name the functions to add, the file
 they belong in, the existing equivalent to mirror (with line
 numbers), and any registration the change also needs.
 
-The dangerous brief is one written to prevent a failure that
-reintroduces it. In one phase the whole point of a split was that a
-workflow open no pull request when nothing upstream had moved, and
-the brief told the implementer to regenerate a tracked file from
-its template and then test `git status --porcelain` across that
-file and the data the run bumps. The regenerated file changes on
-every run, so that test could never report "nothing moved" and the
-no-pull-request path could never fire. Before writing a brief's
-verification step, name each file it tests and say why that file is
-quiet when the work did nothing: a file regenerated on every run
-does not belong in a did-anything-change test.
+A brief written to prevent a failure can reintroduce it. Before
+writing a verification step, name each file it tests and say why
+that file is quiet when the work did nothing. A file whose bytes
+the run itself changes, because it carries a timestamp or the very
+data the run bumps, can never report "nothing moved", so it does
+not belong in a did-anything-change test.
 
 The better the brief, the lower the effort level needed and the
 lighter the model that can succeed.
