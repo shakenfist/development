@@ -105,10 +105,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/subagent-step-guidance.md",
-      "author": "mikal"
-    },
-    {
       "path": "tools/audit-snapshot.sh",
       "author": "mikal"
     },
@@ -890,10 +886,6 @@
     },
     {
       "path": ".github/workflows/consistency-audit.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "PLAN-TEMPLATE.md",
       "author": "mikal"
     },
     {

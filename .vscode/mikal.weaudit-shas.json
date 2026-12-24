@@ -97,10 +97,6 @@
       "sha": "be7f546270bb8d566680611aa92de49fb19acbe0",
       "date": "2026-12-21"
     },
-    "PLAN-TEMPLATE.md": {
-      "sha": "762f1245ea750a05a6bc2b65775d9113b886e115",
-      "date": "2026-12-10"
-    },
     "SECURITY.md": {
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
@@ -1063,10 +1059,6 @@
     },
     "templates/shared-blocks/subagent-model-roster.md": {
       "sha": "c2a8c1130b992d28e3cdc563db9990b8a5ca5b0d",
-      "date": "2026-09-04"
-    },
-    "templates/shared-blocks/subagent-step-guidance.md": {
-      "sha": "add2cdd152a7215c083bdcda91c2cb39d2c4ec8d",
       "date": "2026-09-04"
     },
     "templates/source-size-ratchet/ci-job.yaml": {
