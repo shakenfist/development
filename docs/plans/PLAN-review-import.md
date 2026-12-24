@@ -1588,7 +1588,7 @@ example already in the tree.
 
 ### Step-level guidance
 
-<!-- shared-block: subagent-step-guidance v1 -->
+<!-- shared-block: subagent-step-guidance v2 -->
 Sub-agent step guidance (shared block; do not edit -- the
 canonical copy lives in shakenfist/development at
 `templates/shared-blocks/subagent-step-guidance.md`):
@@ -1628,6 +1628,18 @@ the implementing agent does not repeat it. Instead of "add storage
 functions for the new object", name the functions to add, the file
 they belong in, the existing equivalent to mirror (with line
 numbers), and any registration the change also needs.
+
+The dangerous brief is one written to prevent a failure that
+reintroduces it. In one phase the whole point of a split was that a
+workflow open no pull request when nothing upstream had moved, and
+the brief told the implementer to regenerate a tracked file from
+its template and then test `git status --porcelain` across that
+file and the data the run bumps. The regenerated file changes on
+every run, so that test could never report "nothing moved" and the
+no-pull-request path could never fire. Before writing a brief's
+verification step, name each file it tests and say why that file is
+quiet when the work did nothing: a file regenerated on every run
+does not belong in a did-anything-change test.
 
 The better the brief, the lower the effort level needed and the
 lighter the model that can succeed.
