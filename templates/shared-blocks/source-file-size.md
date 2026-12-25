@@ -1,4 +1,4 @@
-<!-- shared-block: source-file-size v2 -->
+<!-- shared-block: source-file-size v3 -->
 Source file size (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
 `templates/shared-blocks/source-file-size.md`):
@@ -15,10 +15,11 @@ copy lives in shakenfist/development at
   measurable, not what makes a long file expensive to read.
 - There is no cap, and no file is ever forced to split: a file
   already over 1,500 lines may stay exactly that long. What it may
-  not do is grow, and no file may cross 1,500, without a reviewed
-  edit to the repository's baseline of oversize files -- the
-  ratchet in shakenfist/development's
-  `templates/source-size-ratchet/` checks that on every commit.
+  not do is grow more than 5% past its baseline entry, and no file
+  may cross 1,500, without a reviewed edit to the repository's
+  baseline of oversize files -- the ratchet in
+  shakenfist/development's `templates/source-size-ratchet/`
+  checks that on every commit.
   Raising an entry is allowed: it is the stated reason, asked for
   where a reviewer cannot scroll past it. Where a repository has
   not adopted the ratchet, the push auditor applies the same rule

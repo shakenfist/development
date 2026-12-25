@@ -242,12 +242,11 @@ repos:
         files: ^(scripts/.*|tools/.*|.*\.md|templates/.*|\.github/workflows/.*\.ya?ml|\.pre-commit-config\.yaml|renovate-fleet\.json|renovate-runner\.json)$
 
       # The source size ratchet, from templates/source-size-ratchet/.
-      # This repository adopts the template it ships because it is in
-      # its own audit matrix. tools/source-size-baseline lists the
-      # files over the line threshold and tools/comment-block-baseline
-      # those with an oversize comment block; a commit that adds a
-      # file to either or grows one past its entry has to edit it by
-      # hand, and say why in the pull request.
+      # This repository adopts the template it ships (it is in its own
+      # audit matrix). The baselines list files over the line threshold
+      # and with an oversize comment block; adding a file to either, or
+      # growing one past its entry (plus 5% for the length baseline
+      # only), is a hand edit with the reason in the pull request.
       # The script is stdlib only, so `language: system` needs no
       # managed environment, and python3 is named rather than relying
       # on the copy's executable bit; -I keeps tools/ off sys.path, so
@@ -262,6 +261,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        # Its notes on headroom eaten into are shown only if a passing
+        # hook's output is.
+        verbose: true
       # Snapshot form only: ci.yml has no sibling clones, so --check
       # would leave a required check red. See AGENTS.md for the rest.
       - id: fork-lane-reconciliation

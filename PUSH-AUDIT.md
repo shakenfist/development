@@ -116,10 +116,11 @@ git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- '*.py' | grep -nE '^\+[^+].{120
 
 # Touched source files long enough for `source-file-size` in 2a to
 # be worth raising -- 800 lines to ask the question, 1500 past which
-# a file may not grow without a reviewed edit to the repository's
-# baseline. Judging them is wave 2's job; this only produces the
-# number, so that the judgement is made about a named file rather
-# than left to whether anyone happened to notice. wc measures each
+# a file may not grow past its entry plus 5% without a reviewed edit
+# to the repository's baseline. Judging them is wave 2's job; this
+# only produces the number, so that the judgement is made about a
+# named file rather than left to whether anyone happened to notice.
+# wc measures each
 # touched file whole, not the branch's hunks, because the block has
 # 2a read the files a diff touches: a small addition to a long file
 # is how slow growth gets past a review of the diff alone.
@@ -351,7 +352,7 @@ copy lives in shakenfist/development at
   entry with a reason in the pull request, not a shorter comment.
 <!-- shared-block-end -->
 
-<!-- shared-block: source-file-size v2 -->
+<!-- shared-block: source-file-size v3 -->
 Source file size (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
 `templates/shared-blocks/source-file-size.md`):
@@ -368,10 +369,11 @@ copy lives in shakenfist/development at
   measurable, not what makes a long file expensive to read.
 - There is no cap, and no file is ever forced to split: a file
   already over 1,500 lines may stay exactly that long. What it may
-  not do is grow, and no file may cross 1,500, without a reviewed
-  edit to the repository's baseline of oversize files -- the
-  ratchet in shakenfist/development's
-  `templates/source-size-ratchet/` checks that on every commit.
+  not do is grow more than 5% past its baseline entry, and no file
+  may cross 1,500, without a reviewed edit to the repository's
+  baseline of oversize files -- the ratchet in
+  shakenfist/development's `templates/source-size-ratchet/`
+  checks that on every commit.
   Raising an entry is allowed: it is the stated reason, asked for
   where a reviewer cannot scroll past it. Where a repository has
   not adopted the ratchet, the push auditor applies the same rule

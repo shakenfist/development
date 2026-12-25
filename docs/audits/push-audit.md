@@ -21,9 +21,9 @@ Repositories that carry a pre-push audit runbook must:
   itself worth raising in review, framed as the cost of re-reading a
   whole file rather than as taste, because where review is tracked
   per file every change discards the review of all of it, and the
-  ratchet rule that a file over 1,500 lines may not grow, nor any
-  file cross 1,500, without a reviewed edit to the repository's
-  baseline;
+  ratchet rule that a file over 1,500 lines may not grow past its
+  entry plus 5%, nor any file cross 1,500, without a reviewed edit
+  to the repository's baseline;
 * embed the current **`plan-references-in-code`** shared block
   alongside those -- code, comments and configuration describe the
   software as it is, so they cite no plan phase, step or decision
@@ -202,6 +202,13 @@ comments as a finding. v1 was advisory for argued reasons, and the
 plan's mission section says why a ratchet does not fall foul of them.
 Every repository carrying v1 is non-compliant from the next run, and
 the fix is a verbatim copy of the v2 block.
+
+**`source-file-size` v3** changes one clause: a file over 1,500 lines
+may grow to 5% past its baseline entry before the ratchet fails,
+rather than not at all, because an exact entry is a merge conflict
+between any two pull requests that grow the file. Every repository
+carrying v2 is non-compliant from the next run, and the fix is a
+verbatim copy of the v3 block.
 
 **`plan-references-in-code` became a required block on 2026-09-24.**
 It extends to code the rule `plan-phase-references` already applies

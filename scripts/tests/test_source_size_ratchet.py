@@ -38,6 +38,11 @@ HOOK = os.path.join(TEMPLATE_DIR, 'pre-commit-hook.yaml')
 #: the threshold has to be made in two places and cannot pass quietly.
 THRESHOLD = 1500
 
+#: The ceilings the tests expect (2,100, 1,576) are written out rather
+#: than derived from this; test_the_headroom_percent_is_the_one_the_tests_assume
+#: fails when the script's percentage differs from it.
+HEADROOM_PERCENT = 5
+
 BASELINE = 'tools/source-size-baseline'
 EXCLUDE = 'tools/source-size-exclude'
 COMMENT_BASELINE = 'tools/comment-block-baseline'
@@ -160,13 +165,81 @@ class CheckModeTest(RatchetTestCase):
         self.assertExit(result, 0)
         self.assertEqual(result.stdout, '')
 
-    def test_growth_fails_with_both_numbers(self):
-        self.commit({'big.rs': lines(2001)})
+    def test_growth_past_the_ceiling_fails_with_every_number(self):
+        self.commit({'big.rs': lines(2101)})
         self.baseline({'big.rs': 2000})
         result = self.run_script()
         self.assertExit(result, 1)
-        self.assertIn('big.rs: 2,001 lines, baseline 2,000', result.stdout)
+        self.assertIn('big.rs: 2,101 lines, baseline 2,000, ceiling 2,100 (5% headroom)',
+                      result.stdout)
         self.assertNotIn(NO_BASELINE_HINT, result.stdout)
+
+    def test_growth_inside_the_headroom_passes_and_is_noted(self):
+        """The conflict this headroom exists to remove: a growing file that edits no entry."""
+        self.commit({'big.rs': lines(2001), COMMENT_BASELINE: '# header only\n'})
+        self.baseline({'big.rs': 2000})
+        result = self.run_script()
+        self.assertExit(result, 0)
+        self.assertIn('big.rs: 2,001 lines, baseline 2,000, fails above 2,100', result.stdout)
+        self.assertIn('not a failure', result.stdout)
+
+    def test_a_note_and_a_failure_in_one_run_name_the_right_files(self):
+        self.commit({'band.rs': lines(2001), 'over.rs': lines(2101), COMMENT_BASELINE: '# header only\n'})
+        self.baseline({'band.rs': 2000, 'over.rs': 2000})
+        result = self.run_script()
+        self.assertExit(result, 1)
+        grew = result.stdout[result.stdout.index('grew past'):result.stdout.index('Each needs')]
+        self.assertIn('over.rs', grew)
+        self.assertNotIn('band.rs', grew)
+        self.assertIn('band.rs: 2,001 lines, baseline 2,000', result.stdout)
+
+    def test_growth_to_exactly_the_ceiling_passes(self):
+        self.commit({'big.rs': lines(2100), COMMENT_BASELINE: '# header only\n'})
+        self.baseline({'big.rs': 2000})
+        self.assertExit(self.run_script(), 0)
+
+    def test_the_headroom_percent_is_the_one_the_tests_assume(self):
+        with open(SCRIPT) as f:
+            tree = ast.parse(f.read())
+        values = [ast.literal_eval(node.value) for node in tree.body
+                  if isinstance(node, ast.Assign) and any(getattr(t, 'id', None) == 'HEADROOM_PERCENT'
+                                                          for t in node.targets)]
+        self.assertEqual([HEADROOM_PERCENT], values)
+        self.assertEqual(2100, 2000 + 2000 * HEADROOM_PERCENT // 100)
+        self.assertEqual(1576, 1501 + 1501 * HEADROOM_PERCENT // 100)
+
+    def test_a_hand_raise_reopens_the_band(self):
+        self.commit({'big.rs': lines(2310), COMMENT_BASELINE: '# header only\n'})
+        self.baseline({'big.rs': 2200})
+        self.assertExit(self.run_script(), 0)
+        self.commit({'big.rs': lines(2311)})
+        self.assertExit(self.run_script(), 1)
+
+    def test_the_headroom_is_a_fraction_of_the_entry_truncated(self):
+        """1,501 + 1,501 * 5 // 100 = 1,576, so the smallest entry a baseline can hold gets 75 lines."""
+        self.commit({'small.rs': lines(1576), COMMENT_BASELINE: '# header only\n'})
+        self.baseline({'small.rs': 1501})
+        self.assertExit(self.run_script(), 0)
+        self.commit({'small.rs': lines(1577)})
+        self.assertExit(self.run_script(), 1)
+
+    def test_a_file_missing_from_the_baseline_gets_no_headroom(self):
+        """Headroom is above an entry; a file with no entry still fails at the threshold."""
+        self.commit({'new.rs': lines(THRESHOLD + 1)})
+        self.baseline({'other.rs': 2000})
+        result = self.run_script()
+        self.assertExit(result, 1)
+        self.assertIn('new.rs: 1,501 lines, not in the baseline', result.stdout)
+
+    def test_a_comment_block_gets_no_headroom(self):
+        """COMMENTS takes none: 5% of a block at the threshold is not a line."""
+        self.commit({'a.py': '# c\n' * 21 + 'x = 1\n'})
+        self.baseline({'a.py': (21, 21)}, path=COMMENT_BASELINE)
+        self.assertExit(self.run_script(), 0)
+        self.commit({'a.py': '# c\n' * 22 + 'x = 1\n'})
+        result = self.run_script()
+        self.assertExit(result, 1)
+        self.assertIn('a.py: (total 22, longest 22), baseline (total 21, longest 21)', result.stdout)
 
     def test_a_single_large_jump_fails(self):
         """instar's shape: one landing of hundreds of lines, not many small ones."""
@@ -586,13 +659,23 @@ class UpdateTest(RatchetTestCase):
         self.assertIn(f'tightened 4 entries in {BASELINE}', result.stdout)
 
     def test_update_never_raises_an_entry_or_adds_a_file(self):
-        self.commit({'grew.py': lines(2100), 'new.py': lines(1600), 'shrank.py': lines(1700)})
+        self.commit({'grew.py': lines(2200), 'new.py': lines(1600), 'shrank.py': lines(1700)})
         self.baseline({'grew.py': 2000, 'shrank.py': 2000})
         result = self.run_script('--update')
         self.assertExit(result, 1)
         self.assertEqual(self.read_baseline(), {'grew.py': 2000, 'shrank.py': 1700})
-        self.assertIn('grew.py: 2,100 lines, baseline 2,000', result.stdout)
+        self.assertIn('grew.py: 2,200 lines, baseline 2,000, ceiling 2,100 (5% headroom)',
+                      result.stdout)
         self.assertIn('new.py: 1,600 lines, not in the baseline', result.stdout)
+
+    def test_update_does_not_spend_the_headroom_of_an_entry_grown_into(self):
+        """Tightening an entry up to the file would eat the band and bring the conflict back."""
+        self.commit({'grew.py': lines(2050), 'shrank.py': lines(1700)})
+        self.baseline({'grew.py': 2000, 'shrank.py': 2000})
+        result = self.run_script('--update')
+        self.assertExit(result, 0)
+        self.assertEqual(self.read_baseline(), {'grew.py': 2000, 'shrank.py': 1700})
+        self.assertIn('grew.py: 2,050 lines, baseline 2,000, fails above 2,100', result.stdout)
 
     def test_update_leaves_a_tight_baseline_byte_for_byte(self):
         self.commit({'big.py': lines(1600), 'other.py': lines(3)})
@@ -645,6 +728,7 @@ class TemplateFilesTest(unittest.TestCase):
         self.assertIn('language: system', hook)
         self.assertIn('pass_filenames: false', hook)
         self.assertIn('always_run: true', hook)
+        self.assertIn('verbose: true', hook)
 
 
 class HookInvocationTest(RatchetTestCase):
@@ -660,6 +744,12 @@ class HookInvocationTest(RatchetTestCase):
         result = self.run_script(argv=[sys.executable, *entry[1:]])
         self.assertExit(result, 0)
         self.assertNotIn('planted', result.stderr)
+
+    def test_this_repository_shows_the_headroom_notes(self):
+        with open(os.path.join(REPO_ROOT, '.pre-commit-config.yaml')) as f:
+            config = f.read()
+        stanza = config.split('- id: source-size-ratchet')[1].split('- id:')[0]
+        self.assertIn('verbose: true', stanza)
 
     def test_this_repository_runs_the_hook_as_the_template_does(self):
         self.assertEqual(hook_entry(os.path.join(REPO_ROOT, '.pre-commit-config.yaml')), hook_entry(HOOK))

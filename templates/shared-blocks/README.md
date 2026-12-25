@@ -92,8 +92,9 @@ to copy it from; `docs/audits/compliance.md` is regenerated weekly
 and is the current figure. `plan-references-in-code` followed on
 2026-09-24 on the same terms. `source-file-size` v2 later applied
 the same reasoning to the guidance itself: a file over 1,500 lines
-may no longer grow without a reviewed baseline edit (see
-`docs/audits/push-audit.md`).
+could no longer grow without a reviewed baseline edit. v3 let it grow
+to 5% past its entry, because an exact entry is a merge conflict no
+reviewer can adjudicate (see `docs/audits/push-audit.md`).
 
 `subagent-step-guidance` v2 added the rule that a verification step
 names the files it tests and does not use a file the run itself
