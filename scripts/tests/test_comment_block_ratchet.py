@@ -402,10 +402,12 @@ class ScopeTest(CommentTestCase):
         result = self.run_script()
         self.assertExit(result, 0)
         self.assertEqual(result.stdout, '')
-        self.commit({'style.css': css + 'a {}\n'})
+        # 76 lines, because the growth has to clear the entry's
+        # headroom and not just the entry.
+        self.commit({'style.css': css + 'a {}\n' * 76})
         result = self.run_script()
         self.assertExit(result, 1)
-        self.assertIn(f'style.css: {THRESHOLD + 2:,} lines, baseline', result.stdout)
+        self.assertIn(f'style.css: {THRESHOLD + 77:,} lines, baseline', result.stdout)
         self.assertNotIn(COMMENT_BASELINE, result.stdout)
 
     def test_a_file_with_no_extension_is_out_of_scope(self):

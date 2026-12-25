@@ -320,19 +320,79 @@ across the fleet at once. List each copy by path in
 `tools/comment-block-exclude`. A copy edited away from its template is
 the repository's own again, and belongs in the baseline.
 
+## Headroom
+
+An entry in `tools/source-size-baseline` is a floor with `HEADROOM`
+-- 5% of the entry, truncated -- above it, not the file's length. A
+file may grow up to that ceiling without any edit here; crossing it
+fails as it always has. The comment baseline takes no headroom.
+
+This is not about tolerating growth. It is about what an exact entry
+costs. A number that every pull request touching the file must raise
+is a merge conflict between any two such pull requests, and one no
+reviewer can adjudicate, because both sides are right: each has
+correctly recorded the length its own branch produces. Behind a serial
+merge queue that is not an inconvenience but a wall. The queue builds
+one entry at a time; when the pull request in front merges, the base
+moves, the conflict appears, and the queue ejects whichever pull
+request had reached the head. It is rebased, waits again -- in
+shakenfist/shakenfist, between twenty-five minutes and an hour -- and
+is ejected again by whatever merged in front of it next. One pull
+request there lost three rounds that way in twelve hours, each time on
+this file alone and on no other.
+
+### Where 5% comes from
+
+Measured in shakenfist/shakenfist, which carries the fleet's largest
+baseline, over the thirty days to 2026-12-25:
+
+| | |
+| --- | --- |
+| Entry raises | 174, across 36 files |
+| Median raise | 24 lines |
+| 90th percentile | 132 lines |
+| Largest | 499 lines |
+| Worst file | `shakenfist/mariadb.py`: 19 raises, 1,941 lines |
+
+5% clears the median raise for every file a baseline can hold: the
+threshold is 1,500 lines, so the smallest possible entry gets 75 lines
+of headroom. It takes `mariadb.py` from an edit in almost every pull
+request that touches it to about one a month. Two pull requests then
+conflict only when both cross the same ceiling inside the same queue
+window, which is rare where a raise was previously certain.
+
+### What it costs
+
+5% of a 36,000-line file is 1,800 lines that can grow without a pull
+request saying so, and that is the honest price. Three things keep it
+from being a blind spot. The check names every file that has grown
+past its entry on every run, with how much headroom is left, so the
+growth is visible in CI long before it fails. `--update` never spends
+the band: an entry a file has already grown into is left alone, so the
+headroom is consumed once and not silently renewed. And a file large
+enough for 5% to be a lot of lines is already the ratchet's loudest
+complaint -- the answer there is the split the baseline exists to ask
+for, not a narrower band.
+
+Narrowing it would restore the conflict it was widened to remove, and
+that conflict was never a review of anything: both sides of it were
+right, and the only work it generated was rebasing.
+
 ## Growing a baselined file
 
-When a pull request has a good reason to make an oversize file longer,
-it raises that file's entry in `tools/source-size-baseline` by hand,
-to the new length, and says in the pull request description why the
-file should grow rather than split. A new file crossing the threshold
-is the same: add its line, sorted by path, and say why. That is the
-whole mechanism. The edit is the question asked in a place a reviewer
+When a pull request takes an oversize file past its ceiling for a good
+reason, it raises that file's entry in `tools/source-size-baseline` by
+hand, to at least the new length, and says in the pull request
+description why the file should grow rather than split. A new file
+crossing the threshold is the same: add its line, sorted by path, and
+say why -- a file with no entry gets no headroom. That is the whole
+mechanism. The edit is the question asked in a place a reviewer
 cannot miss; the reason lives in the description, not in the file,
 because the tool rewrites the file's comments away.
 
-The failure message names each file, its length and its entry, and
-gives the two honest fixes: shrink it, or raise the entry and explain.
+The failure message names each file, its length, its entry and the
+ceiling that entry's headroom gives it, and gives the two honest
+fixes: shrink it, or raise the entry and explain.
 Where there is no `tools/source-size-baseline` at all, the length
 failure adds a third line naming the file it expected and pointing at
 `--init`, so a repository that has copied the hook but not yet written
@@ -370,7 +430,9 @@ python3 -I tools/source-size-ratchet.py --update
 
 It lowers entries that have shrunk and drops files that are gone,
 excluded, or at or under the threshold. It never raises an entry and
-never adds a file, because that hand edit is the reviewable decision.
+never adds a file, because that hand edit is the reviewable decision,
+and it never tightens an entry a file has grown into, because that
+would spend the headroom and bring the conflict back.
 If something has grown it still writes the tightened baseline, then
 reports the growth and exits 1. When there is nothing to tighten it
 leaves the file alone, comments included. It tightens

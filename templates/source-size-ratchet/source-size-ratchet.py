@@ -7,9 +7,11 @@ Every copy is tools/source-size-ratchet.py, verbatim from
 templates/source-size-ratchet/ in shakenfist/development. It never
 forces a file to be split or a comment cut. A file or block over its
 threshold may stay exactly as long as it is for ever; what it may not
-do is grow, or a new one cross the threshold, without a pull request
-saying so in a place a reviewer cannot scroll past -- a one-line edit
-to a baseline. Comment blocks, below, says how blocks are found.
+do is grow far, or a new one cross the threshold, without a pull
+request saying so in a place a reviewer cannot scroll past -- a
+one-line edit to a baseline. How far is HEADROOM, and The baseline,
+below, says why it is not zero. Comment blocks, below, says how blocks
+are found.
 
 What is counted. Every file `git ls-files` reports whose name ends in
 one of SOURCE_EXTENSIONS, so untracked trees (target/, .cargo-cache/,
@@ -38,6 +40,19 @@ per file over THRESHOLD, sorted by path, under a header this tool
 writes. `#` lines and blank lines are ignored when it is read, and are
 not preserved when it is rewritten: the reason for an entry belongs in
 the pull request that changed it. A missing baseline is an empty one.
+
+An entry is a floor, not the file's length: the check fails only above
+the entry plus HEADROOM, so a pull request that grows a file a little
+edits nothing. That is deliberate and it is not about tolerating
+growth. A number every pull request touching the file must raise is a
+merge conflict between any two such pull requests, and one no reviewer
+can adjudicate, because both sides are right; behind a serial merge
+queue it ejects whichever pull request reaches the head of the queue
+second, repeatedly. Headroom buys that back, at the price of growth
+inside the band going unannounced. The check names every file that has
+eaten into its headroom on every run, so the band is a notice period
+rather than a blind spot, and --update never spends it: an entry a
+file has already grown past is left alone.
 
 Comment blocks. Every tracked file whose extension is in
 COMMENT_MARKERS -- the source extensions but .css, which has no line
@@ -86,7 +101,8 @@ module planted beside it in tools/ cannot shadow the standard library.
 Modes:
 
   (default)  Exit 1 if a file over a threshold is not in that
-             baseline, or either of its numbers is above its entry.
+             baseline, or either of its numbers is above its entry
+             plus that baseline's headroom.
              An entry higher than its file, or for a file that is
              gone or now under the threshold, is not a failure; it is
              noted, and --update tightens it.
@@ -95,7 +111,9 @@ Modes:
              threshold, gone, or excluded. It never raises a number or
              adds a file, because that hand edit is the decision a
              reviewer is meant to see, and leaves a baseline untouched
-             when there is nothing in it to tighten. It never creates
+             when there is nothing in it to tighten. An entry a file
+             has grown past but not out of is not tightened either,
+             because that would spend the headroom. It never creates
              the comment baseline. It still exits 1 if anything grew.
   --init [both|comments|length]
              Write the named baseline from scratch from the current
@@ -112,9 +130,10 @@ not do its job (not a git repository, git failed, a malformed baseline,
 a baseline or exclude file that is not a regular file).
 A tool failure is never reported as a size violation.
 
-THRESHOLD and BLOCK_THRESHOLD are constants rather than flags on
-purpose: every copy of this file is meant to be byte-identical to the
-template, so that one review of it covers the fleet.
+THRESHOLD, BLOCK_THRESHOLD and HEADROOM are constants rather than
+flags on purpose: every copy of this file is meant to be
+byte-identical to the template, so that one review of it covers the
+fleet.
 """
 
 import argparse
@@ -137,6 +156,19 @@ THRESHOLD = 1500
 #: figure the comment-proportion shared block gives for a block that
 #: wants a reason.
 BLOCK_THRESHOLD = 15
+
+#: How far a file may grow past its length entry before the check
+#: fails, as a fraction of the entry. An entry every pull request that
+#: grows the file must raise is a merge conflict between any two of
+#: them, and one no reviewer can adjudicate because both sides are
+#: right; behind a serial merge queue it ejects whichever reaches the
+#: head second, repeatedly. Headroom buys that back.
+#:
+#: README.md, Headroom, has the measurements behind 5% and what it
+#: costs. Only the length baseline takes headroom: a proportional band
+#: on a comment block is worth about a line, which buys no relief and
+#: blurs a sharp check.
+HEADROOM = 0.05
 
 #: Hand-written source in the languages the fleet uses. Anything else
 #: -- markdown, data, lock files, configuration -- is not counted, and
@@ -196,15 +228,19 @@ SELF = os.path.join('tools', 'source-size-ratchet.py')
 HEADER = f"""\
 # Source files over the {THRESHOLD:,}-line threshold, one "<lines> <path>"
 # per line, sorted by path. Written by {SELF}, which fails
-# when a file over the threshold is missing from this list or is longer
-# than its entry here.
+# when a file over the threshold is missing from this list or is more than
+# {HEADROOM:.0%} longer than its entry here.
+#
+# An entry is a floor with {HEADROOM:.0%} of headroom above it, not the file's
+# length, so growing a file a little needs no edit here, and two pull
+# requests that both grow one file do not conflict over this line.
 #
 # Shrinking a file needs no edit by hand: `{SELF} --update`
 # lowers entries and drops files that fell under the threshold, and never
 # raises one. Raising an entry or adding a file is a deliberate hand edit:
-# make it in the pull request that grows the file, and say in the
-# pull request description why the file should grow rather than split.
-# Comments here are not preserved when the tool rewrites this file.
+# make it in the pull request that takes the file past its headroom, and
+# say in the pull request description why the file should grow rather than
+# split. Comments here are not preserved when the tool rewrites this file.
 """
 
 COMMENT_HEADER = f"""\
@@ -224,14 +260,15 @@ COMMENT_HEADER = f"""\
 
 #: A baseline file: its --init name, its path, its header, its pass's
 #: exclude file, an entry's pattern and that pattern as an error names
-#: it, and what a file dropped from it has become.
-Baseline = collections.namedtuple('Baseline', 'name path header exclude entry form left')
+#: it, what a file dropped from it has become, and how far past an
+#: entry its pass tolerates growth.
+Baseline = collections.namedtuple('Baseline', 'name path header exclude entry form left headroom')
 
 LENGTH = Baseline('length', BASELINE, HEADER, EXCLUDE, re.compile(r'^([0-9]+) (.+)$'), '<lines> <path>',
-                  f'{THRESHOLD:,} lines or fewer')
+                  f'{THRESHOLD:,} lines or fewer', HEADROOM)
 COMMENTS = Baseline('comments', COMMENT_BASELINE, COMMENT_HEADER, COMMENT_EXCLUDE,
                     re.compile(r'^([0-9]+) ([0-9]+) (.+)$'), '<total> <longest> <path>',
-                    f'with no comment block over {BLOCK_THRESHOLD} lines')
+                    f'with no comment block over {BLOCK_THRESHOLD} lines', 0.0)
 
 #: What the walk found: {path: lines} from the length pass, {path:
 #: [(first line, length)]} of oversize comment blocks from the comment
@@ -526,14 +563,44 @@ def write_baseline(baseline, entries):
         raise ToolError(f'could not write {baseline.path}: {e}')
 
 
-def growth(current, entries):
-    """[(path, numbers, entry or None)] for every file with a number above its entry."""
+def ceiling(baseline, allowed):
+    """An entry's numbers with its baseline's headroom added: what the check actually compares against.
+
+    Truncated, so a headroom worth less than a whole line is none at
+    all and the check stays exact for a baseline that takes no
+    headroom.
+    """
+    return tuple(a + int(a * baseline.headroom) for a in allowed)
+
+
+def growth(baseline, current, entries):
+    """[(path, numbers, entry or None, ceiling)] for every file with a number above its ceiling."""
     grown = []
     for path, numbers in sorted(current.items()):
         allowed = entries.get(path)
-        if allowed is None or any(n > a for n, a in zip(numbers, allowed)):
-            grown.append((path, numbers, allowed))
+        if allowed is None:
+            grown.append((path, numbers, None, None))
+        else:
+            limit = ceiling(baseline, allowed)
+            if any(n > c for n, c in zip(numbers, limit)):
+                grown.append((path, numbers, allowed, limit))
     return grown
+
+
+def consumed(baseline, current, entries):
+    """[(path, numbers, entry, ceiling)] for every file above its entry but still inside its headroom."""
+    inside = []
+    if not baseline.headroom:
+        return inside
+    for path, numbers in sorted(current.items()):
+        allowed = entries.get(path)
+        if allowed is None:
+            continue
+        limit = ceiling(baseline, allowed)
+        if (any(n > a for n, a in zip(numbers, allowed))
+                and all(n <= c for n, c in zip(numbers, limit))):
+            inside.append((path, numbers, allowed, limit))
+    return inside
 
 
 def slack(current, entries):
@@ -560,13 +627,14 @@ def entries_of(count):
 def report_length_growth(grown):
     print(f'source-size-ratchet: {len(grown)} file(s) over the {THRESHOLD:,}-line threshold '
           f'grew past {BASELINE}:')
-    for path, (lines,), allowed in grown:
+    for path, (lines,), allowed, limit in grown:
         if allowed is None:
             print(f'  {shown(path)}: {lines:,} lines, not in the baseline')
         else:
-            print(f'  {shown(path)}: {lines:,} lines, baseline {allowed[0]:,}')
+            print(f'  {shown(path)}: {lines:,} lines, baseline {allowed[0]:,} and so over '
+                  f'{limit[0]:,} with {HEADROOM:.0%} headroom')
     print('Each needs one of:')
-    print(f'  * shrink it back to its baseline entry, or to {THRESHOLD:,} lines or fewer; or')
+    print(f'  * shrink it back under its ceiling, or to {THRESHOLD:,} lines or fewer; or')
     print(f'  * raise or add its entry in {BASELINE} in this pull request, and say in the')
     print('    pull request description why the file should grow rather than split.')
     print('Deleting a reason to get under the number is not a fix: rationale is worth more than the')
@@ -579,7 +647,7 @@ def report_length_growth(grown):
 def report_comment_growth(grown, blocks):
     print(f'source-size-ratchet: {len(grown)} file(s) with a comment block over {BLOCK_THRESHOLD} lines '
           f'grew past {COMMENT_BASELINE}:')
-    for path, numbers, allowed in grown:
+    for path, numbers, allowed, _ in grown:
         if allowed is None:
             print(f'  {shown(path)}: {described(numbers)}, not in the baseline')
         else:
@@ -605,6 +673,18 @@ def report_slack(baseline, loose):
         else:
             print(f'  {shown(path)}: baseline {described(allowed)}, now {described(numbers)}')
     print(f'Run {SELF} --update to tighten them.')
+
+
+def report_headroom(baseline, inside):
+    print(f'source-size-ratchet: note: {entries_of(len(inside))} in {baseline.path} '
+          f'{"has" if len(inside) == 1 else "have"} grown past the entry into the '
+          f'{baseline.headroom:.0%} headroom (not a failure):')
+    for path, numbers, allowed, limit in inside:
+        print(f'  {shown(path)}: {described(numbers)}, baseline {described(allowed)}, '
+              f'fails above {described(limit)}')
+    print('Growth inside the headroom needs no baseline edit; that is what it is for. Crossing the')
+    print('ceiling is the hand edit it has always been. An entry listed here every week is a file')
+    print('being grown a little at a time, which is the shape the ratchet exists to make visible.')
 
 
 def report_unused(unused, exclude):
@@ -635,7 +715,12 @@ def ratchet(baseline, entries, current, mode):
             print(f'source-size-ratchet: nothing to tighten in {baseline.path}')
     elif loose:
         report_slack(baseline, loose)
-    return growth(current, entries)
+    inside = consumed(baseline, current, entries)
+    if inside:
+        # Said in --update too: --update does not tighten an entry a
+        # file has already grown past, so the note is still true there.
+        report_headroom(baseline, inside)
+    return growth(baseline, current, entries)
 
 
 def run(mode, init):
@@ -698,9 +783,10 @@ def main(argv=None):
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
             f'Fail when a tracked source file over {THRESHOLD:,} lines is missing from {BASELINE}\n'
-            'or longer than its entry there. Files already over the threshold may stay as long as\n'
-            'they are; growing one is a hand edit to its baseline entry, explained in the pull\n'
-            f'request. Generated trees are excluded by glob in {EXCLUDE}.\n'
+            f'or more than {HEADROOM:.0%} longer than its entry there. Files already over the threshold\n'
+            'may stay as long as they are; taking one past its headroom is a hand edit to its\n'
+            'baseline entry, explained in the pull request. Generated trees are excluded by glob\n'
+            f'in {EXCLUDE}.\n'
             '\n'
             f'Comment blocks over {BLOCK_THRESHOLD} lines are ratcheted the same way, as a total and a\n'
             f'longest per file, in {COMMENT_BASELINE} with exclusions in {COMMENT_EXCLUDE};\n'
