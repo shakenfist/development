@@ -270,10 +270,9 @@ PUSH_AUDIT_BLOCKS = [
     'diagram-discipline', 'comment-proportion',
     'source-file-size', 'plan-references-in-code',
     'plan-phase-references', 'log-context',
-    'evidence-controls',
     'path-traversal-review', 'python-version-discipline',
     'functional-test-coverage', 'reading-guide-discipline',
-    'test-tooling-separation',
+    'test-tooling-separation', 'evidence-controls',
 ]
 
 

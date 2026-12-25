@@ -135,6 +135,17 @@ which is the exact feedback loop that bloats READMEs.
 
 ### Recently enforced
 
+**`evidence-controls` became a required block on 2026-12-25.** It
+was prompted by sessions reporting a negative result (nothing found,
+no drift, all counts match) without showing the check could have
+found anything, and by claims worded as stronger comparisons than
+were made. The block asks for a positive control behind every
+negative result and for each claim to say what was compared; see
+[the swarm page](../swarm.md) for the multi-session half. Every
+repository with a `PUSH-AUDIT.md` is non-compliant from the next
+run, and the fix is a verbatim copy of
+`templates/shared-blocks/evidence-controls.md`.
+
 **`test-tooling-separation` became a required block on 2026-12-24**,
 with the [test-tooling-separation](test-tooling-separation.md)
 criterion that it carries the judgment half of. Every repository with

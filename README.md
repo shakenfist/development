@@ -30,6 +30,9 @@ the Shaken Fist project.
 - [Measuring Renovate](https://github.com/shakenfist/development/blob/main/docs/renovate-measurement.md) -- How the pull
   requests, CI time, run cadence and security latency Renovate costs
   the fleet are counted over a window, and what bounds a later re-run
+- [Working as a Swarm](https://github.com/shakenfist/development/blob/main/docs/swarm.md) -- How several Claude Code
+  sessions coordinate on one tree: naming, rosters, ownership and
+  what a peer cannot authorise
 - [Plan Retirement](https://github.com/shakenfist/development/blob/main/docs/plan-retirement.md) -- How finished
   plans are retired after 90 days: reasoning moved into docs/ and
   future work filed as issues

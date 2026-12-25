@@ -96,6 +96,9 @@ needs the user to launch each worker with a predictable name:
 claude -n swarm-<id>-<role>        # or /rename in a running session
 ```
 
+The names and flags below were observed on Claude Code 2.1.358
+(2026-12-25); check `claude --help` if one is rejected.
+
 Discovery then has two halves, and both are needed:
 
 - `ListAgents` (`/list-agents`, alias `/peers`) resolves who is live

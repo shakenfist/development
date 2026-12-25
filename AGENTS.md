@@ -194,6 +194,7 @@ lint) differs per project and takes judgment.
 
 ## Conventions
 
+- Working alongside other sessions: `docs/swarm.md`.
 - Python: single quotes, no external dependencies in the audit scripts
   (stdlib plus the `git` and `gh` CLIs only).
 - A template meant to be identical everywhere is a caller stub of
