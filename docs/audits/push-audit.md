@@ -49,8 +49,9 @@ Repositories that carry a pre-push audit runbook must:
   [test-tooling-separation](test-tooling-separation.md) audit, which
   measures the cases a parse can see);
 * embed the current **`evidence-controls`** shared block in the
-  same code-quality review section -- a negative result asserted without a positive control
-  through the same code path is a finding, a claim says what was
+  same test-review section, beside `test-tooling-separation` -- a
+  negative result asserted without a positive control through the
+  same code path is a finding, a claim says what was
   compared rather than what kind of check it was, and a count drawn
   from a file is reconciled against it by a recorded command. It
   also points at [`swarm.md`](../swarm.md) for sessions

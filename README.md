@@ -7,7 +7,8 @@ the Shaken Fist project.
 
 - [Audit Specifications](https://github.com/shakenfist/development/blob/main/docs/audits/README.md) -- What we expect
   of every Shaken Fist project: one page per criterion,
-  and which repositories are in scope or excluded
+  and which repositories are in scope, excluded,
+  or audited for part of it
 - [Consistency Audits](https://github.com/shakenfist/development/blob/main/docs/consistency-audits.md) -- How the weekly
   audit runs and how to add a criterion
 - [Automated PR Review with Claude Code](https://github.com/shakenfist/development/blob/main/docs/automated-pr-review.md) -- How we use
@@ -18,7 +19,7 @@ the Shaken Fist project.
   with Sigstore signing and trusted publishers
 - [Code Review Tracking](https://github.com/shakenfist/development/blob/main/docs/code-review-tracking.md) -- Whole-codebase
   human review: weAudit, signed commits,
-  and stamped, pruned per-repo REVIEWS.md files, run by hand
+  and a by-hand script that stamps and prunes a per-repo REVIEWS.md
 - [Fork Pull Requests](https://github.com/shakenfist/development/blob/main/docs/ci.md) -- How a pull request
   from a fork is handled: a maintainer
   approves before any lane runs
