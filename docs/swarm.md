@@ -18,7 +18,8 @@ opposite: each session is explicitly licensed to contradict the
 others, and sends enough evidence that a peer can attack the working
 rather than the verdict.
 
-That is not theoretical. On the 2026-12 anacron capture, three
+That is not theoretical. On the 2026-12 anacron capture (unpublished;
+the counts are from the operator's own session logs), three
 sessions caught four errors between them -- a staging hypothesis about
 a named living person, a cryptographic claim resting on self-asserted
 mail content, a superseded dataset committed beside a document that
@@ -90,14 +91,13 @@ that is not ours.
 ## Finding each other
 
 A session cannot name itself. Naming is the user's action, so a swarm
-needs the user to launch each worker with a predictable name:
+needs the user to launch each worker with a predictable name. The names
+and flags on this page were observed on Claude Code 2.1.358
+(2026-12-25); check `claude --help` if one is rejected.
 
 ```sh
 claude -n swarm-<id>-<role>        # or /rename in a running session
 ```
-
-The names and flags below were observed on Claude Code 2.1.358
-(2026-12-25); check `claude --help` if one is rejected.
 
 Discovery then has two halves, and both are needed:
 

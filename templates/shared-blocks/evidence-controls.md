@@ -1,7 +1,8 @@
 <!-- shared-block: evidence-controls v1 -->
 Evidence discipline (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
-`templates/shared-blocks/evidence-controls.md`):
+`templates/shared-blocks/evidence-controls.md`). These apply both to
+the change under review and to the findings you report about it:
 
 - A negative result asserted without a positive control is a
   finding. "Not found" and "the query never ran" are
