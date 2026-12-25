@@ -118,8 +118,9 @@ second is the common ordering rather than the exception.
 
 1. Edit the canonical file here.
 2. Bump the version number in its begin marker -- unless the block
-   is in no requirement list and no document embeds it, in which
-   case edit it in place: there is no copy to go stale, and the
+   is in no requirement list and no document embeds it, or it has
+   not yet reached main so this repository's own copy is the only
+   one, in which case edit it in place: there is no copy to go stale, and the
    first bump comes when a criterion requires it.
 3. Commit. The next consistency-audit run marks every
    repository carrying the old version non-compliant and files

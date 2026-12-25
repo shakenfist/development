@@ -6,7 +6,7 @@ writing the same file, and three sessions agreeing with each other.
 
 This page is the protocol. The evidence discipline that makes
 disagreement useful is in the `evidence-controls` shared block, which
-every repository carries and which applies whether or not anyone else
+every repository is required to carry and which applies whether or not anyone else
 is working alongside you.
 
 ## Why bother

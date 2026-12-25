@@ -48,8 +48,8 @@ Repositories that carry a pre-push audit runbook must:
   are kept apart from tests of what it ships (see the
   [test-tooling-separation](test-tooling-separation.md) audit, which
   measures the cases a parse can see);
-* embed the current **`evidence-controls`** shared block beside
-  those -- a negative result asserted without a positive control
+* embed the current **`evidence-controls`** shared block in the
+  same code-quality review section -- a negative result asserted without a positive control
   through the same code path is a finding, a claim says what was
   compared rather than what kind of check it was, and a count drawn
   from a file is reconciled against it by a recorded command. It

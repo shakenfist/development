@@ -6,7 +6,8 @@ the Shaken Fist project.
 ## Documentation
 
 - [Audit Specifications](https://github.com/shakenfist/development/blob/main/docs/audits/README.md) -- What we expect
-  of every Shaken Fist project: one page per criterion, and which repositories are in scope
+  of every Shaken Fist project: one page per criterion,
+  and which repositories are in scope or excluded
 - [Consistency Audits](https://github.com/shakenfist/development/blob/main/docs/consistency-audits.md) -- How the weekly
   audit runs and how to add a criterion
 - [Automated PR Review with Claude Code](https://github.com/shakenfist/development/blob/main/docs/automated-pr-review.md) -- How we use
@@ -16,9 +17,11 @@ the Shaken Fist project.
 - [Release Automation](https://github.com/shakenfist/development/blob/main/docs/release-automation.md) -- Automated PyPI releases
   with Sigstore signing and trusted publishers
 - [Code Review Tracking](https://github.com/shakenfist/development/blob/main/docs/code-review-tracking.md) -- Whole-codebase
-  human review: weAudit, signed commits, and stamped, pruned per-repo REVIEWS.md files
+  human review: weAudit, signed commits,
+  and stamped, pruned per-repo REVIEWS.md files, run by hand
 - [Fork Pull Requests](https://github.com/shakenfist/development/blob/main/docs/ci.md) -- How a pull request
-  from a fork is handled: a maintainer approves before any lane runs
+  from a fork is handled: a maintainer
+  approves before any lane runs
 - [Measuring Renovate](https://github.com/shakenfist/development/blob/main/docs/renovate-measurement.md) -- How the pull
   requests, CI time, run cadence and security latency Renovate costs
   the fleet are counted over a window, and what bounds a later re-run
