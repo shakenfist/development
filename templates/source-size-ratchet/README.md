@@ -21,10 +21,10 @@ caught neither.
 
 The ratchet makes growth a decision rather than a drift. Every file
 over 1,500 lines is listed in a baseline with its current length. A
-listed file may stay exactly that long for ever; it may not grow, and
-no new file may cross the line, unless the pull request that does it
-also edits the baseline -- a one-line diff a reviewer cannot scroll
-past.
+listed file may stay that long for ever; it may not grow far (5%, see
+Headroom below), and no new file may cross the line, unless the pull
+request that does it also edits the baseline -- a one-line diff a
+reviewer cannot scroll past.
 
 It is the enforcement half of the `source-file-size` shared block
 (shakenfist/development's `templates/shared-blocks/source-file-size.md`),
@@ -361,15 +361,21 @@ request that touches it to about one a month. Two pull requests then
 conflict only when both cross the same ceiling inside the same queue
 window, which is rare where a raise was previously certain.
 
+Upgrading an existing adoption: copy the script, then hand-edit the
+header block of `tools/source-size-baseline` to match the new `HEADER`
+in it. Do not use `--init length` for that, because it rewrites every
+entry from the current tree, which silently raises any file that has
+grown.
+
 ### What it costs
 
 5% of a 36,000-line file is 1,800 lines that can grow without a pull
 request saying so, and that is the honest price. Three things keep it
 from being a blind spot. The check names every file that has grown
-past its entry on every run, with how much headroom is left, so the
+past its entry on every run, with the ceiling it fails above, so the
 growth is visible in CI long before it fails. `--update` never spends
 the band: an entry a file has already grown into is left alone, so the
-headroom is consumed once and not silently renewed. And a file large
+headroom is consumed once and not silently renewed. A hand raise does re-open the band, though: the ceiling becomes 105% of the new entry. And a file large
 enough for 5% to be a lot of lines is already the ratchet's loudest
 complaint -- the answer there is the split the baseline exists to ask
 for, not a narrower band.
@@ -449,8 +455,8 @@ stops the numbers getting worse while it waits.
 
 | Status | Meaning |
 |--------|---------|
-| 0 | Every oversize file and comment block is at or under its baseline entry |
-| 1 | A file or its comment blocks grew past its entry, or crossed a threshold with none |
+| 0 | Every oversize file and comment block is at or under its ceiling: its entry, plus 5% headroom for the length baseline |
+| 1 | A file or its comment blocks grew past its ceiling, or crossed a threshold with no entry |
 | 2 | The tool could not do its job: not a git repository, git failed, a malformed baseline line, which it names, or a baseline, exclude file or `tools/` that is a symlink or special file rather than a regular file or directory |
 
 A tool failure is never reported as a size violation.

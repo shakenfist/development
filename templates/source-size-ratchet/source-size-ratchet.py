@@ -9,7 +9,7 @@ forces a file to be split or a comment cut. A file or block over its
 threshold may stay exactly as long as it is for ever; what it may not
 do is grow far, or a new one cross the threshold, without a pull
 request saying so in a place a reviewer cannot scroll past -- a
-one-line edit to a baseline. How far is HEADROOM, and The baseline,
+one-line edit to a baseline. How far is HEADROOM_PERCENT, and The baseline,
 below, says why it is not zero. Comment blocks, below, says how blocks
 are found.
 
@@ -42,7 +42,7 @@ not preserved when it is rewritten: the reason for an entry belongs in
 the pull request that changed it. A missing baseline is an empty one.
 
 An entry is a floor, not the file's length: the check fails only above
-the entry plus HEADROOM, so a pull request that grows a file a little
+the entry plus HEADROOM_PERCENT, so a pull request that grows a file a little
 edits nothing. That is deliberate and it is not about tolerating
 growth. A number every pull request touching the file must raise is a
 merge conflict between any two such pull requests, and one no reviewer
@@ -130,7 +130,7 @@ not do its job (not a git repository, git failed, a malformed baseline,
 a baseline or exclude file that is not a regular file).
 A tool failure is never reported as a size violation.
 
-THRESHOLD, BLOCK_THRESHOLD and HEADROOM are constants rather than
+THRESHOLD, BLOCK_THRESHOLD and HEADROOM_PERCENT are constants rather than
 flags on purpose: every copy of this file is meant to be
 byte-identical to the template, so that one review of it covers the
 fleet.
@@ -158,7 +158,8 @@ THRESHOLD = 1500
 BLOCK_THRESHOLD = 15
 
 #: How far a file may grow past its length entry before the check
-#: fails, as a fraction of the entry. An entry every pull request that
+#: fails, as a whole percentage of the entry, so the band is integer
+#: arithmetic. An entry every pull request that
 #: grows the file must raise is a merge conflict between any two of
 #: them, and one no reviewer can adjudicate because both sides are
 #: right; behind a serial merge queue it ejects whichever reaches the
@@ -168,7 +169,7 @@ BLOCK_THRESHOLD = 15
 #: costs. Only the length baseline takes headroom: a proportional band
 #: on a comment block is worth about a line, which buys no relief and
 #: blurs a sharp check.
-HEADROOM = 0.05
+HEADROOM_PERCENT = 5
 
 #: Hand-written source in the languages the fleet uses. Anything else
 #: -- markdown, data, lock files, configuration -- is not counted, and
@@ -229,9 +230,9 @@ HEADER = f"""\
 # Source files over the {THRESHOLD:,}-line threshold, one "<lines> <path>"
 # per line, sorted by path. Written by {SELF}, which fails
 # when a file over the threshold is missing from this list or is more than
-# {HEADROOM:.0%} longer than its entry here.
+# {HEADROOM_PERCENT}% longer than its entry here.
 #
-# An entry is a floor with {HEADROOM:.0%} of headroom above it, not the file's
+# An entry is a floor with {HEADROOM_PERCENT}% of headroom above it, not the file's
 # length, so growing a file a little needs no edit here, and two pull
 # requests that both grow one file do not conflict over this line.
 #
@@ -265,10 +266,10 @@ COMMENT_HEADER = f"""\
 Baseline = collections.namedtuple('Baseline', 'name path header exclude entry form left headroom')
 
 LENGTH = Baseline('length', BASELINE, HEADER, EXCLUDE, re.compile(r'^([0-9]+) (.+)$'), '<lines> <path>',
-                  f'{THRESHOLD:,} lines or fewer', HEADROOM)
+                  f'{THRESHOLD:,} lines or fewer', HEADROOM_PERCENT)
 COMMENTS = Baseline('comments', COMMENT_BASELINE, COMMENT_HEADER, COMMENT_EXCLUDE,
                     re.compile(r'^([0-9]+) ([0-9]+) (.+)$'), '<total> <longest> <path>',
-                    f'with no comment block over {BLOCK_THRESHOLD} lines', 0.0)
+                    f'with no comment block over {BLOCK_THRESHOLD} lines', 0)
 
 #: What the walk found: {path: lines} from the length pass, {path:
 #: [(first line, length)]} of oversize comment blocks from the comment
@@ -566,11 +567,10 @@ def write_baseline(baseline, entries):
 def ceiling(baseline, allowed):
     """An entry's numbers with its baseline's headroom added: what the check actually compares against.
 
-    Truncated, so a headroom worth less than a whole line is none at
-    all and the check stays exact for a baseline that takes no
-    headroom.
+    Integer division truncates, so a headroom worth less than a whole
+    line is none at all and a baseline that takes no headroom stays exact.
     """
-    return tuple(a + int(a * baseline.headroom) for a in allowed)
+    return tuple(a + a * baseline.headroom // 100 for a in allowed)
 
 
 def growth(baseline, current, entries):
@@ -632,7 +632,7 @@ def report_length_growth(grown):
             print(f'  {shown(path)}: {lines:,} lines, not in the baseline')
         else:
             print(f'  {shown(path)}: {lines:,} lines, baseline {allowed[0]:,} and so over '
-                  f'{limit[0]:,} with {HEADROOM:.0%} headroom')
+                  f'{limit[0]:,} with {HEADROOM_PERCENT}% headroom')
     print('Each needs one of:')
     print(f'  * shrink it back under its ceiling, or to {THRESHOLD:,} lines or fewer; or')
     print(f'  * raise or add its entry in {BASELINE} in this pull request, and say in the')
@@ -678,13 +678,11 @@ def report_slack(baseline, loose):
 def report_headroom(baseline, inside):
     print(f'source-size-ratchet: note: {entries_of(len(inside))} in {baseline.path} '
           f'{"has" if len(inside) == 1 else "have"} grown past the entry into the '
-          f'{baseline.headroom:.0%} headroom (not a failure):')
+          f'{baseline.headroom}% headroom (not a failure):')
     for path, numbers, allowed, limit in inside:
         print(f'  {shown(path)}: {described(numbers)}, baseline {described(allowed)}, '
               f'fails above {described(limit)}')
-    print('Growth inside the headroom needs no baseline edit; that is what it is for. Crossing the')
-    print('ceiling is the hand edit it has always been. An entry listed here every week is a file')
-    print('being grown a little at a time, which is the shape the ratchet exists to make visible.')
+    print('Growth inside the headroom needs no baseline edit; crossing the ceiling does.')
 
 
 def report_unused(unused, exclude):
@@ -783,7 +781,7 @@ def main(argv=None):
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
             f'Fail when a tracked source file over {THRESHOLD:,} lines is missing from {BASELINE}\n'
-            f'or more than {HEADROOM:.0%} longer than its entry there. Files already over the threshold\n'
+            f'or more than {HEADROOM_PERCENT}% longer than its entry there. Files already over the threshold\n'
             'may stay as long as they are; taking one past its headroom is a hand edit to its\n'
             'baseline entry, explained in the pull request. Generated trees are excluded by glob\n'
             f'in {EXCLUDE}.\n'

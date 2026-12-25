@@ -78,7 +78,7 @@ repository, are in `docs/consistency-audits.md`. So is the
 *Testing a change* there.
 
 The `source-size-ratchet` hook fails a commit that grows a file
-listed in `tools/source-size-baseline` past its entry, or adds a new
+listed in `tools/source-size-baseline` past its entry plus 5% headroom (a new file over the line, and the comment baseline, get none), or adds a new
 file over 1,500 lines, or grows a file's oversize comment blocks past
 its entry in `tools/comment-block-baseline`. Raising an entry is a
 hand edit with the reason in the pull request description; see

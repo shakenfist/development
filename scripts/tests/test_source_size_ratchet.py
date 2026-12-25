@@ -38,9 +38,10 @@ HOOK = os.path.join(TEMPLATE_DIR, 'pre-commit-hook.yaml')
 #: the threshold has to be made in two places and cannot pass quietly.
 THRESHOLD = 1500
 
-#: Written here for the same reason as THRESHOLD above. An entry's
-#: ceiling is the entry plus this fraction of it, truncated.
-HEADROOM = 0.05
+#: The ceilings the tests expect (2,100, 1,576) are written out rather
+#: than derived from this, so a change to the percentage cannot pass
+#: quietly. test_the_headroom_is_a_fraction_of_the_entry_truncated asserts both.
+HEADROOM_PERCENT = 5
 
 BASELINE = 'tools/source-size-baseline'
 EXCLUDE = 'tools/source-size-exclude'
@@ -188,7 +189,9 @@ class CheckModeTest(RatchetTestCase):
         self.assertExit(self.run_script(), 0)
 
     def test_the_headroom_is_a_fraction_of_the_entry_truncated(self):
-        """1,501 + int(1,501 * 0.05) = 1,576, so the smallest entry a baseline can hold gets 75 lines."""
+        """1,501 + 1,501 * 5 // 100 = 1,576, so the smallest entry a baseline can hold gets 75 lines."""
+        self.assertEqual(2100, 2000 + 2000 * HEADROOM_PERCENT // 100)
+        self.assertEqual(1576, 1501 + 1501 * HEADROOM_PERCENT // 100)
         self.commit({'small.rs': lines(1576), COMMENT_BASELINE: '# header only\n'})
         self.baseline({'small.rs': 1501})
         self.assertExit(self.run_script(), 0)
