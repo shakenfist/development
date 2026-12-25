@@ -322,7 +322,7 @@ the repository's own again, and belongs in the baseline.
 
 ## Headroom
 
-An entry in `tools/source-size-baseline` is a floor with `HEADROOM`
+An entry in `tools/source-size-baseline` is a floor with `HEADROOM_PERCENT`
 -- 5% of the entry, truncated -- above it, not the file's length. A
 file may grow up to that ceiling without any edit here; crossing it
 fails as it always has. The comment baseline takes no headroom.
@@ -361,11 +361,15 @@ request that touches it to about one a month. Two pull requests then
 conflict only when both cross the same ceiling inside the same queue
 window, which is rare where a raise was previously certain.
 
-Upgrading an existing adoption: copy the script, then hand-edit the
-header block of `tools/source-size-baseline` to match the new `HEADER`
-in it. Do not use `--init length` for that, because it rewrites every
-entry from the current tree, which silently raises any file that has
-grown.
+Upgrading an existing adoption: copy the script, and add `verbose:
+true` to the hook (see `pre-commit-hook.yaml`) so the notes are shown.
+The copy is compared byte for byte, so the weekly audit reports every
+adopter that has not re-copied it. Editing the header block of
+`tools/source-size-baseline` to match the new `HEADER` is cosmetic:
+nothing checks it, and the next `--update` that tightens anything
+writes it anyway. Do not use `--init length` to upgrade, because it
+rewrites every entry from the current tree, which silently raises any
+file that has grown.
 
 ### What it costs
 
@@ -373,12 +377,15 @@ grown.
 request saying so, and that is the honest price. Three things keep it
 from being a blind spot. The check names every file that has grown
 past its entry on every run, with the ceiling it fails above, so the
-growth is visible in CI long before it fails. `--update` never spends
-the band: an entry a file has already grown into is left alone, so the
-headroom is consumed once and not silently renewed. A hand raise does re-open the band, though: the ceiling becomes 105% of the new entry. And a file large
-enough for 5% to be a lot of lines is already the ratchet's loudest
-complaint -- the answer there is the split the baseline exists to ask
-for, not a narrower band.
+growth is visible in CI long before it fails, provided the hook is
+`verbose: true` -- pre-commit hides a passing hook's output
+otherwise. `--update` never spends the band: an entry a file has
+already grown into is left alone, so the headroom is consumed once and
+not silently renewed. A hand raise does re-open the band, though: the
+ceiling becomes 105% of the new entry. And a file large enough for 5%
+to be a lot of lines is already the ratchet's loudest complaint -- the
+answer there is the split the baseline exists to ask for, not a
+narrower band.
 
 Narrowing it would restore the conflict it was widened to remove, and
 that conflict was never a review of anything: both sides of it were

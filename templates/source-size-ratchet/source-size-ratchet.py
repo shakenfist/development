@@ -9,7 +9,7 @@ forces a file to be split or a comment cut. A file or block over its
 threshold may stay exactly as long as it is for ever; what it may not
 do is grow far, or a new one cross the threshold, without a pull
 request saying so in a place a reviewer cannot scroll past -- a
-one-line edit to a baseline. How far is HEADROOM_PERCENT, and The baseline,
+one-line edit to a baseline. How far is HEADROOM_PERCENT; The baseline,
 below, says why it is not zero. Comment blocks, below, says how blocks
 are found.
 
@@ -42,8 +42,8 @@ not preserved when it is rewritten: the reason for an entry belongs in
 the pull request that changed it. A missing baseline is an empty one.
 
 An entry is a floor, not the file's length: the check fails only above
-the entry plus HEADROOM_PERCENT, so a pull request that grows a file a little
-edits nothing. That is deliberate and it is not about tolerating
+the entry plus HEADROOM_PERCENT of it, so a pull request that grows a
+file a little edits nothing. That is deliberate and it is not about tolerating
 growth. A number every pull request touching the file must raise is a
 merge conflict between any two such pull requests, and one no reviewer
 can adjudicate, because both sides are right; behind a serial merge
@@ -158,17 +158,11 @@ THRESHOLD = 1500
 BLOCK_THRESHOLD = 15
 
 #: How far a file may grow past its length entry before the check
-#: fails, as a whole percentage of the entry, so the band is integer
-#: arithmetic. An entry every pull request that
-#: grows the file must raise is a merge conflict between any two of
-#: them, and one no reviewer can adjudicate because both sides are
-#: right; behind a serial merge queue it ejects whichever reaches the
-#: head second, repeatedly. Headroom buys that back.
-#:
-#: README.md, Headroom, has the measurements behind 5% and what it
-#: costs. Only the length baseline takes headroom: a proportional band
-#: on a comment block is worth about a line, which buys no relief and
-#: blurs a sharp check.
+#: fails: a whole percentage of the entry, truncated. Only the length
+#: baseline takes it; a proportional band on a comment block is worth
+#: about a line, which buys no relief and blurs a sharp check. The
+#: module docstring says why the band exists and README.md, Headroom,
+#: has the measurements behind 5%.
 HEADROOM_PERCENT = 5
 
 #: Hand-written source in the languages the fleet uses. Anything else
@@ -624,7 +618,7 @@ def entries_of(count):
     return f'{count} entr{"y" if count == 1 else "ies"}'
 
 
-def report_length_growth(grown):
+def report_length_growth(baseline, grown):
     print(f'source-size-ratchet: {len(grown)} file(s) over the {THRESHOLD:,}-line threshold '
           f'grew past {BASELINE}:')
     for path, (lines,), allowed, limit in grown:
@@ -632,7 +626,7 @@ def report_length_growth(grown):
             print(f'  {shown(path)}: {lines:,} lines, not in the baseline')
         else:
             print(f'  {shown(path)}: {lines:,} lines, baseline {allowed[0]:,} and so over '
-                  f'{limit[0]:,} with {HEADROOM_PERCENT}% headroom')
+                  f'{limit[0]:,} with {baseline.headroom}% headroom')
     print('Each needs one of:')
     print(f'  * shrink it back under its ceiling, or to {THRESHOLD:,} lines or fewer; or')
     print(f'  * raise or add its entry in {BASELINE} in this pull request, and say in the')
@@ -755,7 +749,7 @@ def run(mode, init):
     if measured.unused:
         report_unused(measured.unused, EXCLUDE)
     if grown:
-        report_length_growth(grown)
+        report_length_growth(LENGTH, grown)
         status = 1
 
     entries = read_baseline(COMMENTS)

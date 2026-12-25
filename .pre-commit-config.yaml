@@ -261,6 +261,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        # Its notes on headroom eaten into are shown only if a passing
+        # hook's output is.
+        verbose: true
       # Snapshot form only: ci.yml has no sibling clones, so --check
       # would leave a required check red. See AGENTS.md for the rest.
       - id: fork-lane-reconciliation

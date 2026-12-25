@@ -39,8 +39,8 @@ HOOK = os.path.join(TEMPLATE_DIR, 'pre-commit-hook.yaml')
 THRESHOLD = 1500
 
 #: The ceilings the tests expect (2,100, 1,576) are written out rather
-#: than derived from this, so a change to the percentage cannot pass
-#: quietly. test_the_headroom_is_a_fraction_of_the_entry_truncated asserts both.
+#: than derived from this; test_the_headroom_percent_is_the_one_the_tests_assume
+#: fails when the script's percentage differs from it.
 HEADROOM_PERCENT = 5
 
 BASELINE = 'tools/source-size-baseline'
@@ -188,10 +188,25 @@ class CheckModeTest(RatchetTestCase):
         self.baseline({'big.rs': 2000})
         self.assertExit(self.run_script(), 0)
 
-    def test_the_headroom_is_a_fraction_of_the_entry_truncated(self):
-        """1,501 + 1,501 * 5 // 100 = 1,576, so the smallest entry a baseline can hold gets 75 lines."""
+    def test_the_headroom_percent_is_the_one_the_tests_assume(self):
+        with open(SCRIPT) as f:
+            tree = ast.parse(f.read())
+        values = [ast.literal_eval(node.value) for node in tree.body
+                  if isinstance(node, ast.Assign) and any(getattr(t, 'id', None) == 'HEADROOM_PERCENT'
+                                                          for t in node.targets)]
+        self.assertEqual([HEADROOM_PERCENT], values)
         self.assertEqual(2100, 2000 + 2000 * HEADROOM_PERCENT // 100)
         self.assertEqual(1576, 1501 + 1501 * HEADROOM_PERCENT // 100)
+
+    def test_a_hand_raise_reopens_the_band(self):
+        self.commit({'big.rs': lines(2310), COMMENT_BASELINE: '# header only\n'})
+        self.baseline({'big.rs': 2200})
+        self.assertExit(self.run_script(), 0)
+        self.commit({'big.rs': lines(2311)})
+        self.assertExit(self.run_script(), 1)
+
+    def test_the_headroom_is_a_fraction_of_the_entry_truncated(self):
+        """1,501 + 1,501 * 5 // 100 = 1,576, so the smallest entry a baseline can hold gets 75 lines."""
         self.commit({'small.rs': lines(1576), COMMENT_BASELINE: '# header only\n'})
         self.baseline({'small.rs': 1501})
         self.assertExit(self.run_script(), 0)
