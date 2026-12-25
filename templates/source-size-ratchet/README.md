@@ -220,6 +220,18 @@ exiting 0, so it shows what adoption would record.
 `--init` is for adoption. Run it later and it silently accepts
 whatever has grown since, which is the drift the tool exists to stop.
 
+### Upgrading an existing adoption
+
+Upgrading an existing adoption: copy the script, and add `verbose:
+true` to the hook (see `pre-commit-hook.yaml`) so the notes are shown.
+The weekly audit compares only the script's bytes, so it reports an
+adopter that has not re-copied it but not one that omits `verbose: true`. Editing the header block of
+`tools/source-size-baseline` to match the new `HEADER` is cosmetic:
+nothing checks it, and the next `--update` that tightens anything
+writes it anyway. Do not use `--init length` to upgrade, because it
+rewrites every entry from the current tree, which silently raises any
+file that has grown.
+
 ## Review-only pull requests
 
 Where the adopting repository has review tracking deployed (see
@@ -356,20 +368,10 @@ baseline, over the thirty days to 2026-12-25:
 
 5% clears the median raise for every file a baseline can hold: the
 threshold is 1,500 lines, so the smallest possible entry gets 75 lines
-of headroom. It takes `mariadb.py` from an edit in almost every pull
-request that touches it to about one a month. Two pull requests then
+of headroom. For `mariadb.py` the band is 97 lines, about four median
+raises, where each raise was an edit before. Two pull requests then
 conflict only when both cross the same ceiling inside the same queue
 window, which is rare where a raise was previously certain.
-
-Upgrading an existing adoption: copy the script, and add `verbose:
-true` to the hook (see `pre-commit-hook.yaml`) so the notes are shown.
-The copy is compared byte for byte, so the weekly audit reports every
-adopter that has not re-copied it. Editing the header block of
-`tools/source-size-baseline` to match the new `HEADER` is cosmetic:
-nothing checks it, and the next `--update` that tightens anything
-writes it anyway. Do not use `--init length` to upgrade, because it
-rewrites every entry from the current tree, which silently raises any
-file that has grown.
 
 ### What it costs
 

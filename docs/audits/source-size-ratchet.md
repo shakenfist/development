@@ -114,6 +114,11 @@ the threshold, so a repository with nothing that long is compliant
 without the file. Neither exclude file is required: each is for a
 repository that has a generated or vendored tree to leave out.
 
+The hook's `verbose:` setting is not read either: the criterion
+compares the script's bytes and finds the hook by its `entry:`. An
+adopter can pass the audit with the 5% band and none of the notes that
+make it visible, so the notes are advisory for adopters.
+
 Nor is the comment baseline compared with the tree. A repository can
 commit only the header while its tree holds oversize blocks; the
 script then fails every pull request until the baseline lists them, so

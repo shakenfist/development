@@ -170,7 +170,7 @@ class CheckModeTest(RatchetTestCase):
         self.baseline({'big.rs': 2000})
         result = self.run_script()
         self.assertExit(result, 1)
-        self.assertIn('big.rs: 2,101 lines, baseline 2,000 and so over 2,100 with 5% headroom',
+        self.assertIn('big.rs: 2,101 lines, baseline 2,000, ceiling 2,100 (5% headroom)',
                       result.stdout)
         self.assertNotIn(NO_BASELINE_HINT, result.stdout)
 
@@ -182,6 +182,16 @@ class CheckModeTest(RatchetTestCase):
         self.assertExit(result, 0)
         self.assertIn('big.rs: 2,001, baseline 2,000, fails above 2,100', result.stdout)
         self.assertIn('not a failure', result.stdout)
+
+    def test_a_note_and_a_failure_in_one_run_name_the_right_files(self):
+        self.commit({'band.rs': lines(2001), 'over.rs': lines(2101), COMMENT_BASELINE: '# header only\n'})
+        self.baseline({'band.rs': 2000, 'over.rs': 2000})
+        result = self.run_script()
+        self.assertExit(result, 1)
+        grew = result.stdout[result.stdout.index('grew past'):result.stdout.index('Each needs')]
+        self.assertIn('over.rs', grew)
+        self.assertNotIn('band.rs', grew)
+        self.assertIn('band.rs: 2,001, baseline 2,000', result.stdout)
 
     def test_growth_to_exactly_the_ceiling_passes(self):
         self.commit({'big.rs': lines(2100), COMMENT_BASELINE: '# header only\n'})
@@ -654,7 +664,7 @@ class UpdateTest(RatchetTestCase):
         result = self.run_script('--update')
         self.assertExit(result, 1)
         self.assertEqual(self.read_baseline(), {'grew.py': 2000, 'shrank.py': 1700})
-        self.assertIn('grew.py: 2,200 lines, baseline 2,000 and so over 2,100 with 5% headroom',
+        self.assertIn('grew.py: 2,200 lines, baseline 2,000, ceiling 2,100 (5% headroom)',
                       result.stdout)
         self.assertIn('new.py: 1,600 lines, not in the baseline', result.stdout)
 
@@ -718,6 +728,7 @@ class TemplateFilesTest(unittest.TestCase):
         self.assertIn('language: system', hook)
         self.assertIn('pass_filenames: false', hook)
         self.assertIn('always_run: true', hook)
+        self.assertIn('verbose: true', hook)
 
 
 class HookInvocationTest(RatchetTestCase):
@@ -733,6 +744,12 @@ class HookInvocationTest(RatchetTestCase):
         result = self.run_script(argv=[sys.executable, *entry[1:]])
         self.assertExit(result, 0)
         self.assertNotIn('planted', result.stderr)
+
+    def test_this_repository_shows_the_headroom_notes(self):
+        with open(os.path.join(REPO_ROOT, '.pre-commit-config.yaml')) as f:
+            config = f.read()
+        stanza = config.split('- id: source-size-ratchet')[1].split('- id:')[0]
+        self.assertIn('verbose: true', stanza)
 
     def test_this_repository_runs_the_hook_as_the_template_does(self):
         self.assertEqual(hook_entry(os.path.join(REPO_ROOT, '.pre-commit-config.yaml')), hook_entry(HOOK))

@@ -9,7 +9,7 @@ forces a file to be split or a comment cut. A file or block over its
 threshold may stay exactly as long as it is for ever; what it may not
 do is grow far, or a new one cross the threshold, without a pull
 request saying so in a place a reviewer cannot scroll past -- a
-one-line edit to a baseline. How far is HEADROOM_PERCENT; The baseline,
+one-line edit to a baseline. How far is HEADROOM_PERCENT. The baseline,
 below, says why it is not zero. Comment blocks, below, says how blocks
 are found.
 
@@ -625,10 +625,10 @@ def report_length_growth(baseline, grown):
         if allowed is None:
             print(f'  {shown(path)}: {lines:,} lines, not in the baseline')
         else:
-            print(f'  {shown(path)}: {lines:,} lines, baseline {allowed[0]:,} and so over '
-                  f'{limit[0]:,} with {baseline.headroom}% headroom')
+            print(f'  {shown(path)}: {lines:,} lines, baseline {allowed[0]:,}, ceiling '
+                  f'{limit[0]:,} ({baseline.headroom}% headroom)')
     print('Each needs one of:')
-    print(f'  * shrink it back under its ceiling, or to {THRESHOLD:,} lines or fewer; or')
+    print(f'  * shrink it to its ceiling or under (a file with no entry has none: {THRESHOLD:,} lines or fewer); or')
     print(f'  * raise or add its entry in {BASELINE} in this pull request, and say in the')
     print('    pull request description why the file should grow rather than split.')
     print('Deleting a reason to get under the number is not a fix: rationale is worth more than the')
