@@ -541,10 +541,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/source-file-size.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/commit-audit-docs.sh",
       "author": "mikal"
     },
@@ -797,10 +793,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
-      "author": "mikal"
-    },
-    {
       "path": "templates/release-automation/release.yml",
       "author": "mikal"
     },
@@ -810,10 +802,6 @@
     },
     {
       "path": "renovate-runner.json",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_source_size_ratchet.py",
       "author": "mikal"
     },
     {
@@ -901,10 +889,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/source-size-ratchet/source-size-ratchet.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/github_api.py",
       "author": "mikal"
     },
@@ -925,10 +909,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/source-size-ratchet.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/renovate-measurement.md",
       "author": "mikal"
     },
@@ -946,10 +926,6 @@
     },
     {
       "path": "scripts/tests/test_github_api.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_comment_block_ratchet.py",
       "author": "mikal"
     },
     {
@@ -1161,10 +1137,6 @@
       "author": "mikal"
     },
     {
-      "path": ".pre-commit-config.yaml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/actionlint.yaml",
       "author": "mikal"
     },
@@ -1174,18 +1146,6 @@
     },
     {
       "path": ".github/fork-posture.json",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
       "author": "mikal"
     },
     {
