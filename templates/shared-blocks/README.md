@@ -40,8 +40,8 @@ the documents suite enforces both halves of that.
   `plan-references-in-code`, `plan-phase-references`,
   `log-context`, `path-traversal-review`,
   `python-version-discipline`, `functional-test-coverage`,
-  `reading-guide-discipline` and `test-tooling-separation` in
-  `PUSH-AUDIT.md`;
+  `reading-guide-discipline`, `test-tooling-separation` and
+  `evidence-controls` in `PUSH-AUDIT.md`;
   `plan-file-conventions`, `plan-status-vocabulary`,
   `subagent-execution-model`, `plan-planning-effort`,
   `subagent-step-guidance`, `subagent-model-roster`,
