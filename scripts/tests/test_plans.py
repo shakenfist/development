@@ -3024,6 +3024,11 @@ class PushAuditTest(CheckTestCase):
             'Separation wording.\n'
             '<!-- shared-block-end -->\n'
         )
+        self.evidence_block = (
+            '<!-- shared-block: evidence-controls v1 -->\n'
+            'Evidence wording.\n'
+            '<!-- shared-block-end -->\n'
+        )
         for name, block in (
             ('readme-discipline', self.readme_block),
             ('llm-doc-discipline', self.llm_doc_block),
@@ -3038,6 +3043,7 @@ class PushAuditTest(CheckTestCase):
             ('functional-test-coverage', self.tests_block),
             ('reading-guide-discipline', self.reading_guide_block),
             ('test-tooling-separation', self.separation_block),
+            ('evidence-controls', self.evidence_block),
         ):
             with open(
                 os.path.join(self.blocks_dir, f'{name}.md'), 'w'
@@ -3051,7 +3057,8 @@ class PushAuditTest(CheckTestCase):
             f'{self.log_block}\n'
             f'{self.path_block}\n{self.python_block}\n'
             f'{self.tests_block}\n{self.reading_guide_block}\n'
-            f'{self.separation_block}'
+            f'{self.separation_block}\n'
+            f'{self.evidence_block}'
         )
 
     def _check(self, files):
@@ -3310,6 +3317,11 @@ class PushAuditTest(CheckTestCase):
         # Naming the block here marks every repository carrying a
         # PUSH-AUDIT.md without it non-compliant.
         self.assertIn('test-tooling-separation', PUSH_AUDIT_BLOCKS)
+
+    def test_evidence_controls_is_required(self):
+        # Naming the block here marks every repository carrying a
+        # PUSH-AUDIT.md without it non-compliant.
+        self.assertIn('evidence-controls', PUSH_AUDIT_BLOCKS)
 
     def test_every_required_block_has_a_canonical_copy(self):
         # A name in the list with no file under

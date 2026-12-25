@@ -48,6 +48,14 @@ Repositories that carry a pre-push audit runbook must:
   are kept apart from tests of what it ships (see the
   [test-tooling-separation](test-tooling-separation.md) audit, which
   measures the cases a parse can see);
+* embed the current **`evidence-controls`** shared block in the
+  same test-review section, beside `test-tooling-separation` -- a
+  negative result asserted without a positive control through the
+  same code path is a finding, a claim says what was
+  compared rather than what kind of check it was, and a count drawn
+  from a file is reconciled against it by a recorded command. It
+  also points at [`swarm.md`](../swarm.md) for sessions
+  coordinating with other agents;
 * keep every embedded block verbatim and at the current version; and
 * be **referenced from `AGENTS.md`**, so a session can discover it.
 
@@ -127,6 +135,17 @@ documentation reviewer that "`README.md` reflects any new features",
 which is the exact feedback loop that bloats READMEs.
 
 ### Recently enforced
+
+**`evidence-controls` became a required block on 2026-12-25.** It
+was prompted by sessions reporting a negative result (nothing found,
+no drift, all counts match) without showing the check could have
+found anything, and by claims worded as stronger comparisons than
+were made. The block asks for a positive control behind every
+negative result and for each claim to say what was compared; see
+[the swarm page](../swarm.md) for the multi-session half. Every
+repository with a `PUSH-AUDIT.md` is non-compliant from the next
+run, and the fix is a verbatim copy of
+`templates/shared-blocks/evidence-controls.md`.
 
 **`test-tooling-separation` became a required block on 2026-12-24**,
 with the [test-tooling-separation](test-tooling-separation.md)

@@ -40,8 +40,8 @@ the documents suite enforces both halves of that.
   `plan-references-in-code`, `plan-phase-references`,
   `log-context`, `path-traversal-review`,
   `python-version-discipline`, `functional-test-coverage`,
-  `reading-guide-discipline` and `test-tooling-separation` in
-  `PUSH-AUDIT.md`;
+  `reading-guide-discipline`, `test-tooling-separation` and
+  `evidence-controls` in `PUSH-AUDIT.md`;
   `plan-file-conventions`, `plan-status-vocabulary`,
   `subagent-execution-model`, `plan-planning-effort`,
   `subagent-step-guidance`, `subagent-model-roster`,
@@ -72,8 +72,8 @@ copy, the file here to copy it from.
 `metric-naming` is in this directory, and no criterion requires it
 in any file yet. The criterion that will require it, in each
 component's own metrics documentation, is a planned `metric-naming`
-consistency check. Until then it is the case "Updating a block" step
-2 describes: edit it in place rather than bumping the version,
+consistency check. Until then it is the first case "Updating a block"
+step 2 describes: edit it in place rather than bumping the version,
 because no copy exists to go stale.
 
 `plan-phase-landing` has been enforced since 2026-09-20, the day
@@ -118,10 +118,13 @@ second is the common ordering rather than the exception.
 ## Updating a block
 
 1. Edit the canonical file here.
-2. Bump the version number in its begin marker -- unless the block
-   is in no requirement list and no document embeds it, in which
-   case edit it in place: there is no copy to go stale, and the
-   first bump comes when a criterion requires it.
+2. Bump the version number in its begin marker, unless one of two
+   cases holds, in which case edit it in place and let the first
+   bump come when a criterion requires it:
+   * the block is in no requirement list and no document embeds
+     it, so there is no copy to go stale; or
+   * it has not yet reached main, so every copy is in the same
+     branch and is edited with it, and nothing outside can go stale.
 3. Commit. The next consistency-audit run marks every
    repository carrying the old version non-compliant and files
    issues automatically -- no per-repository chasing needed.

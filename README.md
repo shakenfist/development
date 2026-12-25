@@ -6,12 +6,11 @@ the Shaken Fist project.
 ## Documentation
 
 - [Audit Specifications](https://github.com/shakenfist/development/blob/main/docs/audits/README.md) -- What we expect
-  of every Shaken Fist project: one page per criterion, saying what
-  is checked and why, plus which repositories are in scope, excluded,
+  of every Shaken Fist project: one page per criterion,
+  and which repositories are in scope, excluded,
   or audited for part of it
 - [Consistency Audits](https://github.com/shakenfist/development/blob/main/docs/consistency-audits.md) -- How the weekly
-  audit runs, files and closes issues, and how to add a criterion or
-  bring a repository into scope
+  audit runs and how to add a criterion
 - [Automated PR Review with Claude Code](https://github.com/shakenfist/development/blob/main/docs/automated-pr-review.md) -- How we use
   Claude Code to automate code review
 - [CI Review Automation](https://github.com/shakenfist/development/blob/main/docs/ci-review-automation.md) -- Workflow templates
@@ -19,17 +18,17 @@ the Shaken Fist project.
 - [Release Automation](https://github.com/shakenfist/development/blob/main/docs/release-automation.md) -- Automated PyPI releases
   with Sigstore signing and trusted publishers
 - [Code Review Tracking](https://github.com/shakenfist/development/blob/main/docs/code-review-tracking.md) -- Whole-codebase
-  human review: weAudit for in-editor tracking, signed commits for
-  attestation, and [`scripts/review-tracking.py`](https://github.com/shakenfist/development/blob/main/scripts/review-tracking.py),
-  run by hand from target repositories, which stamps reviews with blob
-  SHAs, prunes them when their files change, and generates a per-repo
-  REVIEWS.md that each target's `prune-reviews` workflow prunes against and imports from
+  human review: weAudit, signed commits,
+  and a by-hand script that stamps and prunes a per-repo REVIEWS.md
 - [Fork Pull Requests](https://github.com/shakenfist/development/blob/main/docs/ci.md) -- How a pull request
-  from a fork is handled here: a maintainer approves before any lane
-  runs, and what each lane then does with the branch's own code
+  from a fork is handled: a maintainer
+  approves before any lane runs
 - [Measuring Renovate](https://github.com/shakenfist/development/blob/main/docs/renovate-measurement.md) -- How the pull
   requests, CI time, run cadence and security latency Renovate costs
   the fleet are counted over a window, and what bounds a later re-run
+- [Working as a Swarm](https://github.com/shakenfist/development/blob/main/docs/swarm.md) -- How several Claude Code
+  sessions coordinate on one tree: naming, rosters, ownership and
+  what a peer cannot authorise
 - [Plan Retirement](https://github.com/shakenfist/development/blob/main/docs/plan-retirement.md) -- How finished
   plans are retired after 90 days: reasoning moved into docs/ and
   future work filed as issues
