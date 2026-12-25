@@ -180,7 +180,7 @@ class CheckModeTest(RatchetTestCase):
         self.baseline({'big.rs': 2000})
         result = self.run_script()
         self.assertExit(result, 0)
-        self.assertIn('big.rs: 2,001, baseline 2,000, fails above 2,100', result.stdout)
+        self.assertIn('big.rs: 2,001 lines, baseline 2,000, fails above 2,100', result.stdout)
         self.assertIn('not a failure', result.stdout)
 
     def test_a_note_and_a_failure_in_one_run_name_the_right_files(self):
@@ -191,7 +191,7 @@ class CheckModeTest(RatchetTestCase):
         grew = result.stdout[result.stdout.index('grew past'):result.stdout.index('Each needs')]
         self.assertIn('over.rs', grew)
         self.assertNotIn('band.rs', grew)
-        self.assertIn('band.rs: 2,001, baseline 2,000', result.stdout)
+        self.assertIn('band.rs: 2,001 lines, baseline 2,000', result.stdout)
 
     def test_growth_to_exactly_the_ceiling_passes(self):
         self.commit({'big.rs': lines(2100), COMMENT_BASELINE: '# header only\n'})
@@ -675,7 +675,7 @@ class UpdateTest(RatchetTestCase):
         result = self.run_script('--update')
         self.assertExit(result, 0)
         self.assertEqual(self.read_baseline(), {'grew.py': 2000, 'shrank.py': 1700})
-        self.assertIn('grew.py: 2,050, baseline 2,000, fails above 2,100', result.stdout)
+        self.assertIn('grew.py: 2,050 lines, baseline 2,000, fails above 2,100', result.stdout)
 
     def test_update_leaves_a_tight_baseline_byte_for_byte(self):
         self.commit({'big.py': lines(1600), 'other.py': lines(3)})

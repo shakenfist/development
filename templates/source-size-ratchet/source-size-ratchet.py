@@ -42,17 +42,10 @@ not preserved when it is rewritten: the reason for an entry belongs in
 the pull request that changed it. A missing baseline is an empty one.
 
 An entry is a floor, not the file's length: the check fails only above
-the entry plus HEADROOM_PERCENT of it, so a pull request that grows a
-file a little edits nothing. That is deliberate and it is not about tolerating
-growth. A number every pull request touching the file must raise is a
-merge conflict between any two such pull requests, and one no reviewer
-can adjudicate, because both sides are right; behind a serial merge
-queue it ejects whichever pull request reaches the head of the queue
-second, repeatedly. Headroom buys that back, at the price of growth
-inside the band going unannounced. The check names every file that has
-eaten into its headroom on every run, so the band is a notice period
-rather than a blind spot, and --update never spends it: an entry a
-file has already grown past is left alone.
+the entry plus HEADROOM_PERCENT of it, because an exact entry is a merge
+conflict between any two pull requests that grow the file. The check
+names every file inside the band on every run, and --update never
+spends it. README.md, Headroom, has the reasoning and the measurements.
 
 Comment blocks. Every tracked file whose extension is in
 COMMENT_MARKERS -- the source extensions but .css, which has no line
@@ -674,7 +667,7 @@ def report_headroom(baseline, inside):
           f'{"has" if len(inside) == 1 else "have"} grown past the entry into the '
           f'{baseline.headroom}% headroom (not a failure):')
     for path, numbers, allowed, limit in inside:
-        print(f'  {shown(path)}: {described(numbers)}, baseline {described(allowed)}, '
+        print(f'  {shown(path)}: {described(numbers)} lines, baseline {described(allowed)}, '
               f'fails above {described(limit)}')
     print('Growth inside the headroom needs no baseline edit; crossing the ceiling does.')
 
@@ -696,6 +689,7 @@ def report_not_adopted(blocks):
 def ratchet(baseline, entries, current, mode):
     """Compare one existing baseline with the tree, tightening it on --update; return the growth."""
     loose = slack(current, entries)
+    tightened = entries
     if mode == 'update':
         tightened = {path: tuple(map(min, allowed, current[path]))
                      for path, allowed in entries.items() if path in current}
@@ -707,7 +701,7 @@ def ratchet(baseline, entries, current, mode):
             print(f'source-size-ratchet: nothing to tighten in {baseline.path}')
     elif loose:
         report_slack(baseline, loose)
-    inside = consumed(baseline, current, entries)
+    inside = consumed(baseline, current, tightened if mode == 'update' else entries)
     if inside:
         # Said in --update too: --update does not tighten an entry a
         # file has already grown past, so the note is still true there.

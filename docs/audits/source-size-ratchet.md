@@ -96,7 +96,7 @@ diffs.
 So every file longer than 1,500 lines -- the length at which
 `templates/shared-blocks/source-file-size.md` says a file wants a
 stated reason to stay whole -- is listed in `tools/source-size-baseline`
-with its current length, and the baseline is exactly the list of files
+with a length at or under its own -- a floor, not a measurement -- and the baseline is exactly the list of files
 that owe such a reason. A listed file may stay that long for ever. It
 may not grow past its entry plus 5% headroom, and no new file may
 cross the line, unless the pull request that does it also edits the

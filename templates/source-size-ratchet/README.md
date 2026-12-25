@@ -222,11 +222,11 @@ whatever has grown since, which is the drift the tool exists to stop.
 
 ### Upgrading an existing adoption
 
-Upgrading an existing adoption: copy the script, and add `verbose:
-true` to the hook (see `pre-commit-hook.yaml`) so the notes are shown.
-The weekly audit compares only the script's bytes, so it reports an
-adopter that has not re-copied it but not one that omits `verbose: true`. Editing the header block of
-`tools/source-size-baseline` to match the new `HEADER` is cosmetic:
+Copy the script, and add `verbose: true` to the hook (see
+`pre-commit-hook.yaml`) so the notes are shown. The weekly audit
+compares only the script's bytes, so it reports an adopter that has not
+re-copied it but not one that omits `verbose: true`. Editing the header
+block of `tools/source-size-baseline` to match the new `HEADER` is cosmetic:
 nothing checks it, and the next `--update` that tightens anything
 writes it anyway. Do not use `--init length` to upgrade, because it
 rewrites every entry from the current tree, which silently raises any
