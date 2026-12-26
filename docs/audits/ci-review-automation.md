@@ -24,6 +24,10 @@ workflow files alone, so a reviewer confirms it instead.
   rather than open-coding the phrase match, permission lookup, reaction
   and refusal reply.
 * No caller passes `secrets: inherit`.
+* A `pr-retest.yml` copy which has not yet been deleted is still
+  measured for the fork gate: its trigger job exports
+  `pr-bot-trigger`'s `same-repo` output, and the job that needs it
+  requires that export to be `'true'` in its `if:`.
 * In `pr-re-review.yml`, the trigger job exports
   `pr-bot-trigger`'s `same-repo` output, and the job that needs it
   requires that export to be `'true'` in its `if:`.

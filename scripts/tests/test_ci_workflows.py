@@ -24,6 +24,7 @@ from tests.base import CheckTestCase, FixtureRepo, REPO_ROOT, repo_text, run_che
 from tests.test_fork_lane_survey import load_tool  # noqa: E402
 
 CI_REVIEW_DEVELOPER_WORKFLOWS = ci_workflows.CI_REVIEW_DEVELOPER_WORKFLOWS
+CI_REVIEW_FORK_GATED_WORKFLOWS = ci_workflows.CI_REVIEW_FORK_GATED_WORKFLOWS
 CI_REVIEW_SHARED_ACTION = ci_workflows.CI_REVIEW_SHARED_ACTION
 CI_REVIEW_REUSABLE_WORKFLOW = ci_workflows.CI_REVIEW_REUSABLE_WORKFLOW
 CI_REVIEW_TRIGGER_ACTION = ci_workflows.CI_REVIEW_TRIGGER_ACTION
@@ -96,6 +97,7 @@ class CiReviewAutomationSpecTest(unittest.TestCase):
         spec = self._measured()
         for requirement in (
             CI_REVIEW_DEVELOPER_WORKFLOWS
+            + CI_REVIEW_FORK_GATED_WORKFLOWS
             + (CI_REVIEW_SHARED_ACTION,
                CI_REVIEW_REUSABLE_WORKFLOW,
                CI_REVIEW_TRIGGER_ACTION,

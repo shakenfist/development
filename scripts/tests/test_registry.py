@@ -645,10 +645,11 @@ class CheckScopeTest(unittest.TestCase):
 
 
 class GitHooksDisabledTest(unittest.TestCase):
-    """The workflows that check out PR code must neuter core.hooksPath.
+    """The workflow that checks out PR code must neuter core.hooksPath.
 
     Layer 4 of the security model in docs/ci-review-automation.md
-    names this workflow and asserts the control is set in them.
+    names `pr-re-review.yml` and asserts the control is set in both of
+    its copies.
     Nothing in CiReviewAutomation inspects checkout steps, so
     without this a template edit could drop the step and leave the
     document claiming a control that is not there -- which is the

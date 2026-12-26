@@ -3493,7 +3493,7 @@ conversions above independently of the drift count.
 |---|---|---|
 | `release-automation/` | `release-process`, by invariant rather than by bytes, plus `release-merge-queue` and `release-environment-protection` | Exists |
 | `release-automation-rust/` | `release-process` again: it calls `release_rust_issues`, which byte-compares `tag-release.sh` and `sign-release-tag.sh` and compares the other two scripts outside their `--- per-repository settings ---` markers (`release_rust.py:95-98`, `823-891`) | Exists; survey item 10 is wrong about this one |
-| `test-drift-fix/` | None needed: the template and its three copies are retired, 2026-12-26 | Dropped from 6e |
+| `test-drift-fix/` | None needed: the template is retired, 2026-12-26, and its three copies are being deleted | Dropped from 6e |
 | `issue-fix/` | Decision 6's fourth answer: drift is acceptable while there is one adopter. The scripts are measured by this repository's own `scripts/tests/test_issue_fix_extraction.py`, and the template leads the adopter, so there is no fleet to converge. A second adopter is the trigger to revisit, and it gets a composite action then | Stated, with a trigger |
 | `source-size-ratchet/` | `source-size-ratchet`: byte-compares `tools/source-size-ratchet.py` against the template and requires a CI lane that reaches the hook | Exists |
 
