@@ -37,8 +37,10 @@ cancels the earlier run, so the last request wins.
 
 ### Running the tests again
 
-No bot command does this. For a pull request whose own checks failed,
-press **Rerun CI** on the conductor dashboard, which re-runs every
+No bot command does this. The conductor dashboard is Shaken Fist's
+private CI console; only maintainers can reach it, so anyone else
+should skip to the `gh workflow run` form below. For a pull request
+whose own checks failed, press **Rerun CI** there, which re-runs every
 failed workflow run on the head commit, so the result replaces the
 failure in the pull request's checks. It is offered only there: a green
 pull request, or one with no failed run, has nothing for it to re-run.
@@ -50,7 +52,10 @@ gh workflow run <workflow> --repo shakenfist/<repo> --ref <branch>
 
 That needs the workflow to carry a `workflow_dispatch:` trigger, and it
 is a new run rather than a re-run: it uses the workflow's dispatch
-defaults and does not attach to the pull request's checks.
+defaults and does not attach to the pull request's checks. A pull request whose
+checks never ran (a bot commit does not trigger them) needs a new
+event instead: push an empty commit to the head branch, or close and
+reopen the pull request.
 
 ### Which commit a re-review sees
 
@@ -116,7 +121,7 @@ These workflows run with elevated permissions, from an
 3. **No credential persistence** -- `persist-credentials: false`
    prevents tokens from being stored in the checkout
 4. **Git hooks disabled** -- the workflow that puts a pull request's
-   code on the runner (`pr-re-review.yml`) sets
+   code on the runner (`pr-re-review.yml` as the templates ship it) sets
    `core.hooksPath=/dev/null` on the checkout before running anything
    over it. The setting is repository
    local rather than `--global`, so it cannot affect any other
@@ -137,9 +142,10 @@ These workflows run with elevated permissions, from an
    the `ci-review-automation` criterion does not yet look for it, so the
    weekly audit will not tell you which ones
 5. **No pre-commit** -- pre-commit hooks execute repository code and
-   are skipped in privileged workflows. `core.hooksPath` does not
-   cover this -- it stops git-invoked hooks, not an explicit
-   `pre-commit run`
+   are skipped in privileged workflows. The templates ship none that
+   runs it; the undeleted `test-drift-fix.yml` copies in the three
+   adopters still do, and remain the exception until they are deleted
+   (see [Retired workflows](#retired-workflows))
 6. **Just-in-time auth** -- `gh auth setup-git` is used only when
    pushing, not during the entire workflow
 
@@ -407,3 +413,15 @@ Which projects have which of these is measured weekly rather
 than listed here, because a hand-maintained table of fleet state goes
 stale silently: see the `ci-review-automation` section of
 [the compliance page](audits/compliance.md#ci-review-automation).
+
+## Retired workflows
+
+`pr-retest.yml` and the `test-drift-fix/` template (`pr-fix-tests.yml`
+and `test-drift-fix.yml`) were retired on 2026-12-26, but copies remain
+in the repositories that adopted them. They are `issue_comment`
+triggered and privileged, so they should go. Each is deleted by the
+`standards-alignment` pass over its repository, which is the owner;
+nothing here files a per-repository finding for a copy that is merely
+present. `pr-retest.yml` leaves `CI_REVIEW_FORK_GATED_WORKFLOWS` in
+the change that deletes the last copy, which is confirmed by searching
+the fleet for the file name.

@@ -3487,7 +3487,7 @@ no inherited secrets and the fork gates
 presence check can measure completely, which is the argument for the
 conversions above independently of the drift count.
 
-**Enforcement for the five 6a left as templates** (decision 6).
+**Enforcement for the five that 6a left as templates** (decision 6; `test-drift-fix/` has since been retired).
 
 | Template | Mechanism | Status |
 |---|---|---|
@@ -3917,7 +3917,13 @@ Enforcement table above and in Future work.
   been asked for since phase 1 landed. 6e therefore owes neither the
   `pr-retest.yml` conversion nor the marker, helper and criterion work
   for `test-drift-fix/`, and does not take back the bot-comment guards
-  divergulent and shakenfist carry.
+  divergulent and shakenfist carry. The surviving copies
+  (`pr-retest.yml` in instar, occystrap, shakenfist, divergulent and
+  others; `pr-fix-tests.yml` and `test-drift-fix.yml` in the three
+  adopters) are deleted by each repository's `standards-alignment`
+  pass, not by a step here; `pr-retest.yml` leaves
+  `CI_REVIEW_FORK_GATED_WORKFLOWS` with the last deletion. See
+  `docs/ci-review-automation.md#retired-workflows`.
 
 **Risks and mitigations.**
 

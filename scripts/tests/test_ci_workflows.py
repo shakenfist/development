@@ -956,12 +956,19 @@ jobs:
 
     def test_a_retired_retest_workflow_without_its_fork_gate_fails(self):
         # An undeleted copy still dispatches with a write-scoped token.
-        gate = (" &&\n      needs.trigger-retest.outputs.same_repo == 'true'")
+        gate = " &&\n      needs.trigger-retest.outputs.same_repo == 'true'"
         self.assertIn(gate, self.RETIRED_RETEST)
         self.assert_fail(
             self._check_with_retest(self.RETIRED_RETEST.replace(gate, '')),
             containing='pr-retest.yml: job retest does not require '
                        'needs.trigger-retest.outputs.same_repo')
+
+    def test_a_retired_retest_workflow_without_the_trigger_action_fails(self):
+        trigger = '        uses: shakenfist/actions/pr-bot-trigger@main\n'
+        self.assertIn(trigger, self.RETIRED_RETEST)
+        self.assert_fail(
+            self._check_with_retest(self.RETIRED_RETEST.replace(trigger, '')),
+            containing='pr-retest.yml has no shakenfist/actions/pr-bot-trigger@main step')
 
     def _check_with_retest(self, retest):
         self.fixture.workflows({
