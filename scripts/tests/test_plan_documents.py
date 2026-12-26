@@ -895,7 +895,7 @@ class SubagentStepGuidanceBlockTest(unittest.TestCase):
 
 
 class SharedBlocksReadmeExceptionTest(unittest.TestCase):
-    """The blocks README summarises an exception, so it must carry its condition.
+    """The blocks README summarises two exceptions, so each must carry its condition.
 
     templates/shared-blocks/README.md tells a reader to read
     `plan-phase-landing` with `plan-push-audit-phase` and says the
@@ -903,10 +903,6 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
     stated the exception without any condition, which is the shape of
     error a summary makes (#310), and it is not a block, so nothing
     compared it with anything.
-
-    The same class guards the README's other exception, that a plan
-    may sweep the fleet rather than wait, which carries its own
-    conditions.
 
     The condition asserted here is the rule and not one of its cases.
     The first fix for #310 named the audit-found-nothing ordering,
@@ -916,6 +912,10 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
     the block said when it was written, so this asserts the carrier
     test the block states -- a pull request landing after the audit
     phase's own -- and that both orderings are named.
+
+    The README's other exception, that a plan may sweep the fleet
+    rather than wait, is guarded separately by
+    `test_the_sweep_exception_is_stated_once_with_its_conditions`.
     """
 
     #: Where the README's summary of the exception begins, and how
@@ -923,11 +923,13 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
     SUMMARY_ANCHOR = 'Read `plan-phase-landing` together with'
     SUMMARY_CHARS = 800
 
-    #: Where the README's second exception begins (a plan that sweeps
-    #: the fleet rather than waiting for the scheduled run), and the
-    #: length of that paragraph, which the conditions must sit inside.
+    #: The README's second exception (a plan that sweeps the fleet
+    #: rather than waiting for the scheduled run): the paragraph runs
+    #: from the anchor to the next heading, and the conditions must
+    #: sit inside it.
     SWEEP_ANCHOR = 'Nothing sweeps the fleet afterwards'
-    SWEEP_CHARS = 1000
+    SWEEP_END = '## Blocks required in MERGE-TEMPLATE.md'
+    SWEEP_CLAUSE = 'A plan may sweep rather than wait'
 
     def test_the_merged_cell_exception_states_its_condition(self):
         readme = repo_text('templates', 'shared-blocks', 'README.md')
@@ -943,10 +945,13 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
         readme = repo_text('templates', 'shared-blocks', 'README.md')
         flat = ' '.join(readme.split())
         self.assertEqual(1, flat.count(self.SWEEP_ANCHOR))
+        self.assertEqual(1, flat.count(self.SWEEP_CLAUSE))
         start = anchored(self, flat, self.SWEEP_ANCHOR,
                          'templates/shared-blocks/README.md')
-        passage = flat[start:start + self.SWEEP_CHARS]
-        self.assertIn('A plan may sweep rather than wait', passage)
+        end = anchored(self, flat, self.SWEEP_END,
+                       'templates/shared-blocks/README.md', start + 1)
+        passage = flat[start:end]
+        self.assertIn(self.SWEEP_CLAUSE, passage)
         self.assertIn("receiving repository's own `PUSH-AUDIT.md`", passage)
         self.assertIn('checklist in `plan-push-audit-phase` is not', passage)
         self.assertIn('already non-compliant on the next run', passage)

@@ -181,8 +181,8 @@ branch's own push audit in the position of auditing nine repositories'
 diffs. A plan may sweep rather than wait where the repositories
 are already non-compliant on the next run, and only if every landing
 is audited in its own pull request with the receiving repository's
-own `PUSH-AUDIT.md`, the audit range set to the default branch against
-the landing branch's head before it merges (`AUDIT_RANGE`, where the
+own `PUSH-AUDIT.md`, the audit range set to the fetched default branch (`origin/<default-branch>`)
+against the landing branch's head before it merges (`AUDIT_RANGE`, where the
 runbook carries that variable), so the enforcing branch's own push
 audit cites those verdicts instead of auditing a dozen other
 repositories' diffs. The checklist in `plan-push-audit-phase` is not
