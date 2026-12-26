@@ -172,7 +172,7 @@ embedded copy land before the list entry does. Named first, the block
 is a requirement `development` does not yet meet, and the branch fails
 its own criterion between two of its own commits.
 
-Nothing sweeps the fleet afterwards. The enforcing change ships the
+Nothing sweeps the fleet afterwards, unless a plan says it does. The enforcing change ships the
 requirement and the scheduled run files one issue per repository, each
 closed by a verbatim copy and naming the file to copy it from; the
 `standards-alignment` skill covers the fix. Opening pull requests from
@@ -180,11 +180,12 @@ the enforcing branch instead would put that branch's own push audit in
 the position of auditing nine repositories' diffs. A plan that sweeps
 rather than waits is the exception. Every landing is audited in its own
 pull request with the receiving repository's own `PUSH-AUDIT.md`,
-`AUDIT_RANGE` set to that pull request's merge commit, so the enforcing
-branch's own push audit cites those verdicts instead of auditing a dozen
-other repositories' diffs. The checklist in `plan-push-audit-phase` is
-not the instrument: it is written for a repository that has no
-runbook.
+the audit range set to that pull request's merge commit, read against
+its first parent (`AUDIT_RANGE`, where the runbook carries that
+variable), so the enforcing branch's own push audit cites those
+verdicts instead of auditing a dozen other repositories' diffs. The
+checklist in `plan-push-audit-phase` is not the instrument: it is
+written for a repository that has no runbook.
 
 ## Blocks required in MERGE-TEMPLATE.md
 
