@@ -17,7 +17,6 @@
 101 26 .github/workflows/consistency-audit.yml
 72 38 .github/workflows/mermaid-lint.yml
 47 31 .github/workflows/pr-re-review.yml
-18 18 .github/workflows/pr-retest.yml
 37 21 .github/workflows/prune-reviews.yml
 87 26 .github/workflows/renovate-fleet.yml
 180 67 .pre-commit-config.yaml
@@ -36,7 +35,6 @@
 18 18 scripts/tests/test_audit_seams.py
 18 18 scripts/tests/test_review_tracking.py
 47 31 templates/ci-review-automation/pr-re-review.yml
-18 18 templates/ci-review-automation/pr-retest.yml
 38 20 templates/codeql/codeql-analysis.yml
 47 47 templates/issue-fix/claude-model-fallback.sh
 43 43 templates/issue-fix/extract-model-block.sh
@@ -57,7 +55,6 @@
 70 39 templates/review-tracking/ci-prune-reviews.sh
 37 21 templates/review-tracking/prune-reviews.yml
 35 35 templates/review-tracking/review-tracking.sh
-43 43 templates/test-drift-fix/test-drift-fix.yml
 23 23 tools/audit-snapshot.sh
 70 39 tools/ci-prune-reviews.sh
 29 29 tools/mermaid-lint.sh

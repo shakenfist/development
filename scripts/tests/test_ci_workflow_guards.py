@@ -63,7 +63,7 @@ class CiPathFilterTest(unittest.TestCase):
 
     def test_the_output_fails_open(self):
         # The filter step does not run on workflow_dispatch, which is
-        # how pr-retest.yml re-runs this workflow; without the fallback
+        # how this workflow is started by hand; without the fallback
         # the output is empty there. The gates' != 'false' test would
         # still run them, but only by that accident of comparison.
         outputs = job_outputs(self.jobs[FILTER_JOB])

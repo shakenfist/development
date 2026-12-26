@@ -64,8 +64,7 @@ repos:
           (?x)^templates/(
             issue-fix/issue-fix\.yml|
             release-automation/release\.yml|
-            release-automation-rust/release\.yml|
-            test-drift-fix/test-drift-fix\.yml
+            release-automation-rust/release\.yml
           )$
         args:
           - '-config-file'

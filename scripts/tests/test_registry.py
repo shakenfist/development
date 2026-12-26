@@ -645,10 +645,11 @@ class CheckScopeTest(unittest.TestCase):
 
 
 class GitHooksDisabledTest(unittest.TestCase):
-    """The workflows that check out PR code must neuter core.hooksPath.
+    """The workflow that checks out PR code must neuter core.hooksPath.
 
     Layer 4 of the security model in docs/ci-review-automation.md
-    names these three files and asserts the control is set in them.
+    names `pr-re-review.yml` and asserts the control is set in both of
+    its copies.
     Nothing in CiReviewAutomation inspects checkout steps, so
     without this a template edit could drop the step and leave the
     document claiming a control that is not there -- which is the
@@ -662,8 +663,6 @@ class GitHooksDisabledTest(unittest.TestCase):
         os.path.join('.github', 'workflows', 'pr-re-review.yml'),
         os.path.join(
             'templates', 'ci-review-automation', 'pr-re-review.yml'),
-        os.path.join(
-            'templates', 'test-drift-fix', 'test-drift-fix.yml'),
     ]
 
     # Matched as a pattern rather than as one exact spelling. This
@@ -721,7 +720,7 @@ class GitHooksDisabledTest(unittest.TestCase):
         # same unbacked claim in the other direction.
         #
         # Scoped to layer 4 rather than the whole document on purpose.
-        # "test-drift-fix.yml" also appears under Workflow Templates,
+        # "pr-re-review.yml" also appears under Workflow Templates,
         # so a document-wide assertIn would stay green after the name
         # was struck from the security model -- a guard that passes
         # for a reason unrelated to what it defends.
@@ -784,26 +783,19 @@ class MergeRefResolutionTest(unittest.TestCase):
     TEMPLATE_RE_REVIEW = os.path.join(
         'templates', 'ci-review-automation', 'pr-re-review.yml')
 
-    # docs/ci-review-automation.md tells the fleet both templates are
+    # docs/ci-review-automation.md tells the fleet this template is
     # copied unmodified, which is what makes byte-identical the right
-    # assertion here. pr-retest.yml used to be excluded, because each
-    # copy edited in the name of the workflow it dispatched; that name
-    # is now the RETEST_WORKFLOW repository variable, which this
-    # repository sets to ci.yml.
+    # assertion here.
     def test_the_two_copies_are_identical(self):
-        for deployed_name, template_name in [
-                (self.DEPLOYED_RE_REVIEW, self.TEMPLATE_RE_REVIEW),
-                (self.DEPLOYED_RETEST, self.TEMPLATE_RETEST)]:
-            with self.subTest(workflow=deployed_name):
-                with open(os.path.join(REPO_ROOT, deployed_name)) as f:
-                    deployed = f.read()
-                with open(os.path.join(REPO_ROOT, template_name)) as f:
-                    template = f.read()
-                self.assertEqual(
-                    deployed, template,
-                    f'{deployed_name} and {template_name} must be '
-                    f'byte-identical: docs/ci-review-automation.md tells '
-                    f'the fleet this template is copied unmodified')
+        with open(os.path.join(REPO_ROOT, self.DEPLOYED_RE_REVIEW)) as f:
+            deployed = f.read()
+        with open(os.path.join(REPO_ROOT, self.TEMPLATE_RE_REVIEW)) as f:
+            template = f.read()
+        self.assertEqual(
+            deployed, template,
+            f'{self.DEPLOYED_RE_REVIEW} and {self.TEMPLATE_RE_REVIEW} must '
+            f'be byte-identical: docs/ci-review-automation.md tells the '
+            f'fleet this template is copied unmodified')
 
     # Matched on the step name rather than on any line of its shell,
     # because the shell is the part expected to change. A rename is a
@@ -914,40 +906,35 @@ class MergeRefResolutionTest(unittest.TestCase):
                     f'{name}: the confirm step must follow the step that '
                     f'disables git hooks')
 
-    DEPLOYED_RETEST = os.path.join('.github', 'workflows', 'pr-retest.yml')
-    TEMPLATE_RETEST = os.path.join(
-        'templates', 'ci-review-automation', 'pr-retest.yml')
+    GROUP = 'group: pr-re-review-${{ github.event.issue.number }}'
+    GATE = "needs.trigger-re-review.outputs.confirmed == 'true'"
 
-    GROUP = 'group: pr-retest-${{ github.event.issue.number }}'
-    GATE = "needs.trigger-retest.outputs.confirmed == 'true'"
-
-    def test_retest_dispatch_is_grouped_and_gated(self):
+    def test_the_work_job_is_grouped_and_gated(self):
         # The group has to sit on a job that unauthorised comments
-        # never enter. trigger-retest decides authorisation inside
+        # never enter. trigger-re-review decides authorisation inside
         # itself, so a group there lets anyone who can comment cancel
-        # an authorised run mid-flight -- leaving a dispatched test
-        # suite whose only trace on the pull request is a refusal.
-        # Asserting both together because either alone is the bug:
-        # a group with no gate is that cancellation, and a gate with
-        # no group is the double dispatch this fixed.
+        # an authorised run mid-flight. Asserting both together because
+        # either alone is the bug: a group with no gate is that
+        # cancellation, and a gate with no group is two reviews of one
+        # pull request.
         #
         # Read through the job blocks rather than searched for in the
         # file: the gate expressions are quoted in the comments that
         # explain them, so a match anywhere would pass with the `if:`
         # itself deleted.
-        for name in [self.DEPLOYED_RETEST, self.TEMPLATE_RETEST]:
+        for name in [self.DEPLOYED_RE_REVIEW, self.TEMPLATE_RE_REVIEW]:
             with self.subTest(workflow=name):
                 with open(os.path.join(REPO_ROOT, name)) as f:
                     jobs = dict(workflow_job_blocks(f.read()))
-                self.assertIn('retest', jobs, f'{name} has no retest job')
-                retest = jobs['retest']
+                self.assertIn('re-review', jobs, f'{name} has no re-review job')
+                work = jobs['re-review']
                 self.assertIn(
-                    self.GROUP, indented_block(retest, 'concurrency') or '',
+                    self.GROUP, indented_block(work, 'concurrency') or '',
                     f'{name} must carry a per-pull-request concurrency '
-                    f'group on the retest job, or two "please retest" '
-                    f'comments dispatch the test suite twice')
+                    f'group on the re-review job, or two "please '
+                    f're-review" comments post two reviews')
                 self.assertIn(
-                    self.GATE, job_level_keys(retest).get('if', ''),
+                    self.GATE, job_level_keys(work).get('if', ''),
                     f'{name} must gate the grouped job on '
                     f'pr-bot-trigger having confirmed the request')
 
@@ -959,16 +946,13 @@ class MergeRefResolutionTest(unittest.TestCase):
         # the fleet is measured by is what decides it here too, so this
         # repository cannot hold a different standard from the one it
         # files issues for.
-        for name in [self.DEPLOYED_RE_REVIEW, self.TEMPLATE_RE_REVIEW,
-                     self.DEPLOYED_RETEST, self.TEMPLATE_RETEST]:
+        for name in [self.DEPLOYED_RE_REVIEW, self.TEMPLATE_RE_REVIEW]:
             with self.subTest(workflow=name):
                 with open(os.path.join(REPO_ROOT, name)) as f:
                     content = f.read()
                 wf = os.path.basename(name)
                 findings = ci_workflows.fork_gate_findings(wf, content)
-                if wf == 'pr-re-review.yml':
-                    findings += ci_workflows.confirm_step_findings(
-                        wf, content)
+                findings += ci_workflows.confirm_step_findings(wf, content)
                 self.assertEqual([], findings)
 
     BOT_GUARDS = [
@@ -996,7 +980,6 @@ class MergeRefResolutionTest(unittest.TestCase):
     # (workflow, trigger job, work job) for each lane.
     LANES = [
         ('pr-re-review.yml', 'trigger-re-review', 're-review'),
-        ('pr-retest.yml', 'trigger-retest', 'retest'),
     ]
 
     def test_the_work_job_gates_on_pr_bot_trigger_vouching(self):
@@ -1010,7 +993,6 @@ class MergeRefResolutionTest(unittest.TestCase):
         paths = {
             'pr-re-review.yml': [self.DEPLOYED_RE_REVIEW,
                                  self.TEMPLATE_RE_REVIEW],
-            'pr-retest.yml': [self.DEPLOYED_RETEST, self.TEMPLATE_RETEST],
         }
         for wf, trigger, work in self.LANES:
             for name in paths[wf]:
@@ -1038,10 +1020,8 @@ class MergeRefResolutionTest(unittest.TestCase):
              '- name: Tell the requester the re-review did not run',
              'review'),
         ],
-        # The trigger jobs need none: pr-bot-trigger reports its own
-        # failures on the pull request. The retest job's confirmation
-        # step reports a failed dispatch itself.
-        'pr-retest.yml': [],
+        # The trigger job needs none: pr-bot-trigger reports its own
+        # failures on the pull request.
     }
 
     def test_a_failure_after_the_reaction_is_said_on_the_pull_request(self):
@@ -1052,8 +1032,7 @@ class MergeRefResolutionTest(unittest.TestCase):
         # step, or a failure after it is silent again, and the id its
         # gate reads has to exist: a renamed id reads empty, and the
         # notice then never fires with nothing to show it.
-        for name in [self.DEPLOYED_RE_REVIEW, self.TEMPLATE_RE_REVIEW,
-                     self.DEPLOYED_RETEST, self.TEMPLATE_RETEST]:
+        for name in [self.DEPLOYED_RE_REVIEW, self.TEMPLATE_RE_REVIEW]:
             with self.subTest(workflow=name):
                 with open(os.path.join(REPO_ROOT, name)) as f:
                     jobs = dict(workflow_job_blocks(f.read()))

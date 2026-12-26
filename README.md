@@ -14,7 +14,7 @@ the Shaken Fist project.
 - [Automated PR Review with Claude Code](https://github.com/shakenfist/development/blob/main/docs/automated-pr-review.md) -- How we use
   Claude Code to automate code review
 - [CI Review Automation](https://github.com/shakenfist/development/blob/main/docs/ci-review-automation.md) -- Workflow templates
-  for bot-triggered reviews, retests and test fixing
+  for bot-triggered reviews
 - [Release Automation](https://github.com/shakenfist/development/blob/main/docs/release-automation.md) -- Automated PyPI releases
   with Sigstore signing and trusted publishers
 - [Code Review Tracking](https://github.com/shakenfist/development/blob/main/docs/code-review-tracking.md) -- Whole-codebase
@@ -61,11 +61,8 @@ says which, why, and how the convention is held:
 - [`templates/release-automation-rust/`](https://github.com/shakenfist/development/tree/main/templates/release-automation-rust) --
   `release.yml` workflow and release scripts for Rust projects
 - [`templates/ci-review-automation/`](https://github.com/shakenfist/development/tree/main/templates/ci-review-automation) --
-  Bot-triggered workflows for PR review and retest, and the lane that
-  publishes a staged review
-- [`templates/test-drift-fix/`](https://github.com/shakenfist/development/tree/main/templates/test-drift-fix) --
-  Automatic test fixing with Claude Code (for projects with large
-  test suites)
+  Bot-triggered workflow for PR re-review, and the lane that publishes
+  a staged review
 - [`templates/issue-fix/`](https://github.com/shakenfist/development/tree/main/templates/issue-fix) --
   Idle bug fixer: triages open GitHub issues and has Claude Code
   propose a fix for the best candidate as a draft PR
@@ -135,7 +132,7 @@ These actions reduce duplication and ensure consistent behavior across projects.
 ## Projects Using These Automations
 
 Most Shaken Fist projects have Claude Code-powered automated review
-and bot-triggered retests. Whether each audited project's review
+and bot-triggered re-reviews. Whether each audited project's review
 automation is compliant is measured weekly rather than listed
 here: see
 [the compliance page](https://github.com/shakenfist/development/blob/main/docs/audits/compliance.md#ci-review-automation).

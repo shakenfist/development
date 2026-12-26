@@ -85,7 +85,7 @@ projects consistent. It contains no application code.
   are installed by the runner's reconcile. It is
   dispatched by hand because it measures the runner, not a change here.
 - `.github/workflows/` also carries the fleet-standard supporting
-  workflows: the `pr-re-review.yml` and `pr-retest.yml` bot triggers,
+  workflows: the `pr-re-review.yml` bot trigger,
   `secret-scan.yml`, `codeql-analysis.yml` and
   `export-repo-config.yml`.
 
