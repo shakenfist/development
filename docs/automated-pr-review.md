@@ -132,8 +132,10 @@ Comment on a PR with this command (requires write access to the repository):
 
 It is processed by a GitHub Actions workflow that uses shared actions from the
 [shakenfist/actions](https://github.com/shakenfist/actions) repository. There is
-no command which re-runs the tests: see
-[Running the tests again](ci-review-automation.md#running-the-tests-again).
+no command which re-runs the tests: `please retest` is retired, though it
+may still answer in a repository whose `pr-retest.yml` has not been deleted
+yet (see [Retired workflows](ci-review-automation.md#retired-workflows)).
+See [Running the tests again](ci-review-automation.md#running-the-tests-again).
 
 ## How the Reviewer Works
 

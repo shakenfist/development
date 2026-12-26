@@ -24,13 +24,10 @@ workflow files alone, so a reviewer confirms it instead.
   rather than open-coding the phrase match, permission lookup, reaction
   and refusal reply.
 * No caller passes `secrets: inherit`.
-* A `pr-retest.yml` copy which has not yet been deleted is still
-  measured for the fork gate: its trigger job exports
-  `pr-bot-trigger`'s `same-repo` output, and the job that needs it
-  requires that export to be `'true'` in its `if:`.
-* In `pr-re-review.yml`, the trigger job exports
-  `pr-bot-trigger`'s `same-repo` output, and the job that needs it
-  requires that export to be `'true'` in its `if:`.
+* In `pr-re-review.yml`, and in a `pr-retest.yml` copy which has not yet
+  been deleted, the trigger job exports `pr-bot-trigger`'s `same-repo`
+  output, and the job that needs it requires that export to be `'true'`
+  in its `if:`.
 * `pr-re-review.yml` confirms that the tree it checked out is the commit
   its resolve step validated, on the head fallback path as well as the
   merge path. The confirm step has no `if:`, and it is either a call to
@@ -89,9 +86,11 @@ finding for its callers.
 
 **The fork gate is stated twice.** `pr-bot-trigger` already folds its
 fork check into `authorized`, so requiring `same_repo` on the work job
-again is redundant, and required anyway: the workflow puts a pull
-request's code next to a write-scoped token, and the action is taken at `@main`, so a regression there must
-not be able to quietly widen what runs. Both halves are measured
+again is redundant, and required anyway: `pr-re-review.yml` puts a pull
+request's code next to a write-scoped token, and an undeleted
+`pr-retest.yml` dispatches against its ref with one (the two drop out
+of the measurement together). The action is taken at `@main`, so a
+regression there must not be able to quietly widen what runs. Both halves are measured
 because either alone is no gate -- without the export the `if:` reads
 an empty string and the job silently never runs. The rule covers
 every job which `needs:` the trigger job, not only the one doing the

@@ -87,9 +87,8 @@ jobs:
       #
       # The step runs only on pull_request, the one event here with a
       # pull request payload for the action to read. On any other, such
-      # as workflow_dispatch (`gh workflow run ci.yml --ref <branch>`
-      # starts one by hand), the output above falls back to 'true' and everything
-      # runs.
+      # as workflow_dispatch, which carries no pull request payload, the
+      # output above falls back to 'true' and everything runs.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         if: github.event_name == 'pull_request'
@@ -276,8 +275,7 @@ jobs:
   # workflow, so the needs list *is* the CI-passed gate.
   #
   # No event guard is needed even though this workflow also triggers on
-  # workflow_dispatch (which is how it is started by hand). The
-  # reusable workflow's own job carries
+  # workflow_dispatch. The reusable workflow's own job carries
   # `if: github.event_name == 'pull_request' && ...`, so a dispatch run
   # skips it cleanly rather than failing on a null pull request.
   #

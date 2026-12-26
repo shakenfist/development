@@ -928,56 +928,6 @@ class AutomatedReviewerTest(CheckTestCase):
             self.fixture.workflow('ci.yml', ci)
         return self.check(is_docs_only=docs_only)
 
-    #: The jobs of the retired pr-retest.yml, as an adopter which has not
-    #: deleted its copy still runs them.
-    RETIRED_RETEST = """\
-on:
-  issue_comment:
-jobs:
-  trigger-retest:
-    outputs:
-      authorized: ${{ steps.trigger.outputs.authorized }}
-      same_repo: ${{ steps.trigger.outputs.same-repo }}
-    steps:
-      - id: trigger
-        uses: shakenfist/actions/pr-bot-trigger@main
-  retest:
-    needs: trigger-retest
-    if: >-
-      needs.trigger-retest.outputs.authorized == 'true' &&
-      needs.trigger-retest.outputs.same_repo == 'true'
-    steps:
-      - run: gh workflow run functional-tests.yml
-"""
-
-    def test_a_retired_retest_workflow_is_not_a_finding(self):
-        # Adopters delete pr-retest.yml at their own pace.
-        self.assert_pass(self._check_with_retest(self.RETIRED_RETEST))
-
-    def test_a_retired_retest_workflow_without_its_fork_gate_fails(self):
-        # An undeleted copy still dispatches with a write-scoped token.
-        gate = " &&\n      needs.trigger-retest.outputs.same_repo == 'true'"
-        self.assertIn(gate, self.RETIRED_RETEST)
-        self.assert_fail(
-            self._check_with_retest(self.RETIRED_RETEST.replace(gate, '')),
-            containing='pr-retest.yml: job retest does not require '
-                       'needs.trigger-retest.outputs.same_repo')
-
-    def test_a_retired_retest_workflow_without_the_trigger_action_fails(self):
-        trigger = '        uses: shakenfist/actions/pr-bot-trigger@main\n'
-        self.assertIn(trigger, self.RETIRED_RETEST)
-        self.assert_fail(
-            self._check_with_retest(self.RETIRED_RETEST.replace(trigger, '')),
-            containing='pr-retest.yml has no shakenfist/actions/pr-bot-trigger@main step')
-
-    def _check_with_retest(self, retest):
-        self.fixture.workflows({
-            'pr-re-review.yml': template_workflow('pr-re-review.yml'),
-            'pr-retest.yml': retest,
-            'ci.yml': REVIEWER_WORKFLOW,
-        })
-        return self.check()
-
     def test_calling_the_reusable_workflow_passes(self):
         self.assert_pass(self._check(REVIEWER_WORKFLOW))
 
@@ -985,8 +935,8 @@ jobs:
         self.assert_pass(self._check(self.HAND_WRITTEN))
 
     def test_the_developer_workflow_alone_fails(self):
-        # pr-re-review.yml names the shared action. That is a maintainer asking for a review,
-        # not every pull request getting one.
+        # pr-re-review.yml names the shared action. That is a maintainer
+        # asking for a review, not every pull request getting one.
         self.assertIn(CI_REVIEW_SHARED_ACTION,
                       template_workflow('pr-re-review.yml'))
         self.assert_fail(self._check(None), containing='No automated reviewer')
@@ -1061,6 +1011,64 @@ class ForkGateAndConfirmStepTest(CheckTestCase):
 
     def test_the_template_passes(self):
         self.assert_pass(self._check())
+
+    #: The jobs of the retired pr-retest.yml, as an adopter which has not
+    #: deleted its copy still runs them.
+    RETIRED_RETEST = """\
+on:
+  issue_comment:
+jobs:
+  trigger-retest:
+    outputs:
+      authorized: ${{ steps.trigger.outputs.authorized }}
+      same_repo: ${{ steps.trigger.outputs.same-repo }}
+    steps:
+      - id: trigger
+        uses: shakenfist/actions/pr-bot-trigger@main
+  retest:
+    needs: trigger-retest
+    if: >-
+      needs.trigger-retest.outputs.authorized == 'true' &&
+      needs.trigger-retest.outputs.same_repo == 'true'
+    steps:
+      - run: gh workflow run functional-tests.yml
+"""
+
+    def test_a_retired_retest_workflow_is_not_a_finding(self):
+        # Adopters delete pr-retest.yml at their own pace.
+        self.assert_pass(self._check_with_retest(self.RETIRED_RETEST))
+
+    def test_a_retired_retest_workflow_without_its_fork_gate_fails(self):
+        # An undeleted copy still dispatches with a write-scoped token.
+        gate = " &&\n      needs.trigger-retest.outputs.same_repo == 'true'"
+        self.assertIn(gate, self.RETIRED_RETEST)
+        self.assert_fail(
+            self._check_with_retest(self.RETIRED_RETEST.replace(gate, '')),
+            containing='pr-retest.yml: job retest does not require '
+                       'needs.trigger-retest.outputs.same_repo')
+
+    def test_a_retired_retest_workflow_without_the_trigger_action_fails(self):
+        trigger = '        uses: shakenfist/actions/pr-bot-trigger@main\n'
+        self.assertIn(trigger, self.RETIRED_RETEST)
+        self.assert_fail(
+            self._check_with_retest(self.RETIRED_RETEST.replace(trigger, '')),
+            containing='pr-retest.yml has no shakenfist/actions/pr-bot-trigger@main step')
+
+    def test_a_retired_retest_workflow_without_the_same_repo_export_fails(self):
+        # The `if:` still names same_repo, but it now reads empty.
+        export = '      same_repo: ${{ steps.trigger.outputs.same-repo }}\n'
+        self.assertIn(export, self.RETIRED_RETEST)
+        self.assert_fail(
+            self._check_with_retest(self.RETIRED_RETEST.replace(export, '')),
+            containing='pr-retest.yml')
+
+    def _check_with_retest(self, retest):
+        self.fixture.workflows({
+            'pr-re-review.yml': template_workflow('pr-re-review.yml'),
+            'pr-retest.yml': retest,
+            'ci.yml': REVIEWER_WORKFLOW,
+        })
+        return self.check()
 
     def test_re_review_without_the_same_repo_export_fails(self):
         # The half the round-two review of #180 found unguarded: the

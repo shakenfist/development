@@ -80,8 +80,13 @@ Packaging first, because several checks key off the presence of
    project's real test jobs gating an `automated_reviewer` job that
    calls the reusable workflow
    `shakenfist/actions/.github/workflows/pr-auto-review.yml@main`,
-   plus the three `pr-*.yml` templates from
-   `templates/ci-review-automation/` copied verbatim.
+   plus the two `pr-*.yml` templates from
+   `templates/ci-review-automation/`: `pr-re-review.yml` verbatim, and
+   `pr-review-publish.yml` with its `workflows:` line edited, only where
+   the reviewer stages a review. Delete any `pr-retest.yml`,
+   `pr-fix-tests.yml` and `test-drift-fix.yml` the repository still
+   carries (all retired, all privileged `issue_comment` workflows), and
+   its `RETEST_WORKFLOW` repository variable.
 6. **Renovate** -- `templates/renovate/`; client/library projects use
    `rangeStrategy: "widen"` for grpc packages, applications use exact
    pins.

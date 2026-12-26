@@ -1110,5 +1110,18 @@ class LlmToolingTest(CheckTestCase):
         self.assertEqual(result['missing'], ['AGENTS.md', 'ARCHITECTURE.md'])
 
 
+class StandardsAlignmentSkillPathsTest(unittest.TestCase):
+    """The skill sends a pass to copy templates; each must exist."""
+
+    def test_every_ci_review_automation_template_it_names_exists(self):
+        skill = repo_text('.claude', 'skills', 'standards-alignment', 'SKILL.md')
+        # Only the instruction to copy: a retired name may appear in the
+        # sentence telling a pass to delete it.
+        copied = re.findall(r'`(pr-[a-z-]+\.yml)`[^.]*?(?:verbatim|edited)', skill)
+        self.assertTrue(copied, 'the skill no longer names a template to copy')
+        for name in copied:
+            repo_file('templates', 'ci-review-automation', name)
+
+
 if __name__ == '__main__':
     unittest.main()

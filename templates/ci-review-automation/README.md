@@ -43,11 +43,12 @@ fires only from a workflow on the repository's own default branch.
 **The one edit.** `workflows:` under `workflow_run` must name the
 project's own CI workflow, written literally as its `name:` is. A
 `workflow_run` trigger does not accept an expression or a variable
-there, so this cannot be moved out of the file. Nothing byte-compares a copy: no audit criterion measures this
-file yet, and nothing else holds its copies in step. A copy may also
-carry a comment written for its own repository -- naming the CI
-workflow it points at, or the local documentation -- so expect the
-`workflows:` line and its comment to differ, and nothing else. Its
+there, so this cannot be moved out of the file. Nothing byte-compares a
+copy: no audit criterion measures this file yet, and nothing else holds
+its copies in step. A copy may also carry a comment written for its own
+repository -- naming the CI workflow it points at, or the local
+documentation -- so expect the `workflows:` line and its comment to
+differ, and nothing else. Its
 Files row is written so that `template-resync` lists it as a manual
 step (a Destination cell that is not a single code span is never
 copied or compared), so resync this file by hand, keeping the
@@ -303,8 +304,9 @@ of this: that the two `pr-re-review.yml` copies stay byte-identical,
 that the resolve step is present and its output is what the checkout
 consumes, and that both copies carry the group on the gated job. It is
 the same treatment `GitHooksDisabledTest` gives `core.hooksPath`, and
-for the same reason -- a template edit which dropped the step would silently restore reviews of superseded code in
-every repository that copied it afterwards.
+for the same reason -- a template edit which dropped the step would
+silently restore reviews of superseded code in every repository that
+copied it afterwards.
 
 Two suggestions from that review were not taken. Resolving the ref on
 the `static` runner in `trigger-re-review` would free the retry budget

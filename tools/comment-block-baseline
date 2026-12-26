@@ -11,7 +11,7 @@
 # request description why it should stay that long.
 # Comments here are not preserved when the tool rewrites this file.
 
-24 24 .github/actionlint.yaml
+25 25 .github/actionlint.yaml
 74 33 .github/workflows/ci.yml
 38 20 .github/workflows/codeql-analysis.yml
 101 26 .github/workflows/consistency-audit.yml
