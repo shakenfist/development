@@ -794,6 +794,16 @@ three sentences rather than one, keeping the clause that says the
 `plan-push-audit-phase` checklist is not the instrument. Permission
 given to open 1b and all thirteen sweep pull requests in this run.
 
+*1b was done in the management session, not by a sub-agent.* The
+row asks for sonnet at low effort in a worktree. The sentence's
+wording was gated on a back brief and approved verbatim, so handing
+it to an agent buys a chance of paraphrase and nothing else; it was
+pasted here and audited here. It lands on the phase branch rather
+than a branch of its own, which is still "its own pull request
+against this repository" in the sense decision 8 means -- not a
+sweep branch, and merged before the first adopter's pull request
+opens.
+
 *1a found nothing moved and one thing wrong with the plan.* All
 fourteen audited repositories match the starting-state table on line
 count, embedded blocks, versions and missing set; `development` is
