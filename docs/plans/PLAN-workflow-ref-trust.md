@@ -344,7 +344,7 @@ Out of scope:
 | 1. Finish the inherit rollout | Complete | development 8df8179 (#209); instar bdc8905 (#617); shakenfist e4c7726 (#4404); occystrap c583d68 (#152); client-python 68f295f (#415); agent-python 4bf7763 (#148); client-python-k3s 03998e0 (#83); clingwrap 125eb20 (#141); divergulent 8a2852e (#125); library-utilities 832d82d (#67); sfui ad0d6a2 (#44) |
 | 2. Make `actions` main require a pull request | Complete | development 951fef7 (#388); development 9bd865d (#392) |
 | 3. Pin third-party actions to a sha | Complete | development 6170a78 (#406); development 528e46c (#407); development 4db8f79 (#409); development 9805498 (#429) |
-| 4. Third-party action pinning criterion | In progress | |
+| 4. Third-party action pinning criterion | In progress | development 29de88a (#439); development 63284af (#622) |
 | 5. Record the policy | Not started | |
 | 6. Shared workflows instead of copied templates | In progress | |
 | 7. Push audit | Not started | |
@@ -371,9 +371,14 @@ split.
 
 Phase 6 was planned on 2026-11-29 and runs before phases 4 and 5,
 so the order of this table is no longer the order of execution.
-Phases 4 and 5 are held: step 4a waits on `PLAN-renovate-cadence.md`
-phase 3's fleet sweep plus two weeks, and phase 5's step 5a cites
-the specification 4a writes, so it cannot land first either. Phase 6
+Phases 4 and 5 were both held when phase 6 was planned: step 4a
+waited on `PLAN-renovate-cadence.md` phase 3's fleet sweep plus two
+weeks, and phase 5's step 5a cites the specification 4a writes, so
+it could not land first either. **Both holds are spent.** 4a's
+expired on 2026-12-14 and the criterion merged on 2026-12-23
+(`63284af`, #622), which released phase 5 in the same stroke. Phase
+4 stays `In progress` for step 4b, which is dated on or after
+2027-02-01. Phase 6
 depends only on phase 2, which is complete. The numbers are not
 reshuffled to match, for the reason phase 6's decision 1 gives: they
 are cited from commits, pull requests and `plan-blockers` notes that
@@ -2564,6 +2569,23 @@ the better precedent to copy.
    `minimumReleaseAge` can hold the pin past the window and the
    January pull requests are a prediction rather than a fact.
 
+   **Outcome, recorded 2026-12-26.** The gate was not kept. #622
+   merged on 2026-12-23 carrying the criterion, although its own
+   body asked for the January window first, and the criterion has no
+   dormancy switch, so the weekly audit of 2026-12-27 18:00 UTC was
+   due to file the issues this decision existed to prevent. The
+   operator was asked and **chose to accept them**, taking the third
+   way out above rather than reverting the registration. 13
+   repositories failed a re-probe on 2026-12-26, not 14: divergulent
+   pinned itself in the interval. The count is therefore 13 issues,
+   accepted knowingly, and the asymmetry this decision rested on was
+   resolved the other way by the person who owns both sides of it.
+   What this costs is phase 4's definition-of-done item that every
+   failing repository have a pin pull request open or merged on the
+   day 4a merges: it was not met, and it can no longer be met
+   literally, so step 4b and the first scheduled audit's reported
+   count are what remain of this phase.
+
 **Why a phase of its own.** Split out of phase 3 on 2026-11-21,
 reversing that phase's back brief answer, so that phase 3 closes on
 what it landed instead of staying open for weeks behind another
@@ -2587,7 +2609,8 @@ question 4 and which nothing could shorten. Out: everything phase
 
 - 2026-12-23 (AEDT). Back brief gate 1 answered yes: a new
   `action_pinning` family module, as decision 1 set out, with no
-  ratchet baseline moved. Gate 2 is not yet due -- it gates the merge.
+  ratchet baseline moved. Gate 2 gated the merge and was not taken:
+  see decision 4's outcome.
   Step 4a ran as briefed, at medium effort on sonnet, in the worktree
   `development-wt-wrt-phase-04`. **Step 4b did not run and could not**:
   it is dated on or after 2027-02-01, so this phase stays
