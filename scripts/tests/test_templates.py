@@ -37,8 +37,8 @@ TEMPLATES = os.path.join(REPO_ROOT, 'templates')
 #: shakenfist/actions" does not identify a stub on its own: a template
 #: can call the pr-bot-trigger composite action while delegating its
 #: actual work to a local workflow, and would satisfy a looser predicate
-#: while being a full copy. Naming the callee also means a conversion that silently
-#: re-points at a different action fails here.
+#: while being a full copy. Naming the callee also means a conversion
+#: that silently re-points at a different action fails here.
 CONVERTED_TEMPLATES = {
     'mermaid-lint/mermaid-lint.yml':
         'shakenfist/actions/mermaid-lint@main',

@@ -50,8 +50,8 @@ def template_workflow(wf):
 # The automatic reviewer a compliant deployment adds to its own CI, as
 # templates/ci-review-automation/README.md gives it. It is not a
 # template file -- the needs: list differs per project -- so the
-# fixtures carry this copy. Without it a repository holding only the
-# two developer workflows is one with no automatic reviewer, which the
+# fixtures carry this copy. Without it a repository holding only
+# pr-re-review.yml is one with no automatic reviewer, which the
 # criterion fails.
 REVIEWER_WORKFLOW = (
     'jobs:\n'
@@ -1060,7 +1060,8 @@ jobs:
         self.assertIn(export, self.RETIRED_RETEST)
         self.assert_fail(
             self._check_with_retest(self.RETIRED_RETEST.replace(export, '')),
-            containing='pr-retest.yml')
+            containing="pr-retest.yml: job trigger-retest does not export "
+                       "pr-bot-trigger's same-repo output")
 
     def _check_with_retest(self, retest):
         self.fixture.workflows({

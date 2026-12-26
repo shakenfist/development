@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import docs_content  # noqa: E402
 from audit.checks import llm_docs as llm_docs_module  # noqa: E402
-from tests.base import CheckTestCase, repo_file, repo_text  # noqa: E402
+from tests.base import REPO_ROOT, CheckTestCase, repo_file, repo_text  # noqa: E402
 
 
 class ReadmeStructureTest(CheckTestCase):
@@ -1115,12 +1115,16 @@ class StandardsAlignmentSkillPathsTest(unittest.TestCase):
 
     def test_every_ci_review_automation_template_it_names_exists(self):
         skill = repo_text('.claude', 'skills', 'standards-alignment', 'SKILL.md')
-        # Only the instruction to copy: a retired name may appear in the
-        # sentence telling a pass to delete it.
-        copied = re.findall(r'`(pr-[a-z-]+\.yml)`[^.]*?(?:verbatim|edited)', skill)
+        # Only the instruction to copy: a retired name appears in the
+        # sentence telling a pass to delete it, which follows.
+        self.assertEqual(skill.count('Delete any'), 1, 'the skill\'s delete sentence moved')
+        copy_part = skill.split('Delete any')[0]
+        copied = re.findall(r'`(pr-[a-z-]+\.yml)`[^.]*?(?:verbatim|edited)', copy_part)
         self.assertTrue(copied, 'the skill no longer names a template to copy')
         for name in copied:
-            repo_file('templates', 'ci-review-automation', name)
+            path = os.path.join(REPO_ROOT, 'templates', 'ci-review-automation', name)
+            self.assertTrue(os.path.exists(path), 'the skill tells a pass to copy '
+                            'templates/ci-review-automation/%s, which does not exist' % name)
 
 
 if __name__ == '__main__':

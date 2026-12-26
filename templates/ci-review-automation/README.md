@@ -526,9 +526,9 @@ Three details specific to reusable workflows:
   no issues, and it posts its review and its explanatory comments
   through the pull request, which `pull-requests: write` covers. A
   caller still granting `issues: write` is unaffected, since the
-  reusable workflow narrows what it is given. The two developer
-  workflows in this directory keep it, because `pr-bot-trigger`
-  reacts to the triggering comment, and that is an Issues write.
+  reusable workflow narrows what it is given. `pr-re-review.yml`
+  keeps it, because `pr-bot-trigger` reacts to the triggering
+  comment, and that is an Issues write.
 * The calling job cannot set `runs-on:` or `timeout-minutes:`; both
   are defined inside the reusable workflow.
 * Do **not** add `secrets: inherit`. Nothing in the reviewer chain
