@@ -178,11 +178,12 @@ issue per repository, each closed by a verbatim copy and naming the
 file to copy it from; the `standards-alignment` skill covers the fix.
 Opening pull requests from the enforcing branch instead would put that
 branch's own push audit in the position of auditing nine repositories'
-diffs. A plan that sweeps rather than waits is the exception. Every
-landing is audited in its own pull request with the receiving
-repository's own `PUSH-AUDIT.md`, the audit range set to that pull
-request's merge commit, read against its first parent (`AUDIT_RANGE`,
-where the runbook carries that variable), so the enforcing branch's own
+diffs. A plan may sweep rather than wait where the repositories are already
+non-compliant on the next run, and only if every landing is audited in
+its own pull request with the receiving repository's own
+`PUSH-AUDIT.md`, the audit range set to the default branch against the
+landing branch's head before it merges (`AUDIT_RANGE`, where the
+runbook carries that variable), so the enforcing branch's own
 push audit cites those verdicts instead of auditing a dozen other
 repositories' diffs. The checklist in `plan-push-audit-phase` is not
 the instrument: it is written for a repository that has no runbook.

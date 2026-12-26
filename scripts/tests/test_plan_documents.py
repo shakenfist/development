@@ -929,6 +929,20 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
         self.assertIn('audit found nothing', passage)
         self.assertIn('while the audit phase was still in review', passage)
 
+    SWEEP_ANCHOR = 'Nothing sweeps the fleet afterwards'
+    SWEEP_CHARS = 1500
+
+    def test_the_sweep_exception_is_stated_once_with_its_conditions(self):
+        readme = repo_text('templates', 'shared-blocks', 'README.md')
+        flat = ' '.join(readme.split())
+        self.assertEqual(1, flat.count(self.SWEEP_ANCHOR))
+        start = anchored(self, flat, self.SWEEP_ANCHOR,
+                         'templates/shared-blocks/README.md')
+        passage = flat[start:start + self.SWEEP_CHARS]
+        self.assertIn('A plan may sweep rather than wait', passage)
+        self.assertIn("receiving repository's own `PUSH-AUDIT.md`", passage)
+        self.assertIn('checklist in `plan-push-audit-phase` is not', passage)
+
     def test_the_condition_is_the_one_the_block_states(self):
         """The summary's carrier test is the block's, not a paraphrase.
 
