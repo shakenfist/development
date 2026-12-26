@@ -179,16 +179,17 @@ file to copy it from; the `standards-alignment` skill covers the fix.
 Opening pull requests from the enforcing branch instead would put that
 branch's own push audit in the position of auditing nine repositories'
 diffs. A plan may sweep rather than wait where the repositories
-are already non-compliant on the next run, and only if every landing
-is audited in its own pull request with the receiving repository's
-own `PUSH-AUDIT.md`, the audit range set to the fetched default branch (`origin/<default-branch>`)
-against the landing branch's head before it merges (`AUDIT_RANGE`, where the
-runbook carries that variable), so the enforcing branch's own push
-audit cites those verdicts instead of auditing a dozen other
-repositories' diffs. The checklist in `plan-push-audit-phase` is not
-the instrument where the repository has a runbook: it is written for
-one that has none, and applies only where the sweep is itself
-creating the runbook.
+are already non-compliant on the next run. Each landing must be
+audited in its own pull request with the receiving repository's own
+`PUSH-AUDIT.md`, against the fetched default branch
+(`origin/<default-branch>`), before it merges; where the runbook
+carries an `AUDIT_RANGE` variable, set it to that range.
+
+The enforcing branch's own push audit then cites those verdicts
+instead of auditing a dozen other repositories' diffs. The checklist
+in `plan-push-audit-phase` is not the instrument where the repository
+has a runbook: it is written for one that has none, and applies only
+where the sweep is itself creating the runbook.
 
 ## Blocks required in MERGE-TEMPLATE.md
 

@@ -944,8 +944,12 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
     def test_the_sweep_exception_is_stated_once_with_its_conditions(self):
         readme = repo_text('templates', 'shared-blocks', 'README.md')
         flat = ' '.join(readme.split())
-        self.assertEqual(1, flat.count(self.SWEEP_ANCHOR))
-        self.assertEqual(1, flat.count(self.SWEEP_CLAUSE))
+        self.assertEqual(
+            1, flat.count(self.SWEEP_ANCHOR),
+            f'templates/shared-blocks/README.md must state {self.SWEEP_ANCHOR!r} exactly once')
+        self.assertEqual(
+            1, flat.count(self.SWEEP_CLAUSE),
+            f'templates/shared-blocks/README.md must state {self.SWEEP_CLAUSE!r} exactly once')
         start = anchored(self, flat, self.SWEEP_ANCHOR,
                          'templates/shared-blocks/README.md')
         end = anchored(self, flat, self.SWEEP_END,
