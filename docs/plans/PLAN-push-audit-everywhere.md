@@ -486,7 +486,7 @@ directly follows.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. Sync the thirteen existing runbooks | Not started | |
+| 1. Sync the thirteen existing runbooks | In progress | Landing table in phase 1 |
 | 2. Promote the structural prose into shared blocks | Not started | |
 | 3. Skeletons and mechanical appendices | Not started | |
 | 4. Flip the criterion | Not started | |
@@ -543,7 +543,7 @@ start until 2d has merged.
    same week makes one queue out of two unrelated failures. This
    accepts two sweeps of the same fourteen repositories, phase 1 and
    2d, roughly thirty-six cross-repository pull requests in all with
-   phase 5: folding 1b/1c into 2d would halve the churn but leave
+   phase 5: folding 1c/1d into 2d would halve the churn but leave
    thirteen red runbooks red until phase 2 finishes, and those
    repositories are already failing on a rule they were told about.
 6. **`push-audit`'s issue title does not change.** It is the
@@ -579,18 +579,255 @@ start until 2d has merged.
 
 ### Phase 1: Sync the thirteen existing runbooks
 
+Planned at medium effort. A documentation sweep with a worked
+example already in the tree is what this repository's
+planning-effort note calls medium, and nothing in the phase changes
+what a criterion means or reaches `audit-manage-issues.py` other
+than to read its `--dry-run` output.
+
+**What the survey found (2026-12-26), and the three things it
+changes.** The fleet measurement holds: the twelve are the twelve,
+`divergulent` needs `evidence-controls` and `source-file-size` v3,
+and `development` comes back with nothing missing and nothing
+stale, which is the positive control this phase asked for. The step
+mechanics are where it fails, and the corrections are made here
+rather than carried.
+
+* **The five-item floor was the wrong instrument.** The steps cited
+  the checklist in `plan-push-audit-phase` v5, but that checklist
+  sits under "A repository with no `PUSH-AUDIT.md` still carries
+  the phase"
+  (`templates/shared-blocks/plan-push-audit-phase.md:67`), and the
+  same paragraph says not to borrow another repository's runbook
+  (`:75`). All thirteen targets have a runbook. What governs them
+  is `:40`: a phase landing in another repository "is audited
+  against that repository's default branch, as part of the pull
+  request that lands it". The instrument is that repository's own
+  `PUSH-AUDIT.md`. The error was not confined to the steps -- the
+  sentence they were told to land in
+  `templates/shared-blocks/README.md` repeated it, and decision 8
+  rests on that sentence -- so the steps and the sentence they
+  dictate are both corrected, and decision 1 below says what
+  replaces it.
+* **Only one of the four new blocks is a documentation block.**
+  `docs/audits/push-audit.md:11-16` puts `readme-discipline`,
+  `llm-doc-discipline`, `diagram-discipline`,
+  `reading-guide-discipline` and `plan-phase-references` in the
+  documentation-review section; of the four this phase adds, only
+  `reading-guide-discipline` is among them. `log-context` belongs
+  in the code-quality section (`:34`), `test-tooling-separation`
+  beside `functional-test-coverage` (`:46`), `evidence-controls`
+  beside that (`:51`). The brief said "the three documentation
+  blocks", which would have filed a code-quality or test block
+  under documentation review in twelve repositories at once.
+* **The old 1d's verdict was unreachable.** Neither script takes a
+  per-check filter: `audit-check.py` accepts `--repo-path`,
+  `--repo-name` and `--github-org`, `audit-manage-issues.py`
+  accepts `--results-dir` and `--dry-run`, and nothing else. A dry
+  run therefore reports every criterion, which across the fourteen
+  today is seventy-four issue creations, almost none of them this
+  phase's. "The only issue movement is closures" is unreachable for
+  any phase in any plan. 1e asks the answerable question instead.
+
+Four smaller corrections, each carried into the briefs:
+
+* **Fifteen repositories carry a `PUSH-AUDIT.md`; fourteen are
+  audited for it.** `shakenfist/images` has one, and is narrowed to
+  `eol-distro` and `security-policy`
+  (`scripts/audit/repo.py:146-148`), so `push-audit` never runs
+  against it. 1a now names it, because a measurement that finds
+  fifteen files where the plan says fourteen reads as a broken
+  measurement rather than as an out-of-scope repository.
+* **`sfui` has no test-review section.** Its wave-2 subsections are
+  `Design-system conformance`, `Code quality` and `Documentation
+  review`, and `functional-test-coverage` sits inside Code quality.
+  Decision 3 rules on where its two test blocks go.
+* **`instar` has an open pull request on the same file.**
+  instar#1193, "Re-sync the source size ratchet from its
+  template.", replaces `source-file-size` v2 with v3 and rewrites
+  the prose around it. Decision 4 sequences around it.
+* **Surrounding prose contradicts the v3 block in two
+  repositories.** `andris` `PUSH-AUDIT.md:105-108` and `teneral`
+  `:124-127` still state the v2 rule, that a file over 1,500 lines
+  "may not grow without a stated reason", where v3 is the entry
+  plus 5% against a reviewed baseline. The instruction not to touch
+  surrounding prose would have left each of those repositories
+  asserting both rules on one page; decision 5 narrows it.
+
+**Starting state, measured on each default branch on 2026-12-26.**
+This is the record 1a was written to gather. It is here instead, so
+1a verifies it against the remote and reports what has moved --
+cheaper than gathering it twice, and a verification has a failure
+mode a measurement does not. `base10` is `comment-proportion` v2,
+`source-file-size` v2, `plan-references-in-code` v1,
+`python-version-discipline` v1, `functional-test-coverage` v1,
+`readme-discipline` v2, `llm-doc-discipline` v1,
+`diagram-discipline` v1, `plan-phase-references` v1 and
+`path-traversal-review` v1. "The four" is `log-context`,
+`reading-guide-discipline`, `test-tooling-separation` and
+`evidence-controls`. Line counts are whole-file, with the lines
+inside markers in brackets.
+
+| Repository | Lines | Blocks embedded | Missing | Stale |
+|---|---|---|---|---|
+| actions | 785 (290) | base10 | the four | `source-file-size` v2 |
+| andris | 689 (290) | base10 | the four | `source-file-size` v2 |
+| client-python-k3s | 410 (290) | base10 | the four | `source-file-size` v2 |
+| development | 906 (398) | all 14, current | none | none |
+| divergulent | 854 (370) | base10 and three of the four | `evidence-controls` | `source-file-size` v2 |
+| hunkydory | 610 (290) | base10 | the four | `source-file-size` v2 |
+| instar | 886 (290) | base10 | the four | `source-file-size` v2 (instar#1193 open) |
+| kerbside | 734 (290) | base10 | the four | `source-file-size` v2 |
+| occystrap | 368 (290) | base10 | the four | `source-file-size` v2 |
+| ryll | 877 (290) | base10 | the four | `source-file-size` v2 |
+| sfui | 426 (290) | base10 | the four | `source-file-size` v2 |
+| shakenfist | 781 (290) | base10 | the four | `source-file-size` v2 |
+| teneral | 798 (270) | base10, two at v1 | the four | `comment-proportion` v1, `source-file-size` v2, `readme-discipline` v1 |
+| uncalibrated-sextant | 604 (290) | base10 | the four | `source-file-size` v2 |
+| *images (not audited)* | *2912 (270)* | *base10, two at v1* | *the four* | *three, as teneral* |
+
+No block carries wording drift at the version it claims, so this
+phase adds and replaces blocks and repairs nothing in place.
+
+**Decisions.**
+
+1. **Each landing is audited with that repository's own
+   `PUSH-AUDIT.md`, not with the five-item floor.** `AUDIT_RANGE`
+   is set to the pull request's merge commit, read against its
+   first parent, and the verdict goes in the landing table below.
+   For a diff that touches only markdown between block markers most
+   of wave 1 is a no-op, and saying so is a verdict; the judgment
+   waves are the ones with anything to answer. The sentence 1b
+   lands in `templates/shared-blocks/README.md` says this, not the
+   floor.
+2. **The README sentence is its own step and its own pull request,
+   landing before any sweep opens.** It was bundled into the step
+   that also opens twelve cross-repository pull requests, and that
+   overloading is why the plan cited two different owners for it
+   through four review rounds. 1b is now that sentence and nothing
+   else; 1c sweeps the twelve. The cross-references elsewhere in
+   this plan were corrected with the split.
+3. **`sfui` gains no test-review section.** Its two test blocks go
+   beside `functional-test-coverage` where that block actually is,
+   inside `### Code quality`. The criterion's operative words are
+   "beside `functional-test-coverage`" and "beside
+   `test-tooling-separation`", it does not read section headings at
+   all, and giving `sfui` a test-review section means moving
+   `functional-test-coverage` and the prose around it -- a
+   restructuring this phase forbids itself, in the one repository
+   whose runbook is least like the rest. Whether `sfui` should have
+   a test-review section is a real question and it is recorded as
+   future work, not answered by a sweep.
+4. **`instar` is swept last.** Its pull request opens only after
+   instar#1193 merges, and then adds the four blocks alone, because
+   #1193 brings `source-file-size` v3 and repairs the v2 prose. If
+   #1193 is closed unmerged, `instar` takes the same change as the
+   other eleven. If it is still open when the other eleven have
+   landed, `instar` waits: two pull requests editing the same
+   region of one file to the same end is a conflict bought for
+   nothing.
+5. **Prose that states a rule the new block contradicts is
+   corrected in the same pull request.** This narrows "do not
+   reflow or rewrite any surrounding prose", which is otherwise
+   right: the exception is the sentence, not the paragraph, and
+   only where the prose states a superseded rule rather than merely
+   sitting near one. Two repositories qualify today, `andris` and
+   `teneral`, and 1a reports any third.
+6. **Each pull request closes its own repository's `push-audit`
+   issue if one is open by then, and says nothing about it if not.**
+   The scheduled run is `0 18 * * 0`; the last was 2026-12-20, so
+   the next is Sunday 2026-12-27 and it will file about twelve of
+   these before the sweep lands. Phase 1 does not race it. This is
+   the same shape decision 8 gives phase 5, and the issues are the
+   queue rather than the mechanism.
+7. **`images` is recorded by name as out of scope.** An unexplained
+   fifteenth runbook is the kind of thing a later reader fixes.
+
+**Back brief gate.** Before 1b opens, propose the exact wording of
+the `templates/shared-blocks/README.md` sentence and wait. It is
+one sentence, it is cheap to propose and expensive to redo once
+twelve pull requests cite it, and the plan has already recorded the
+wrong justification for it once.
+
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 1a | low | sonnet | none | Record the starting state so phase 7 can check it. For each of the fourteen repositories with a `PUSH-AUDIT.md`, on its default branch, record the file's line count, the count of lines inside shared-block markers, every embedded block name and version, and which of `PUSH_AUDIT_BLOCKS` is missing. Write the table into this phase's execution notes. Do not fix anything. The positive control for the "all current" verdict is `development`, which must come back with nothing missing and nothing stale; if every repository comes back clean the measurement is wrong, because four blocks became required after the last audit run. |
-| 1b | medium | sonnet | worktree | Copy the blocks by hand between the existing markers -- `template-resync` refuses `shared-blocks` ("no Files table"), as PLAN-comment-discipline.md records and its decision 2 worked around for `actions` -- one worktree and one pull request per repository, for the twelve four-block-stale repositories, which are not the twelve wave runbooks of 2a: `actions`, `andris`, `client-python-k3s`, `hunkydory`, `instar`, `kerbside`, `occystrap`, `ryll`, `sfui`, `shakenfist`, `teneral`, `uncalibrated-sextant`. Each pull request adds `log-context`, `reading-guide-discipline`, `test-tooling-separation` and `evidence-controls` verbatim from `templates/shared-blocks/`, and replaces `source-file-size` v2 with v3. Place each block in the section `docs/audits/push-audit.md` names for it -- the three documentation blocks in the documentation-review section, `log-context` and the code-quality blocks in the code-quality section, `test-tooling-separation` and `evidence-controls` in the test-review section beside `functional-test-coverage` -- not in a pile at the end. `teneral` additionally takes `comment-proportion` v2 and `readme-discipline` v2, and its pull request body closes shakenfist/teneral#29. Do not reflow or rewrite any surrounding prose: a diff that touches only the blocks is one a human can check against the canonical copies. **This step owns the shared-blocks README exception, and nothing else does.** Before the first of the twelve pull requests opens, land one sentence in `templates/shared-blocks/README.md` amending its 'Nothing sweeps the fleet afterwards' paragraph with the exception (a change that sweeps rather than waits has every landing audited in its own pull request under the `plan-push-audit-phase` floor, which is what makes the enforcing branch's own audit a citation rather than nine diffs). That sentence is a thirteenth pull request, against this repository, not a thirteenth adopter: it is not one of the twelve and does not carry a block copy. Audit this landing against the repository's default branch in its own pull request, under the five-item floor in `plan-push-audit-phase`, and record the verdict in this plan's execution notes. |
-| 1c | medium | sonnet | worktree | The same for `divergulent`, which needs `evidence-controls` and `source-file-size` v3 only. Separate step because its runbook already carries thirteen blocks and a bulk edit written for the twelve four-block-stale repositories would add blocks it has. Audit this landing against the repository's default branch in its own pull request, under the five-item floor in `plan-push-audit-phase`, and record the verdict in this plan's execution notes. |
-| 1d | low | sonnet | none | Confirm with `python3 scripts/audit-check.py` against fresh clones that all fourteen now pass `push-audit`, and with `audit-manage-issues.py --dry-run` that the only issue movement is closures. Record the verdicts. This step runs after 1b and 1c have all merged, not before. |
+| 1a | low | sonnet | none | Verify the starting-state table in this section against each repository's default branch, rather than gathering it afresh: for each of the fourteen audited repositories confirm the whole-file line count, every embedded block name and version, and which of `PUSH_AUDIT_BLOCKS` is absent. Report what has moved since 2026-12-26 and nothing else. The positive control is `development`, which must come back with nothing missing and nothing stale; if every repository comes back clean the verification is wrong, because `log-context` and `reading-guide-discipline` became required on 2026-12-23, `test-tooling-separation` on 2026-12-24 and `evidence-controls` on 2026-12-25 (`docs/audits/push-audit.md:139-181`). `shakenfist/images` also carries a `PUSH-AUDIT.md` and is not one of the fourteen: `scripts/audit/repo.py:146-148` narrows it to `eol-distro` and `security-policy`, so `push-audit` never runs against it -- record it as out of scope and do not sync it. Also grep each of the fourteen for prose stating the superseded source-file-size rule ("may not grow without a stated reason", or any sentence asserting a 1,500-line ceiling without the 5% headroom or the reviewed baseline) and name every hit with its line, so decision 5's exception is applied from a list rather than from whatever a sweeping agent happens to notice. Do not fix anything. |
+| 1b | low | sonnet | worktree | One sentence, one pull request, against this repository, before any sweep opens. `templates/shared-blocks/README.md:175-180` says nothing sweeps the fleet afterwards; amend that paragraph with the exception this plan takes, which is that a change sweeping rather than waiting has every landing audited in its own pull request **with the receiving repository's own `PUSH-AUDIT.md`**, `AUDIT_RANGE` set to the merge commit. Do **not** write "under the `plan-push-audit-phase` floor": that checklist is for a repository with no runbook (`templates/shared-blocks/plan-push-audit-phase.md:67`, and `:75` forbids borrowing another repository's), and every repository this plan sweeps has one. This step owns that sentence and nothing else does; it carries no block copy and is not one of the twelve. The wording is gated on a back brief, so propose it and wait. Audit this landing with this repository's own `PUSH-AUDIT.md` in its own pull request and record the verdict in the landing table below. |
+| 1c | medium | sonnet | worktree | Copy the blocks by hand between the existing markers -- `template-resync` refuses `shared-blocks` ("the README has no Files table, so it is not a template of whole files to copy", `~/bin/template-resync:177`), as `PLAN-comment-discipline.md:1414` records and its decision 2 (`:1468`) worked around for `actions` -- one worktree and one pull request per repository, for all twelve four-block-stale repositories: `actions`, `andris`, `client-python-k3s`, `hunkydory`, `instar`, `kerbside`, `occystrap`, `ryll`, `sfui`, `shakenfist`, `teneral`, `uncalibrated-sextant`. These are **not** the twelve wave runbooks of 2a. Open eleven of them in any order; `instar` is this step's twelfth and last pull request, sequenced by decision 4 and carrying only the four blocks. Each pull request adds `log-context`, `reading-guide-discipline`, `test-tooling-separation` and `evidence-controls` verbatim from `templates/shared-blocks/`, and replaces `source-file-size` v2 with v3. Placement, from `docs/audits/push-audit.md`: `reading-guide-discipline` is the only one of the four that is a documentation block and goes in the documentation-review section (`:11-16`); `log-context` goes in the code-quality section beside `comment-proportion` and `source-file-size` (`:34`); `test-tooling-separation` goes beside `functional-test-coverage` (`:46`) and `evidence-controls` beside `test-tooling-separation` (`:51`). The destination headings differ by repository and the criterion does not read them, so find `functional-test-coverage`'s own marker and work outwards from it rather than matching a heading name: nine of these use numbered wave subsections (`### 2a. Code quality`, `### 2b. Test review`, `### 2c. Documentation review`), `client-python-k3s` and `occystrap` have no waves (`## Code quality`, `## Tests`, `## Documentation`), and `sfui` has no test-review section at all -- per decision 3 its two test blocks go beside `functional-test-coverage` inside `### Code quality`, and no section is created. Do not pile the blocks at the end and do not reflow or rewrite surrounding prose, with decision 5's one exception: where a sentence states the superseded size rule, from 1a's list, correct that sentence. `teneral` additionally takes `comment-proportion` v2 and `readme-discipline` v2, and its pull request body closes shakenfist/teneral#29. Each pull request closes its own repository's open `Consistency: Pre-push audit file` issue if one exists by then (decision 6). Before opening each, check every copied block is byte-identical to its canonical copy rather than trusting the paste. Audit each landing with that repository's own `PUSH-AUDIT.md` against its default branch, in that pull request, `AUDIT_RANGE` set to the merge commit read against its first parent, and record each verdict in the landing table. |
+| 1d | medium | sonnet | worktree | The same for `divergulent`, which needs `evidence-controls` and `source-file-size` v3 only. Separate step because its runbook already carries thirteen blocks and an edit written for the four-block-stale repositories would add blocks it has. `evidence-controls` goes in `### 2b. Test review`, beside `test-tooling-separation`. Audit the landing as 1c does and record the verdict. |
+| 1e | low | sonnet | none | Runs only after 1b, 1c and 1d have all merged, including `instar`. Clone each of the fourteen audited repositories fresh at its default branch -- `main` for `actions` and `development`, `develop` for the other twelve -- and for each run `python3 scripts/audit-check.py --repo-path <clone> --repo-name <name> > <results>/<name>.json`, then `python3 scripts/audit-manage-issues.py --results-dir <results> --dry-run`. Neither script takes a per-check filter, so the dry run reports every criterion and most of its output is nothing to do with this phase: the question to answer is **whether any `push-audit` line is a creation or an update**, and the verdict is that every `push-audit` line is a closure or absent. Do not assert anything about the other criteria's lines beyond recording the count, and do not act on them. Then check, by script rather than by eye, that every block embedded in all fourteen runbooks is byte-identical to its canonical copy in `templates/shared-blocks/`, and grep all fourteen for surviving prose stating the superseded size rule. Record all four verdicts in this section. |
+
+**Landing table.** Phase 1's `Merged` cell points here, per the
+sweep-phase note above. One row per pull request, filled as each
+merges.
+
+| Step | Repository | Merge commit | Pull request | Audit verdict |
+|---|---|---|---|---|
+| 1b | development | | | |
+| 1c | actions | | | |
+| 1c | andris | | | |
+| 1c | client-python-k3s | | | |
+| 1c | hunkydory | | | |
+| 1c | instar | | | |
+| 1c | kerbside | | | |
+| 1c | occystrap | | | |
+| 1c | ryll | | | |
+| 1c | sfui | | | |
+| 1c | shakenfist | | | |
+| 1c | teneral | | | |
+| 1c | uncalibrated-sextant | | | |
+| 1d | divergulent | | | |
+
+**Definition of done.**
+
+1. `python3 scripts/audit-check.py --repo-path <clone> --repo-name
+   <name>` reports `push-audit` as `pass` for all fourteen audited
+   repositories, run against clones freshly made from their default
+   branches.
+2. Every block embedded in those fourteen runbooks is byte-identical
+   to its canonical copy in `templates/shared-blocks/`, checked by a
+   script whose output is recorded, not by reading the diffs.
+3. `audit-manage-issues.py --results-dir <results> --dry-run` over
+   those results contains no `push-audit` creation and no
+   `push-audit` update. Lines for other criteria are counted and
+   ignored.
+4. shakenfist/teneral#29 is closed, and every other
+   `Consistency: Pre-push audit file` issue open in the fleet at the
+   time 1c ran is closed by the pull request for its repository.
+5. `grep` for the superseded size rule across all fourteen runbooks
+   returns nothing: no runbook asserts both a bare 1,500-line
+   ceiling and the v3 headroom rule.
+6. `templates/shared-blocks/README.md` contains the exception
+   sentence exactly once, inside the "Nothing sweeps the fleet
+   afterwards" paragraph, and that sentence does not mention the
+   `plan-push-audit-phase` floor.
+7. The landing table above has a merge commit, a pull request number
+   and an audit verdict in every row, which is what phase 7 reads
+   instead of re-running fourteen audits.
+
+**The risk.** The way this phase fails is by pasting a block into
+the wrong place in eleven repositories at once, or by pasting a
+copy that is not quite canonical, and then having the criterion
+pass anyway -- it checks the marker name and version, not the body
+or the section. Both failures are therefore invisible to the very
+check this phase exists to satisfy, and the tripwire that would
+catch the body (development#518) is not built until phase 2c and
+covers only this repository. The mitigations are in the briefs and
+in the definition of done rather than in the criterion: 1c works
+outwards from `functional-test-coverage`'s marker instead of
+matching a heading, and 1e compares every embedded block against
+its canonical copy by script across all fourteen. The second
+risk is smaller and worth naming: twelve pull requests opened in
+one afternoon against repositories other people are working in.
+1a reports what each default branch has done since the measurement,
+and the survey found only `instar` with an open change to the same
+file.
 
 ### Phase 2: Promote the structural prose into shared blocks
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 2a | high | opus | none | Read all twelve wave runbooks -- `actions`, `andris`, `development`, `divergulent`, `hunkydory`, `instar`, `kerbside`, `ryll`, `sfui`, `shakenfist`, `teneral`, `uncalibrated-sextant`, which is **not** the twelve four-block-stale repositories 1b sweeps -- and find the prose that is genuinely common: the "How to use this template" and "Two ways this runbook is invoked" preambles, the wave definitions, and the management-session checklist. Produce a diff-backed report saying, for each candidate, how many of the twelve wave runbooks carry it, how far the wordings have already diverged, and whether the divergence is project-specific content or drift. A candidate only becomes a block if the divergence is drift. Do not write any block yet; this step decides what phase 2b writes, and getting it wrong freezes the wrong wording into fourteen repositories. |
+| 2a | high | opus | none | Read all twelve wave runbooks -- `actions`, `andris`, `development`, `divergulent`, `hunkydory`, `instar`, `kerbside`, `ryll`, `sfui`, `shakenfist`, `teneral`, `uncalibrated-sextant`, which is **not** the twelve four-block-stale repositories 1c and 1d sweep -- and find the prose that is genuinely common: the "How to use this template" and "Two ways this runbook is invoked" preambles, the wave definitions, and the management-session checklist. Produce a diff-backed report saying, for each candidate, how many of the twelve wave runbooks carry it, how far the wordings have already diverged, and whether the divergence is project-specific content or drift. A candidate only becomes a block if the divergence is drift. Do not write any block yet; this step decides what phase 2b writes, and getting it wrong freezes the wrong wording into fourteen repositories. |
 | 2b | high | opus | none | Write the blocks 2a justifies -- expected to be `push-audit-invocation`, `push-audit-waves` and `push-audit-management-checklist`, but 2a's report governs the list and the names. Each goes in `templates/shared-blocks/<name>.md` at v1, wrapped at 70 columns or fewer as the block README requires, markers included and filename matching the block name. Add to `PUSH_AUDIT_BLOCKS` in `scripts/audit/checks/plans.py` only the blocks that are unconditional (`push-audit-invocation` plausibly is): that list is flat and `PushAudit.run()` hands it to `validate_shared_blocks` for every repository, and there is no per-repository requirement mechanism. Wave-shaped blocks (`push-audit-waves`, `push-audit-management-checklist`) are written and offered in the wave skeleton but are not *required* (not added to `PUSH_AUDIT_BLOCKS`), because that would fail the flat pair for lacking a wave; they are still version-checked wherever embedded; building conditional requirement would be a new concept in the criterion and is out of scope. Each block added to the list goes **and** to the required-block list in `templates/shared-blocks/README.md` and to `docs/audits/push-audit.md`, because a block required by the check but absent from its spec page files a fleet issue naming something the page never mentions, and a test asserts the two agree. Add a *Recently enforced* entry to `docs/audits/push-audit.md` dated the day the phase lands, saying every other repository with a runbook is non-compliant from the next run and the fix is a verbatim copy. Commit order within the branch: canonical block, then this repository's embedded copy, then the `PUSH_AUDIT_BLOCKS` entry. Embed each new required block in this repository's own `PUSH-AUDIT.md`, in the section `docs/audits/push-audit.md` names for it, in the same pull request -- the same rule 2d applies to the fleet -- so this repository does not fail its own criterion between 2b and 2d. Add a fixture attribute and a tuple entry in `PushAuditTest.setUp` for each block added to `PUSH_AUDIT_BLOCKS`, and no fixture for the wave blocks, because `test_the_fixture_covers_every_required_block` compares the fixture directory with `PUSH_AUDIT_BLOCKS` for exact equality. Extend `scripts/tests/test_plans.py` with a case per new required block, Nothing today guards a spelled-out count for this set: `templates/shared-blocks/README.md` lists the fourteen names in one bullet without counting them, and the only counting test, `MergeProcessRequiredBlocksTest.test_merge_process_blocks_are_listed_and_counted_in_both_readmes`, is specific to the merge-process blocks and that template's own README. So add the count and the guard together -- a spelled-out count for the `PUSH-AUDIT.md` required set in `templates/shared-blocks/README.md`, and an extension of that test to cover `PUSH_AUDIT_BLOCKS` the way it covers `MERGE_PROCESS_BLOCKS` -- or add neither. The list-membership guards (`test_every_required_block_is_named_in_the_blocks_readme` and the spec-page equivalent) do fire, so nothing breaks silently either way; what must not happen is citing a count guard that stays green. |
 | 2c | medium | sonnet | none | Add the tripwire development#518 asks for, which this phase is the reason to stop deferring: in `scripts/tests/test_plan_documents.py` (where `scripts/tests/test_hooks.py` requires document tripwires to live), for each name in `plans.PUSH_AUDIT_BLOCKS`, extract that block from this repository's own `PUSH-AUDIT.md` (including the unmeasured wave blocks wherever embedded; the skeleton half does not exist yet and is added by 3a) and assert it equals the canonical copy, version marker included, modulo trailing whitespace as `validate_shared_blocks` does. Also assert that every plan the index records a non-terminal status for carries the per-repository paragraph that follows the `plan-push-audit-phase` block, using the same non-terminal carve-out as `plan-audit-phase`: `PlanRunbookParagraphTest` skips plans without it, so a plan that omits the paragraph is exempt from the range check. Without it a block added in 2b can be bumped here and left un-embedded, and the only thing that notices is the weekly fleet audit filing an issue against this repository -- which is precisely how the four blocks phase 1 is cleaning up got out of step. Close development#518 from the pull request body. Sequencing: see the audit-week constraint under *Decisions the plan takes*. |
 | 2d | medium | sonnet | worktree | Re-sync all fourteen runbooks with every block 2b added to `PUSH_AUDIT_BLOCKS`, one pull request each, replacing hand-written equivalents rather than adding beside them, and additionally offer `push-audit-waves` and the management checklist to the twelve wave runbooks only. The two flat runbooks (`client-python-k3s`, `occystrap`) take the required blocks but not those two; they are not in `PUSH_AUDIT_BLOCKS` (2b), so nothing requires them of the flat pair. Do not force the flat pair into waves. Audit this landing against the repository's default branch in its own pull request, under the five-item floor in `plan-push-audit-phase`, and record the verdict in this plan's execution notes. |
@@ -633,7 +870,7 @@ start until 2d has merged.
 Run `PUSH-AUDIT.md` over every landing this plan records in the
 `Merged` column, reading each as `<first>^..<last>` where a phase
 landed directly, and cite, rather than re-run, the audits that steps
-1b, 1c, 2d and 5a-5c record for their own landings in the other
+1b, 1c, 1d, 2d and 5a-5c record for their own landings in the other
 repositories, as `plan-push-audit-phase` requires; this repository's
 own runbook applies to the phases that landed here. File findings as
 issues rather than fixing them in the audit, and close this phase out
@@ -926,6 +1163,18 @@ chosen to defer to here, so that we do not forget them.
   written. A criterion could measure it, but it would be measuring
   the one thing the plan insists must be free to differ, so it needs
   its own argument before anybody writes it.
+* **Does `sfui` need a test-review section?** Its runbook has none:
+  wave 2 is `Design-system conformance`, `Code quality` and
+  `Documentation review`, and `functional-test-coverage` sits inside
+  Code quality, which is where phase 1 decision 3 puts
+  `test-tooling-separation` and `evidence-controls` too. That is the
+  right call for a sweep that forbids itself any restructuring, and
+  it leaves a real question unanswered: a repository with tests and
+  no test-review wave reviews its tests under a heading about code.
+  Moving `functional-test-coverage` and writing the section around it
+  is a change to one repository's runbook, with its own argument
+  about what a design-system repository's test review should ask.
+
 * **Whether the mechanical appendices should ever be compared.**
   They are fragments today, by decision 2. If the same wave-1 command
   set ends up pasted into six Python repositories, the drift argument
@@ -950,7 +1199,7 @@ Resolved by this plan:
   Deferred until now; phase 2 adds blocks and is the reason to stop
   deferring it.
 * **shakenfist/teneral#29** -- `comment-proportion` v1 and
-  `readme-discipline` v1, closed by phase 1b.
+  `readme-discipline` v1, closed by phase 1c.
 * The nine `Consistency: Pre-push audit file` issues the first
   scheduled run after phase 4 files, each closed by phase 5 where it
   exists by then (decision 8).
