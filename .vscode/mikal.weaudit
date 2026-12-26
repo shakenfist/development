@@ -21,10 +21,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/test-drift-fix/README.md",
-      "author": "mikal"
-    },
-    {
       "path": ".github/exported-config/repository-settings.json",
       "author": "mikal"
     },
@@ -137,10 +133,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/test-drift-fix/pr-fix-tests.yml",
-      "author": "mikal"
-    },
-    {
       "path": "templates/pin-indirect-dependencies/README.md",
       "author": "mikal"
     },
@@ -189,14 +181,6 @@
       "author": "mikal"
     },
     {
-      "path": ".claude/skills/standards-alignment/SKILL.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills/standards-alignment",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/default-branch-naming.md",
       "author": "mikal"
     },
@@ -226,10 +210,6 @@
     },
     {
       "path": "docs/audits/scheduled-workflow-health.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/reusable-workflow-secrets.md",
       "author": "mikal"
     },
     {
@@ -341,10 +321,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/pr-retest.yml",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/release-environment-protection.md",
       "author": "mikal"
     },
@@ -402,10 +378,6 @@
     },
     {
       "path": "templates/release-automation-rust/tag-release.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/ci-review-automation/pr-retest.yml",
       "author": "mikal"
     },
     {
@@ -501,10 +473,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/pr-re-review.yml",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit-raised.py",
       "author": "mikal"
     },
@@ -521,19 +489,11 @@
       "author": "mikal"
     },
     {
-      "path": "templates/ci-review-automation/pr-re-review.yml",
-      "author": "mikal"
-    },
-    {
       "path": "templates/pin-indirect-dependencies/pin-indirect-dependencies.yml",
       "author": "mikal"
     },
     {
       "path": "templates/pin-indirect-dependencies",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/test-drift-fix/test-drift-fix.yml",
       "author": "mikal"
     },
     {
@@ -582,10 +542,6 @@
     },
     {
       "path": "templates/issue-fix/measure-change-size.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_registry.py",
       "author": "mikal"
     },
     {
@@ -654,14 +610,6 @@
     },
     {
       "path": "scripts/audit/checks/release.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/workflow-standards.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/merge-group-cancellation.md",
       "author": "mikal"
     },
     {
@@ -981,10 +929,6 @@
       "author": "mikal"
     },
     {
-      "path": ".claude/skills",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/web.py",
       "author": "mikal"
     },
@@ -1061,14 +1005,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_ci_workflow_guards.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_ci_workflows.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_contribution.py",
       "author": "mikal"
     },
@@ -1097,10 +1033,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/ci_workflows.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/contribution.py",
       "author": "mikal"
     },
@@ -1121,10 +1053,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/ci.yml",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/text/workflows.py",
       "author": "mikal"
     },
@@ -1142,18 +1070,6 @@
     },
     {
       "path": "tools/fork-lane-verdicts.json",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/ci.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/automated-pr-review.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/ci-review-automation.md",
       "author": "mikal"
     }
   ],
