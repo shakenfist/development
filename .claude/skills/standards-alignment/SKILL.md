@@ -131,11 +131,10 @@ gh api -X PUT repos/shakenfist/<repo>/automated-security-fixes
   another repository. `smoke-cluster.yml` callers are the exception --
   that one does read secrets. The `ci-review-automation` audit checks
   for this.
-- `functional-tests.yml` must keep a `workflow_dispatch:` trigger or
-  the `pr-retest.yml` bot automation cannot re-run it. The template
-  dispatches `functional-tests.yml` by default; a repository whose
-  test workflow has another name (`ci.yml`) sets the
-  `RETEST_WORKFLOW` repository variable to it.
+- `functional-tests.yml` (or `ci.yml`, where the tests live there)
+  must keep a `workflow_dispatch:` trigger, or
+  `gh workflow run <workflow> --ref <branch>` cannot start it on a
+  branch whose own checks have not failed.
 - gitleaks: invoke the binary directly (`gitleaks-action@v2` refuses
   organization repos without a paid licence) and run on `debian-13`
   (bookworm does not package gitleaks). Add `debian-13` to
@@ -154,10 +153,10 @@ gh api -X PUT repos/shakenfist/<repo>/automated-security-fixes
   same env block.
 - A repo with no `.gitignore` at all has happened; check rather than
   assume.
-- None of the `@shakenfist-bot` triggers work on the PR that
-  introduces them: `issue_comment`-triggered workflows run from the
-  **default branch**, so pr-re-review and pr-retest only go live once
-  the PR merges. Do not burn time posting trigger comments at the
+- The `@shakenfist-bot` trigger does not work on the PR that
+  introduces it: `issue_comment`-triggered workflows run from the
+  **default branch**, so pr-re-review only goes live once the PR
+  merges. Do not burn time posting trigger comments at the
   alignment PR itself, and expect the automated reviewer's findings on
   that PR to need manual addressing.
 

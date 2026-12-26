@@ -537,10 +537,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/test-drift-fix",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/commit-audit-docs.sh",
       "author": "mikal"
     },

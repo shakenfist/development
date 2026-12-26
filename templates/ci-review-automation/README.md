@@ -1,11 +1,11 @@
 # CI Review Automation Templates
 
-These templates set up the bot-triggered workflows for Shaken Fist
+These templates set up the bot-triggered re-review for Shaken Fist
 projects, and the lane that publishes a staged review.
-`pr-re-review.yml` and `pr-retest.yml` copy directly into
-`.github/workflows/` with no modifications: everything they need lives
+`pr-re-review.yml` copies directly into
+`.github/workflows/` with no modifications: everything it needs lives
 in the shared actions, so there are no helper scripts to copy alongside
-them and nothing to edit per project. `pr-review-publish.yml` is the
+it and nothing to edit per project. `pr-review-publish.yml` is the
 exception: one line must name the project's own CI workflow, so its
 copies are **not** byte-identical across projects (see "Publishing the
 automated review" below).
@@ -14,49 +14,19 @@ The comment addresser used to ship from here as a third workflow and
 three helper scripts. It is retired -- see "The comment addresser is
 retired" below.
 
-For automatic test fixing (suited to projects with large test
-suites), see the separate
-[`templates/test-drift-fix/`](../test-drift-fix/) templates.
+`pr-retest.yml`, which dispatched the test workflow from a comment, is
+retired too, as are the `test-drift-fix/` templates. See
+[Running the tests again](https://github.com/shakenfist/development/blob/main/docs/ci-review-automation.md#running-the-tests-again)
+for what replaces the first. A repository deleting its `pr-retest.yml`
+should delete its `RETEST_WORKFLOW` repository variable as well, where
+it set one, and keep its test workflow's `workflow_dispatch:` trigger.
 
 ## Files
 
 | File | Destination | Description |
 |------|-------------|-------------|
 | `pr-re-review.yml` | `.github/workflows/pr-re-review.yml` | Manual re-review trigger |
-| `pr-retest.yml` | `.github/workflows/pr-retest.yml` | Manual test re-run (dispatches the `RETEST_WORKFLOW` repository variable, default `functional-tests.yml`; see below) |
 | `pr-review-publish.yml` | `.github/workflows/pr-review-publish.yml`, then edit the CI workflow's name by hand | Posts the review a CI run staged, from a `workflow_run` trigger (see below) |
-
-## Choosing what a retest dispatches
-
-`pr-retest.yml` dispatches the workflow named by the `RETEST_WORKFLOW`
-repository variable, or `functional-tests.yml` when the variable is
-unset. That default is the fleet's `standards-alignment` convention
-and what this template always dispatched, so most repositories
-(kerbside among them) need nothing. A repository whose test workflow
-has another name sets the variable instead of editing the file, so
-the copy stays byte-identical to the template:
-
-```bash
-gh variable set RETEST_WORKFLOW --repo shakenfist/<repo> --body ci.yml
-```
-
-The `ci.yml` repositories -- actions, development, hunkydory, ryll,
-library-utilities and visual-digest-rust -- set it to `ci.yml`, and
-divergulent to `unit-tests.yml`. Set the variable before the pull
-request that syncs this template in merges: an unset variable
-dispatches `functional-tests.yml`, which does not exist there, and
-the bot answers the next "please retest" with a failure comment.
-Whatever the variable names must carry a `workflow_dispatch:`
-trigger.
-
-A retest dispatch is not a re-run of a pull request's own checks.
-In kerbside, dispatching `functional-tests.yml` runs its merge tier
-with the dispatch defaults rather than the smoke lanes that gate a
-pull request, and a dispatched run never attaches to the pull
-request's check rollup. Whether the bot should re-run the pull
-request's gating lanes instead is recorded as future work in
-[the review import plan](https://github.com/shakenfist/development/blob/main/docs/plans/PLAN-review-import.md);
-the variable only chooses which workflow is dispatched.
 
 ## Publishing the automated review
 
@@ -73,8 +43,7 @@ fires only from a workflow on the repository's own default branch.
 **The one edit.** `workflows:` under `workflow_run` must name the
 project's own CI workflow, written literally as its `name:` is. A
 `workflow_run` trigger does not accept an expression or a variable
-there, so unlike `RETEST_WORKFLOW` this cannot be moved out of the
-file. Nothing byte-compares a copy: no audit criterion measures this
+there, so this cannot be moved out of the file. Nothing byte-compares a copy: no audit criterion measures this
 file yet, and nothing else holds its copies in step. A copy may also
 carry a comment written for its own repository -- naming the CI
 workflow it points at, or the local documentation -- so expect the
@@ -173,12 +142,11 @@ Everything in this directory runs ahead of the deployments. The
 shakenfist/actions#22, which was the first time these files were read
 adversarially rather than copied, and it found defects in the templates
 themselves rather than in that deployment. **Assume every deployment
-is running pre-fix copies of `pr-re-review.yml` and `pr-retest.yml`
+is running a pre-fix copy of `pr-re-review.yml`
 unless you have checked that one.** development's own
 `.github/workflows/pr-re-review.yml` is the exception, kept in step
 with the template because the README points at this repository as the
-worked example, and so is its `pr-retest.yml`, which dispatches
-`ci.yml` through the `RETEST_WORKFLOW` repository variable.
+worked example.
 Being out of date here is about these files, not about which reviewer
 a project uses: every repository that has an automatic review at all
 now gets it from the reusable `pr-auto-review.yml`, and that is a
@@ -291,20 +259,11 @@ here.
   for a ref that did not exist. And the retry sleeps run on the scarce
   `claude-code` runner, which is why there are six of them at five
   seconds and not more.
-* **`pr-retest.yml` has a concurrency group.** `pr-re-review.yml`
-  gained one in the rewrite and this file did not, so two "please
-  retest" comments dispatched the test suite twice. The dispatched
-  workflow's own groups limit the damage, but they cancel runs which
-  have already started work; not starting them is cheaper.
-
-  The group sits on a `retest` job gated on `authorized`, not on
-  `trigger-retest`. That job runs for any non-bot comment carrying the
-  phrase and decides authorisation *inside itself*, so a group there
-  would let anyone who can comment cancel an authorised run in flight
-  -- leaving a dispatched test suite whose only trace on the pull
-  request is a refusal. `pr-re-review.yml` already had this shape, for
-  this reason; the dispatch and the confirmation moved into the second
-  job to match it.
+* **The concurrency group sits on the gated `re-review` job**, not on
+  `trigger-re-review`. The trigger job runs for any non-bot comment
+  carrying the phrase and decides authorisation *inside itself*, so a
+  group there would let anyone who can comment cancel an authorised run
+  in flight.
 
 The review of the change above added four things to it, all of the
 same kind: the step now says what it actually found rather than what
@@ -342,10 +301,9 @@ was most quotable.
 `MergeRefResolutionTest` in `scripts/tests/test_registry.py` holds all
 of this: that the two `pr-re-review.yml` copies stay byte-identical,
 that the resolve step is present and its output is what the checkout
-consumes, and that both `pr-retest.yml` copies carry the group on the
-gated job. It is the same treatment `GitHooksDisabledTest` gives
-`core.hooksPath`, and for the same reason -- a template edit which
-dropped the step would silently restore reviews of superseded code in
+consumes, and that both copies carry the group on the gated job. It is
+the same treatment `GitHooksDisabledTest` gives `core.hooksPath`, and
+for the same reason -- a template edit which dropped the step would silently restore reviews of superseded code in
 every repository that copied it afterwards.
 
 Two suggestions from that review were not taken. Resolving the ref on
@@ -372,7 +330,7 @@ fixing them in one consumer would only have created drift.
   the validated head on the merge path and `HEAD` itself on the head
   path, and fails the same way on either.
 * **The trigger job asserts that `pr-bot-trigger` reported its
-  outputs.** Both files require `same_repo` as well as `authorized`. If
+  outputs.** The re-review job requires `same_repo` as well as `authorized`. If
   `pr-bot-trigger` ever renamed or dropped either output, that
   expression would read empty and the work would silently never run,
   after the rocket reaction had been posted. The guard was fail-closed
@@ -380,40 +338,25 @@ fixing them in one consumer would only have created drift.
   check is unconditional and reads `triggered` and `authorized` as well
   as `same-repo`, because a check gated on `authorized` would skip
   itself exactly when `authorized` went missing.
-* **`pr-retest.yml` repeats the fork guard.** It checked only
-  `authorized`, although its job dispatches a workflow against the pull
-  request's ref with a write-scoped token. It now exports and requires
-  `same_repo`, for the reason given above for `pr-re-review.yml`.
 
-`MergeRefResolutionTest` holds all three, on this repository's copies
-and on the templates. The fork gate and the confirm step are also part
+`MergeRefResolutionTest` holds both, on this repository's copy and on
+the template. The fork gate and the confirm step are also part
 of the `ci-review-automation` criterion, so a repository whose copy
 predates them gets an issue asking it to resync, rather than keeping
 the defect with nothing to say so. The output assertion is not
 measured: it changes how a failure is reported, not whether the gate
 holds.
 
-### A failed dispatch fails the run (2026-09-30)
-
-Raised by the automated review of shakenfist/kerbside#496 and filed
-here as shakenfist/development#192. When `gh workflow run` failed,
-`pr-retest.yml` posted "Unable to trigger functional tests" on the pull
-request and then exited 0, so Actions showed a green run for a request
-that did nothing. The confirmation step now exits 1 after posting that
-comment: the comment still comes first, so the requester gets the
-explanation, and maintainers scanning Actions see the failure. Like the
-output assertion above, this is not measured by the criterion.
-
 ### A failure after the reaction is said on the pull request (2026-10-01)
 
 Raised in the round-three review of shakenfist/development#180 and
-filed as #187. By the time either workflow can fail, the requester has
+filed as #187. By the time the workflow can fail, the requester has
 had the rocket reaction, and the only place a failure was explained
 was the run log -- including the confirm step's "comment again to
 review the new head", the one failure with a known remedy. Each job
 now ends with an `if: failure()` step that posts a comment:
 
-* **Both trigger jobs** say the request will not run when the output
+* **The trigger job** says the request will not run when the output
   assertion fails. Gated on that step's outcome, so a failure inside
   `pr-bot-trigger`, which may not have acknowledged anything, is left
   to the action.
@@ -536,7 +479,7 @@ request is enough.
 That is fixed in `shakenfist/actions/pr-bot-trigger`, folded into the
 existing `authorized` output, so **every deployment inherits it at
 `@main` with no change on their side** -- provided the workflow actually
-uses the action. `pr-retest.yml` does. The old inline
+uses the action. The old inline
 `pr-re-review.yml` does not, which is why replacing it is the one item
 here that cannot wait for a convenient moment.
 
@@ -805,11 +748,7 @@ comment on PRs with:
 
 | Command | Description |
 |---------|-------------|
-| `@shakenfist-bot please retest` | Re-run functional tests |
 | `@shakenfist-bot please re-review` | Request a fresh automated review |
-
-For the `@shakenfist-bot please attempt to fix` command, see the
-separate [`templates/test-drift-fix/`](../test-drift-fix/) templates.
 
 ## The comment addresser is retired
 
@@ -847,8 +786,8 @@ its own copy of the script and its own schema.
 
 ## Projects using these templates
 
-Which repositories have `pr-re-review.yml` and `pr-retest.yml`, and
-what is wrong with the ones that do, is the `ci-review-automation`
+Which repositories have `pr-re-review.yml`, and what is wrong with the
+ones that do, is the `ci-review-automation`
 section of the
 [compliance page](https://github.com/shakenfist/development/blob/main/docs/audits/compliance.md#ci-review-automation),
 which regenerates on every audit run. It is not restated here, for

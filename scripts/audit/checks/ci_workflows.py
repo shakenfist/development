@@ -161,7 +161,11 @@ def carries_retired_comment_addresser(repo_path):
 # against, and a rewrite of that page dropped the shared action while
 # the check went on filing it -- so the names live here and
 # CiReviewAutomationSpecTest asserts the page carries every one.
-CI_REVIEW_DEVELOPER_WORKFLOWS = ('pr-re-review.yml', 'pr-retest.yml')
+#
+# pr-retest.yml is retired: neither its absence nor a copy still waiting
+# to be deleted is a finding. A copy which has lost its fork gate is; see
+# CI_REVIEW_FORK_GATED_WORKFLOWS.
+CI_REVIEW_DEVELOPER_WORKFLOWS = ('pr-re-review.yml',)
 
 
 CI_REVIEW_SHARED_ACTION = 'review-pr-with-claude@main'
@@ -178,7 +182,7 @@ def automated_reviewer_workflows(repo):
     review-pr-with-claude itself, so a caller of it never names the
     action, while a hand-written reviewer job names the action directly.
 
-    The developer workflows are not candidates. pr-re-review.yml names
+    The developer workflow is not a candidate. pr-re-review.yml names
     the action because a maintainer can ask it for another review, so
     while it counted, every repository carrying it passed this
     requirement whatever its automatic reviewer was -- or with no
@@ -219,9 +223,9 @@ def pr_re_review_open_codes_the_trigger(repo):
     malice is needed -- a maintainer typing the trigger phrase on a fork
     pull request is enough.
 
-    pr-retest.yml uses the action and inherits that guard at @main
-    without changing. A hand-rolled pr-re-review.yml does not, and
-    cannot, until it is replaced.
+    A caller of the action inherits that guard at @main without
+    changing. A hand-rolled pr-re-review.yml does not, and cannot,
+    until it is replaced.
 
     Returns False when the workflow is absent: its absence is already
     reported separately, and saying both would be two findings for one
@@ -260,8 +264,10 @@ def pr_auto_review_callers_inheriting_secrets(repo):
 
 
 # The workflows whose work job must repeat pr-bot-trigger's fork guard.
-# Both put a pull request's code, or a dispatch against its ref, next to
-# a write-scoped token (shakenfist/development#174).
+# Each puts a pull request's code, or a dispatch against its ref, next to
+# a write-scoped token (shakenfist/development#174). The retired
+# pr-retest.yml stays until no repository carries a copy, because an
+# undeleted copy still runs.
 CI_REVIEW_FORK_GATED_WORKFLOWS = ('pr-re-review.yml', 'pr-retest.yml')
 
 
@@ -487,7 +493,8 @@ def confirm_step_findings(wf, content):
 def fork_gate_and_confirm_issues(repo):
     """The fork gate and confirm step findings for a repository.
 
-    Absent workflows are skipped: their absence is already a finding.
+    Absent workflows are skipped: a missing pr-re-review.yml is already a
+    finding, and a missing pr-retest.yml is what is wanted.
     """
     findings = []
     for wf in CI_REVIEW_FORK_GATED_WORKFLOWS:
@@ -1603,9 +1610,9 @@ class MergeGroupCancellation(Check):
         group for every invocation on a ref.
 
         The cost of that conservatism is reusable workflows that really
-        cannot see a merge group -- the fleet's test-drift-fix.yml is
-        called only from pr-fix-tests.yml on issue_comment -- which carry
-        the audit-ok marker with that as the stated reason. The marker is
+        cannot see a merge group -- one called only on issue_comment,
+        say -- which carry the audit-ok marker with that as the stated
+        reason. The marker is
         read per job, and only exempts a whole file when it appears above
         the jobs: key: a workflow file here runs to eight hundred lines
         and fifteen jobs, and one job's stated exception should not

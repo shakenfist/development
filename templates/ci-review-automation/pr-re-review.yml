@@ -57,7 +57,7 @@ jobs:
       # authorized and from this repository with a pr-ref set, and when
       # it cannot tell, the action fails and says so on the pull request
       # itself. So this file does not re-read the other outputs to check
-      # them. pr-retest.yml relies on it the same way.
+      # them.
       - name: Handle trigger
         id: trigger
         uses: shakenfist/actions/pr-bot-trigger@main

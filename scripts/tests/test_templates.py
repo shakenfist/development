@@ -34,11 +34,10 @@ TEMPLATES = os.path.join(REPO_ROOT, 'templates')
 #: Templates converted to caller stubs, each with the one
 #: `shakenfist/actions` reference it exists to call. The reference is
 #: part of the entry rather than inferred, because "calls something in
-#: shakenfist/actions" does not identify a stub on its own:
-#: templates/test-drift-fix/pr-fix-tests.yml calls the pr-bot-trigger
-#: composite action while delegating its actual work to a local
-#: workflow, and would satisfy a looser predicate while being a full
-#: copy. Naming the callee also means a conversion that silently
+#: shakenfist/actions" does not identify a stub on its own: a template
+#: can call the pr-bot-trigger composite action while delegating its
+#: actual work to a local workflow, and would satisfy a looser predicate
+#: while being a full copy. Naming the callee also means a conversion that silently
 #: re-points at a different action fails here.
 CONVERTED_TEMPLATES = {
     'mermaid-lint/mermaid-lint.yml':

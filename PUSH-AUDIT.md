@@ -817,8 +817,8 @@ triggered by comments from outside, and templates that other
 projects run verbatim. The interesting vulnerabilities are ones
 that reach out of this repository.
 
-- **Privileged workflow triggers.** `pr-re-review.yml` and
-  `pr-retest.yml` run on `issue_comment`, which executes with the
+- **Privileged workflow triggers.** `pr-re-review.yml` runs on
+  `issue_comment`, which executes with the
   base repository's permissions. Verify authorisation is enforced
   before anything else runs, that scripts are checked out from
   the base branch and never from the PR, that

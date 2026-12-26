@@ -627,7 +627,7 @@ class RetiredCommentAddresserTest(CheckTestCase):
         self.fresh_fixture()
         self.fixture.workflows({
             wf: template_workflow(wf)
-            for wf in ('pr-re-review.yml', 'pr-retest.yml')
+            for wf in CI_REVIEW_DEVELOPER_WORKFLOWS
         })
         self.fixture.workflow('ci.yml', REVIEWER_WORKFLOW)
         self.fixture.write_all({path: 'x\n' for path in leftovers})
@@ -852,7 +852,6 @@ class PrReReviewTriggerTest(CheckTestCase):
         A body of None means the workflow is absent, which is a case of
         its own rather than an empty one.
         """
-        self.fixture.workflow('pr-retest.yml', template_workflow('pr-retest.yml'))
         self.fixture.workflow('ci.yml', REVIEWER_WORKFLOW)
         if re_review_body is not None:
             self.fixture.workflow('pr-re-review.yml', re_review_body)
@@ -898,7 +897,7 @@ class PrReReviewTriggerTest(CheckTestCase):
 
 
 class AutomatedReviewerTest(CheckTestCase):
-    """Some workflow besides the developer ones reviews through the action.
+    """Some workflow besides pr-re-review.yml reviews through the action.
 
     The check once passed when any workflow at all named
     review-pr-with-claude@main. pr-re-review.yml names it, so every
@@ -927,15 +926,57 @@ class AutomatedReviewerTest(CheckTestCase):
             self.fixture.workflow('ci.yml', ci)
         return self.check(is_docs_only=docs_only)
 
+    #: The jobs of the retired pr-retest.yml, as an adopter which has not
+    #: deleted its copy still runs them.
+    RETIRED_RETEST = """\
+on:
+  issue_comment:
+jobs:
+  trigger-retest:
+    outputs:
+      authorized: ${{ steps.trigger.outputs.authorized }}
+      same_repo: ${{ steps.trigger.outputs.same-repo }}
+    steps:
+      - id: trigger
+        uses: shakenfist/actions/pr-bot-trigger@main
+  retest:
+    needs: trigger-retest
+    if: >-
+      needs.trigger-retest.outputs.authorized == 'true' &&
+      needs.trigger-retest.outputs.same_repo == 'true'
+    steps:
+      - run: gh workflow run functional-tests.yml
+"""
+
+    def test_a_retired_retest_workflow_is_not_a_finding(self):
+        # Adopters delete pr-retest.yml at their own pace.
+        self.assert_pass(self._check_with_retest(self.RETIRED_RETEST))
+
+    def test_a_retired_retest_workflow_without_its_fork_gate_fails(self):
+        # An undeleted copy still dispatches with a write-scoped token.
+        gate = (" &&\n      needs.trigger-retest.outputs.same_repo == 'true'")
+        self.assertIn(gate, self.RETIRED_RETEST)
+        self.assert_fail(
+            self._check_with_retest(self.RETIRED_RETEST.replace(gate, '')),
+            containing='pr-retest.yml: job retest does not require '
+                       'needs.trigger-retest.outputs.same_repo')
+
+    def _check_with_retest(self, retest):
+        self.fixture.workflows({
+            'pr-re-review.yml': template_workflow('pr-re-review.yml'),
+            'pr-retest.yml': retest,
+            'ci.yml': REVIEWER_WORKFLOW,
+        })
+        return self.check()
+
     def test_calling_the_reusable_workflow_passes(self):
         self.assert_pass(self._check(REVIEWER_WORKFLOW))
 
     def test_using_the_action_directly_passes(self):
         self.assert_pass(self._check(self.HAND_WRITTEN))
 
-    def test_the_developer_workflows_alone_fail(self):
-        # Both template workflows are present and pr-re-review.yml names
-        # the shared action. That is a maintainer asking for a review,
+    def test_the_developer_workflow_alone_fails(self):
+        # pr-re-review.yml names the shared action. That is a maintainer asking for a review,
         # not every pull request getting one.
         self.assertIn(CI_REVIEW_SHARED_ACTION,
                       template_workflow('pr-re-review.yml'))
@@ -958,8 +999,8 @@ class AutomatedReviewerTest(CheckTestCase):
     def test_a_developer_workflow_calling_the_reusable_one_does_not_count(self):
         # The exclusion is by file, not by which reference it carries.
         self.fixture.workflow(
-            'pr-retest.yml',
-            template_workflow('pr-retest.yml') + REVIEWER_WORKFLOW.replace('jobs:\n', ''))
+            'pr-re-review.yml',
+            template_workflow('pr-re-review.yml') + REVIEWER_WORKFLOW.replace('jobs:\n', ''))
         self.assert_fail(self._check(None), containing='No automated reviewer')
 
     def test_a_per_project_script_fails(self):
@@ -990,10 +1031,7 @@ class ForkGateAndConfirmStepTest(CheckTestCase):
     check_class = ci_workflows.CiReviewAutomation
 
     SAME_REPO_OUTPUT = '      same_repo: ${{ steps.trigger.outputs.same-repo }}\n'
-    RETEST_FORK_GATE = (
-        "needs.trigger-retest.outputs.confirmed == 'true' &&\n"
-        "      needs.trigger-retest.outputs.same_repo == 'true'")
-    RE_REVIEW_FORK_GATE = (
+    FORK_GATE = (
         "needs.trigger-re-review.outputs.confirmed == 'true' &&\n"
         "      needs.trigger-re-review.outputs.same_repo == 'true'")
     CONFIRM_STEP = '      - name: Confirm the checkout is the validated commit\n'
@@ -1005,105 +1043,95 @@ class ForkGateAndConfirmStepTest(CheckTestCase):
                       f'the text this mutation replaces')
         return body.replace(old, new)
 
-    def _check(self, re_review=None, retest=None, docs_only=False):
+    def _check(self, re_review=None, docs_only=False):
         self.fixture.workflows({
             'pr-re-review.yml': re_review or template_workflow('pr-re-review.yml'),
-            'pr-retest.yml': retest or template_workflow('pr-retest.yml'),
             'ci.yml': REVIEWER_WORKFLOW,
         })
         return self.check(is_docs_only=docs_only)
 
-    def test_the_templates_pass(self):
+    def test_the_template_passes(self):
         self.assert_pass(self._check())
 
-    def test_retest_without_the_same_repo_export_fails(self):
+    def test_re_review_without_the_same_repo_export_fails(self):
         # The half the round-two review of #180 found unguarded: the
         # `if:` still names same_repo, but it now reads empty.
-        retest = self._mutate('pr-retest.yml', self.SAME_REPO_OUTPUT, '')
-        self.assert_fail(self._check(retest=retest), containing=(
-            "pr-retest.yml: job trigger-retest does not export "
-            "pr-bot-trigger's same-repo output"))
-
-    def test_re_review_without_the_same_repo_export_fails(self):
         re_review = self._mutate('pr-re-review.yml', self.SAME_REPO_OUTPUT, '')
         self.assert_fail(self._check(re_review=re_review), containing=(
-            'pr-re-review.yml: job trigger-re-review does not export'))
-
-    def test_retest_gated_on_confirmed_alone_fails(self):
-        retest = self._mutate(
-            'pr-retest.yml', self.RETEST_FORK_GATE,
-            "needs.trigger-retest.outputs.confirmed == 'true'")
-        self.assert_fail(self._check(retest=retest), containing=(
-            'pr-retest.yml: job retest does not require '
-            'needs.trigger-retest.outputs.same_repo'))
+            "pr-re-review.yml: job trigger-re-review does not export "
+            "pr-bot-trigger's same-repo output"))
 
     def test_re_review_gated_on_confirmed_alone_fails(self):
         re_review = self._mutate(
-            'pr-re-review.yml', self.RE_REVIEW_FORK_GATE,
+            'pr-re-review.yml', self.FORK_GATE,
             "needs.trigger-re-review.outputs.confirmed == 'true'")
         self.assert_fail(self._check(re_review=re_review), containing=(
-            'pr-re-review.yml: job re-review does not require'))
+            'pr-re-review.yml: job re-review does not require '
+            'needs.trigger-re-review.outputs.same_repo'))
 
     def test_a_gate_only_quoted_in_a_comment_fails(self):
         # The comments above each `if:` quote the expression they
         # explain, so the gate has to be read from the key itself.
-        retest = self._mutate(
-            'pr-retest.yml', self.RETEST_FORK_GATE,
-            "needs.trigger-retest.outputs.confirmed == 'true'\n"
-            "    # needs.trigger-retest.outputs.same_repo == 'true'")
-        self.assert_fail(self._check(retest=retest),
-                         containing='job retest does not require')
+        re_review = self._mutate(
+            'pr-re-review.yml', self.FORK_GATE,
+            "needs.trigger-re-review.outputs.confirmed == 'true'\n"
+            "    # needs.trigger-re-review.outputs.same_repo == 'true'")
+        self.assert_fail(self._check(re_review=re_review),
+                         containing='job re-review does not require')
 
     def test_renamed_jobs_are_followed_by_role(self):
         # Jobs are found by what they do, so a repository which renamed
         # them is measured on the same property, not failed on a name.
-        retest = template_workflow('pr-retest.yml').replace(
-            'trigger-retest', 'handle-comment')
-        self.assert_pass(self._check(retest=retest))
+        re_review = template_workflow('pr-re-review.yml').replace(
+            'trigger-re-review', 'handle-comment')
+        self.assert_pass(self._check(re_review=re_review))
 
     def test_a_work_job_which_no_longer_needs_the_trigger_fails(self):
         # Nothing to follow the gate into is not the same as a gate.
-        retest = self._mutate(
-            'pr-retest.yml', '    needs: trigger-retest\n', '')
-        self.assert_fail(self._check(retest=retest), containing=(
-            'pr-retest.yml: no job needs trigger-retest'))
+        re_review = self._mutate(
+            'pr-re-review.yml', '    needs: trigger-re-review\n', '')
+        self.assert_fail(self._check(re_review=re_review), containing=(
+            'pr-re-review.yml: no job needs trigger-re-review'))
 
     def test_every_spelling_of_needs_is_followed(self):
         # The round-three review of #180 found the block sequence read
         # as no dependency at all, which reported "no job needs" on a
         # workflow whose gate was completely wired.
-        for spelling in ('    needs: [trigger-retest]\n',
-                         "    needs: ['trigger-retest']\n",
-                         '    needs:\n      - trigger-retest\n',
+        for spelling in ('    needs: [trigger-re-review]\n',
+                         "    needs: ['trigger-re-review']\n",
+                         '    needs:\n      - trigger-re-review\n',
                          '    needs:\n      # the trigger\n'
-                         '      - trigger-retest  # the one\n'):
+                         '      - trigger-re-review  # the one\n'):
             with self.subTest(spelling=spelling):
                 self.fresh_fixture()
-                retest = self._mutate(
-                    'pr-retest.yml', '    needs: trigger-retest\n', spelling)
-                self.assert_pass(self._check(retest=retest))
+                re_review = self._mutate(
+                    'pr-re-review.yml', '    needs: trigger-re-review\n', spelling)
+                self.assert_pass(self._check(re_review=re_review))
 
     def test_an_ungated_job_with_a_block_sequence_needs_fails(self):
         # Reading the block form must count the job in, not merely stop
         # the "no job needs" finding: an ungated dependant still fails.
-        retest = self._mutate(
-            'pr-retest.yml', '    needs: trigger-retest\n',
-            '    needs:\n      - trigger-retest\n')
-        retest = retest.replace(
-            self.RETEST_FORK_GATE,
-            "needs.trigger-retest.outputs.confirmed == 'true'")
-        self.assert_fail(self._check(retest=retest), containing=(
-            'pr-retest.yml: job retest does not require '
-            'needs.trigger-retest.outputs.same_repo'))
+        re_review = self._mutate(
+            'pr-re-review.yml', '    needs: trigger-re-review\n',
+            '    needs:\n      - trigger-re-review\n')
+        re_review = re_review.replace(
+            self.FORK_GATE,
+            "needs.trigger-re-review.outputs.confirmed == 'true'")
+        self.assert_fail(self._check(re_review=re_review), containing=(
+            'pr-re-review.yml: job re-review does not require '
+            'needs.trigger-re-review.outputs.same_repo'))
 
-    def test_retest_without_the_trigger_action_fails(self):
-        retest = self._mutate(
-            'pr-retest.yml',
+    def test_a_workflow_without_the_trigger_action_has_no_fork_gate(self):
+        # Asked of the helper directly: through the check, a hand-rolled
+        # trigger is reported as that and this finding is suppressed.
+        re_review = self._mutate(
+            'pr-re-review.yml',
             'uses: shakenfist/actions/pr-bot-trigger@main',
             'run: echo hand-rolled')
-        self.assert_fail(self._check(retest=retest), containing=(
-            'pr-retest.yml has no shakenfist/actions/pr-bot-trigger@main '
-            'step'))
+        findings = ci_workflows.fork_gate_findings('pr-re-review.yml', re_review)
+        self.assertEqual(1, len(findings))
+        self.assertIn('pr-re-review.yml has no '
+                      'shakenfist/actions/pr-bot-trigger@main step', findings[0])
 
     def test_a_hand_rolled_re_review_is_reported_once(self):
         re_review = self._mutate(
@@ -1136,18 +1164,18 @@ class ForkGateAndConfirmStepTest(CheckTestCase):
                          containing='confirm step is conditional')
 
     def test_a_trigger_step_with_the_dash_alone_passes(self):
-        retest = self._mutate(
-            'pr-retest.yml', self.TRIGGER_STEP,
+        re_review = self._mutate(
+            'pr-re-review.yml', self.TRIGGER_STEP,
             '      -\n' + self.TRIGGER_STEP.replace('      - ', '        '))
-        self.assert_pass(self._check(retest=retest))
+        self.assert_pass(self._check(re_review=re_review))
 
     def test_a_trigger_step_without_an_id_fails(self):
-        retest = self._mutate(
-            'pr-retest.yml', self.TRIGGER_STEP,
+        re_review = self._mutate(
+            'pr-re-review.yml', self.TRIGGER_STEP,
             self.TRIGGER_STEP.replace('        id: trigger\n', ''))
-        self.assert_fail(self._check(retest=retest), containing=(
-            'pr-retest.yml: the shakenfist/actions/pr-bot-trigger@main '
-            'step in job trigger-retest has no id:'))
+        self.assert_fail(self._check(re_review=re_review), containing=(
+            'pr-re-review.yml: the shakenfist/actions/pr-bot-trigger@main '
+            'step in job trigger-re-review has no id:'))
 
     # The confirm step as copies made before pr-review-ref carry it:
     # inline shell, which the criterion still accepts so that a working
@@ -1509,7 +1537,7 @@ class PrAutoReviewSecretsInheritTest(CheckTestCase):
 
     def _check(self, reviewer_job, docs_only=False, extra=None):
         # A compliant repository apart from whatever the reviewer job
-        # under test does: both required workflows present, the shared
+        # under test does: the required workflow present, the shared
         # trigger action used, and none of the retired addresser's
         # files deployed. Anything else here shows up as an unrelated
         # finding and masks the one being tested.
@@ -1520,7 +1548,6 @@ class PrAutoReviewSecretsInheritTest(CheckTestCase):
         # answer for the next.
         self.fresh_fixture()
         self.fixture.workflows({
-            'pr-retest.yml': template_workflow('pr-retest.yml'),
             'pr-re-review.yml': template_workflow('pr-re-review.yml'),
             'ci.yml': 'jobs:\n' + reviewer_job,
         })
@@ -1910,7 +1937,7 @@ class MergeGroupCancellationTest(CheckTestCase):
         self.assert_fail(result, containing='no concurrency block')
 
     def test_a_marked_exception_is_allowed(self):
-        result = self._check({'test-drift-fix.yml': (
+        result = self._check({'called-on-comment.yml': (
             'on:\n  workflow_call:\n'
             '# audit-ok: merge-group-cancellation -- issue_comment only\n'
             'jobs:\n' + self._job(self.QUEUE_REF_KEY)
@@ -3438,7 +3465,7 @@ class ScheduledWorkflowHealthTest(CheckTestCase):
 
     def test_skipped_and_cancelled_runs_do_not_count(self):
         """The review automation skips every comment that is not a command."""
-        self.register(1, 'pr-retest.yml', successes=0,
+        self.register(1, 'pr-re-review.yml', successes=0,
                       runs=self.failed('schedule', 50, conclusion='skipped')
                       + self.failed('push', 5, conclusion='cancelled'))
         self.assert_pass(self.run_check())
@@ -3823,12 +3850,12 @@ class JobsInheritingSecretsTest(unittest.TestCase):
             'smoke-cluster.yml@main\n'
             '    secrets: inherit\n'
             '  fix:\n'
-            "    uses: './.github/workflows/test-drift-fix.yml'\n"
+            "    uses: './.github/workflows/fix.yml'\n"
             '    secrets: inherit  # TODO\n'
         )
         self.assertEqual(
             [('smoke', 'shakenfist/actions/.github/workflows/smoke-cluster.yml@main'),
-             ('fix', './.github/workflows/test-drift-fix.yml')],
+             ('fix', './.github/workflows/fix.yml')],
             workflows.jobs_inheriting_secrets(content))
 
 
@@ -3843,9 +3870,9 @@ class ReusableWorkflowSecretsTest(CheckTestCase):
         'smoke-cluster.yml@main\n'
     )
     FIX = (
-        '  fix-tests:\n'
-        '    needs: trigger-fix\n'
-        '    uses: ./.github/workflows/test-drift-fix.yml\n'
+        '  fix:\n'
+        '    needs: trigger\n'
+        '    uses: ./.github/workflows/fix.yml\n'
         '    with:\n'
         "      max_turns: '50'\n"
     )
@@ -3878,9 +3905,9 @@ class ReusableWorkflowSecretsTest(CheckTestCase):
     def test_a_local_callee_inheriting_fails(self):
         # The moving-ref half of #153 does not apply, but the rule does.
         result = self.run_check({
-            'pr-fix-tests.yml': 'jobs:\n' + self.FIX + '    secrets: inherit\n'})
+            'caller.yml': 'jobs:\n' + self.FIX + '    secrets: inherit\n'})
         self.assert_fail(result)
-        self.assertIn('pr-fix-tests.yml: job fix-tests calls ./.github/workflows/test-drift-fix.yml',
+        self.assertIn('caller.yml: job fix calls ./.github/workflows/fix.yml',
                       result['findings'])
 
     def test_a_commented_out_inherit_passes(self):
@@ -3908,12 +3935,6 @@ class ReusableWorkflowSecretsTest(CheckTestCase):
         result = self.run_check({'z.yml': inherits, 'a.yml': inherits})
         self.assertEqual(['a.yml', 'z.yml'],
                          [f.split(':')[0] for f in result['findings']])
-
-    def test_the_template_passes(self):
-        # templates/test-drift-fix/pr-fix-tests.yml carried the inherit
-        # until #153, which is how three repositories came to.
-        self.assert_pass(self.run_check({
-            'pr-fix-tests.yml': repo_text('templates', 'test-drift-fix', 'pr-fix-tests.yml')}))
 
 
 #: The fork guard, in the two operand orders a contributor may write it.
