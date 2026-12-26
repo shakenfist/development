@@ -55,9 +55,11 @@ requires a pull request and passing CI, which is what makes a moving
 [`audits/moving-ref-source-protection.md`](audits/moving-ref-source-protection.md).
 
 First-party references are taken at `@main` deliberately, rather than
-pinned to a sha. Pinning them would mean a pull request in every
-repository for every change to a shared workflow. Third-party actions
-are the opposite case and are pinned to a sha under Renovate.
+pinned to a sha. Pinning them would mean a bump to review in every
+consuming repository; what that would cost, and how it is counted, is
+in [`audits/moving-ref-source-protection.md`](audits/moving-ref-source-protection.md).
+Third-party actions are the opposite case and are pinned to a sha
+under Renovate.
 
 ## When a template stays a template
 
