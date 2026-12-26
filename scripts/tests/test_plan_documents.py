@@ -904,6 +904,10 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
     error a summary makes (#310), and it is not a block, so nothing
     compared it with anything.
 
+    The same class guards the README's other exception, that a plan
+    may sweep the fleet rather than wait, which carries its own
+    conditions.
+
     The condition asserted here is the rule and not one of its cases.
     The first fix for #310 named the audit-found-nothing ordering,
     which `plan-phase-landing` v2 then made the narrower half: two
@@ -919,6 +923,12 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
     SUMMARY_ANCHOR = 'Read `plan-phase-landing` together with'
     SUMMARY_CHARS = 800
 
+    #: Where the README's second exception begins (a plan that sweeps
+    #: the fleet rather than waiting for the scheduled run), and the
+    #: length of that paragraph, which the conditions must sit inside.
+    SWEEP_ANCHOR = 'Nothing sweeps the fleet afterwards'
+    SWEEP_CHARS = 1000
+
     def test_the_merged_cell_exception_states_its_condition(self):
         readme = repo_text('templates', 'shared-blocks', 'README.md')
         flat = ' '.join(readme.split())
@@ -928,9 +938,6 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
         self.assertIn('lands *after* the audit phase', passage)
         self.assertIn('audit found nothing', passage)
         self.assertIn('while the audit phase was still in review', passage)
-
-    SWEEP_ANCHOR = 'Nothing sweeps the fleet afterwards'
-    SWEEP_CHARS = 1500
 
     def test_the_sweep_exception_is_stated_once_with_its_conditions(self):
         readme = repo_text('templates', 'shared-blocks', 'README.md')
@@ -942,6 +949,8 @@ class SharedBlocksReadmeExceptionTest(unittest.TestCase):
         self.assertIn('A plan may sweep rather than wait', passage)
         self.assertIn("receiving repository's own `PUSH-AUDIT.md`", passage)
         self.assertIn('checklist in `plan-push-audit-phase` is not', passage)
+        self.assertIn('already non-compliant on the next run', passage)
+        self.assertIn('before it merges', passage)
 
     def test_the_condition_is_the_one_the_block_states(self):
         """The summary's carrier test is the block's, not a paraphrase.
