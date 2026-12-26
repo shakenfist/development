@@ -313,10 +313,6 @@
       "sha": "fafd30bdb951ead8b16da9dfd8f3ad3f8e33b4ab",
       "date": "2026-10-05"
     },
-    "docs/audits/scope-coverage.md": {
-      "sha": "2a880e6604c9d629caff6c06d1a07074e3769cc9",
-      "date": "2026-12-13"
-    },
     "docs/audits/secret-handling.md": {
       "sha": "fbf1acbd4348f7534e8d2e4a3aaeadaae1f3da5f",
       "date": "2026-10-05"
