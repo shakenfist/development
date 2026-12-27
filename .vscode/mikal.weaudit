@@ -717,10 +717,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/moving-ref-source-protection.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_packaging.py",
       "author": "mikal"
     },
@@ -797,14 +793,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_packaging_renovate.py",
-      "author": "mikal"
-    },
-    {
-      "path": "renovate-fleet.json",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/files.py",
       "author": "mikal"
     },
@@ -870,10 +858,6 @@
     },
     {
       "path": "scripts/tests/test_github_api.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/renovate.md",
       "author": "mikal"
     },
     {

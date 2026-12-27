@@ -181,10 +181,6 @@
       "sha": "1ef48eebcd7e7dcdc3edb4f06704ccce6f70b88b",
       "date": "2026-12-10"
     },
-    "docs/audits/moving-ref-source-protection.md": {
-      "sha": "be3c02d7d530257b56f00f9cb34d182175fa7ce0",
-      "date": "2026-12-03"
-    },
     "docs/audits/npm-pin-indirect-dependencies.md": {
       "sha": "38d030fe3fc547238a6109e280051312e4585532",
       "date": "2026-11-05"
@@ -261,10 +257,6 @@
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
     },
-    "docs/audits/renovate.md": {
-      "sha": "d39ffadfe968f897a8e6e932b8496b8d1b6a094c",
-      "date": "2026-12-11"
-    },
     "docs/audits/review-scope-completeness.md": {
       "sha": "69d0195f65c8f013a8002447e85574320e355617",
       "date": "2026-10-19"
@@ -328,10 +320,6 @@
     "docs/renovate-measurement.md": {
       "sha": "572fbde53242252f65005ca978368e7a57179852",
       "date": "2026-12-11"
-    },
-    "renovate-fleet.json": {
-      "sha": "0f1b2c854868db0ed13968e0528b50c2fa62083a",
-      "date": "2026-12-09"
     },
     "renovate-runner.json": {
       "sha": "2d3ebe608e3b01f57e2b9a65cfe6741d324b56db",
@@ -636,10 +624,6 @@
     "scripts/tests/test_packaging_pyproject.py": {
       "sha": "db8eff1b04818259d912595b1c5e68d67582ed16",
       "date": "2026-12-05"
-    },
-    "scripts/tests/test_packaging_renovate.py": {
-      "sha": "3d7e765f10b485ac5d63395ed63349504a6e515d",
-      "date": "2026-12-09"
     },
     "scripts/tests/test_packaging_unreadable.py": {
       "sha": "24b30e13e13bd3bdfe8350d227b2cc934b8ea264",
