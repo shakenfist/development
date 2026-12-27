@@ -47,9 +47,8 @@ legitimate, and they are not interchangeable.
   checker script travels with the action.
 
 The composite shape has a cost worth stating plainly. A composite
-action runs inside the caller's job, with that job's environment and
-its secrets, which is wider exposure than a reusable workflow's own
-job. That is acceptable here because `shakenfist/actions` main
+action runs inside the caller's job, which is wider exposure than a
+reusable workflow's own job. That is acceptable here because `shakenfist/actions` main
 requires a pull request and passing CI, which is what makes a moving
 `@main` reference safe to depend on at all; see
 [`audits/moving-ref-source-protection.md`](audits/moving-ref-source-protection.md).

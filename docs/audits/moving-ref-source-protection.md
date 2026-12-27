@@ -144,8 +144,9 @@ them would hand an unreviewed commit a machine inside the fleet. What
 covers a fork pull request instead is GitHub secret scanning with
 push protection, both enabled on `shakenfist/actions` when checked on
 2026-12-26 and again on 2026-12-27. Both are repository settings that
-no criterion in this fleet measures, so a reader relying on them
-should read them again rather than believe this sentence.
+no criterion in this fleet measures (tracked in
+`PLAN-workflow-ref-trust.md`'s Future work), so a reader relying on
+them should read them again rather than believe this sentence.
 
 `Automated reviewer` is the fifth job in that workflow and is
 deliberately not a required context. It `needs` the other three, it

@@ -188,8 +188,8 @@ a night, so the cost is at most one pull request per consuming
 repository per day: an upper bound of 14 a day across the fleet
 at the 2026-10-02 consumer count, each one needing a human. The
 bound is that derivation and not the number: the count has moved,
-so phase 5's step 5b re-derives it rather than copying 14. The audit also has callers that hard-code `@main`
-as the expected form: `CI_REVIEW_SHARED_ACTION` and
+so phase 5's step 5b re-derives it rather than copying 14. The audit also has callers that hard-code
+`@main` as the expected form: `CI_REVIEW_SHARED_ACTION` and
 `CI_REVIEW_TRIGGER_ACTION` in
 `scripts/audit/checks/ci_workflows.py` (:162-165 at the survey,
 :171 and :205 on 2026-12-26), and the rationale
@@ -1315,9 +1315,9 @@ not yet observed. **Observed 2026-12-27:** that listing now names
 so the gap below is closed and Future work records it done. The
 listing holds that one entry: a rule suite ages out, so a reader
 confirming this later should expect a different entry or none, and
-should not read an empty listing as the bypass having gone. This is the same gap `PLAN-bot-bypass-identity.md`
-step 2b recorded for kerbside, and it takes the same answer: wait
-for a run with real work rather than manufacture one, since
+should not read an empty listing as the bypass having gone. This is
+the same gap `PLAN-bot-bypass-identity.md` step 2b recorded for
+kerbside, and it takes the same answer: wait for a run with real work rather than manufacture one, since
 manufacturing it would mean landing review-mark data through a pull
 request for the sole purpose of giving the next run something to
 delete. It is listed in Future work, and the first prune run that
@@ -5059,6 +5059,12 @@ intend to do aligns with that plan.
 
 **In this repository.** Future work, as of writing:
 
+- **Unmeasured, 2026-12-27.** Fork pull requests to `shakenfist/actions`
+  skip three of the four required contexts, so what covers them is
+  GitHub secret scanning with push protection on that repository. Both
+  were enabled when checked on 2026-12-26 and 2026-12-27, and no
+  criterion measures either; `docs/audits/moving-ref-source-protection.md`
+  says so in prose. A criterion reading them would close this.
 - **Done, by 2026-12-26.** `PLAN-TEMPLATE.md`'s "In this
   repository" note after the push-audit block said `PUSH-AUDIT.md`'s
   commands were written against `main...HEAD`. It now describes

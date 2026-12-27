@@ -76,9 +76,10 @@ instar-testdata" step. The fix for that copy,
 merged on 2026-10-04 and used the named form described under
 "Required, but confirmed by a reviewer" above: the callee declares the
 secret under `on.workflow_call.secrets` with `required: false`, and
-the caller passes it by name. Lines 50-51 of instar's
-`.github/workflows/pr-fix-tests.yml` were the first live use of that
-form in the fleet when this was written. The same pull request deleted instar's
+the caller passes it by name. The `secrets:` block of instar's
+`.github/workflows/pr-fix-tests.yml`, passing `GITLAB_TESTDATA_TOKEN`
+by name, was the first live use of that form in the fleet when this
+was written. The same pull request deleted instar's
 `export-repo-config.yml` inherit. Every other inherit the criterion
 found -- `export-repo-config.yml` callers in eight more repositories,
 `smoke-cluster.yml` callers in shakenfist and client-python, and the
@@ -96,10 +97,10 @@ argument does not apply to them: the declared list is still what makes
 a secret being read visible in review, and one rule with no exceptions
 is easier to hold across the fleet than one with a carve-out.
 
-## What this does not cover
+## What this does not cover: which ref is used
 
-Which ref a `uses:` line names. That is the other half of #153, and it
-has been decided. First-party references are taken at `@main`, and
+The decision is made; this criterion does not measure which ref a
+`uses:` line names. That is the other half of #153. First-party references are taken at `@main`, and
 [moving-ref-source-protection](moving-ref-source-protection.md) is what
 makes that acceptable. Third-party references are required to be pinned
 to a commit sha under

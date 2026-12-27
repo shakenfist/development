@@ -10,7 +10,8 @@
 # Deliberately not a pre-commit hook or a CI step. It is a one-shot
 # check: these are patterns over prose, which a permanent hook would
 # fail on unrelated edits, and a guard which does that gets deleted
-# rather than fixed.
+# rather than fixed. Delete it once PLAN-workflow-ref-trust.md is
+# complete and no page carries a second copy of these facts.
 
 set -euo pipefail
 
@@ -32,18 +33,23 @@ flatten() {
 
 # report <description> <page> <regex> <text>: every match is a finding.
 report() {
-    local matches
-    if matches=$(grep -oE -- "$3" <<<"$4"); then
+    local matches status=0
+    matches=$(grep -oE -- "$3" <<<"$4") || status=$?
+    if [ "${status}" -eq 0 ]; then
         printf 'FAIL: %s in docs/%s:\n%s\n' "$1" "${2#"${DOCS}/"}" "${matches}"
         findings=1
+    elif [ "${status}" -ne 1 ]; then
+        printf 'FAIL: grep errored (status %s) checking for %s\n' "${status}" "$1"
+        exit 1
     fi
 }
 
-# The owning page must still match, or the pattern has stopped seeing
-# the fact and its silence about the other pages means nothing.
+# require <page> <description> <regex>: the owning page must still
+# match, or the pattern has stopped seeing the fact and its silence
+# about the other pages means nothing.
 require() {
-    if ! grep -qE -- "$2" <<<"$(flatten "${MOVING}")"; then
-        printf 'FAIL: %s is no longer found on the page which owns it\n' "$1"
+    if ! grep -qE -- "$3" <<<"$(flatten "$1")"; then
+        printf 'FAIL: %s is no longer found on docs/%s, which owns it\n' "$2" "${1#"${DOCS}/"}"
         findings=1
     fi
 }
@@ -67,7 +73,7 @@ count='[0-9][0-9,]* (such |`shakenfist/actions` )?references'
 bound='[0-9]+( [A-Za-z-]+){0,3} (a|per|each) day'
 
 # 14 and 22 are superseded consumer counts, wrong even on the owner.
-stale='(^|[^0-9])(14|22)( [A-Za-z-]+){0,3} (a|per|each) day'
+stale='(^|[^0-9-])(14|22)( [A-Za-z-]+){0,3} (a|per|each) day'
 
 # third-party-action-pinning.md owns the pinning decision, which is
 # made: calling it "a separate decision" anywhere contradicts it.
@@ -79,8 +85,8 @@ undecided='[Pp]in(s|ned|ning)?[^a-z].{0,200}separate decision|separate decision.
 # gate which is not there.
 attached='(actions|[Ff]ork).{0,200}secret-scan\.yml|secret-scan\.yml.{0,200}(actions|[Ff]ork)'
 
-require 'the reference count' "${count}"
-require 'the pull request bound' "${bound}"
+require "${MOVING}" 'the reference count' "${count}"
+require "${MOVING}" 'the pull request bound' "${bound}"
 
 for page in "${PAGES[@]}"; do
     text=$(flatten "${page}")
@@ -95,17 +101,19 @@ done
 # The two true things said about secret-scan.yml sit close to `actions`
 # by their nature, so proximity alone would fail them. Take exactly
 # those wordings out before looking; any other mention is judged.
-# Rewording either of them therefore fails this check. That is the
-# cost of matching a claim rather than a token, and the fix is to
-# update the wording below to match the page -- not to drop the
-# check, which exists because attaching that file to shakenfist/actions
-# was a false claim this fleet's documentation carried for months.
+# Rewording either of them fails this check, and the fix is to update
+# the wording below to match the page, not to drop the check. Each
+# wording is required to be present first, so that a reworded page
+# fails loudly rather than leaving a pattern which matches nothing.
+true_dev='`development`'"'"'s `gitleaks` is in `secret-scan.yml`'
+true_no='no `secret-scan.yml`'
+require "${MOVING}" 'the development secret-scan.yml wording' "${true_dev}"
+require "${MOVING}" 'the no-secret-scan.yml wording' "${true_no}"
 for page in "${SECRETS}" "${MOVING}"; do
     text=$(flatten "${page}")
     # shellcheck disable=SC2016
-    text=${text//'`development`'"'"'s `gitleaks` is in `secret-scan.yml`'/}
-    # shellcheck disable=SC2016
-    text=${text//'no `secret-scan.yml`'/}
+    text=${text//"${true_dev}"/}
+    text=${text//"${true_no}"/}
     report 'secret-scan.yml attached to actions or forks' "${page}" "${attached}" "${text}"
 done
 
