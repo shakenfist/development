@@ -155,8 +155,9 @@ other.
 
 Out of scope: fixing those four repositories here (the audit files the
 issues, `consistency-fix` closes them); requiring the preset itself,
-which `docs/audits/renovate.md:15-19` deliberately does not and
-`PLAN-renovate-cadence.md` phase 3 achieves by sweeping every
+which the criterion did not do when this was written (see
+`docs/audits/renovate.md` before `b29124b`) and
+`PLAN-renovate-cadence.md` phase 3 achieved by sweeping every
 `renovate.json` onto it; `images` and `private-ci`, which are scoped
 out of the criterion; and any change to the rule's own shape, which is
 settled and tested.
@@ -838,7 +839,7 @@ the judgement went into the survey, which is below.
 **Review effort:** medium. The phase changes no code and its diff is
 this plan file. Its one real failure mode is an audit that reads the
 wrong range and reports a clean result over an empty diff, which
-`PUSH-AUDIT.md:50-64` warns about at length and decision 2 answers.
+`PUSH-AUDIT.md` ("One consequence matters for wave 2") warns about at length and decision 2 answers.
 
 Planned on 2026-11-22 (AEDT) against `91df689`, on the branch
 `renovate-shellcheck-audit-phase-02-push-audit`. This section replaces
@@ -1034,8 +1035,10 @@ rather than inside those steps because all three follow from it.
 
    The run decision 1 waited for happened: `#45080404513`, event
    `schedule`, created 2026-11-22T22:55:38Z -- four hours and
-   fifty-five minutes after its cron time, inside the three-to-four
-   hour window survey item 3 predicted -- with its issue-management
+   fifty-five minutes after its cron time, outside both the
+   three-to-four hour band and the 21:30-22:15Z estimate survey item 3
+   gave, though still before the phase ran, which is all decision 1
+   needed -- with its issue-management
    job concluded `success`. It pushed the compliance page as
    `a76e7d3` (2026-11-22T23:21:15Z), and that commit is what makes
    the measurement durable:
@@ -1112,7 +1115,7 @@ rather than inside those steps because all three follow from it.
    brief gate 1 is answered by the record rather than by Mikal.
 
 2. **Every wave 2 brief carries the literal range, and every report
-   states its totals.** `PUSH-AUDIT.md:50-64` is explicit that a
+   states its totals.** `PUSH-AUDIT.md` ("One consequence matters for wave 2") is explicit that a
    brief handed over with `${AUDIT_RANGE:-origin/main...HEAD}` still
    in it expands, in the agent's own shell, to a diff against
    `origin/main` -- which for landed work is empty and reads as a
@@ -1188,14 +1191,16 @@ those totals, so none was re-run. The range touches no
 `templates/shared-blocks/` file, so no version-bump question arises.
 
 **Wave 1.** Passed. `pre-commit run --all-files` exited 0 with every
-hook passing. Thirteen of the fourteen grep-level checks are empty, and
+hook passing. Twelve of the fourteen checks are empty, and
 an empty grep is recorded as a result: no new long lines, no new
 imports, no `compliance.md` edit, no generated block in a criterion
 spec, no `FROZEN_ISSUE_TITLES` or `issue_title` change, no
 `RETIRED_ISSUE_TITLES` change, no shared-block touch or version line, no
 new `TODO`/`FIXME`/`HACK`/`XXX`, no new suppression, and no plan or
-phase citation added to non-markdown. The one non-empty check is file
-size, whose subject is already filed as #434.
+phase citation added to non-markdown. The two non-empty checks are file
+size, whose subject is already filed as #434, and documentation touched
+at all, which warns only when there is none: the range touched
+`docs/audits/renovate.md`, so it is satisfied.
 
 That check also exposed a wrinkle worth recording for every future
 push-audit phase: its `wc -l` runs over the **working tree**, which for
@@ -1204,6 +1209,10 @@ range produced. Both figures, since only the first is the audit's
 business -- `scripts/audit/checks/packaging.py` 2,493 at `b28ba45` and
 2,390 today; `scripts/tests/test_packaging_renovate.py` 1,140 and 912.
 Both shrank in `b29124b`, outside this range.
+
+`python3 scripts/audit-check.py --repo-path . --repo-name development
+--github-org shakenfist` reports `pass` for `plan-index` and
+`plan-template`, so definition-of-done item 8 holds.
 
 Review marks staled by the range are named and not pruned, as the
 runbook and `plan-phase-landing` require: `docs/audits/renovate.md`,
@@ -1216,10 +1225,16 @@ rule is satisfied in the direction that matters: phase 1 added a clause
 to the existing `renovate` criterion rather than a criterion of its own,
 so the five files a new criterion would need are correctly absent and
 `scripts/tests/test_metadata.py` is correctly unchanged. The advisories
-are a `rule_covers` docstring made false by the new caller, a stale
+are a `rule_covers` docstring (`scripts/audit/checks/packaging.py`,
+"never reaches here") made false by the new caller, which belongs with
+#645; a stale
 count of how many checks accept the preset, an over-claim that a rule
-Renovate would apply is never reported, and a cross-reference whose
-stated reason does not apply. Each is wording rather than behaviour.
+Renovate would apply is never reported (the comments in
+`packaging.py` beginning "in RENOVATE_SHARED_KEYS are never reported"
+and "a rule Renovate applies is never reported", carried by #647); and a cross-reference whose
+stated reason does not apply. Each is wording rather than behaviour. The first and third are carried
+by #645 and #647; the other two are carried by the follow-up pull
+request for finding A, and are not otherwise tracked.
 
 **Test review.** Both claims the phase makes hold. Deleting the
 `issues.append` block from `Renovate.run` fails 8 of the 19 cases, and
@@ -1248,6 +1263,10 @@ anything under `templates/`.
 Two, both for the follow-up pull request `plan-push-audit-phase`
 calls for, and both re-verified by the management session rather than
 taken from a report.
+
+Finding A is tracked by the plan's index row alone, deliberately: the
+follow-up pull request is already scoped, so no issue was filed for it,
+unlike #645-#647 which are not this plan's to fix.
 
 **A. A test that looks like coverage and is satisfied by a disabled
 rule.** The range added `test_the_real_preset_versions_shellcheck_py`,
@@ -1357,7 +1376,7 @@ Preconditions. (i) `#45080404513`, event `schedule`, created
 2026-11-22T22:55:38Z, is the only run between phase 1's merge at
 2026-11-21T22:44Z and `b29124b` landing at 2026-11-24T23:13Z, so it is
 the first and only scheduled run to carry the criterion; the next,
-`#45674865787` at 2026-11-25T18:24:40Z, carried the replacement. (ii)
+`#45674865787`, a `workflow_dispatch` at 2026-11-25T18:24:40Z, carried the replacement. (ii)
 Its issue-management job concluded `success` -- listed under its display
 name `Manage consistency issues`, not the workflow's job id. (iii) Does
 not arise: no finding is absent in the commit read.
@@ -1377,6 +1396,12 @@ each one's findings in full:
 | `client-python-ova` | `#64` | yes, and its only finding |
 | `cloudgood` | `#26` | no -- template drift |
 | `divergulent` | `#150` | no -- template drift |
+
+The sixteen compliant repositories on that page are `actions`,
+`andris`, `clingwrap`, `development`, `hunkydory`, `instar`, `kerbside`,
+`kerbside-client`, `kerbside-patches`, `library-utilities`, `occystrap`,
+`ryll`, `sfui`, `shakenfist`, `uncalibrated-sextant` and
+`visual-digest-rust`.
 
 So the success criterion holds exactly as written: the shellcheck
 finding appears in those four and in no others. `client-python-ova#64`
@@ -1450,7 +1475,7 @@ floor either.
   is the mitigation and the management session checks it: a report
   that does not state `7 files, +1412 -16` is re-run, not triaged.
 * **The scheduled run slips, fails, or lands while the phase is
-  mid-flight.** Observed starts are three to four hours after the
+  mid-flight.** Observed starts are three to five hours after the
   cron time, and a failed run is possible. Step 2f gates its verdict
   on three preconditions -- a run newer than phase 1's merge, a
   `manage-issues` job that concluded `success`, and a repository that
