@@ -488,7 +488,7 @@ copy lives in shakenfist/development at
     test, or a template for a file being generated. A program the
     container writes out only in order to run it is not data.
 - Anything else needs an exception at the site, in a comment reading
-  `audit-ok: embedded-language -- <reason>`. The reason says why a
+  `audit-ok: embedded-languages -- <reason>`. The reason says why a
   separate file cannot work, such as a script that must reach a host
   as one self-contained file. An embedded program with no marker, or
   a marker whose reason is only brevity or convenience, is a finding.

@@ -217,6 +217,8 @@ jobs:
 
       # The same floor consistency-audit.yml asserts, for the same
       # reason: the audit runs under the runner's python3, not a venv's.
+      # audit-ok: embedded-languages -- the floor check must run before anything
+      # is installed, including a script of ours.
       - name: Check the Python floor
         run: |
           python3 -c 'import sys; sys.exit(sys.version_info < (3, 11) and f"python3 is {sys.version.split()[0]}; the audit needs 3.11 or later")'
