@@ -646,7 +646,7 @@ no longer waits on the template.
 | 2. Export and assert the approval policy | Blocked | |
 | 3. The posture criterion | Complete | 8fd5e1b |
 | 4. The inventory entry contract | Complete | 2bfe49a |
-| 5. The guard sweep | In progress | |
+| 5. The guard sweep | Complete | 2af316e |
 | 6. Scanner lanes | Not started | |
 | 7. The inventory template | Not started | |
 | 8. Push audit | Not started | |
@@ -2800,14 +2800,14 @@ command printed.
 * [x] `python3 -m unittest discover -s scripts/tests -t scripts --buffer`
   reports OK, with a count at least that of the branch point.
 * [x] `pre-commit run --all-files` exits 0.
-* [ ] Six issue bodies exist as files, each naming every job its
+* [x] Six issue bodies exist as files, each naming every job its
   repository owns from the re-read list, and none of them contains a
   bot-trigger phrase or a closing keyword next to an issue number.
-  Narrowed: two were filed and four are held; see the Execution notes.
+  All six were filed, two on 2026-12-19 and four on 2026-12-27; see
+  the Execution notes.
 * [x] Every one of the 29 jobs is either named in a filed issue,
-  remedied in this pull request, recorded in the Execution notes as
-  dropped with the reason, or recorded in the disposition table as
-  held.
+  remedied in this pull request, or recorded in the Execution notes as
+  dropped with the reason. Since 2026-12-27 none is held.
 * [x] No file under `scripts/audit/` is changed by this phase:
   `git diff --stat main..HEAD -- scripts/audit/` prints nothing.
 
@@ -2913,10 +2913,57 @@ reader missed.
 | `development` | `ci.yml:lint-and-test`, `ci.yml:audit-smoke` | Remedied in this pull request: both moved to the ephemeral pool |
 | `instar` | `coverage-fuzz`, `differential-fuzz`, `build-and-test`, `check_paths`, `ci-tooling`, `integration-convert-qcow2`, `integration-convert-vhd`, `integration-core`, `oslo-crossval-master`, `package-smoke`, `snapshot-harnesses`, `lint` | Filed as `instar#1132` |
 | `shakenfist` | `code-formatting.yml:code-formatters` | Filed as `shakenfist/shakenfist#5356`; its `functional-tests.yml:credential_scan` is named there against `development#586` |
-| `kerbside` | `codeql-analysis.yml:analyze` (`development#585`), `functional-tests.yml:credential_scan` (`development#586`), `functional-tests.yml:docs_checks`, `sf-e2e-functional.yml:sf-e2e` | Body written, held |
-| `kerbside-patches` | `functional-tests.yml:check_paths`, `functional-tests.yml:test_installs`, `rebase-tests.yml:automated_lint_fixer`, `secret-scanning.yml:credential_scan` (`development#586`) | Body written, held |
-| `divergulent` | `sample-output.yml:sample`, `unit-tests.yml:checks`, `secret-scan.yml:gitleaks` (`development#586`) | Body written, held |
-| `visual-digest-rust` | `codeql-analysis.yml:analyze` (`development#585`), `content-scan.yml:gitleaks` (`development#586`) | Body written, held. Both of its jobs belong to filed classes, so the body has no per-job ask left and is a record rather than a request -- which is why it was not one of the two filed |
+| `kerbside` | `codeql-analysis.yml:analyze` (`development#585`), `functional-tests.yml:credential_scan` (`development#586`), `functional-tests.yml:docs_checks`, `sf-e2e-functional.yml:sf-e2e` | Filed as `kerbside#903` |
+| `kerbside-patches` | `functional-tests.yml:check_paths`, `functional-tests.yml:test_installs`, `rebase-tests.yml:automated_lint_fixer`, `secret-scanning.yml:credential_scan` (`development#586`) | Filed as `kerbside-patches#2237` |
+| `divergulent` | `sample-output.yml:sample`, `unit-tests.yml:checks`, `secret-scan.yml:gitleaks` (`development#586`) | Filed as `divergulent#191` |
+| `visual-digest-rust` | `codeql-analysis.yml:analyze` (`development#585`), `content-scan.yml:gitleaks` (`development#586`) | Filed as `visual-digest-rust#106`. Both of its jobs belong to filed classes, so the body has no per-job ask left and is a record rather than a request; Mikal chose to file it anyway, so the two jobs appear against their own repository |
+
+**The remaining four were filed on 2026-12-27 (AEDT, +11), and the
+fleet had moved under them.** The held bodies were gone with their
+scratch directory, so they were re-drafted from the disposition table
+and 5b's re-read was repeated against current heads: `kerbside`
+8e49a37b6e, `kerbside-patches` 82cb3c03e0, `divergulent` 771a88f80f,
+`visual-digest-rust` 832d967b4d, all four moved since 2026-12-19. All
+13 jobs are still present, on the same runners, doing what their
+verdicts say: 0 moved, 0 gone. One citation drifted -- `kerbside`'s
+`docs_checks` now runs `tools/lint/check-backend-tls-claims.py` rather
+than `tools/check-backend-tls-claims.py` -- and two verdicts deepened
+without changing: `sf-e2e` has gained a `check-unit-sandbox.py` step on
+the cluster primary, and `kerbside`'s CodeQL now pins its four
+languages rather than autodetecting them.
+
+**What the eight days changed, and it is the finding of this half.**
+`kerbside` (2026-12-19) and `divergulent` (2026-12-25) each declared an
+`approval` posture and wrote a complete `.github/fork-exposure.json`,
+each to close the weekly audit's own `Consistency: Fork guards` issue
+-- `kerbside#836` and `divergulent#170`, both closed. So the audit's
+recurring ask produced the inventories without the sweep, which is
+decision 4 working as designed from the other end, and the two bodies
+were re-drafted to acknowledge the inventories and ask only the runner
+half. That half is real but narrow, and it asks past the published
+contract: `docs/audits/fork-inventory.md` asks `reason` for what a job
+does, not for a judgement about its runner. The ask is therefore
+phrased as extending an entry rather than writing one, and the gap
+between the two is worth a decision of its own before any criterion is
+asked to measure it. `kerbside-patches` and `visual-digest-rust` have
+declared nothing and carry the audit's open issues, `kerbside-patches#2220`
+and `visual-digest-rust#103`; their bodies say so and ask nothing about
+the declaration.
+
+**`visual-digest-rust#106` was filed against a recommendation.** Both
+of its jobs belong to the classes `development#585` and `#586` already
+own, so its body asks nothing per job and is a record. The
+recommendation was not to file it; Mikal chose all four, so it is
+filed, and what it buys is that the two jobs are visible against their
+own repository rather than only in this one's tracker.
+
+**What the two-repository trial taught, which the trial's own issues do
+not say.** Filing `shakenfist/shakenfist#5356` tripped that
+repository's `Propose issue fix with Claude Code` workflow, which ran,
+failed, and left the `automated-fix-attempted` label behind. Neither
+trial issue had a human reply eight days later, so the trial measured
+that the wording files cleanly and provoked no objection; it did not
+measure that the wording persuades.
 
 **Found while writing the issues, and not previously claimed.**
 `shakenfist`'s `code-formatting.yml:code-formatters` is read
