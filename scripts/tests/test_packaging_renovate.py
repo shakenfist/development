@@ -419,17 +419,18 @@ class RenovateFleetPresetTest(CheckTestCase):
         # fails with "Can't find version matching" and no update is ever
         # proposed -- visible on a dashboard and nowhere else. The build
         # group name and the four-component anchor are both load-bearing;
-        # see the rule's own description.
+        # see the rule's own description. This preset is the only thing
+        # that ships the rule to the fleet and the audit predicate reads
+        # neither scope nor `enabled`, so the key set is asserted too: a
+        # rule narrowed away from the pre-commit manager, or switched off,
+        # would otherwise pass every test while the hook is bumped nowhere.
+        # A new key has to be argued for here.
         rule = self._rule(matchPackageNames=['shellcheck-py/shellcheck-py'])
         self.assertEqual(
             rule['versioning'],
             'regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)'
             '\\.(?<patch>\\d+)\\.(?<build>\\d+)$')
-        # Scope, not merely existence: this preset is now the only thing
-        # that ships the rule to the fleet, so an `enabled: false` or a
-        # matchManagers added here would leave every test green while the
-        # hook is bumped nowhere. The key set, so a new one is argued for.
-        self.assertEqual(sorted(rule),
+        self.assertEqual(sorted(rule.keys()),
                          ['description', 'matchPackageNames', 'versioning'])
 
     def test_the_real_preset_disables_node_majors_in_the_workflows(self):
