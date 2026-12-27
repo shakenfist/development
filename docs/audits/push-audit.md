@@ -35,6 +35,10 @@ Repositories that carry a pre-push audit runbook must:
   -- a warning or error about a request, connection or object says
   which one it was and who asked, as structured fields bound once
   where the request arrives;
+* embed the current **`embedded-languages`** shared block in the same
+  section -- a program in one language does not live inside a file of
+  another, where no linter reads it, unless a marker at the site says
+  why a separate file cannot work;
 * embed the current **`path-traversal-review`**,
   **`python-version-discipline`** and **`functional-test-coverage`**
   shared blocks, which carry the three criteria delegated to the
@@ -135,6 +139,19 @@ documentation reviewer that "`README.md` reflects any new features",
 which is the exact feedback loop that bloats READMEs.
 
 ### Recently enforced
+
+**`embedded-languages` became a required block on 2026-12-28.** It was
+prompted by instar's `scripts/create-vhd-testdata.sh`, a 2,006-line
+shell script of which 1,716 lines were Python in a heredoc and two
+`python3 -c` strings. No Python linter could see any of it, and one
+comment inside it existed to warn that an apostrophe would end the shell
+string. More than twenty other scripts there did it on a smaller
+scale. It is a judgment check because a heredoc of Python is a finding
+when the script runs it and a fixture when a linter under test reads
+it. Every repository with a `PUSH-AUDIT.md` is non-compliant from the
+next run, and the fix is a verbatim copy of
+`templates/shared-blocks/embedded-languages.md`. The block applies to
+the change under review; it does not ask for a sweep of existing code.
 
 **`evidence-controls` became a required block on 2026-12-25.** It
 was prompted by sessions reporting a negative result (nothing found,
