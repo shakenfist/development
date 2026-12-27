@@ -105,13 +105,14 @@ done
 # the wording below to match the page, not to drop the check. Each
 # wording is required to be present first, so that a reworded page
 # fails loudly rather than leaving a pattern which matches nothing.
+# shellcheck disable=SC2016  # Markdown backticks, matched literally.
 true_dev='`development`'"'"'s `gitleaks` is in `secret-scan.yml`'
+# shellcheck disable=SC2016
 true_no='no `secret-scan.yml`'
 require "${MOVING}" 'the development secret-scan.yml wording' "${true_dev}"
 require "${MOVING}" 'the no-secret-scan.yml wording' "${true_no}"
 for page in "${SECRETS}" "${MOVING}"; do
     text=$(flatten "${page}")
-    # shellcheck disable=SC2016
     text=${text//"${true_dev}"/}
     text=${text//"${true_no}"/}
     report 'secret-scan.yml attached to actions or forks' "${page}" "${attached}" "${text}"
