@@ -104,7 +104,9 @@ refused), so land a scope change and the refresh together, and add or
 remove the matching verdicts. The live-clone form,
 `--check`, is by hand only and wants one detached default-branch
 checkout per repository (`--clones DIRECTORY`); see
-`docs/plans/PLAN-fork-guards.md`.
+`docs/plans/PLAN-fork-guards.md`. A verdict a re-read contradicts is
+corrected in place and one it merely deepens is left alone; see
+`ARCHITECTURE.md`.
 
 A job a fork's pull request can reach on a self-hosted runner needs an
 entry in `.github/fork-exposure.json`, under the posture

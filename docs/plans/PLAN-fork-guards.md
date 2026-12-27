@@ -646,7 +646,7 @@ no longer waits on the template.
 | 2. Export and assert the approval policy | Blocked | |
 | 3. The posture criterion | Complete | 8fd5e1b |
 | 4. The inventory entry contract | Complete | 2bfe49a |
-| 5. The guard sweep | Complete | 2af316e (#605) |
+| 5. The guard sweep | Complete | 2af316e (#605), #651 |
 | 6. Scanner lanes | Not started | |
 | 7. The inventory template | Not started | |
 | 8. Push audit | Not started | |
@@ -2804,7 +2804,7 @@ command printed.
   repository owns from the re-read list, and none of them contains a
   bot-trigger phrase or a closing keyword next to an issue number.
 * [x] Every one of the 29 jobs is either named in a filed issue,
-  remedied in this pull request, or recorded in the Execution notes as
+  remedied in #605, or recorded in the Execution notes as
   dropped with the reason.
 * [x] No file under `scripts/audit/` is changed by this phase:
   `git diff --stat main..HEAD -- scripts/audit/` prints nothing.
@@ -2910,7 +2910,7 @@ reader missed.
 
 | Repository | Jobs | Disposition |
 |---|---|---|
-| `development` | `ci.yml:lint-and-test`, `ci.yml:audit-smoke` | Remedied in this pull request: both moved to the ephemeral pool |
+| `development` | `ci.yml:lint-and-test`, `ci.yml:audit-smoke` | Remedied in #605: both moved to the ephemeral pool |
 | `instar` | `coverage-fuzz`, `differential-fuzz`, `build-and-test`, `check_paths`, `ci-tooling`, `integration-convert-qcow2`, `integration-convert-vhd`, `integration-core`, `oslo-crossval-master`, `package-smoke`, `snapshot-harnesses`, `lint` | Filed as `instar#1132` |
 | `shakenfist` | `code-formatting.yml:code-formatters` | Filed as `shakenfist/shakenfist#5356`; its `functional-tests.yml:credential_scan` is named there against `development#586` |
 | `kerbside` | `codeql-analysis.yml:analyze` (`development#585`), `functional-tests.yml:credential_scan` (`development#586`), `functional-tests.yml:docs_checks`, `sf-e2e-functional.yml:sf-e2e` | Filed as `kerbside#903` |
@@ -2927,10 +2927,10 @@ and 5b's re-read was repeated against current heads: `kerbside`
 13 jobs are still present, on the same runners, doing what their
 verdicts say: 0 moved, 0 gone. One citation drifted -- `kerbside`'s
 `docs_checks` now runs `tools/lint/check-backend-tls-claims.py` rather
-than `tools/check-backend-tls-claims.py` -- and two verdicts deepened
+than `tools/check-backend-tls-claims.py` -- and one verdict deepened
 without changing: `sf-e2e` has gained a `check-unit-sandbox.py` step on
-the cluster primary, and `kerbside`'s CodeQL now pins its four
-languages rather than autodetecting them. The drifted citation is
+the cluster primary. `kerbside`'s CodeQL verdict was confirmed as
+written, its four pinned languages and `autobuild` step included. The drifted citation is
 corrected at source in `tools/fork-lane-verdicts.json`, with the
 re-read head named in the reason because `sources` still records the
 earlier read and only the four swept jobs were re-read; a deepened
@@ -2940,7 +2940,8 @@ recorded in `ARCHITECTURE.md`. The reconciliation hook compares job
 sets, so no snapshot changed. The four re-drafted bodies were screened
 as 5c requires, for bot-trigger phrases and for a closing keyword next
 to an issue number; the screening was repeated against the live bodies during
-review and found neither.
+review and found neither, using `gh issue view N --repo OWNER/REPO
+--json body --jq .body` piped through the patterns 5c specifies.
 
 **What the eight days changed, and it is the finding of this half.**
 `kerbside` (2026-12-19) and `divergulent` (2026-12-25) each declared an
@@ -2955,7 +2956,15 @@ contract: `docs/audits/fork-inventory.md` asks `reason` for what a job
 does, not for a judgement about its runner. The ask is therefore
 phrased as extending an entry rather than writing one, and the gap
 between the two is worth a decision of its own before any criterion is
-asked to measure it. `kerbside-patches` and `visual-digest-rust` have
+asked to measure it.
+
+Neither inventory meets the `documented-exposure` rubric's third
+condition, a compensating control or a closing condition, which the
+contract does not ask for, so the swept remedies stand and `docs_checks`
+is still not documented-exposure. The `allowlist` lanes of those two
+repositories now do have inventory entries, so their `remedy_in_place`
+flags and the tally under Phase 1 are stale until the next full survey;
+they are left as read rather than flipped by hand. `kerbside-patches` and `visual-digest-rust` have
 declared nothing and carry the audit's open issues, `kerbside-patches#2220`
 and `visual-digest-rust#103`; their bodies say so and ask nothing about
 the declaration.
@@ -2993,11 +3002,12 @@ its verdict rather than changing it.
 hooks. `python3 -m unittest discover -s scripts/tests -t scripts
 --buffer` reports 3620 tests, OK. The audit on this repository reports
 `fork-guards` and `fork-inventory` as `pass`; `review-coverage`
-continues to fail, at 47 of 313 files, 5 of which this branch adds.
-The 2026-12-27 recording commit changes documentation and one verdict
-`reason` only, and `pre-commit run --all-files` exits 0 over it. Nothing
-here shows the two moved lanes passing on a real ephemeral
-runner, which only this pull request's CI can.
+continues to fail, at 47 of 313 files, 5 of which #605 adds.
+Nothing here shows the two moved lanes passing on a real ephemeral
+runner, which only #605's CI can. #651's recording commit changes
+documentation and one verdict `reason` only, and `pre-commit run
+--all-files` exits 0 over it; its merge commit is owed to the `Merged`
+cell by whoever next touches this plan.
 
 ### Phase 7: the inventory template
 
@@ -3680,6 +3690,15 @@ ignores keys beyond `exposure` and `reason`, so a repository can carry
 one today without failing: the gap is a named field and a criterion,
 not permission. Phases 6 and 7 could otherwise be built against the
 narrower contract without meeting it.
+
+**Verdict reasons are not checked against the fleet.** Nothing detects a
+verdict whose cited path no longer exists, since `--check` reconciles job
+sets and not reason citations, and nothing holds `remedy_in_place`
+against which repositories now carry a `.github/fork-exposure.json`.
+Both were found by hand in the phase 5 re-read. If partial re-reads
+become routine, a per-verdict `read_at` key is the structured home for
+the head a reason was read at, in place of prose inside `reason`; it
+needs `VERDICT_KEYS`, the survey's tests and every reader to change.
 
 **Issue bodies held for a later filing belong on the branch.** Four
 screened bodies kept in a step's scratch directory were lost with it
