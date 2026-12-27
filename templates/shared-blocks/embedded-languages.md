@@ -15,7 +15,8 @@ copy lives in shakenfist/development at
 - These are not findings:
   - Shell in a workflow `run:` step, a Makefile recipe or a
     Dockerfile, where the format requires it. More than about five
-    lines still belongs in a script.
+    lines is a candidate to move into a script, not a finding that
+    needs a marker.
   - A short filter in awk, sed or jq, a regular expression or a
     database query: languages made to be written inside another.
   - Inline assembly through a language's own facility for it.
