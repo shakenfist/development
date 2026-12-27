@@ -977,10 +977,6 @@
       "sha": "9d2bae3d4f64aeaac0d48ecc89c9d5be2692aced",
       "date": "2026-12-21"
     },
-    "tools/fork-lane-verdicts.json": {
-      "sha": "7fa82fbb937ab97b6edc0308b6b45c5622904adb",
-      "date": "2026-12-23"
-    },
     "tools/mermaid-lint.sh": {
       "sha": "7b989e8578bf69f11e727548429fc254bc838a72",
       "date": "2026-12-02"
