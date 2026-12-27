@@ -127,6 +127,13 @@ def evaluate_merge_queue_rules(rules):
     return problems
 
 
+EXPORT_REPO_CONFIG_WORKFLOW = '.github/workflows/export-repo-config.yml'
+EXPORT_REPO_CONFIG_TEMPLATE = 'templates/export-repo-config/export-repo-config.yml'
+
+# The repository holding the reusable workflow every adopter calls.
+SHARED_WORKFLOW_REPOSITORY = ('shakenfist', 'actions')
+
+
 class ExportRepoConfig(Check):
     id = 'export-repo-config'
     spec = 'docs/audits/export-repo-config.md'
@@ -134,7 +141,7 @@ class ExportRepoConfig(Check):
     issue_title = 'Export repo config'
 
     def run(self, repo):
-        """Check for repo config export workflow.
+        """Check for the repo config export caller workflow.
 
         The shared export-repo-config.yml reads no secrets: it
         authenticates with github.token under the caller's permissions:
@@ -145,19 +152,56 @@ class ExportRepoConfig(Check):
         so it is checked rather than left to the template being right
         from here on -- the same reasoning, and the same matcher, as the
         pr-auto-review.yml finding under ci-review-automation.
+
+        The caller has nothing to adapt per repository, so it must be
+        the template byte for byte; that is what holds the callee, the
+        schedule and the permissions in place.
+
+        shakenfist/actions carries the reusable workflow itself at the
+        caller's path, so it is not compared: copying the stub over it
+        would break every adopter. The exemption is on the
+        repository's org and name, not on anything in the file, so a
+        fork or another organisation's `actions` is judged as an
+        adopter.
         """
-        if not repo.isfile('.github/workflows/export-repo-config.yml'):
-            return self.fail('Missing .github/workflows/export-repo-config.yml')
+        if not repo.isfile(EXPORT_REPO_CONFIG_WORKFLOW):
+            return self.fail(f'Missing {EXPORT_REPO_CONFIG_WORKFLOW}')
+
+        problems = []
         inheriting = workflows_inheriting_secrets_into(
-            repo, 'export-repo-config.yml')
+            repo, os.path.basename(EXPORT_REPO_CONFIG_WORKFLOW))
         if inheriting:
-            return self.fail(
+            problems.append(
                 'Passing "secrets: inherit" to export-repo-config.yml: '
                 f'{", ".join(inheriting)}. The shared workflow reads no '
                 'secrets and authenticates with github.token, so every '
                 'secret this repository holds is handed to a workflow in '
                 'another repository for no benefit. Delete the line.')
-        return self.ok('export-repo-config.yml exists and no caller inherits secrets')
+
+        is_callee = (repo.org, repo.name) == SHARED_WORKFLOW_REPOSITORY
+        if not is_callee:
+            canonical = read_within(
+                DEVELOPMENT_ROOT,
+                os.path.join(DEVELOPMENT_ROOT, EXPORT_REPO_CONFIG_TEMPLATE),
+                binary=True)
+            if canonical is None:
+                raise ToolFailure(
+                    f'Could not read {EXPORT_REPO_CONFIG_TEMPLATE} in the audit\'s own checkout')
+            if repo.read_blob(EXPORT_REPO_CONFIG_WORKFLOW) != canonical:
+                problems.append(
+                    f'{EXPORT_REPO_CONFIG_WORKFLOW} differs from '
+                    f'{EXPORT_REPO_CONFIG_TEMPLATE} in shakenfist/development. '
+                    f'Copy it byte for byte')
+
+        if problems:
+            return self.fail(' '.join(problems))
+        if is_callee:
+            return self.ok(
+                'export-repo-config.yml exists and no caller inherits secrets; this '
+                'is the repository holding the shared workflow, so it is not '
+                'compared with the caller template')
+        return self.ok(
+            f'export-repo-config.yml matches {EXPORT_REPO_CONFIG_TEMPLATE} and no caller inherits secrets')
 
 
 class DefaultBranchNaming(Check):

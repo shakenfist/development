@@ -10,12 +10,13 @@ import os
 import subprocess
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import github_config  # noqa: E402
 from audit.github import CompletedCommand, FakeGitHub  # noqa: E402
-from tests.base import CheckTestCase, run_check  # noqa: E402
+from tests.base import CheckTestCase, repo_text, run_check  # noqa: E402
 
 evaluate_merge_queue_rules = github_config.evaluate_merge_queue_rules
 
@@ -86,23 +87,51 @@ class ExportRepoConfigTest(CheckTestCase):
 
     check_class = github_config.ExportRepoConfig
 
+    CALLER = repo_text('templates', 'export-repo-config', 'export-repo-config.yml')
+
+    #: Stands for the reusable workflow shakenfist/actions carries at
+    #: the caller's path: anything which is not the stub.
+    CALLEE = 'on:\n  workflow_call:\njobs:\n  export:\n    runs-on: ubuntu-latest\n'
+
     def test_missing_workflow_fails(self):
         self.assert_fail(self.check(), containing='export-repo-config.yml')
 
-    def test_present_workflow_passes(self):
-        self.fixture.workflow('export-repo-config.yml', 'on: schedule\n')
-        self.assert_pass(self.check())
-
-    CALLER = (
-        'jobs:\n'
-        '  export-config:\n'
-        '    uses: shakenfist/actions/.github/workflows/'
-        'export-repo-config.yml@main\n'
-    )
-
-    def test_the_template_shape_passes(self):
+    def test_an_identical_copy_of_the_template_passes(self):
         self.fixture.workflow('export-repo-config.yml', self.CALLER)
         self.assert_pass(self.check())
+
+    def test_drift_only_in_a_comment_fails(self):
+        drifted = self.CALLER.replace('# No "secrets: inherit"', '# Never "secrets: inherit"')
+        self.assertNotEqual(drifted, self.CALLER)
+        self.fixture.workflow('export-repo-config.yml', drifted)
+        self.assert_fail(self.check(), containing='in shakenfist/development. Copy it byte for byte')
+
+    def test_drift_only_in_line_endings_fails(self):
+        self.fixture.workflow('export-repo-config.yml', self.CALLER.replace('\n', '\r\n'))
+        self.assert_fail(self.check(), containing='differs from')
+
+    def test_the_repository_holding_the_shared_workflow_is_not_compared(self):
+        self.fixture.workflow('export-repo-config.yml', self.CALLEE)
+        self.assert_pass(self.check(name='actions'))
+
+    def test_another_organisations_actions_is_an_adopter(self):
+        self.fixture.workflow('export-repo-config.yml', self.CALLEE)
+        self.assert_fail(self.check(name='actions', org='someoneelse'), containing='differs from')
+
+    def test_the_shared_workflows_repository_still_needs_the_file(self):
+        self.assert_fail(self.check(name='actions'), containing='Missing')
+
+    def test_the_shared_workflows_repository_may_not_inherit_either(self):
+        self.fixture.workflows({
+            'export-repo-config.yml': self.CALLEE,
+            'export.yml': self.CALLER + '    secrets: inherit\n',
+        })
+        self.assert_fail(self.check(name='actions'), containing='secrets: inherit')
+
+    def test_an_unreadable_template_is_a_tool_failure(self):
+        self.fixture.workflow('export-repo-config.yml', self.CALLER)
+        with unittest.mock.patch.object(github_config, 'DEVELOPMENT_ROOT', self.tempdir()):
+            self.assert_tool_failure(self.check, containing='export-repo-config.yml')
 
     def test_inheriting_secrets_fails(self):
         """The shared workflow reads none, so inheriting only exposes them."""
@@ -111,11 +140,15 @@ class ExportRepoConfigTest(CheckTestCase):
         result = self.check()
         self.assert_fail(result, containing='secrets: inherit')
         self.assertIn('export-repo-config.yml', result['details'])
+        # An inherit is also drift, and both are reported at once.
+        self.assertIn('differs from', result['details'])
 
-    def test_a_commented_out_inherit_passes(self):
+    def test_a_commented_out_inherit_is_not_an_inherit(self):
         self.fixture.workflow(
             'export-repo-config.yml', self.CALLER + '    # secrets: inherit\n')
-        self.assert_pass(self.check())
+        result = self.check()
+        self.assert_fail(result, containing='differs from')
+        self.assertNotIn('Passing "secrets: inherit"', result['details'])
 
     def test_other_callers_may_inherit(self):
         """smoke-cluster.yml reads real secrets; only this caller is the finding."""
