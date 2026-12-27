@@ -126,8 +126,11 @@ is **not** true of instar's local `test-drift-fix.yml`, which reads
 `secrets.GITLAB_TESTDATA_TOKEN` to fetch its test data. Deleting
 instar's inherit would leave that token empty. Phase 1 handles this.
 
-**The pinning half has not been started.** The spec of
-`reusable-workflow-secrets` explicitly leaves it out. These
+**The pinning half had not been started** when this was written
+on 2026-10-02. The spec of `reusable-workflow-secrets` explicitly
+left it out, and phase 5 is what corrects that. Phase 3 pinned the
+fleet's third-party references and phase 4's criterion holds them
+pinned, so by 2026-12-26 the half was done bar its write-up. These
 measurements come from local clones of the default branches, with
 worktree copies excluded, on 2026-10-02:
 
@@ -146,8 +149,9 @@ worktree copies excluded, on 2026-10-02:
   hosted through `renovatebot/github-action`. Every config has
   `automerge: false` for minor, patch and digest updates, so each
   bump is a pull request that a person reviews. Two repositories
-  have no `renovate.json` at all: visual-digest-rust and
-  private-ci.
+  had no `renovate.json` at all at the survey, visual-digest-rust
+  and private-ci; by 2026-12-26 visual-digest-rust has one
+  extending the fleet preset and private-ci is the only one left.
 
 **What `@main` on `shakenfist/actions` actually trusts.** That
 branch has a ruleset ("Protect default branch history") that blocks
@@ -181,12 +185,16 @@ spread over 14.
 per quarter, about 1.6 a day, nearly every day would bring a change.
 Renovate updates an open digest pull request in place and runs once
 a night, so the cost is at most one pull request per consuming
-repository per day: an upper bound of 14 a day across the fleet,
-each one needing a human. The audit also has callers that hard-code `@main`
-as the expected form: `CI_REVIEW_SHARED_ACTION` and
+repository per day: an upper bound of 14 a day across the fleet
+at the 2026-10-02 consumer count, each one needing a human. The
+bound is that derivation and not the number: the count has moved,
+so phase 5's step 5b re-derives it rather than copying 14. The audit also has callers that hard-code
+`@main` as the expected form: `CI_REVIEW_SHARED_ACTION` and
 `CI_REVIEW_TRIGGER_ACTION` in
-`scripts/audit/checks/ci_workflows.py:162-165`, and the rationale
-in `REPO_OVERRIDES` (`scripts/audit/repo.py:33`). Those would all
+`scripts/audit/checks/ci_workflows.py` (:162-165 at the survey,
+:171 and :205 on 2026-12-26), and the rationale
+in `REPO_OVERRIDES` (`scripts/audit/repo.py:50`, :33 at the
+survey). Those would all
 have to learn to accept a sha.
 
 ## Mission and problem statement
@@ -344,8 +352,8 @@ Out of scope:
 | 1. Finish the inherit rollout | Complete | development 8df8179 (#209); instar bdc8905 (#617); shakenfist e4c7726 (#4404); occystrap c583d68 (#152); client-python 68f295f (#415); agent-python 4bf7763 (#148); client-python-k3s 03998e0 (#83); clingwrap 125eb20 (#141); divergulent 8a2852e (#125); library-utilities 832d82d (#67); sfui ad0d6a2 (#44) |
 | 2. Make `actions` main require a pull request | Complete | development 951fef7 (#388); development 9bd865d (#392) |
 | 3. Pin third-party actions to a sha | Complete | development 6170a78 (#406); development 528e46c (#407); development 4db8f79 (#409); development 9805498 (#429) |
-| 4. Third-party action pinning criterion | In progress | |
-| 5. Record the policy | Not started | |
+| 4. Third-party action pinning criterion | In progress | development 29de88a (#439); development 63284af (#622) |
+| 5. Record the policy | In progress | |
 | 6. Shared workflows instead of copied templates | In progress | |
 | 7. Push audit | Not started | |
 
@@ -371,9 +379,14 @@ split.
 
 Phase 6 was planned on 2026-11-29 and runs before phases 4 and 5,
 so the order of this table is no longer the order of execution.
-Phases 4 and 5 are held: step 4a waits on `PLAN-renovate-cadence.md`
-phase 3's fleet sweep plus two weeks, and phase 5's step 5a cites
-the specification 4a writes, so it cannot land first either. Phase 6
+Phases 4 and 5 were both held when phase 6 was planned: step 4a
+waited on `PLAN-renovate-cadence.md` phase 3's fleet sweep plus two
+weeks, and phase 5's step 5a cites the specification 4a writes, so
+it could not land first either. **Both holds are spent.** 4a's
+expired on 2026-12-14 and the criterion merged on 2026-12-23
+(`63284af`, #622), which released phase 5 in the same stroke; phase
+5 was planned on 2026-12-26. Phase 4 stays `In progress` for step
+4b, which is dated on or after 2027-02-01. Phase 6
 depends only on phase 2, which is complete. The numbers are not
 reshuffled to match, for the reason phase 6's decision 1 gives: they
 are cited from commits, pull requests and `plan-blockers` notes that
@@ -754,9 +767,17 @@ cannot be narrowed to a path.
    The requirement protects the first-party case only: `gitleaks`
    carries the same fork guard as `Lint` and `Unit tests`, so on a
    fork pull request it skips and the skip satisfies the required
-   check. `secret-scan.yml` and the organisation's push protection
-   are what cover forks, and a required check that could not run on
-   one would wedge every fork pull request. Taken together with the
+   check. GitHub secret scanning with push protection is what
+   covers forks, and a required check that could not run on
+   one would wedge every fork pull request. **Corrected 2026-12-26:**
+   this passage named `secret-scan.yml` as the fork cover, and
+   `shakenfist/actions` has no such workflow -- that file is in
+   *development*. Its gitleaks is the fork-guarded job in its own
+   `ci.yml`, which is the job this paragraph is already about, so
+   naming the workflow added a second mechanism that does not
+   exist. Secret scanning and push protection were both verified
+   enabled on `actions` on that date. Phase 5's step 5a brief
+   carried the same error and was corrected with it. Taken together with the
    fork guards on `Lint` and `Unit tests`, this means only `Check
    paths` actually reports on a fork pull request and the other
    three are satisfied by skipping: the required checks are a
@@ -1288,10 +1309,15 @@ asks that
 listing is empty, because the run had nothing to push: it logged
 "review-import: imported 0 file(s), removed 0 import(s)" and "No
 review marks to prune or import", so it never reached a push and no
-rule suite was evaluated. The bypass is therefore exercised but not
-yet observed. This is the same gap `PLAN-bot-bypass-identity.md`
-step 2b recorded for kerbside, and it takes the same answer: wait
-for a run with real work rather than manufacture one, since
+rule suite was evaluated. The bypass was therefore exercised but
+not yet observed. **Observed 2026-12-27:** that listing now names
+`shakenfist-review-marks[bot]`, for a push at 2026-12-26 18:50 UTC,
+so the gap below is closed and Future work records it done. The
+listing holds that one entry: a rule suite ages out, so a reader
+confirming this later should expect a different entry or none, and
+should not read an empty listing as the bypass having gone. This is
+the same gap `PLAN-bot-bypass-identity.md` step 2b recorded for
+kerbside, and it takes the same answer: wait for a run with real work rather than manufacture one, since
 manufacturing it would mean landing review-mark data through a pull
 request for the sole purpose of giving the next run something to
 delete. It is listed in Future work, and the first prune run that
@@ -2564,6 +2590,24 @@ the better precedent to copy.
    `minimumReleaseAge` can hold the pin past the window and the
    January pull requests are a prediction rather than a fact.
 
+   **Outcome, recorded 2026-12-26.** The gate was not kept. #622
+   merged on 2026-12-23 carrying the criterion, although its own
+   body asked for the January window first, and the criterion has no
+   dormancy switch, so the weekly audit of 2026-12-27 18:00 UTC was
+   due to file the issues this decision existed to prevent. The
+   operator was asked while phase 5 was being planned and **chose to
+   accept them**, taking the third way out above rather than
+   reverting the registration. 13 repositories failed a re-probe on
+   2026-12-26, not 14: divergulent pinned itself in the interval.
+   The count is therefore 13 issues, accepted knowingly, and the
+   asymmetry this decision rested on was resolved the other way by
+   the person who owns both sides of it. What this costs is phase
+   4's definition-of-done item that every failing repository have a
+   pin pull request open or merged on the day 4a merges: it was not
+   met, and it can no longer be met literally, so step 4b and the
+   first scheduled audit's reported count are what remain of this
+   phase.
+
 **Why a phase of its own.** Split out of phase 3 on 2026-11-21,
 reversing that phase's back brief answer, so that phase 3 closes on
 what it landed instead of staying open for weeks behind another
@@ -2587,7 +2631,9 @@ question 4 and which nothing could shorten. Out: everything phase
 
 - 2026-12-23 (AEDT). Back brief gate 1 answered yes: a new
   `action_pinning` family module, as decision 1 set out, with no
-  ratchet baseline moved. Gate 2 is not yet due -- it gates the merge.
+  ratchet baseline moved. Gate 2 gated the merge and was not taken:
+  see decision 4's outcome. Phase 5's survey found the criterion
+  live and enforcing on 2026-12-26.
   Step 4a ran as briefed, at medium effort on sonnet, in the worktree
   `development-wt-wrt-phase-04`. **Step 4b did not run and could not**:
   it is dated on or after 2027-02-01, so this phase stays
@@ -2741,11 +2787,376 @@ question 4 and which nothing could shorten. Out: everything phase
 ### Phase 5: record the policy
 
 Planning effort: medium. It documents a policy that phases 2 and 3
-have already decided.
+have already decided. Review effort: medium, and higher than the
+diff's size suggests, because `audit-manage-issues.py:319-321`
+links a criterion's specification from the body of every issue it
+files fleet-wide. What these two specs say is what a contributor in
+another repository reads when an issue arrives, so the wording is
+read by people who have not read this plan. Planned on 2026-12-26,
+on branch `workflow-ref-trust-phase-05-policy`.
+
+**Scope.** In: the two specification pages that the fleet reads
+through filed issues -- `docs/audits/reusable-workflow-secrets.md`
+and `docs/audits/moving-ref-source-protection.md` -- brought into
+line with the policy phases 2, 3 and 4 settled, and a check that no
+fact about reference trust is stated differently on two pages.
+
+Out, explicitly:
+
+- **The 13 issues the 2026-12-27 audit run files.** They are phase
+  4's business: its definition of done and its step 4b. This phase
+  records the count and does not chase the pins.
+- **Phase 6's remainder.** 6e has landed nothing and 6f has two
+  carriers left. Neither is closed out by this branch, per
+  `plan-phase-landing` v2: two phase branches are open at once, and
+  each closes out only the phase it directly follows.
+- **Writing the policy a fourth time.** See decision 2.
+- **Any criterion change.** This phase adds no check, moves no
+  baseline and files no issue. `audit-check.py`'s verdict for this
+  repository must not move.
+
+**What the survey found** (2026-12-26, two independent sub-agents
+against `origin/main` at f979491 plus fresh shallow clones and live
+GitHub API reads; the corrections below are made at source in this
+phase's first commit, and later steps should not redo them):
+
+- **Step 4a is merged and enforcing, against its own merge gate.**
+  PR #622 merged as `63284af` on 2026-12-23 02:28Z, although its
+  body says "do not merge until the January window has supplied the
+  pins". `scripts/audit/registry.py:116` registers
+  `ThirdPartyActionPinning()` and the check has no dormancy switch.
+  The last scheduled audit ran 2026-12-20, before the merge, and
+  `gh search issues` finds no issue of that title anywhere in the
+  org, so nothing has been filed yet. The next run is the weekly
+  cron at `.github/workflows/consistency-audit.yml:14`, Sunday
+  2026-12-27 18:00 UTC. **The operator was asked and chose to
+  accept the issues**, which settles decision 4's gate as spent
+  rather than waived in error; phase 4's definition-of-done item
+  that every failing repository have a pin pull request open or
+  merged on the day 4a merges was not met and can no longer be met
+  literally.
+- **13 repositories fail, not 14.** `softprops/action-gh-release@v3`
+  in `release.yml` in agent-python, andris, client-python,
+  client-python-k3s, client-python-ova, clingwrap, hunkydory,
+  instar, kerbside, library-utilities, occystrap and ryll, plus
+  `actions/checkout@v7` in `shakenfist/actions`' `mermaid-lint.yml`.
+  divergulent, the fourteenth on 2026-12-23, is now pinned to
+  `4b16ca36ffa01f3b44351ceb81325d21f48602d5`. None of the 13 has an
+  open `renovate/*` pull request. Nothing under `templates/` is
+  unpinned.
+- **This phase's gate is met.** 5a's only blocker was the
+  specification 4a writes. It exists:
+  `docs/audits/third-party-action-pinning.md`, linked from
+  `docs/audits/README.md:293`.
+- **Most of what 5a was briefed to write already exists**, which is
+  the finding that reshapes the phase. `docs/templates.md:49-60`
+  states the policy itself -- first party at `@main`, third party
+  pinned under Renovate, and why -- written by phase 6's step 6d,
+  which phase 5's section never mentioned.
+  `docs/audits/moving-ref-source-protection.md` carries why
+  first-party refs move (:13-19), composite-against-reusable reach
+  (:21), the bypass actor (:168), zero approvals and one maintainer
+  (:189) and the closed residual (:196).
+  `docs/audits/third-party-action-pinning.md:80` carries the
+  first-party exemption and its reason.
+- **Five facts are in no specification.** The avoided cost of
+  pinning first-party refs; that a moving ref reaches the runner's
+  filesystem; that the required checks are a first-party gate; that
+  the ruleset is not by itself the boundary; and open question 2's
+  point that a required check running the pull request's own
+  workflow code can be edited to pass. These are the phase's real
+  content.
+- **The 5a brief's fork claim is wrong, and so is the plan passage
+  it came from.** `shakenfist/actions` has **no `secret-scan.yml`**;
+  its workflow list is canary, ci, codeql-analysis,
+  export-repo-config, issue-link-check, mermaid-lint,
+  pr-auto-review, pr-re-review, pr-retest, pr-review-publish,
+  proxmox-substrate, prune-reviews and smoke-cluster.
+  `secret-scan.yml` is a *development* workflow. What actually
+  covers forks there is GitHub secret scanning with push
+  protection, verified enabled by API
+  (`secret_scanning: enabled`, `secret_scanning_push_protection:
+  enabled`), and gitleaks is the fork-guarded job in `actions`' own
+  `ci.yml`, which is `pull_request` and `workflow_dispatch` only.
+  Corrected in the 5a brief and at its source, the phase 2
+  decision text that first stated it.
+- **The upper bound of 14 pull requests a day is stale.** It is not
+  a measured constant: plan:179-184 derives it as one pull request
+  per consuming repository per day, and 14 was the consumer count on
+  2026-10-02. The survey's clones found 22 repositories other than
+  `actions` referencing it, with 195 references repo-wide against
+  the plan's 93. Step 5b re-derives it rather than copying either
+  figure.
+- **The worked example 5a is to cite is live.** instar's
+  `pr-fix-tests.yml:50-51` passes `GITLAB_TESTDATA_TOKEN` by name
+  under a `secrets:` block, the named form the spec asks for.
+  `pr-fix-tests.yml` and `test-drift-fix.yml` survive only in
+  instar after #642 retired both templates.
+- The instar#617 sentences do still need the past tense:
+  `reusable-workflow-secrets.md:74` reads "The fix proposed"; #617
+  merged 2026-10-04 and landed the named-secret, `required: false`
+  form. "What this does not cover" at :98 still calls pinning "a
+  separate decision", which is now false in both halves.
+- #153 is closed (2026-10-03T21:40Z, COMPLETED) and no phase closes
+  it. The live `actions` ruleset 21132503 requires zero approvals.
+  The review-marks App is its sole bypass actor (5538020), and the
+  bypass has now been **observed** rather than only exercised:
+  `rule-suites?rule_suite_result=bypass` shows
+  `shakenfist-review-marks[bot]` for a push at 2026-12-26 18:50 UTC,
+  which closes phase 2's deferred reading. **Corrected during
+  implementation:** this bullet first said 12-22, 12-23 and 12-27,
+  three dates taken from a survey sub-agent's report rather than from
+  the session's own query, which returned the single entry above.
+  Step 5b's agent flagged the discrepancy and it was re-checked --
+  the lesson decision 4 already carries, arriving a second time.
+- Stale elsewhere, corrected at source in this phase's first
+  commit: plan:129 ("the pinning half has not been started"),
+  plan:374-376 and plan:2758 (phases 4 and 5 "held"), plan:2557 and
+  plan:2590 ("Gate 2 is not yet due"), plan:149 and plan:4652
+  (visual-digest-rust has no `renovate.json`; it now has one
+  extending the fleet preset, and private-ci is the repository that
+  does not), plan:4642 (`PLAN-TEMPLATE.md` needs its `main...HEAD`
+  note fixed; done, it uses `AUDIT_RANGE`), plan:4697 (#389
+  outstanding; closed 2026-11-12), plan:4702 (the bypass has never
+  been observed), plan:4723 (`plan-source-references` fails here)
+  and plan:4751 (three criteria fail) -- **both re-measured here
+  rather than taken from the survey**, which reported that only
+  `plan-retirement` still failed. A live `scripts/audit-check.py`
+  run over 83 checks on 2026-12-26 says otherwise:
+  `plan-source-references`, `plan-retirement` and
+  `plan-phase-references` all pass, `review-coverage` fails, and
+  `reading-guide` fails for a reason no part of this plan had
+  recorded. The lesson is in decision 4's shape -- a verdict read
+  off a compliance page or a note is not a verdict, and this one
+  moved twice. Also plan:185 (`ci_workflows.py:162-165`
+  and `repo.py:33`; now :171 and :205, and `REPO_OVERRIDES` is at
+  `repo.py:50`), and the `CONVERTED_TEMPLATES` count of three,
+  which is four since the review-publishing work added
+  `pr-review-publish.yml` (`scripts/tests/test_templates.py:42-51`).
+- **Phase 7 is not plannable.** It audits every phase per recorded
+  landing, and the `Merged` cells for phases 4, 5 and 6 are empty.
+  Phase 4's is filled by this phase's close-out; phase 5's and
+  phase 6's are not this phase's to fill.
+- Two findings the survey raised that this phase does **not** act
+  on, recorded so the next reader does not re-find them:
+  phase 6's definition of done requires every `templates/`
+  directory to appear in 6a's table, and `security-policy/`
+  (`8e023c4`, 12-08) and `merge-process/` (`a606253`, 12-18) are
+  missing from it; and the 6e remainder has no follow-up issue even
+  though 6e's definition of done permits one. Both are phase 6's.
+
+**Decisions.**
+
+1. **The phase grows from one step to three, and its centre of
+   gravity moves to `moving-ref-source-protection.md`.** 5a was
+   written to put the whole policy into
+   `reusable-workflow-secrets.md`'s "What this does not cover". Most
+   of it is now written elsewhere, and of the five facts that are
+   not, every one is about the moving first-party reference and the
+   ruleset that guards it -- which is the other criterion's subject,
+   not this one's. Putting them where the brief says would file them
+   under a criterion about declaring secrets, where nobody looking
+   for the reference-trust policy would find them.
+
+2. **The policy is not restated a fourth time.** `docs/templates.md:49-60`,
+   `moving-ref-source-protection.md:13-19` and
+   `third-party-action-pinning.md:80` already say that first-party
+   refs move and third-party refs are pinned, and why. "What this
+   does not cover" becomes a short pointer to them, saying that the
+   decision has been made and where it is recorded. This is the
+   decision a reviewer is most likely to argue with, because the
+   plan's success criterion reads "the specs say why first-party
+   refs move and third-party refs do not" and a fourth copy would
+   satisfy it most visibly. The argument against is this
+   repository's own trade: it runs an audit whose whole purpose is
+   to catch the same fact drifting apart in several copies, and the
+   criterion is already met by two specs that say it. A page that
+   restates a policy is a page that will one day contradict it. The
+   check in 5c is what makes this verifiable rather than a
+   preference.
+
+3. **`secret-scan.yml` is not written into any spec.** The brief's
+   claim is false for `shakenfist/actions`, and a specification that
+   names a workflow the repository does not have is worse than one
+   that says less. The true statement -- gitleaks is a fork-guarded
+   job in that repository's own `ci.yml`, and GitHub secret scanning
+   with push protection is what covers forks -- is what 5b writes,
+   with push protection's enabled state cited as observed on a date
+   rather than asserted as permanent, since it is a repository
+   setting no criterion in this fleet currently measures.
+
+4. **The avoided-cost figure is re-derived, not copied.** Neither 14
+   nor 22 is written from this plan. 5b counts the consuming
+   repositories itself, by the repository's established fresh-clone
+   procedure, states the count, the date and the method in the spec,
+   and says in one clause that the bound is one pull request per
+   consuming repository per day so that the next reader can
+   re-derive it when the count moves again. A bare number with no
+   method is what went stale here the first time.
+
+5. **Phase 4 is closed out to the extent it can be, and no
+   further.** Its `Merged` cell records both landings --
+   `29de88a` (#439, the phase 3 close-out and phase 4's planning)
+   and `63284af` (#622, the re-plan and step 4a) -- because the
+   push-audit phase needs the accumulated diff and #439 is where
+   4a's brief was written. Its `Status` stays `In progress`: step 4b
+   is dated on or after 2027-02-01 and the first scheduled audit has
+   not yet reported its count. Recording the cell while the status
+   is still open is what `plan-push-audit-phase` v5 asks for -- the
+   cell is a record of what landed, not a claim that the phase is
+   over.
+
+6. **Phase 6 is not touched.** Its `Merged` cell stays empty for
+   whichever phase directly follows it to fill. Filling it here
+   would claim a phase complete whose 6e has landed nothing.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 5a | medium | sonnet | none | In `docs/audits/reusable-workflow-secrets.md`, replace "What this does not cover" with the settled policy: first-party refs move, and the `moving-ref-source-protection` criterion is what makes that acceptable; third-party refs are pinned, under `third-party-action-pinning`. Include the upper bound of 14 pull requests a day this avoids, what a moving ref can reach (Situation: the runner's filesystem, and the caller's job for composite actions), the "pull request and CI, not a second reviewer" limit from open question 2, and the residual from open question 1. State two more limits. The required status checks are a first-party gate: `Lint`, `Unit tests` and `gitleaks` all carry a fork guard, so on a fork pull request only `Check paths` reports and the other three are satisfied by skipping; `secret-scan.yml` and the organisation's push protection are what cover forks. And, which phase 2's risk list records: the review-marks App is installed on `actions` as of 2a, so the App is a bypass actor on that repository's ruleset and the ruleset is not by itself the boundary -- say so plainly. **Corrected 2026-12-09.** This brief used to add that `bypass-actor-identity`'s accepted residual, `shakenfist-k3s-ci-arc` holding `administration: write` on hunkydory, therefore reaches a bypass of `actions`' own ruleset. That residual was closed on 2026-11-29 (`docs/audits/bypass-actor-identity.md`, "The hunkydory residual is closed"; this plan's Future work records it done on that date, and phase 2's risk text was corrected then while this brief was not). Do not write it: the audit spec contradicts it. If a residual of that shape has returned by the time 5a runs, read the spec and describe what is actually there. Link both new specs. In the Why section, put the instar#617 sentences in the past tense, describing what actually landed if review changed it. Do not close #153: phase 1 closed it on 2026-10-03, when development#209 landed. Link phase 1's landings instead. |
+| 5a | medium | sonnet | none | In `docs/audits/reusable-workflow-secrets.md`, two edits and no new policy text. (1) Replace the whole `## What this does not cover` section (:98-103) with a short section saying the decision it defers has been made: first-party references are taken at `@main` and `moving-ref-source-protection` is what makes that acceptable; third-party references are required to be pinned to a sha under `third-party-action-pinning`, and 13 repositories did not satisfy that when the criterion first ran. Link the three pages as relative markdown links, matching the style already used at :107 for `compliance.md`: `moving-ref-source-protection.md` and `third-party-action-pinning.md` are siblings in `docs/audits/`, and `docs/templates.md` is `../templates.md` from there. This brief names them in backticks rather than writing the link syntax out, because `docs-external-links` reads a relative link in any file under `docs/` and resolves it from *that* file -- written as a live link here, in `docs/plans/`, each one fails the criterion, which is how this was found. Do **not** restate why; decision 2 puts the reasoning in those three pages and this section points at it. Keep the section heading if it still reads true for something, or rename it to `## Where pinning is decided`; your call, but say which in the commit message. (2) At :74, put the instar#617 sentences in the past tense. #617 merged 2026-10-04 and landed exactly what the spec asks for: the live worked example is instar's `pr-fix-tests.yml:50-51`, which passes `GITLAB_TESTDATA_TOKEN: ${{ secrets.GITLAB_TESTDATA_TOKEN }}` under a `secrets:` block to a callee that declares it `required: false`. Cite that file and those lines as the first live use of the named form in the fleet. Note while you are there that :89-91 says the `test-drift-fix` copies "are being deleted": that is still accurate, instar alone carries `pr-fix-tests.yml` and `test-drift-fix.yml` after #642 retired both templates, so leave it. Do not close #153, do not mention `secret-scan.yml`, and do not edit the `## What we check` or `## Projects` sections. Commit subject: "Point the secrets spec at the pinning decision." |
+| 5b | high | opus | none | In `docs/audits/moving-ref-source-protection.md`, add the five facts that no specification states. This is the phase's substance and it is read by contributors in other repositories, because `audit-manage-issues.py:319-321` links this file from every issue the criterion files. Work from the live tree, not from this plan, for every factual claim. (1) **What a moving ref reaches.** The spec has the composite-against-reusable distinction at :21; extend it to say plainly that a composite action runs inside the caller's job and therefore reaches that job's environment, its secrets and the runner's filesystem, which is why the source repository's branch protection is the boundary rather than the caller's. (2) **The avoided cost**, per decision 4: count the repositories whose workflows reference `shakenfist/actions`, by fresh shallow clones of the audit matrix rather than this machine's working clones (the reason is in #622's own body, not in `tools/audit-snapshot.sh`, whose usage note says only that it skips worktrees: eleven of fourteen carriers were behind their default branch the last time that mattered, and the count agreed with the right answer for the wrong reason -- **this brief attributed that note to the tool and was corrected during implementation, after the step's agent checked it and found nothing there**). State the count, the date and the method, and state the bound as one Renovate pull request per consuming repository per day so the next reader can re-derive it. The stale figures are 93 references in 14 repositories, measured 2026-10-02; do not copy them and do not copy the survey's 195-in-22 either. (3) **The required checks are a first-party gate.** On `actions`' `ci.yml`, `Lint` (:105-108), `Unit tests` (:146) and `gitleaks` (:179-182) all carry `github.event.pull_request.head.repo.full_name == github.repository`, so on a fork pull request they skip and the skip satisfies the required check: only `Check paths` actually reports. Say so, and say what covers forks instead -- GitHub secret scanning with push protection, both enabled on `shakenfist/actions` when checked on 2026-12-26, cited as observed on that date per decision 3. **There is no `secret-scan.yml` in `shakenfist/actions`**; that file is in `development`. Do not name it. Say also why `Automated reviewer` is deliberately not required (it `needs` the other three, writes to the pull request it reviews, and depends on a service outside the fleet, so requiring it would let an outage hold every merge). (4) **The ruleset is not by itself the boundary.** The spec names the bypass actor at :168; make the consequence explicit -- the review-marks App is a bypass actor on this ruleset, so the ruleset binds people and not that App. The 2026-11-29 residual through `shakenfist-k3s-ci-arc` is **closed** (see `docs/audits/bypass-actor-identity.md`, "The hunkydory residual is closed"); do not write it as live. Note that the bypass is now observed rather than theoretical: `shakenfist-review-marks[bot]` appears in `actions`' bypass rule suites; read the listing rather than copying a date from this brief, which first carried three dates the session's own query did not support. (5) **Open question 2's limit.** The spec has zero approvals and one maintainer at :189; add that a required check whose workflow the pull request itself can edit is a check the pull request can make pass, so what the rule buys is that the edit is visible in review, not that it cannot happen. State it as the limit it is. Keep the existing section order, add no marker block, and leave the `## Projects` anchor alone. Commit subject: "State what the moving-ref boundary does not cover." |
+| 5c | medium | sonnet | none | Verify that no fact about reference trust is now stated differently on two pages, and leave the verification behind as something runnable rather than a claim. Write `tools/check-reference-trust-consistency.sh`, following the shape of the other scripts in `tools/` (`set -euo pipefail`, a usage comment saying what it is for and why, path-independent via `$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)`). It greps the four pages that now carry part of this policy -- `docs/templates.md`, `docs/audits/reusable-workflow-secrets.md`, `docs/audits/moving-ref-source-protection.md`, `docs/audits/third-party-action-pinning.md` -- and fails if any of these appears outside the one page that owns it: a bare reference count for `shakenfist/actions` (digits followed by "references"), `secret-scan.yml` within a few lines of `actions` or `fork` in the two moving-ref pages -- the claim, not the bare token, because the token is legitimate when it is `development`'s own `gitleaks` being located -- the phrase "separate decision" in connection with pinning, and the number 14 or 22 presented as a pull-request-a-day bound. Each pattern gets a one-line comment saying which page owns the fact and why a second copy is a defect. Do not add it to `pre-commit` or to CI: it is a one-shot check for this phase and a permanent hook on prose patterns would fail on unrelated edits, which is how a guard gets deleted rather than fixed. Run it, fix what it finds in 5a's and 5b's files rather than loosening the pattern, and paste its output into the commit message. Also run `python3 scripts/audit-check.py --repo-path . --repo-name development` and confirm the verdict has not moved: this phase adds no criterion and must not change what the audit says about this repository. Commit subject: "Check the reference-trust facts against each other." |
+
+**Execution notes.**
+
+- 2026-12-27 (AEDT; the UTC date was still 2026-12-26 for most of the
+  run, and the specs this phase edits are dated in **UTC** rather than
+  this plan's usual AEDT, because they are read from other
+  repositories where local time here means nothing and because the
+  audit cron is UTC).
+- Back brief answered before 5a ran. Gate 1: the pointer reading of
+  decision 2 is confirmed -- "What this does not cover" points at the
+  three pages that state the policy rather than restating it. Gate 2:
+  5b's five additions and its two quoted sentences approved as
+  drafted. The operator also granted this session the push and the
+  pull request for this phase, which the plan did not assume.
+- Steps ran **sequentially**, not in parallel, and the plan's table
+  does not say which. They share one worktree and each runs
+  `pre-commit run --all-files`, whose stash is repository-wide, so two
+  at once would revert each other; 5c also reads what 5a and 5b wrote.
+- 5a kept the `## What this does not cover` heading rather than
+  renaming it, on the ground that the criterion still does not cover
+  which ref is named -- what changed is that the question now has an
+  answer elsewhere. Two things were corrected in review rather than by
+  the step: the count of failing repositories was dropped from the
+  pointer section, because a count in a pointer goes stale at the next
+  audit run and that criterion's compliance page is the live answer;
+  and "the first live use of that form in the fleet" was qualified as
+  true when written, being a claim about every repository's history
+  that was not checked against every repository.
+- 5b measured **23 consuming repositories holding 194 references**, all
+  at `@main`, from fresh `--depth 1` clones of all thirty repositories
+  in `audit.scope.matrix_repos()`. The management session recounted
+  from the same clones and got the same two numbers, and confirmed
+  three of them were at their current default-branch heads. The bound
+  is therefore 23 pull requests a day, stated in the spec with the
+  derivation beside it. Neither 93/14 nor the survey's 195/22 was
+  used; the survey's figure was wrong.
+- **Two premises of 5b's brief were wrong, and its agent caught both.**
+  The brief attributed the fresh-clone warning to
+  `tools/audit-snapshot.sh`'s usage note, which says only that it skips
+  worktrees; the warning is in #622's body. And the brief, the survey
+  bullet, phase 2's text and the Future work entry all said the bypass
+  rule suites name the review-marks App on 2026-12-22, 12-23 and
+  12-27. The session's own query returns **one** entry, for a push at
+  2026-12-26 18:50 UTC. The three dates came from a survey sub-agent's
+  report and were written down without being re-run, which is the
+  failure this plan has now recorded twice; all four places are
+  corrected and the spec cites the listing rather than a date.
+- 5b removed the page's pre-existing mention of `development`'s
+  `secret-scan.yml` to satisfy this phase's definition of done, which
+  asked for the bare string to be absent. That was the criterion's
+  fault rather than the step's: the sentence was true and specific,
+  and the false claim was never the string but attaching that file to
+  `actions`. The sentence was restored in review and sharpened to say
+  that `actions` has no such workflow, and both the done-criterion and
+  5c's grep now name the claim instead of the token.
+
+**Risks and mitigations.**
+
+- **5b writes a repository setting as if it were permanent.** Push
+  protection on `shakenfist/actions` is a setting, no criterion in
+  this fleet measures it, and a specification that asserts it
+  flatly will be wrong the first time someone turns it off. Decision
+  3 requires it cited as observed on 2026-12-26. *Checked by:* the
+  reviewer, against the rendered sentence -- it has to carry a date
+  or a hedge, not a flat present tense.
+- **5b's count goes stale the same way 14 did.** Mitigated by
+  decision 4 requiring the method and the derivation beside the
+  number, so the next reader can redo it. *Checked by:* 5c's first
+  pattern, which fails on a bare count on any page but the owning
+  one, and by the reviewer confirming the owning page states the
+  method.
+- **The 2026-12-27 audit run files 13 issues mid-phase**, and a
+  contributor reads a spec this phase is in the middle of editing.
+  The run is the operator's accepted outcome and the spec it links
+  for those issues is `third-party-action-pinning.md`, which this
+  phase does not touch. *Checked by:* 5a and 5b's scope, which
+  names that file read-only.
+- **5c's greps over prose are brittle** and could fail on a
+  legitimate future sentence. Mitigated by keeping the script out of
+  `pre-commit` and CI, as its own brief says. *Checked by:* the
+  reviewer confirming no hook or workflow references it.
+- **A peer session is active in this repository** on branch
+  `renovate-shellcheck-audit-phase-02-push-audit`, with uncommitted
+  changes in `development-wt-rsa-p2`. Its push audit may open a
+  findings pull request. *Mitigated by:* this phase touching only
+  `docs/audits/`, `docs/plans/` and one new file in `tools/`, and
+  `pre-commit`'s stash being repository-wide, so the two must not
+  run `pre-commit` in the same worktree at the same time. *Checked
+  by:* the implementer, with `git -C ../development-wt-rsa-p2 status
+  --short` before running `pre-commit run --all-files`.
+
+**Definition of done.**
+
+- [ ] `docs/audits/reusable-workflow-secrets.md` no longer says
+      pinning is "a separate decision" anywhere, and no longer
+      describes instar#617 in the future or proposed tense.
+- [ ] Each of the five facts in decision 1 appears in exactly one
+      of the four pages, and `tools/check-reference-trust-consistency.sh`
+      exits zero. Its output is in 5c's commit message.
+- [ ] Neither `reusable-workflow-secrets.md` nor
+      `moving-ref-source-protection.md` says or implies that a
+      `secret-scan.yml` covers `shakenfist/actions` or its fork pull
+      requests. **Narrowed during implementation.** This item first
+      read "contains the string `secret-scan.yml`", and 5b's agent
+      satisfied it by genericising a sentence that was true and
+      specific: `development`'s `gitleaks` really is in
+      `secret-scan.yml` rather than its `ci.yml`, which is exactly
+      the kind of thing a reader of that paragraph needs. The false
+      claim was never the string, it was attaching that file to
+      `actions`, so the criterion now names the claim rather than the
+      token. The sentence was restored in review, and sharpened to
+      say that `actions` has no such workflow.
+- [ ] `moving-ref-source-protection.md` states a reference count
+      with the date it was measured and the method, and states the
+      bound as one pull request per consuming repository per day.
+      The figures 93, 14, 195 and 22 do not appear as current
+      measurements anywhere.
+- [ ] `pre-commit run --all-files` passes with
+      `tools/source-size-baseline` unchanged.
+- [ ] `python3 scripts/audit-check.py --repo-path . --repo-name
+      development` reports what it reported before the change.
+- [ ] No criterion was added, removed or re-registered:
+      `git diff main -- scripts/` touches no file under
+      `scripts/audit/`.
+- [ ] Phase 4's `Merged` cell reads
+      `development 29de88a (#439); development 63284af (#622)` and
+      its `Status` still reads `In progress`. Phase 6's cells are
+      unchanged.
+- [ ] Every correction listed under "What the survey found" is made
+      in this phase's first commit, including the `secret-scan.yml`
+      error at its source in phase 2's decision text.
+
+**Back brief.** Before step 5a, back brief the operator on the
+reading of decision 2 -- that "What this does not cover" becomes a
+pointer rather than a fourth copy of the policy -- because it is
+cheap to propose and the whole phase rests on it. **Gate:** 5b is
+the step that is cheap to propose and expensive to redo, since it
+is read by other repositories through filed issues. Its five
+additions are back briefed as an outline, with the sentence that
+states push protection and the sentence that states the bypass
+consequence quoted in full, before any editing of
+`moving-ref-source-protection.md` starts.
 
 ### Phase 6: shared workflows instead of copied templates
 
@@ -2755,8 +3166,10 @@ queues if it is done carelessly. Planned on 2026-11-29, on branch
 `workflow-ref-trust-phase-06-shared-workflows`.
 
 **Planned out of numeric order, and the table keeps its numbers**
-(decision 1). Phases 4 and 5 are held behind
-`PLAN-renovate-cadence.md` phase 3's fleet sweep plus two weeks;
+(decision 1). Phases 4 and 5 were held behind
+`PLAN-renovate-cadence.md` phase 3's fleet sweep plus two weeks --
+both holds are spent, 4a having merged on 2026-12-23 and phase 5
+having been planned on 2026-12-26;
 that plan's sweep had landed only its in-repository pull request
 (#445) by 2026-11-29 and its 22 repository pull requests had not
 started. Re-read on 2026-12-02: those 22 landed, and no repository
@@ -3901,10 +4314,18 @@ Enforcement table above and in Future work.
   held three times -- eight to seven to six to two -- so re-probe
   before working it rather than reading a count out of this file.
   6e has landed nothing: `shakenfist/actions` still has no `codeql`
-  directory, `CONVERTED_TEMPLATES` still holds its three entries, and
-  `templates/test-drift-fix/*.yml` still has no
+  directory, and `templates/test-drift-fix/*.yml` had no
   `--- per-repository settings ---` markers, so not even the first of
-  that template's three ordered pull requests has happened. Also
+  that template's three ordered pull requests had happened.
+  **Re-read 2026-12-26, from phase 5's survey:** 6e is still
+  unstarted and `test-drift-fix` has left its scope entirely, the
+  template having been retired by #642. `CONVERTED_TEMPLATES` now
+  holds **four** entries, not three; the fourth is
+  `pr-review-publish.yml`, added by the review-publishing work
+  (#625, #630) rather than by this step, so the count is no longer
+  a reading of 6e's progress. 6f is still four of six, cloudgood
+  (#42) and occystrap (#234) being open issues rather than pull
+  requests. Also
   settled: `actions`#296, the exception development#498 asks for, was
   closed 2026-12-14, and `0a6df7f` on main (via #538) appears to have
   delivered it, so #498 is probably closable -- read its ask against
@@ -4638,20 +5059,28 @@ intend to do aligns with that plan.
 
 **In this repository.** Future work, as of writing:
 
-- `PLAN-TEMPLATE.md`'s "In this repository" note after the
-  push-audit block says `PUSH-AUDIT.md`'s commands are written
-  against `main...HEAD`. They now use
-  `${AUDIT_RANGE:-origin/main...HEAD}`. Correct the template, which
-  this plan copies but does not own.
+- **Unmeasured, 2026-12-27.** Fork pull requests to `shakenfist/actions`
+  skip three of the four required contexts, so what covers them is
+  GitHub secret scanning with push protection on that repository. Both
+  were enabled when checked on 2026-12-26 and 2026-12-27, and no
+  criterion measures either; `docs/audits/moving-ref-source-protection.md`
+  says so in prose. A criterion reading them would close this.
+- **Done, by 2026-12-26.** `PLAN-TEMPLATE.md`'s "In this
+  repository" note after the push-audit block said `PUSH-AUDIT.md`'s
+  commands were written against `main...HEAD`. It now describes
+  `${AUDIT_RANGE:-origin/main...HEAD}` correctly
+  (`PLAN-TEMPLATE.md:256-258`).
 - **Not a bug, 2026-11-29.** `scripts/audit-check.py` was thought to
   write more than its JSON document to stdout, so that `json.load` of
   a redirected run failed. Its stdout is pure JSON; the extra text is
   a diagnostic on stderr, such as the shallow-checkout warning
   `plan-retirement` emits. The failures came from capturing both with
   `2>&1`. Redirect stderr separately and nothing needs fixing.
-- `visual-digest-rust` and `private-ci` have no `renovate.json`, so
-  phase 3's pins would rot in those two repositories. The
-  `renovate` criterion already owns that.
+- `private-ci` has no `renovate.json`, so phase 3's pins would rot
+  there. The `renovate` criterion already owns that.
+  **Narrowed 2026-12-26:** this entry named `visual-digest-rust` as
+  well, and that repository now has a `renovate.json` extending the
+  fleet preset, leaving `private-ci` alone.
 - **Moot, 2026-12-26.** Phase 1's post-merge `pr-fix-tests` trigger in
   instar, occystrap and shakenfist was never run (close-out,
   2026-10-31), and never will be: the workflow and the
@@ -4694,18 +5123,18 @@ intend to do aligns with that plan.
   not merge, while the diagnosis sits in this plan in another
   repository. One sentence in that repository's `AGENTS.md`, with
   re-authoring the commit as the fix.
-- #389: the `shakenfist-review-marks` App holds two private keys
-  after 2a, because change 2 set the new key only in `actions`'
-  environment rather than rotating all five. Completing it is one
-  pass over the five repositories, and the one-key property can only
-  be confirmed by eye on the App's settings page.
-- Phase 2 exercised the `actions` bypass but never observed it. Run
-  43081577539 minted the App token and ran to success, but had no
-  review marks to prune, so it never pushed and
-  `rulesets/rule-suites?rule_suite_result=bypass` stayed empty. The
-  first prune run on `actions` main that actually prunes answers it:
-  read that listing and confirm it names
-  `shakenfist-review-marks[bot]`, then record it in phase 2.
+- **Done, 2026-11-12.** #389, the `shakenfist-review-marks` App
+  holding two private keys after 2a, closed on that date; the body
+  of this plan at line 993 already records it and this entry
+  contradicted it until 2026-12-26.
+- **Done, by 2026-12-27.** Phase 2 exercised the `actions` bypass
+  but had never observed it: run 43081577539 minted the App token
+  and ran to success, but had no review marks to prune, so it never
+  pushed and `rulesets/rule-suites?rule_suite_result=bypass` stayed
+  empty. That listing now names `shakenfist-review-marks[bot]`, for
+  a push at 2026-12-26 18:50 UTC, so a prune run with real work has
+  happened and the reading phase 2 deferred is answered. Phase 2's
+  own text at line 1312 is corrected to match.
 - `moving-ref-source-protection` measures that a
   `required_status_checks` rule exists, not that its contexts still
   name jobs `ci.yml` defines. Renaming a job in `actions` would
@@ -4720,7 +5149,10 @@ intend to do aligns with that plan.
   2 creates, and an audit token that can read
   `orgs/{org}/rulesets`, which #352 is about. Revisit once both
   hold.
-- `plan-source-references` fails on this repository, on six
+- **Done, by 2026-12-26.** `plan-source-references` passes on this
+  repository, measured by a live `scripts/audit-check.py` run on
+  that date; what follows is the state when it was written.
+  `plan-source-references` failed on this repository, on six
   `PLAN-a.md`/`PLAN-b.md` fixture names in
   `scripts/tests/test_audit_snapshot.py`. They are expected-output
   strings for the plan-retirement criterion rather than references
@@ -4748,9 +5180,21 @@ intend to do aligns with that plan.
   phase 4 added the table entry, so the criterion measures this
   repository as well as `actions`. The issue itself was closed earlier,
   by the pull request that landed that plan's first two phases.
-- Three criteria fail on this repository's main, two of them found
+- Three criteria failed on this repository's main, two of them found
   by phase 6's survey on 2026-11-29 and deliberately left there (that
-  phase's decision 9), and the third observed by 6b on 2026-11-30:
+  phase's decision 9), and the third observed by 6b on 2026-11-30.
+  **Re-measured 2026-12-26 with a live `scripts/audit-check.py` run
+  over 83 checks, and this entry is now wrong in both directions:**
+  `plan-retirement` and `plan-phase-references` both **pass** --
+  nothing has been terminal for more than ninety days, thirteen
+  terminal plans are not yet eligible and seven rows are already
+  retired, and no plan phase reference remains in `README.md` or
+  under `docs/`. `review-coverage` still fails, and a criterion this
+  entry never named fails too: **`reading-guide`**, because there is
+  no `docs/reading-guide.md` and `README.md` does not link one. That
+  is outside this plan and belongs to whichever plan owns the
+  reading guide. The original text follows, as the record of what
+  was true when it was written:
   `plan-retirement`, reporting [`PLAN-audit-scripts-restructure.md`](https://github.com/shakenfist/development/blob/3291b198f41b04508b0d7c0620ea28405a156613/docs/plans/PLAN-audit-scripts-restructure.md)
   terminal for more than ninety days against fifteen terminal plans
   not yet eligible. That one is a retirement run's work, not a
