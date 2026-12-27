@@ -125,10 +125,6 @@
       "sha": "705a3f9b2d7b9e3682943fb51bd21685e475ffef",
       "date": "2026-10-19"
     },
-    "docs/audits/export-repo-config.md": {
-      "sha": "28fad8b136775dd9a12a5a1ae2d74e0668a039fd",
-      "date": "2026-10-05"
-    },
     "docs/audits/fork-guards.md": {
       "sha": "0b691dc0af70b826f1dd53f09c967c191f9999dc",
       "date": "2026-12-21"
@@ -365,10 +361,6 @@
       "sha": "4f0f4391251374a00b66c7ad711b00e32dc2ad3d",
       "date": "2026-10-14"
     },
-    "scripts/audit/checks/github_config.py": {
-      "sha": "45f8133cb233374d6f1c3d3b1982935f3c1ff4bd",
-      "date": "2026-12-18"
-    },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
@@ -565,10 +557,6 @@
       "sha": "8e11f31bb7f411278249eb8cec670bfbe5c4731d",
       "date": "2026-12-11"
     },
-    "scripts/tests/test_github_config.py": {
-      "sha": "af15bc6bb215f29424aae01aa851386956a63768",
-      "date": "2026-11-30"
-    },
     "scripts/tests/test_github_config_moving_ref.py": {
       "sha": "f21ebe69de1d802e5d9aca62bc91b2fa4fbf808a",
       "date": "2026-12-18"
@@ -692,10 +680,6 @@
     "templates/codeql/codeql-analysis.yml": {
       "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
       "date": "2026-12-01"
-    },
-    "templates/export-repo-config/README.md": {
-      "sha": "c7853c882f153d7a34cf927a765eb9715674e4d0",
-      "date": "2026-10-01"
     },
     "templates/export-repo-config/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",

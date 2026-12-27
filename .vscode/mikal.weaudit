@@ -145,14 +145,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/export-repo-config/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/export-repo-config",
-      "author": "mikal"
-    },
-    {
       "path": "templates/issue-link-check/README.md",
       "author": "mikal"
     },
@@ -202,10 +194,6 @@
     },
     {
       "path": "docs/audits/secret-handling.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/export-repo-config.md",
       "author": "mikal"
     },
     {
@@ -565,10 +553,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_github_config.py",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/codeql-analysis.yml",
       "author": "mikal"
     },
@@ -870,10 +854,6 @@
     },
     {
       "path": "scripts/audit/checks/mach33labs_links.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/github_config.py",
       "author": "mikal"
     },
     {
