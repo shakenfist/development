@@ -30,8 +30,10 @@ than as a stale or drifted copy.
 
 ## Customisation
 
-This workflow is project-agnostic and can be copied directly
-with no modifications.
+This workflow is project-agnostic and is copied directly with no
+modifications. The `export-repo-config` audit criterion compares the
+copy with this template byte for byte, so a change here has to be
+re-synced to every adopter.
 
 ## Prerequisites
 
