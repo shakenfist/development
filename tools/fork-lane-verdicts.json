@@ -1304,7 +1304,7 @@
       ],
       "remedy": "treat",
       "remedy_in_place": false,
-      "reason": "Checks out and runs tools/lint/check-backend-tls-claims.py from the checkout on the static runner. It reads docs as data, but the checker itself is the branch's, so (a) fails; restoring the base branch's copy closes it. docs/testing.md names this job as unguarded and tracks the inconsistency in kerbside#797, which records the gap and not an acceptance, so this is not documented-exposure."
+      "reason": "Checks out and runs tools/lint/check-backend-tls-claims.py (path as read at kerbside 8e49a37b6e on 2026-12-27; the sources sha above has it at tools/check-backend-tls-claims.py) from the checkout on the static runner. It reads docs as data, but the checker itself is the branch's, so (a) fails; restoring the base branch's copy closes it. docs/testing.md names this job as unguarded and tracks the inconsistency in kerbside#797, which records the gap and not an acceptance, so this is not documented-exposure."
     },
     {
       "repository": "kerbside",

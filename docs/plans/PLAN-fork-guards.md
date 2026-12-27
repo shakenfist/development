@@ -2932,8 +2932,11 @@ than `tools/check-backend-tls-claims.py` -- and two verdicts deepened
 without changing: `sf-e2e` has gained a `check-unit-sandbox.py` step on
 the cluster primary, and `kerbside`'s CodeQL now pins its four
 languages rather than autodetecting them. The drifted citation is
-corrected at source in `tools/fork-lane-verdicts.json`; the
-reconciliation hook compares job sets, so no snapshot changed. The
+corrected at source in `tools/fork-lane-verdicts.json`, with the
+re-read head named in the reason because `sources` still records the
+earlier read and only the four swept jobs were re-read; a deepened
+verdict is deliberately not corrected at source (as with `instar`'s
+`integration-core`), a falsified citation is. The reconciliation hook compares job sets, so no snapshot changed. The
 four re-drafted bodies were screened for bot-trigger phrases and for a
 closing keyword next to an issue number, as the held-bodies paragraph
 required; the screening was repeated against the live bodies during
@@ -3672,8 +3675,16 @@ define.** `docs/audits/fork-inventory.md` asks `reason` for what a job
 does with the pull request's code, not for why it runs where it runs,
 and four filed issues now ask repositories for the latter. Before any
 criterion measures it, the specification either gains a field or says
-in terms that a runner rationale is out of scope. Phases 6 and 7 could
+in terms that a runner rationale is out of scope. The contract already
+ignores keys beyond `exposure` and `reason`, so a repository can carry
+one today without failing: the gap is a named field and a criterion,
+not permission. Phases 6 and 7 could
 otherwise be built against the narrower contract without meeting it.
+
+**Issue bodies held for a later filing belong on the branch.** Four
+screened bodies kept in a step's scratch directory were lost with it
+and cost a second read of four repositories; scratch is cleared
+without notice.
 
 **Sweep and audit issues trip the issue-fix workflow.** Filing
 `shakenfist/shakenfist#5356` ran that repository's `Propose issue fix
