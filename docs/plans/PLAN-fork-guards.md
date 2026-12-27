@@ -646,7 +646,7 @@ no longer waits on the template.
 | 2. Export and assert the approval policy | Blocked | |
 | 3. The posture criterion | Complete | 8fd5e1b |
 | 4. The inventory entry contract | Complete | 2bfe49a |
-| 5. The guard sweep | Complete | 2af316e |
+| 5. The guard sweep | Complete | 2af316e (#605) |
 | 6. Scanner lanes | Not started | |
 | 7. The inventory template | Not started | |
 | 8. Push audit | Not started | |
@@ -2800,8 +2800,7 @@ command printed.
 * [x] `python3 -m unittest discover -s scripts/tests -t scripts --buffer`
   reports OK, with a count at least that of the branch point.
 * [x] `pre-commit run --all-files` exits 0.
-* [x] Six issue bodies were written, screened and filed, two on
-  2026-12-19 and four on 2026-12-27, each naming every job its
+* [x] Six issue bodies exist as filed issues, each naming every job its
   repository owns from the re-read list, and none of them contains a
   bot-trigger phrase or a closing keyword next to an issue number.
 * [x] Every one of the 29 jobs is either named in a filed issue,
@@ -2917,7 +2916,7 @@ reader missed.
 | `kerbside` | `codeql-analysis.yml:analyze` (`development#585`), `functional-tests.yml:credential_scan` (`development#586`), `functional-tests.yml:docs_checks`, `sf-e2e-functional.yml:sf-e2e` | Filed as `kerbside#903` |
 | `kerbside-patches` | `functional-tests.yml:check_paths`, `functional-tests.yml:test_installs`, `rebase-tests.yml:automated_lint_fixer`, `secret-scanning.yml:credential_scan` (`development#586`) | Filed as `kerbside-patches#2237` |
 | `divergulent` | `sample-output.yml:sample`, `unit-tests.yml:checks`, `secret-scan.yml:gitleaks` (`development#586`) | Filed as `divergulent#191` |
-| `visual-digest-rust` | `codeql-analysis.yml:analyze` (`development#585`), `content-scan.yml:gitleaks` (`development#586`) | Filed as `visual-digest-rust#106`. Both of its jobs belong to filed classes, so the body has no per-job ask left and is a record rather than a request; Mikal chose to file it anyway, so the two jobs appear against their own repository |
+| `visual-digest-rust` | `codeql-analysis.yml:analyze` (`development#585`), `content-scan.yml:gitleaks` (`development#586`) | Filed as `visual-digest-rust#106`; see below |
 
 **The remaining four were filed on 2026-12-27 (AEDT, +11), and the
 fleet had moved under them.** The held bodies were gone with their
@@ -2936,10 +2935,11 @@ corrected at source in `tools/fork-lane-verdicts.json`, with the
 re-read head named in the reason because `sources` still records the
 earlier read and only the four swept jobs were re-read; a deepened
 verdict is deliberately not corrected at source (as with `instar`'s
-`integration-core`), a falsified citation is. The reconciliation hook compares job sets, so no snapshot changed. The
-four re-drafted bodies were screened for bot-trigger phrases and for a
-closing keyword next to an issue number, as the held-bodies paragraph
-required; the screening was repeated against the live bodies during
+`integration-core`), a falsified citation is. The convention is
+recorded in `ARCHITECTURE.md`. The reconciliation hook compares job
+sets, so no snapshot changed. The four re-drafted bodies were screened
+as 5c requires, for bot-trigger phrases and for a closing keyword next
+to an issue number; the screening was repeated against the live bodies during
 review and found neither.
 
 **What the eight days changed, and it is the finding of this half.**
@@ -3678,8 +3678,8 @@ criterion measures it, the specification either gains a field or says
 in terms that a runner rationale is out of scope. The contract already
 ignores keys beyond `exposure` and `reason`, so a repository can carry
 one today without failing: the gap is a named field and a criterion,
-not permission. Phases 6 and 7 could
-otherwise be built against the narrower contract without meeting it.
+not permission. Phases 6 and 7 could otherwise be built against the
+narrower contract without meeting it.
 
 **Issue bodies held for a later filing belong on the branch.** Four
 screened bodies kept in a step's scratch directory were lost with it

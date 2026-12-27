@@ -36,7 +36,11 @@ projects consistent. It contains no application code.
     another event or checks out, and whether its runner is one of ours.
   - `fork-lane-verdicts.json` carries the exposure level and remedy
     recorded, with the reason, against each fork-reachable job on a
-    runner of ours or on one the survey cannot resolve.
+    runner of ours or on one the survey cannot resolve. A verdict whose
+    citation a re-read falsifies is corrected in place; one a re-read
+    merely deepens is left alone. `sources` records the read the whole
+    repository was surveyed at, so a corrected reason may name a later
+    head.
   - `fork-lane-snapshot.json` is the committed in-scope job set. The
     survey's `--check` re-reads the clones; `--check-snapshot` reads the
     snapshot instead, and is what the `fork-lane-reconciliation`
