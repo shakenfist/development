@@ -2800,14 +2800,13 @@ command printed.
 * [x] `python3 -m unittest discover -s scripts/tests -t scripts --buffer`
   reports OK, with a count at least that of the branch point.
 * [x] `pre-commit run --all-files` exits 0.
-* [x] Six issue bodies exist as files, each naming every job its
+* [x] Six issue bodies were written, screened and filed, two on
+  2026-12-19 and four on 2026-12-27, each naming every job its
   repository owns from the re-read list, and none of them contains a
   bot-trigger phrase or a closing keyword next to an issue number.
-  All six were filed, two on 2026-12-19 and four on 2026-12-27; see
-  the Execution notes.
 * [x] Every one of the 29 jobs is either named in a filed issue,
   remedied in this pull request, or recorded in the Execution notes as
-  dropped with the reason. Since 2026-12-27 none is held.
+  dropped with the reason.
 * [x] No file under `scripts/audit/` is changed by this phase:
   `git diff --stat main..HEAD -- scripts/audit/` prints nothing.
 
@@ -2839,21 +2838,23 @@ is filed.
 #### Execution notes
 
 Implemented 2026-12-19 (AEDT, +11) on branch
-`fork-guards-phase-05-sweep`, as shakenfist/development#605.
+`fork-guards-phase-05-sweep`, as shakenfist/development#605, and closed
+out on 2026-12-27 by shakenfist/development#651, which recorded the
+remaining four filings. The close-out has its own pull request because
+phase 6 is unstarted with no date and the filings needed recording
+now.
 
 **Back brief answers.** The posture is `approval`. Both gate jobs move
 to the ephemeral pool. The prose home is `docs/ci.md`, chosen by the
 management session rather than asked, since `docs/` is this
 repository's default home for anything a person would also read.
-**The sweep was narrowed from six repositories to two**: `shakenfist`
-and `instar` were filed as a trial of the wording, and the other four
-bodies were written and held. That overrides decision 7's assumption
-that all six would be filed at once. The held bodies live only in a
-session scratch directory, which is cleared without notice, so the
-disposition table below is their durable record. It records the jobs
-and not the wording: whoever files the remaining four re-drafts the
-bodies and repeats 5c's screening for bot-trigger substrings and
-closing keywords next to an issue number.
+**The sweep was trialled on two repositories before the rest.**
+`shakenfist` and `instar` were filed first as a trial of the wording,
+overriding decision 7's assumption that all six would be filed at once.
+The other four bodies were written and held in a session scratch
+directory, which is cleared without notice, and were lost; the
+disposition table is the durable record because it records the jobs and
+not the wording. The four were re-drafted and filed on 2026-12-27.
 
 **Step order.** 5a and 5b ran in parallel: 5a wrote to the worktree
 and 5b only read other repositories, so they could not collide. 5c ran
@@ -2930,7 +2931,13 @@ verdicts say: 0 moved, 0 gone. One citation drifted -- `kerbside`'s
 than `tools/check-backend-tls-claims.py` -- and two verdicts deepened
 without changing: `sf-e2e` has gained a `check-unit-sandbox.py` step on
 the cluster primary, and `kerbside`'s CodeQL now pins its four
-languages rather than autodetecting them.
+languages rather than autodetecting them. The drifted citation is
+corrected at source in `tools/fork-lane-verdicts.json`; the
+reconciliation hook compares job sets, so no snapshot changed. The
+four re-drafted bodies were screened for bot-trigger phrases and for a
+closing keyword next to an issue number, as the held-bodies paragraph
+required; the screening was repeated against the live bodies during
+review and found neither.
 
 **What the eight days changed, and it is the finding of this half.**
 `kerbside` (2026-12-19) and `divergulent` (2026-12-25) each declared an
@@ -2984,7 +2991,9 @@ hooks. `python3 -m unittest discover -s scripts/tests -t scripts
 --buffer` reports 3620 tests, OK. The audit on this repository reports
 `fork-guards` and `fork-inventory` as `pass`; `review-coverage`
 continues to fail, at 47 of 313 files, 5 of which this branch adds.
-Nothing here shows the two moved lanes passing on a real ephemeral
+The 2026-12-27 recording commit changes documentation and one verdict
+`reason` only, and `pre-commit run --all-files` exits 0 over it. Nothing
+here shows the two moved lanes passing on a real ephemeral
 runner, which only this pull request's CI can.
 
 ### Phase 7: the inventory template
@@ -3657,6 +3666,22 @@ canonical copy lives in shakenfist/development at
 `templates/shared-blocks/plan-closeout-sections.md`):
 
 ### Future work
+
+**The sweep asks for a runner judgement the inventory contract does not
+define.** `docs/audits/fork-inventory.md` asks `reason` for what a job
+does with the pull request's code, not for why it runs where it runs,
+and four filed issues now ask repositories for the latter. Before any
+criterion measures it, the specification either gains a field or says
+in terms that a runner rationale is out of scope. Phases 6 and 7 could
+otherwise be built against the narrower contract without meeting it.
+
+**Sweep and audit issues trip the issue-fix workflow.** Filing
+`shakenfist/shakenfist#5356` ran that repository's `Propose issue fix
+with Claude Code` workflow, which failed and left an
+`automated-fix-attempted` label. A hand-filed multi-job survey issue is
+not something it can fix. Either `templates/issue-fix/` skips issues
+carrying the `consistency` or sweep labels, or the behaviour is
+accepted in writing.
 
 **What the ephemeral `vm` pool can reach is uncharacterised.** The
 move of this repository's gate jobs rests on the machine being
