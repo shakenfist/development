@@ -131,7 +131,7 @@ EXPORT_REPO_CONFIG_WORKFLOW = '.github/workflows/export-repo-config.yml'
 EXPORT_REPO_CONFIG_TEMPLATE = 'templates/export-repo-config/export-repo-config.yml'
 
 # The repository holding the reusable workflow every adopter calls.
-EXPORT_REPO_CONFIG_CALLEE = ('shakenfist', 'actions')
+SHARED_WORKFLOW_REPOSITORY = ('shakenfist', 'actions')
 
 
 class ExportRepoConfig(Check):
@@ -169,7 +169,7 @@ class ExportRepoConfig(Check):
 
         problems = []
         inheriting = workflows_inheriting_secrets_into(
-            repo, 'export-repo-config.yml')
+            repo, os.path.basename(EXPORT_REPO_CONFIG_WORKFLOW))
         if inheriting:
             problems.append(
                 'Passing "secrets: inherit" to export-repo-config.yml: '
@@ -178,7 +178,7 @@ class ExportRepoConfig(Check):
                 'secret this repository holds is handed to a workflow in '
                 'another repository for no benefit. Delete the line.')
 
-        is_callee = (repo.org, repo.name) == EXPORT_REPO_CONFIG_CALLEE
+        is_callee = (repo.org, repo.name) == SHARED_WORKFLOW_REPOSITORY
         if not is_callee:
             canonical = read_within(
                 DEVELOPMENT_ROOT,
@@ -190,8 +190,8 @@ class ExportRepoConfig(Check):
             if repo.read_blob(EXPORT_REPO_CONFIG_WORKFLOW) != canonical:
                 problems.append(
                     f'{EXPORT_REPO_CONFIG_WORKFLOW} differs from '
-                    f'{EXPORT_REPO_CONFIG_TEMPLATE}. Copy it byte for byte from '
-                    f'{self.template} in shakenfist/development')
+                    f'{EXPORT_REPO_CONFIG_TEMPLATE} in shakenfist/development. '
+                    f'Copy it byte for byte')
 
         if problems:
             return self.fail(' '.join(problems))

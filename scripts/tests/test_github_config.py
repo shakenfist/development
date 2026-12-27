@@ -104,7 +104,7 @@ class ExportRepoConfigTest(CheckTestCase):
         drifted = self.CALLER.replace('# No "secrets: inherit"', '# Never "secrets: inherit"')
         self.assertNotEqual(drifted, self.CALLER)
         self.fixture.workflow('export-repo-config.yml', drifted)
-        self.assert_fail(self.check(), containing='Copy it byte for byte from templates/export-repo-config/')
+        self.assert_fail(self.check(), containing='in shakenfist/development. Copy it byte for byte')
 
     def test_drift_only_in_line_endings_fails(self):
         self.fixture.workflow('export-repo-config.yml', self.CALLER.replace('\n', '\r\n'))
