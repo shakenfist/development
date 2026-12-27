@@ -425,6 +425,12 @@ class RenovateFleetPresetTest(CheckTestCase):
             rule['versioning'],
             'regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)'
             '\\.(?<patch>\\d+)\\.(?<build>\\d+)$')
+        # Scope, not merely existence: this preset is now the only thing
+        # that ships the rule to the fleet, so an `enabled: false` or a
+        # matchManagers added here would leave every test green while the
+        # hook is bumped nowhere. The key set, so a new one is argued for.
+        self.assertEqual(sorted(rule),
+                         ['description', 'matchPackageNames', 'versioning'])
 
     def test_the_real_preset_disables_node_majors_in_the_workflows(self):
         # The one update type the immediate security path does not reach,
