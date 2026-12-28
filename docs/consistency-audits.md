@@ -691,7 +691,10 @@ so a step added to it reaches both.
    [Testing a change](#testing-a-change). A criterion no test module
    instantiates fails
    `test_every_check_is_reachable_from_a_test_module` in
-   `scripts/tests/test_metadata.py`.
+   `scripts/tests/test_metadata.py`. A family whose suite is too long
+   to review in one sitting has a module per check or closely related
+   group of them instead, as `ci_workflows` does; what several of those
+   share goes in a `<subject>_fixtures.py` beside them.
 
 4. **`docs/audits/<check-id>.md`** -- the specification, following the
    structure in `docs/audits/README.md`. Under `## Projects`, link
@@ -938,7 +941,7 @@ a spec-page comparison -- correctly does not use it; it stays a plain
 `CheckTestCase` would add. A class that is on `CheckTestCase` may
 still build a directory of its own for the methods in it that test a
 pure helper, as `OrphanSkillMarkdownTest` and
-`FuzzNightlyReportingTest` both do: that is this rule applied per
+`FuzzNightlyReporterTest` both do: that is this rule applied per
 method, not scaffolding that escaped it.
 
 `testscenarios` was weighed as the deduplication mechanism and
