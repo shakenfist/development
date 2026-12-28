@@ -89,10 +89,6 @@
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
     },
-    "docs/audits/README.md": {
-      "sha": "cd41558e926d129baea3addbe876afefacc13488",
-      "date": "2026-12-29"
-    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
       "date": "2026-12-18"
@@ -225,10 +221,6 @@
       "sha": "df7aea389e9120a7e2474dbab10e7a05b302c962",
       "date": "2026-10-05"
     },
-    "docs/audits/plan-audit-phase.md": {
-      "sha": "4baceaf6e795ab55e502a7524406cd97dbb7716c",
-      "date": "2026-12-29"
-    },
     "docs/audits/plan-history-in-source.md": {
       "sha": "3370f0b20bc11a943a7aaaf8601dad73e737f544",
       "date": "2026-12-01"
@@ -245,17 +237,9 @@
       "sha": "62dc2c35d559d5b87a82c999ed4e1cd10e6e5b25",
       "date": "2026-11-15"
     },
-    "docs/audits/plan-shared-blocks.md": {
-      "sha": "729756d9a5ea7a26e9a86a365085acba38d3a2e7",
-      "date": "2026-12-29"
-    },
     "docs/audits/plan-source-references.md": {
       "sha": "f4a5692ebc7df73e1408d526523d5b407ea851e4",
       "date": "2026-10-12"
-    },
-    "docs/audits/plan-template.md": {
-      "sha": "113daf4c22bddfee6edde46c0a10ba86b6e89f4a",
-      "date": "2026-12-29"
     },
     "docs/audits/pre-commit-node-version.md": {
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
@@ -272,10 +256,6 @@
     "docs/audits/python-version.md": {
       "sha": "9a0d830c93451a83df32cfffc968795f2552af22",
       "date": "2026-10-05"
-    },
-    "docs/audits/reading-guide.md": {
-      "sha": "525b6852d1fd0ca512b84459d1ff371538395a7c",
-      "date": "2026-12-29"
     },
     "docs/audits/readme-absolute-links.md": {
       "sha": "72b2a747da85384df8cb79445d289d25a6d06cbf",
@@ -311,10 +291,6 @@
     },
     "docs/audits/reusable-workflow-secrets.md": {
       "sha": "78f4fe709f4abae379d865dda85a91df0e7b9a6f",
-      "date": "2026-12-29"
-    },
-    "docs/audits/review-coverage.md": {
-      "sha": "a6f468a87f1c7b165e522b3694088df9df2dcfdb",
       "date": "2026-12-29"
     },
     "docs/audits/review-scope-completeness.md": {
@@ -357,10 +333,6 @@
       "sha": "1e63efd183af8da9cbfbaaacfb0f295332b741c5",
       "date": "2026-10-18"
     },
-    "docs/audits/source-size-ratchet.md": {
-      "sha": "b443b3d43dd191d2ffe02bc67abfc647ef2cae1a",
-      "date": "2026-12-29"
-    },
     "docs/audits/test-coverage.md": {
       "sha": "54f7bfcad8af5ac2edd635cee6d6818e45d30bc0",
       "date": "2026-08-29"
@@ -368,10 +340,6 @@
     "docs/audits/test-tooling-separation.md": {
       "sha": "24aa63f10d29f4d2d9b076d3a690f574b256d734",
       "date": "2026-12-28"
-    },
-    "docs/audits/third-party-action-pinning.md": {
-      "sha": "0ed38a7d1051a24fcda13cbd8f45769cebbef9e8",
-      "date": "2026-12-29"
     },
     "docs/audits/undeclared-direct-dependency.md": {
       "sha": "42997f16a50394d4263554775d72fd348fa4ee7c",
@@ -391,10 +359,6 @@
     },
     "docs/automated-pr-review.md": {
       "sha": "c9fa7d5e0edeaa1210b7d18d376a987512f4061a",
-      "date": "2026-12-29"
-    },
-    "docs/ci-review-automation.md": {
-      "sha": "f452a7eb6c85cc8fa499100601e30045c160622c",
       "date": "2026-12-29"
     },
     "docs/ci.md": {
