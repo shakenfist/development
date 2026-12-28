@@ -613,6 +613,10 @@
       "sha": "10460b6ae248872a437175ef41c04844a8d319a3",
       "date": "2026-10-18"
     },
+    "scripts/tests/test_action_pinning.py": {
+      "sha": "7dbfa3885a530370bddda651ceab8140c6a87b5b",
+      "date": "2026-12-29"
+    },
     "scripts/tests/test_audit_clis.py": {
       "sha": "6ceab783e938216b34d6bb444046bf532fe699c8",
       "date": "2026-11-15"
@@ -624,6 +628,10 @@
     "scripts/tests/test_audit_seams.py": {
       "sha": "3e4f59a1b4729b6369d29ce802a7a18baa4f5fc1",
       "date": "2026-12-21"
+    },
+    "scripts/tests/test_audit_snapshot.py": {
+      "sha": "22ac363c89f827468f69c54d1893171ec8fc89d2",
+      "date": "2026-12-29"
     },
     "scripts/tests/test_audit_update_docs.py": {
       "sha": "0419d4a8d18b67b54dc834a7387eccbb956489eb",
@@ -649,6 +657,14 @@
       "sha": "01428db952b33332228afe1752e98f8438d93966",
       "date": "2026-12-02"
     },
+    "scripts/tests/test_ci_workflow_guards.py": {
+      "sha": "be38e623c70fd23fa9db33490e530f205931603d",
+      "date": "2026-12-29"
+    },
+    "scripts/tests/test_comment_block_ratchet.py": {
+      "sha": "383e130b7b50a04aca4c22f3342a8211dac8ad78",
+      "date": "2026-12-29"
+    },
     "scripts/tests/test_commit_audit_docs.py": {
       "sha": "d3cf931caef51117d81e6e2771ced6606cd01d75",
       "date": "2026-11-19"
@@ -665,6 +681,10 @@
       "sha": "6b651ae5d0f23436f91ccfb243802bbe854c538f",
       "date": "2026-10-14"
     },
+    "scripts/tests/test_docs_content.py": {
+      "sha": "cac855390aa7a5979d1df7968bc42ef57674b5a4",
+      "date": "2026-12-29"
+    },
     "scripts/tests/test_fork_lane_survey.py": {
       "sha": "5366481a387a9a8ef60d87212718a4e4d8813a10",
       "date": "2026-12-21"
@@ -672,6 +692,14 @@
     "scripts/tests/test_github_api.py": {
       "sha": "8e11f31bb7f411278249eb8cec670bfbe5c4731d",
       "date": "2026-12-11"
+    },
+    "scripts/tests/test_github_config.py": {
+      "sha": "f8c0fc916d351be95d5f1cc1309045b6bfc1db3b",
+      "date": "2026-12-29"
+    },
+    "scripts/tests/test_github_config_export.py": {
+      "sha": "4483812c9fe5e7217b1d80aefe3235472895f792",
+      "date": "2026-12-29"
     },
     "scripts/tests/test_github_config_moving_ref.py": {
       "sha": "f21ebe69de1d802e5d9aca62bc91b2fa4fbf808a",
@@ -717,6 +745,10 @@
       "sha": "3daea1489d6ecd83f7110743a09f75a4655ca1c2",
       "date": "2026-12-10"
     },
+    "scripts/tests/test_metadata.py": {
+      "sha": "f1f8085f99891450418aaefd395a216f09471895",
+      "date": "2026-12-29"
+    },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
       "date": "2026-11-26"
@@ -729,6 +761,10 @@
       "sha": "db8eff1b04818259d912595b1c5e68d67582ed16",
       "date": "2026-12-05"
     },
+    "scripts/tests/test_packaging_renovate.py": {
+      "sha": "87dd828cd0ba1cd76cd5214c265d8083dde85564",
+      "date": "2026-12-29"
+    },
     "scripts/tests/test_packaging_unreadable.py": {
       "sha": "24b30e13e13bd3bdfe8350d227b2cc934b8ea264",
       "date": "2026-12-01"
@@ -737,6 +773,14 @@
       "sha": "4477ff162d7fd9a3ffb14e31b5979850e23e514f",
       "date": "2026-10-21"
     },
+    "scripts/tests/test_plan_blocks.py": {
+      "sha": "447243f1221074e38c1316cea5f55d406f60eab8",
+      "date": "2026-12-29"
+    },
+    "scripts/tests/test_plan_documents.py": {
+      "sha": "d0212ac302a114d3e3fcb3e203fdb6cfe1165a34",
+      "date": "2026-12-29"
+    },
     "scripts/tests/test_pre_commit.py": {
       "sha": "0111894d5b9d552062558ecb4beae6bb906d2cc0",
       "date": "2026-10-31"
@@ -744,6 +788,10 @@
     "scripts/tests/test_python_source.py": {
       "sha": "5ac39fc5a13c1f189f2b52f3bf8524191be85d75",
       "date": "2026-09-04"
+    },
+    "scripts/tests/test_registry.py": {
+      "sha": "9c1dc68f675488891ccd177a1bdccbf060d43570",
+      "date": "2026-12-29"
     },
     "scripts/tests/test_release.py": {
       "sha": "a5a9fa379c0996567bb95ab66a6f2e64d87f23b0",
@@ -792,6 +840,22 @@
     "scripts/tests/test_rust_source.py": {
       "sha": "f4f6bec7ef8bb171656e256b8d24b56f7f2ebfc4",
       "date": "2026-12-28"
+    },
+    "scripts/tests/test_source_size_checks.py": {
+      "sha": "0dbec6e2dc84b034c0b0971815968d7370d26d91",
+      "date": "2026-12-29"
+    },
+    "scripts/tests/test_source_size_ratchet.py": {
+      "sha": "dc116e6d67f48070ada716e9fe927e3597c0626e",
+      "date": "2026-12-29"
+    },
+    "scripts/tests/test_suite_layout.py": {
+      "sha": "6480337858d52ad095a0be4134c99aed444fff2c",
+      "date": "2026-12-29"
+    },
+    "scripts/tests/test_templates.py": {
+      "sha": "52546e24ab0344add47790a1bf6d40c3b1fbea2f",
+      "date": "2026-12-29"
     },
     "templates/codeql/README.md": {
       "sha": "d70d68e44cfe1b1d4c6908b7e8b1d206be933224",

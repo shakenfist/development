@@ -1131,6 +1131,70 @@
     {
       "path": "docs/templates.md",
       "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_action_pinning.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_audit_snapshot.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_workflow_guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_comment_block_ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_docs_content.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_config_export.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_github_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_metadata.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_packaging_renovate.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_blocks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_documents.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_source_size_checks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_source_size_ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_suite_layout.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_templates.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
