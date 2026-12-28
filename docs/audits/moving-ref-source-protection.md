@@ -172,8 +172,8 @@ https://github.com/shakenfist/development` and no ref pin, exporting
 the result as `SHAKENFIST_DEVELOPMENT` so that
 `templates/review-tracking/review-tracking.sh` can `exec`
 `scripts/review-tracking.py` out of that clone. That runs in the
-`prune-reviews` job of every adopted repository -- eight of them,
-listed in `templates/review-tracking/README.md` -- so whatever
+`prune-reviews` job of every adopted repository (listed in
+`templates/review-tracking/README.md`), so whatever
 `development`'s default branch holds when one of those jobs starts
 executes inside it.
 
