@@ -277,5 +277,6 @@ re-synced.
 | [hunkydory](https://github.com/shakenfist/hunkydory) | `develop` | App |
 | [kerbside](https://github.com/shakenfist/kerbside) | `develop` | App |
 | [kerbside-client](https://github.com/shakenfist/kerbside-client) | `develop` | `GITHUB_TOKEN` |
+| [occystrap](https://github.com/shakenfist/occystrap) | `develop` | App |
 | [ryll](https://github.com/shakenfist/ryll) | `develop` | App |
 | [sfui](https://github.com/shakenfist/sfui) | `develop` | `GITHUB_TOKEN` |
