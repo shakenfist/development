@@ -793,10 +793,6 @@
       "sha": "447243f1221074e38c1316cea5f55d406f60eab8",
       "date": "2026-12-29"
     },
-    "scripts/tests/test_plan_documents.py": {
-      "sha": "d0212ac302a114d3e3fcb3e203fdb6cfe1165a34",
-      "date": "2026-12-29"
-    },
     "scripts/tests/test_pre_commit.py": {
       "sha": "0111894d5b9d552062558ecb4beae6bb906d2cc0",
       "date": "2026-10-31"
@@ -1217,6 +1213,10 @@
       "sha": "e07ef1adf5539a4a2fad3817489faf207b999ffd",
       "date": "2026-10-28"
     },
+    "tools/check-reference-trust-consistency.sh": {
+      "sha": "f0ee4ab51ae9770feb3a9b23fe283e6ea43a4ebc",
+      "date": "2026-12-29"
+    },
     "tools/ci-prune-reviews.sh": {
       "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",
       "date": "2026-11-01"
@@ -1236,6 +1236,10 @@
     "tools/review-tracking.sh": {
       "sha": "0864c56af83a71932257dcb9dbc6cf1801f698db",
       "date": "2026-10-28"
+    },
+    "tools/source-size-ratchet.py": {
+      "sha": "815fb268f3f20db5e8430d9436fb91906861e3d9",
+      "date": "2026-12-29"
     }
   }
 }

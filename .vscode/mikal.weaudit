@@ -1173,10 +1173,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_plan_documents.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_registry.py",
       "author": "mikal"
     },
@@ -1286,6 +1282,14 @@
     },
     {
       "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/check-reference-trust-consistency.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/source-size-ratchet.py",
       "author": "mikal"
     }
   ],
