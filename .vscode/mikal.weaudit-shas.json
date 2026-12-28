@@ -205,10 +205,6 @@
       "sha": "1ef48eebcd7e7dcdc3edb4f06704ccce6f70b88b",
       "date": "2026-12-10"
     },
-    "docs/audits/moving-ref-source-protection.md": {
-      "sha": "eaa2b9eb658b34a8f743601a4bd05689d7a75b1f",
-      "date": "2026-12-29"
-    },
     "docs/audits/npm-pin-indirect-dependencies.md": {
       "sha": "38d030fe3fc547238a6109e280051312e4585532",
       "date": "2026-11-05"
@@ -793,10 +789,6 @@
       "sha": "447243f1221074e38c1316cea5f55d406f60eab8",
       "date": "2026-12-29"
     },
-    "scripts/tests/test_pre_commit.py": {
-      "sha": "0111894d5b9d552062558ecb4beae6bb906d2cc0",
-      "date": "2026-10-31"
-    },
     "scripts/tests/test_python_source.py": {
       "sha": "5ac39fc5a13c1f189f2b52f3bf8524191be85d75",
       "date": "2026-09-04"
@@ -1004,10 +996,6 @@
     "templates/renovate/renovate.json": {
       "sha": "34bc3ba88cc9475eb7bc7f9ca99d05d0be6a828b",
       "date": "2026-11-17"
-    },
-    "templates/review-tracking/README.md": {
-      "sha": "ee7f765242d5186a35289b582e5db25ea4c95f12",
-      "date": "2026-11-19"
     },
     "templates/review-tracking/ci-prune-reviews.sh": {
       "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",

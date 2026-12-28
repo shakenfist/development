@@ -425,10 +425,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_pre_commit.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/pre-commit-node-version.md",
       "author": "mikal"
     },
@@ -493,19 +489,11 @@
       "author": "mikal"
     },
     {
-      "path": "templates/review-tracking/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/plan-phase-references.md",
       "author": "mikal"
     },
     {
       "path": "templates/review-tracking/prune-reviews.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/review-tracking",
       "author": "mikal"
     },
     {
@@ -1097,10 +1085,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/moving-ref-source-protection.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/merge-group-cancellation.md",
       "author": "mikal"
     },
@@ -1278,10 +1262,6 @@
     },
     {
       "path": "templates/source-size-ratchet",
-      "author": "mikal"
-    },
-    {
-      "path": "templates",
       "author": "mikal"
     },
     {
