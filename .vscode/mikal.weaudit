@@ -1027,6 +1027,34 @@
     {
       "path": ".github/fork-posture.json",
       "author": "mikal"
+    },
+    {
+      "path": "docs/audits/test-tooling-separation.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/log-context.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_rust_source.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/text/rust_source.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/source_size.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
