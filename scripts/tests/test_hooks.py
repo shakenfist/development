@@ -368,7 +368,7 @@ class SuiteLocationTest(unittest.TestCase):
 
     #: A document named, and a read of this repository rather than of a
     #: fixture tree. Both are needed: `PUSH-AUDIT.md` appears in
-    #: test_plans.py as fixture content dozens of times, and a class
+    #: test_push_audit.py as fixture content dozens of times, and a class
     #: that only names it is not reading it.
     DOCUMENTS = ('PUSH-AUDIT.md', 'templates/shared-blocks')
     ROOT_READS = ('REPO_ROOT', 'repo_text')

@@ -6,13 +6,13 @@ Not tests of a check. Each class here reads a *document* -- `PUSH-AUDIT.md`,
 a canonical file under `templates/shared-blocks/`, or the plan files that
 copy one -- and asserts that a claim some other code or convention rests on
 is still in it. Nine of them were 620 lines of `test_plans.py`, where
-nothing but history put them: that file is the suite for
+nothing but history put them: that file was the suite for
 `audit/checks/plans.py`, and a test of a runbook's wording is not a test of
 a criterion. `PlanRunbookParagraphTest` arrived the same way from
 `test_plan_blocks.py`.
 
-The seam matters beyond tidiness. `test_plans.py` sits on its
-`tools/source-size-baseline` entry, so every round of review that adds a
+The seam matters beyond tidiness. `test_plans.py` sat on its
+`tools/source-size-baseline` entry, so every round of review that added a
 document tripwire moved the baseline for a file that was already the
 largest in the tree -- which is the reason `plan_blocks.py` exists as its
 own module, applied one layer out.

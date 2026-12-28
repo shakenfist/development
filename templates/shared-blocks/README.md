@@ -147,10 +147,11 @@ Adding a name to `PUSH_AUDIT_BLOCKS` or `PLAN_TEMPLATE_BLOCKS` in
 `scripts/audit/checks/plans.py` is what makes a block compulsory, and
 it is the line of such a change with the widest consequence: every
 repository not already embedding the block fails the criterion on the
-next scheduled run. Four guards in `scripts/tests/test_plans.py` hold
-the rest of the change in step with it -- the canonical file has to
-exist, the criterion's specification page and this README have to name
-the block, and the test fixture has to carry it.
+next scheduled run. Guards in `scripts/tests/test_push_audit.py` and
+`scripts/tests/test_plan_template.py` hold the rest of the change in
+step with it -- the canonical file has to exist, the criterion's
+specification page and this README have to name the block, and the
+test fixture has to carry it.
 
 The two lists are not symmetrical in that last one. `PlanTemplateTest`
 builds its fixture by looping over `PLAN_TEMPLATE_BLOCKS`, so a name
