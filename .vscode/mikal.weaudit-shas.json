@@ -97,6 +97,10 @@
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
       "date": "2026-12-18"
     },
+    "docs/audits/ci-review-automation.md": {
+      "sha": "6b3c3f6ffdf0906cc20ad87a1abac9a0e72ed107",
+      "date": "2026-12-29"
+    },
     "docs/audits/cloud-runner-size.md": {
       "sha": "b9308a6f870e386ee8bbb751902cd5f617e76b7b",
       "date": "2026-12-03"
@@ -141,6 +145,10 @@
       "sha": "705a3f9b2d7b9e3682943fb51bd21685e475ffef",
       "date": "2026-10-19"
     },
+    "docs/audits/export-repo-config.md": {
+      "sha": "41c590a72e41420d1f11165c9a8faafbd6ab8c03",
+      "date": "2026-12-29"
+    },
     "docs/audits/fork-guards.md": {
       "sha": "0b691dc0af70b826f1dd53f09c967c191f9999dc",
       "date": "2026-12-21"
@@ -181,6 +189,10 @@
       "sha": "f47282853b47c3fa2e1d77e351d8b57302b7926b",
       "date": "2026-12-18"
     },
+    "docs/audits/merge-group-cancellation.md": {
+      "sha": "992b720f884d3dc12eac5ad80d76621a9698c3af",
+      "date": "2026-12-29"
+    },
     "docs/audits/merge-process.md": {
       "sha": "33b4a115dfd116959855135da2ffe429de2e9b4f",
       "date": "2026-12-21"
@@ -192,6 +204,10 @@
     "docs/audits/mermaid-lint-ci.md": {
       "sha": "1ef48eebcd7e7dcdc3edb4f06704ccce6f70b88b",
       "date": "2026-12-10"
+    },
+    "docs/audits/moving-ref-source-protection.md": {
+      "sha": "eaa2b9eb658b34a8f743601a4bd05689d7a75b1f",
+      "date": "2026-12-29"
     },
     "docs/audits/npm-pin-indirect-dependencies.md": {
       "sha": "38d030fe3fc547238a6109e280051312e4585532",
@@ -245,6 +261,10 @@
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
     },
+    "docs/audits/push-audit.md": {
+      "sha": "919fb04d5ce4be489751216ccec4bd4c353bfd15",
+      "date": "2026-12-29"
+    },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
       "date": "2026-12-05"
@@ -285,6 +305,14 @@
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
     },
+    "docs/audits/renovate.md": {
+      "sha": "4244ca48d20be46ce7e398f7c48af609ac7fe8e1",
+      "date": "2026-12-29"
+    },
+    "docs/audits/reusable-workflow-secrets.md": {
+      "sha": "78f4fe709f4abae379d865dda85a91df0e7b9a6f",
+      "date": "2026-12-29"
+    },
     "docs/audits/review-coverage.md": {
       "sha": "a6f468a87f1c7b165e522b3694088df9df2dcfdb",
       "date": "2026-12-29"
@@ -308,6 +336,10 @@
     "docs/audits/scheduled-workflow-health.md": {
       "sha": "fafd30bdb951ead8b16da9dfd8f3ad3f8e33b4ab",
       "date": "2026-10-05"
+    },
+    "docs/audits/scope-coverage.md": {
+      "sha": "95b15c66ecda482726950394910557aa8605dccb",
+      "date": "2026-12-29"
     },
     "docs/audits/secret-handling.md": {
       "sha": "fbf1acbd4348f7534e8d2e4a3aaeadaae1f3da5f",
@@ -353,8 +385,24 @@
       "sha": "179afb0f85bc331ee7c78e5e8c20c8b497b242c3",
       "date": "2026-10-05"
     },
+    "docs/audits/workflow-standards.md": {
+      "sha": "e8bd6c9282e52745e371f23b142283d0234a86fc",
+      "date": "2026-12-29"
+    },
+    "docs/automated-pr-review.md": {
+      "sha": "c9fa7d5e0edeaa1210b7d18d376a987512f4061a",
+      "date": "2026-12-29"
+    },
     "docs/ci-review-automation.md": {
       "sha": "f452a7eb6c85cc8fa499100601e30045c160622c",
+      "date": "2026-12-29"
+    },
+    "docs/ci.md": {
+      "sha": "d828a0a51d201f77cf84bf1d0f6d395b0ba724b0",
+      "date": "2026-12-29"
+    },
+    "docs/code-review-tracking.md": {
+      "sha": "311e9486709ada6e26a407a4204b9466c37b5b69",
       "date": "2026-12-29"
     },
     "docs/plan-retirement.md": {
@@ -368,6 +416,14 @@
     "docs/renovate-measurement.md": {
       "sha": "572fbde53242252f65005ca978368e7a57179852",
       "date": "2026-12-11"
+    },
+    "docs/swarm.md": {
+      "sha": "2787cf0d38a742e757436f996167742cadfc5619",
+      "date": "2026-12-29"
+    },
+    "docs/templates.md": {
+      "sha": "2c5514241ca446771c2ac7f3e659904e430a46d7",
+      "date": "2026-12-29"
     },
     "renovate-runner.json": {
       "sha": "2d3ebe608e3b01f57e2b9a65cfe6741d324b56db",
