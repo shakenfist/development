@@ -6,12 +6,10 @@ from tests.base import CheckTestCase
 
 
 class PlanRetirementTestCase(CheckTestCase):
-    """The retirement clock, over synthetic histories of a real index.
+    """An index of one or more tables, and a synthetic history of it.
 
-    Every case here builds a git history and lets the check read it,
-    rather than mocking what git says. The criterion's whole subject is
-    what the index said on an earlier day, so a fixture with no history
-    would be testing the row reader and calling it the clock.
+    The history is for the cases that need one: they build real git
+    commits rather than mocking what git says.
     """
 
     HEADER = ('| Date | Plan | Intent | Status |\n'

@@ -30,7 +30,10 @@ from tests.plan_retirement_fixtures import PlanRetirementTestCase  # noqa: E402
 class PlanRetirementClockTest(PlanRetirementTestCase):
     """When a row went terminal.
 
-    And what git has to answer for that to be known.
+    And what git has to answer for that to be known. The criterion's
+    whole subject is what the index said on an earlier day, so a fixture
+    with no history would be testing the row reader and calling it the
+    clock.
     """
 
     check_class = plans.PlanRetirement

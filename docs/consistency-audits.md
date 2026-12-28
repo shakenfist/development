@@ -694,7 +694,11 @@ so a step added to it reaches both.
    `_headings.py` and `_index.py` for one check, `test_plan_retirement.py`
    and `_clock.py` for another, `test_plan_source_references.py` shared
    by two checks that read the same files, and `test_plans.py` left
-   holding plan-index. Scaffolding several suites share goes in a
+   holding plan-index. Those last two are named for the family and a
+   sibling check rather than for what they cover: `test_plans.py` because
+   plan documents and `PLAN-TEMPLATE.md` point at it, the shared suite
+   because both checks read the same files through the same walk.
+   Scaffolding several suites share goes in a
    `*_fixtures.py` module, which discovery does not collect; a `test_*`
    method written into one fails
    `test_no_module_discovery_skips_defines_a_test` in
