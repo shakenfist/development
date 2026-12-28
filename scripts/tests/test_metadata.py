@@ -929,7 +929,7 @@ class ContractTest(unittest.TestCase):
         here = os.path.dirname(os.path.abspath(__file__))
         bodies = []
         for name in sorted(os.listdir(here)):
-            if name.startswith('test_') and name.endswith('.py'):
+            if name.endswith('.py'):
                 with open(os.path.join(here, name)) as f:
                     bodies.append(f.read())
 

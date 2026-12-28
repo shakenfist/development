@@ -66,7 +66,7 @@ class PlanAuditPhaseTestCase(CheckTestCase):
         The directory is created before anything is written to it,
         because an index linking no plans is one of the cases and a
         check that walks docs/plans/ distinguishes an empty directory
-        from an absent one. No method here runs the check twice, so
+        from an absent one. No method in any of the three suites built on this base runs the check twice, so
         the fixture setUp made is enough; makedirs without exist_ok is
         what would say so if one ever did.
 
@@ -78,11 +78,10 @@ class PlanAuditPhaseTestCase(CheckTestCase):
 
         That pair is built here rather than through FixtureRepo, which
         joins every path under the checkout and so can express neither
-        half. The rule this migration followed is that a helper earns
-        its place in base.py at its second caller, and this is the only
-        migrated class that needs a symlink; SfuiVendorTest keeps its
-        own two-repository arrangement for the same reason. The
-        directory half needs nothing new: tempdir() already is that
+        half. The pair stays inline because it builds a directory of
+        fixture plans plus an index, which plan_fixtures.link_outside
+        (one file, one link) does not express. The directory half needs
+        nothing new: tempdir() already is that
         helper, and it is what the escape wants -- a throwaway
         directory that is deliberately not the repository under test,
         cleaned up with the fixture, rather than a fixed name beside

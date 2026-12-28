@@ -28,7 +28,10 @@ from tests.plan_retirement_fixtures import PlanRetirementTestCase  # noqa: E402
 
 
 class PlanRetirementClockTest(PlanRetirementTestCase):
-    """When a row went terminal, and what git has to answer for that to be known."""
+    """When a row went terminal.
+
+    And what git has to answer for that to be known.
+    """
 
     check_class = plans.PlanRetirement
 

@@ -2,8 +2,8 @@
 
 """Tests for the plan index and its subject column in audit/checks/plans.py.
 
-The other checks in that module have suites of their own, each named
-for the check it tests.
+The other checks in audit/checks/plans.py have suites of their own,
+named for the check; the plan-index suite kept the family name.
 
 Run with: python3 scripts/tests/test_plans.py
 """
@@ -14,12 +14,6 @@ Run with: python3 scripts/tests/test_plans.py
 # criteria are tested by naming plans that do not resolve,
 # so the marker belongs to the file rather than to any one
 # line of it.
-#
-# audit-ok: phase-reference-file
-#
-# Likewise the phase, decision and step numbers: these suites
-# are made of plan-shaped fixtures, and their docstrings cite
-# real plans as the shapes those fixtures copy.
 
 import os
 import sys

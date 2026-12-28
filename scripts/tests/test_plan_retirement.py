@@ -29,7 +29,10 @@ from tests.plan_retirement_fixtures import PlanRetirementTestCase  # noqa: E402
 
 
 class PlanRetirementTest(PlanRetirementTestCase):
-    """Which rows of the index the criterion reads, and what it reports of the rest."""
+    """Which rows of the index the criterion reads.
+
+    And what it reports of the rest.
+    """
 
     check_class = plans.PlanRetirement
 

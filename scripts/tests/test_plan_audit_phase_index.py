@@ -26,7 +26,10 @@ from tests.plan_audit_phase_fixtures import PlanAuditPhaseTestCase  # noqa: E402
 
 
 class PlanAuditPhaseIndexTest(PlanAuditPhaseTestCase):
-    """Which plans the index leads to, and what it says each one's status is."""
+    """Which plans the index leads to.
+
+    And what it says each one's status is.
+    """
 
     check_class = plans.PlanAuditPhase
 
