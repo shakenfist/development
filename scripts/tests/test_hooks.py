@@ -325,7 +325,7 @@ class SuiteLocationTest(unittest.TestCase):
             if (os.path.dirname(path) != self.SUITES or not base.endswith('.py')
                     or base.startswith('test')):
                 continue
-            with open(path) as f:
+            with open(os.path.join(repo_root(), path)) as f:
                 tree = ast.parse(f.read())
             for node in ast.walk(tree):
                 if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))

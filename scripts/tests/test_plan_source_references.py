@@ -29,8 +29,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plans  # noqa: E402
-from tests.base import CheckTestCase  # noqa: E402
-from tests.plan_fixtures import link_outside, oversize  # noqa: E402
+from tests.base import CheckTestCase, link_outside, oversize  # noqa: E402
 
 
 def assert_found(case, result, location):

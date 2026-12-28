@@ -12,8 +12,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plans  # noqa: E402
-from tests.base import REPO_ROOT, CheckTestCase, repo_text  # noqa: E402
-from tests.plan_fixtures import link_outside, oversize  # noqa: E402
+from tests.base import REPO_ROOT, CheckTestCase, link_outside, oversize, repo_text  # noqa: E402
 
 PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
 

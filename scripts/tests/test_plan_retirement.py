@@ -23,8 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plans  # noqa: E402
 from audit.repo import Repo  # noqa: E402
-from tests.base import FixtureRepo  # noqa: E402
-from tests.plan_fixtures import link_outside, oversize  # noqa: E402
+from tests.base import FixtureRepo, link_outside, oversize  # noqa: E402
 from tests.plan_retirement_fixtures import PlanRetirementTestCase  # noqa: E402
 
 

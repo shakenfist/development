@@ -688,10 +688,17 @@ so a step added to it reaches both.
 
 3. **`scripts/tests/test_<family>.py`** -- tests beside the check. Start
    with one suite per family; once a family's suite has grown past what
-   a whole-file review can usefully re-read, split it into one suite per
-   check, named `test_<check-id>.py` (the plans family has, with shared
-   scaffolding in a `*_fixtures.py` module that discovery does not
-   collect). Follow the `CheckTestCase` convention in
+   a whole-file review can usefully re-read, split it by check or by the
+   aspect of a check a suite reads, each named for what it covers. The
+   plans family is the worked example: `test_plan_audit_phase.py`,
+   `_headings.py` and `_index.py` for one check, `test_plan_retirement.py`
+   and `_clock.py` for another, `test_plan_source_references.py` shared
+   by two checks that read the same files, and `test_plans.py` left
+   holding plan-index. Scaffolding several suites share goes in a
+   `*_fixtures.py` module, which discovery does not collect; a `test_*`
+   method written into one fails
+   `test_no_module_discovery_skips_defines_a_test` in
+   `scripts/tests/test_hooks.py`. Follow the `CheckTestCase` convention in
    [Testing a change](#testing-a-change). A criterion no test module
    instantiates fails
    `test_every_check_is_reachable_from_a_test_module` in
