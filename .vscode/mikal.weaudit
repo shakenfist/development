@@ -1195,6 +1195,22 @@
     {
       "path": "scripts/tests/test_templates.py",
       "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/action_pinning.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/docs_content.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/github_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/suite_layout.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

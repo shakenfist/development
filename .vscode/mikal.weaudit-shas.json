@@ -461,6 +461,10 @@
       "sha": "d54faddeed246c3b084571825d542bf04c1bb930",
       "date": "2026-09-02"
     },
+    "scripts/audit/checks/action_pinning.py": {
+      "sha": "c98480af9e8bed2d6472eab3f08759184ad1f44c",
+      "date": "2026-12-29"
+    },
     "scripts/audit/checks/contribution.py": {
       "sha": "c77af63301b701f04f89bbbd8fe4f51b60672fb1",
       "date": "2026-12-21"
@@ -468,6 +472,14 @@
     "scripts/audit/checks/distros.py": {
       "sha": "4f0f4391251374a00b66c7ad711b00e32dc2ad3d",
       "date": "2026-10-14"
+    },
+    "scripts/audit/checks/docs_content.py": {
+      "sha": "82721cafa597cb953797fe2b5aadb38ae0705972",
+      "date": "2026-12-29"
+    },
+    "scripts/audit/checks/github_config.py": {
+      "sha": "40dea4f38d42a9acfac0d55858a1589cd625651a",
+      "date": "2026-12-29"
     },
     "scripts/audit/checks/llm_docs.py": {
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
@@ -512,6 +524,10 @@
     "scripts/audit/checks/source_size.py": {
       "sha": "983bad42fdd76b58dcec4f015150d66f9c592de4",
       "date": "2026-12-28"
+    },
+    "scripts/audit/checks/suite_layout.py": {
+      "sha": "93091f36261f0237301f2148d52ec8f15cf5f466",
+      "date": "2026-12-29"
     },
     "scripts/audit/files.py": {
       "sha": "ba5846fdda2b52e4535ccc2b9b67cd7337cbf90d",
