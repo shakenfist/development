@@ -789,10 +789,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/consistency-audit.yml",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/audit/checks/mermaid_lint.py",
       "author": "mikal"
     },

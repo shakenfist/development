@@ -45,10 +45,6 @@
       "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
       "date": "2026-12-01"
     },
-    ".github/workflows/consistency-audit.yml": {
-      "sha": "81135edd5f01f06bdf37a0722c1acbceb81a60c7",
-      "date": "2026-12-10"
-    },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-09-27"
