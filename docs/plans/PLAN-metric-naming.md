@@ -915,14 +915,13 @@ today, so that finding does not fire on day one.
    treats an absent path as an audit bug, and nothing gates on the
    host file's presence, so an absent host file is a plain
    `self.fail()` naming the file and the block it should hold -- the
-   same finding as 'the block is absent from the host file'. A
-   `Cargo.toml` that cannot be read, or a candidate `.rs` over the
-   size cap, is skipped like any other tracked file, and the
-   `not_applicable` reason records that it was skipped. Any other tracked `.rs` that `repo.read()`
-   returns None for (over the size cap, a directory, a link out of the
-   clone) is skipped as `rust-function-length-lint` skips it, so a
-   generated binding cannot turn a repository with no metrics into a
-   fleet issue; the skip is recorded in the verdict's reason. `error` is
+   same finding as 'the block is absent from the host file'. Any other
+   tracked file that `repo.read()` returns None for -- a `Cargo.toml`
+   or a candidate `.rs` over the size cap, a directory, a link out of
+   the clone -- is skipped as `rust-function-length-lint` skips it, so
+   a generated binding cannot turn a repository with no metrics into a
+   fleet issue; every such skip is named in the verdict's reason,
+   including in a `not_applicable` one. `error` is
    reserved for git failing to list the index, where the repository
    itself told us nothing.
 3. **The four unreserved kerbside stems are added to the block in
@@ -951,8 +950,12 @@ today, so that finding does not fire on day one.
 4. **The matched constructors are enumerated here, and local wrappers are
    configured.** Each is
    matched on a word boundary, so `ByteCounter::new` cannot match
-   `Counter::new`. The name is the first argument of every one, and the
-   type is known from the constructor except for `Opts::new`.
+   `Counter::new`. The name is argument 0 of the call the table names,
+   which for the `*Vec` constructors is the nested `Opts::new` rather
+   than the constructor itself -- `IntCounterVec::new`'s own first
+   argument is the `Opts`. The type is known from the constructor for
+   every row but a bare `Opts::new`; `HistogramOpts::new` gives
+   histogram.
 
    | Constructor | Name argument | Type known |
    |---|---|---|
@@ -1170,7 +1173,7 @@ directly rather than joining `PUSH_AUDIT_BLOCKS`
 | 3a | 2 | high | opus | none | Write `scripts/audit/checks/metrics.py`: the `Check` subclass, the three-stage applicability of decision 1, the prefix and wrapper constants, and the scan that collects name literals at the constructors and configured wrappers. Names come from `mask_comments`, the `audit-ok: metric-naming` marker from `mask_strings` -- confusing the two is this phase's worst failure. Match constructors on a word boundary so `ByteCounter::new` at `kerbside/.../transcode/decode.rs:97` does not fire; include `CounterVec::new`. The name is argument 1 in andris's four wrappers and argument 0 in kerbside's `int_counter_vec`, and literals usually sit on the line after the opening paren. Per decision 2, use `Check.unreadable` for a located metrics module and for a host file that exists but cannot be read, and a plain `self.fail()` naming the file and the block for an absent host file; a `continue` only for a tracked `.rs` outside them, recorded in the verdict's reason. Implement decision 7: the host-file constant and block validation, innermost-constructor attribution with (file, offset) keys, the per-line marker, decision 4's non-literal-argument finding, and the out-of-module finding: a matched constructor in a tracked `.rs` that is not a located metrics module is a `fail` naming that file and the constructor (what justifies index discovery in decision 1). Pre-filter on raw text: masking never introduces a token, so a file containing none of decision 4's tokens cannot hold a constructor call and need not be masked |
 | 3b | 3 | high | opus | none | Write the reserved-table parser per decision 5 and the variant rule per decision 8: a named constant for the heading row, a guard that raises where the table or block is missing or malformed in the manner of `ScopeParseError`, handling of `load_canonical_block` returning None, and all three annotation forms. Then the both-ways table comparison and the `process_*` exemption. The variant rule's test asserts each sanctioned construction separately as a rule, pins the suffix order with `refreshes` as `refresh`, and asserts that the `control_stream_up` pair appears as a finding once its annotation is removed from the fixture |
 | 3c | 4 | medium | sonnet | none | Write `scripts/tests/test_metrics.py` following `CheckTestCase`. Fixtures: the doc comment at `kerbside/.../transcode/mod.rs:337` as copied text not a line citation, the five further out-of-module mentions, a `process_*` name, a synthetic `(deliberate variant of <stem>)` row in addition to the real `control_stream_up` row, a `(`transcode` feature)` Defined by cell, an unreadable `.rs` met during the applicability scan, the nested form split over three lines with the marker above the outer constructor, a repository with a `metrics.rs` and no constructors (ryll's shape), one with constructors and no module, an unreadable module, a module-conforming repository whose host file lacks the block, the nested `IntCounterVec::new(Opts::new(..))` form and a bare `Opts::new`, a new unregistered helper passing a non-literal, a repository with a matched constructor in a non-metrics `.rs` (the out-of-module finding), and, for every discovery fixture, `init_git()` and a commit (`scripts/tests/base.py`) or the check reports `error` rather than the verdict under test; and a per-line marker exempting one name but not its neighbour, an unsuffixed `IntGauge::new` name that passes, and an unsuffixed counter name that fails. Assert that the fifteen `kerbside_*` false positives in kerbside's Python are not reported |
-| 3d | 5 | medium | sonnet | none | The remaining five files: registration in `CHECKS`, the three frozen lines, `docs/audits/metric-naming.md` with its `## Projects` section and no hand-written marker block, and the `docs/audits/README.md` index line. Copy the shape of `console-logging`'s entries (`test_metadata.py:193`, `:436`, `:511`). `FROZEN_CHECK_ORDER` position must match the `CHECKS` order. The issue title is the fleet-wide idempotency key and is frozen once, as `Prometheus metric naming` (copy it, do not invent it). The spec page names symbols, not line numbers, and cites no phase numbers: `docs-line-references` and `plan-phase-references` read `docs/` outside `plans/` |
+| 3d | 5 | medium | sonnet | none | The remaining four files: registration in `CHECKS`, the three frozen lines, `docs/audits/metric-naming.md` with its `## Projects` section and no hand-written marker block, and the `docs/audits/README.md` index line. Copy the shape of `console-logging`'s entries (`test_metadata.py:193`, `:436`, `:511`). `FROZEN_CHECK_ORDER` position must match the `CHECKS` order. The issue title is the fleet-wide idempotency key and is frozen once, as `Prometheus metric naming` (copy it, do not invent it). The spec page names symbols, not line numbers, and cites no phase numbers: `docs-line-references` and `plan-phase-references` read `docs/` outside `plans/` |
 | 3e | 1 | medium | sonnet | none | Add the four kerbside stems to the reserved table in place at v1 per decision 3, with `control_stream_up` annotated `(deliberate variant of control_stream_opens)`, and rewrite `templates/shared-blocks/README.md`'s `:72-77` paragraph and the `:32` lead sentence. Also record in the block's sanctioned-constructions paragraph that the `(deliberate variant of <stem>)` row admits a name that predates the rule, and that a name written after it takes the `<stem>_live` construction, so the limit lives in the embedded block and `docs/audits/metric-naming.md` cites the block. Judge the block as the code it becomes in two other repositories |
 | 3f | 6 | medium | sonnet | none | Run the criterion against fresh clones of every repository `scope.matrix_repos(root)` returns, and record the real fleet-wide count and the day-one failure set in the execution notes. The survey's figures came from stale local clones and three repositories have none, so this is the first real run. Do not file issues; `--dry-run` only. A conforming stem the table does not hold is recorded in the execution notes and re-opens the back brief, never added here: by decision 3 adding a stem is a gate, not a step's discretion |
 | 3g | 7 | medium | sonnet | none | Mutation-check the table parser, the variant rule, the wrapper table and decision 4's non-literal-argument finding with the `mutation-check` helper, under `timeout`, one mutant per run. Report every survivor with why it survived |
@@ -1195,6 +1198,25 @@ cheaply -- 3b writes the parser either way, and writing it against a
 data file is not more work *now*, only later. Third, the
 issue title `Prometheus metric naming`, which cannot be renamed
 without orphaning every open issue for the check.
+
+**Specification questions left to the implementing steps.** The
+review of `eb8526a9` raised four, all of them refinements to how a
+rule is spelled rather than to which rule applies, and all four are
+cheaper to settle with the module in front of you than in prose here.
+3a settles the first two: whether the out-of-module finding is gated
+by the same `prometheus`-dependency disambiguation decision 1 applies
+to `Opts::new` and `register_*!` (it should be, for the same reason),
+and whether a repository with constructors but no file named
+`metrics.rs` is failed for a filename the contract never required --
+which it must not be, so the finding has to name the constructor sites
+rather than the missing filename. 3a also enumerates the `register_*!`
+family explicitly instead of "and the family", with each macro's name
+argument, since their arities differ. 3b settles the fourth: "scan back
+to the nearest `fn`" needs to say what it does at a nested or trait
+`fn`, and the honest answer is likely a brace-depth walk rather than a
+backward search. None of the four changes a decision above; each is a
+brief-level detail, and the back brief is the gate that catches a step
+settling one of them wrongly.
 
 **Risks and mitigations.**
 
