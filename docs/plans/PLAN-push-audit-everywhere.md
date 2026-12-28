@@ -260,7 +260,7 @@ blocks say.
    `plan-push-audit-phase` block is what makes it run. A repository
    with no master plans -- `kerbside-client` has none -- has the
    reference without the trigger. *Default:* unchanged; the floor in
-   `plan-push-audit-phase` (v5) covers a repository writing its first
+   `plan-push-audit-phase` (v6) covers a repository writing its first
    master plan, and widening the trigger is a separate plan.
 
 ## Execution
@@ -301,7 +301,7 @@ plan's own phase table, and once in the row the plan carries in
 only reaches `Complete` once every phase has been completed,
 abandoned or superseded.
 
-<!-- shared-block: plan-push-audit-phase v5 -->
+<!-- shared-block: plan-push-audit-phase v6 -->
 Push audit phase (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
 `templates/shared-blocks/plan-push-audit-phase.md`):
@@ -314,12 +314,15 @@ copy lives in shakenfist/development at
   `Superseded` and does not carry the phase is not reopened to
   acquire one, and a plan that has the phase runs it even if it
   reaches `Complete` before the phase does.
-- That phase audits the accumulated diff of every phase in the plan
-  against the default branch, not the diff of the last phase alone.
-  Auditing one phase at a time would miss what the phases did to
-  each other -- the duplicated helper that only exists once phases
-  three and six have both landed, the doc page that phase two made
-  wrong and phase five never revisited.
+- That phase audits what every phase of the plan landed, taken
+  together, not the last phase alone. Read it from the recorded
+  landings, either in one pass per landing with the findings pooled,
+  or as the union of the landings' diffs. Never read it as one span
+  from the first landing to the last, which also holds unrelated
+  work. Auditing one phase at a time without pooling would miss what
+  the phases did to each other -- the duplicated helper that only
+  exists once phases three and six have both landed, the doc page
+  that phase two made wrong and phase five never revisited.
 - Once the plan's phases have merged, a diff against the default
   branch is empty and would read as a clean audit. The range is not
   reliably derivable after the fact either: unrelated work lands on
@@ -2011,9 +2014,12 @@ Known and in this plan's path, to be aware of rather than resolved:
   `kerbside` and `ryll`; carrying the fix to the inline commands in
   the five existing copies is that issue's own work.
 * **development#631** -- `plan-push-audit-phase` v5 and the
-  repositories' runbooks give contradictory instructions for a push
-  audit's range, and three phases have independently stopped and
-  corrected their own plan at source. Phase 7 will meet it.
+  repositories' runbooks gave contradictory instructions for a push
+  audit's range, and three phases independently stopped and corrected
+  their own plan at source. v6 settles it: the audit reads the recorded
+  landings, one at a time with the findings pooled or as the union of
+  their diffs. 3i carries v6 to the other repositories and closes the
+  issue.
 * **development#611** and **development#614** -- the block's range
   rule and cross-repository citation rule, and the fact that nothing
   verifies the `Merged` column every push audit depends on. Phase 7
