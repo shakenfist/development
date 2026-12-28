@@ -491,7 +491,7 @@ directly follows.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. Sync the thirteen existing runbooks | Complete | Landing table in phase 1 |
-| 2. Promote the structural prose into shared blocks | In progress | |
+| 2. Promote the structural prose into shared blocks | Complete | `b829b7f6` (#660); landing table in phase 2 |
 | 3. Skeletons, appendices and the shared range resolver | Not started | |
 | 4. Flip the criterion | Not started | |
 | 5. Roll out to the nine | Not started | |
@@ -1185,19 +1185,19 @@ their merge commits go in the Execution table's `Merged` cell.
 
 | Step | Repository | Merge commit | Pull request | Audit verdict |
 |---|---|---|---|---|
-| 2e | actions | | actions#347 | Not this sweep; canonical copy confirmed on `main` |
-| 2e | andris | | andris#247 | Wave 1 pass; judgment sections answered in one read |
-| 2e | client-python-k3s | | client-python-k3s#211 | Mechanical checks pass; live cluster exercise not run, no code change; judgment sections answered in one read |
-| 2e | divergulent | | divergulent#205 | Wave 1 pass on the second run; the first hit the flaky test in divergulent#199; judgment sections answered in one read |
-| 2e | hunkydory | | hunkydory#208 | Wave 1 pass; fuzz and container editor tests not run, no code change; judgment sections answered in one read |
-| 2e | instar | | instar#1220 | Not this sweep; canonical copy confirmed on its branch |
-| 2e | kerbside | | kerbside#914 | Wave 1 pass; judgment sections answered in one read |
-| 2e | occystrap | | occystrap#255 | Mechanical checks pass; judgment sections answered in one read |
-| 2e | ryll | | ryll#979 | Wave 1 pass; judgment sections answered in one read |
-| 2e | sfui | | sfui#101 | Wave 1 pass; judgment sections answered in one read |
-| 2e | shakenfist | | shakenfist#5453 | Wave 1 pass except the Kerbside wiring hook, which needs Galaxy; judgment sections answered in one read |
-| 2e | teneral | | teneral#53 | Wave 1 pass; judgment sections answered in one read |
-| 2e | uncalibrated-sextant | | uncalibrated-sextant#63 | Wave 1 pass, run by hand; judgment sections answered in one read |
+| 2e | actions | `8b12d7f67aef` | actions#347 | Not this sweep; canonical copy confirmed on `main` |
+| 2e | andris | `78d06eb7387e` | andris#247 | Wave 1 pass; judgment sections answered in one read |
+| 2e | client-python-k3s | `03f22ed75645` | client-python-k3s#211 | Mechanical checks pass; live cluster exercise not run, no code change; judgment sections answered in one read |
+| 2e | divergulent | `17ef7b7fed57` | divergulent#205 | Wave 1 pass on the second run; the first hit the flaky test in divergulent#199; judgment sections answered in one read |
+| 2e | hunkydory | `60bb3c2c3dd6` | hunkydory#208 | Wave 1 pass; fuzz and container editor tests not run, no code change; judgment sections answered in one read |
+| 2e | instar | `96587d6f2c95` | instar#1220 | Not this sweep; canonical copy confirmed on `develop` |
+| 2e | kerbside | `19fe0dcb2644` | kerbside#914 | Wave 1 pass; judgment sections answered in one read |
+| 2e | occystrap | `be56fbd3e704` | occystrap#255 | Mechanical checks pass; judgment sections answered in one read |
+| 2e | ryll | `ec2a75ce96fb` | ryll#979 | Wave 1 pass; judgment sections answered in one read |
+| 2e | sfui | `20086adac957` | sfui#101 | Wave 1 pass; judgment sections answered in one read |
+| 2e | shakenfist | open: Galaxy outage | shakenfist#5453 | Wave 1 pass except the Kerbside wiring hook, which needs Galaxy; judgment sections answered in one read |
+| 2e | teneral | `2a7c553cd359` | teneral#53 | Wave 1 pass; judgment sections answered in one read |
+| 2e | uncalibrated-sextant | `ac9cdc6959d9` | uncalibrated-sextant#63 | Wave 1 pass, run by hand; judgment sections answered in one read |
 
 **Execution notes** (2026-12-28, AEDT).
 
@@ -1249,7 +1249,26 @@ reverted to an older version, and a whole block removed each fail
 `test_push_audit_blocks_are_current`; the paragraph's opening replaced,
 and unrelated text inserted between the block and the paragraph, each
 fail `test_every_live_plan_with_the_block_carries_the_paragraph`.
-development#518 is still open until this pull request merges.
+development#518 closed when development#660 merged.
+
+*Closing checks* (2026-12-29, AEDT). Over fresh clones of the default
+branches, with this repository read at development#660, thirteen of the
+fourteen report `push-audit` as `pass`, and all fifteen blocks in each
+are byte-identical to the canonical copies. `shakenfist` fails, as the
+exception allows; the same script reported its stale `source-file-size`
+block, so it can fail. `instar` has no singular marker left.
+
+*Review rounds added to some landings.* `client-python-k3s`,
+`divergulent`, `hunkydory`, `kerbside`, `sfui` and
+`uncalibrated-sextant` gained a note on how the block applies there,
+after the audit the table records. Each answers that repository's
+automated review, and none was audited again. The note is prose in
+the runbook, except in `divergulent`, which also widened one grep and
+added a comment to `tools/gitleaks-scan.sh`. The review items that were
+unanswered when that pull request merged are divergulent#206.
+
+*One review commit missed the merge.* The answer to development#660's
+last review was pushed after it had merged, and lands with phase 3.
 
 **Risks.**
 
