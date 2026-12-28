@@ -18,7 +18,7 @@ from audit.checks import ci_workflows  # noqa: E402
 from tests.fuzz_nightly_fixtures import FuzzNightlyTestCase, GOOD_NIGHTLY  # noqa: E402
 
 
-class FuzzNightlyReportingTest(FuzzNightlyTestCase):
+class FuzzNightlyReporterTest(FuzzNightlyTestCase):
     """Whether a scheduled lane can file an issue, through however many scripts."""
 
     check_class = ci_workflows.FuzzNightlyReporting

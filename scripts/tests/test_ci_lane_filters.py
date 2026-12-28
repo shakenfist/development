@@ -2,7 +2,7 @@
 
 """Tests for the checks on what a CI lane skips, in audit/checks/ci_workflows.py.
 
-The rest of that module's checks are tested in test_ci_workflows.py.
+The larger checks in that module have suites of their own, each named for what it tests.
 
 Run with: python3 scripts/tests/test_ci_lane_filters.py
 """
@@ -22,6 +22,11 @@ class ExpensiveLanePathFilterTest(CheckTestCase):
     """Which expensive lanes are allowed to skip a path filter."""
 
     check_class = ci_workflows.ExpensiveLanePathFilter
+
+    def test_a_workflow_with_no_jobs_is_not_a_scanner(self):
+        self.assertFalse(
+            ci_workflows.is_dedicated_scanner_workflow('on:\n  push:\n')
+        )
 
     LINT_JOB = """  lint:
     runs-on: [self-hosted, vm, debian-12, s]

@@ -935,7 +935,7 @@ a spec-page comparison -- correctly does not use it; it stays a plain
 `CheckTestCase` would add. A class that is on `CheckTestCase` may
 still build a directory of its own for the methods in it that test a
 pure helper, as `OrphanSkillMarkdownTest` and
-`FuzzNightlyReportingTest` both do: that is this rule applied per
+`FuzzNightlyReporterTest` both do: that is this rule applied per
 method, not scaffolding that escaped it.
 
 `testscenarios` was weighed as the deduplication mechanism and

@@ -2,7 +2,7 @@
 
 """Tests for the merge queue checks in audit/checks/ci_workflows.py.
 
-The rest of that module's checks are tested in test_ci_workflows.py.
+The larger checks in that module have suites of their own, each named for what it tests.
 
 Run with: python3 scripts/tests/test_merge_queue.py
 """

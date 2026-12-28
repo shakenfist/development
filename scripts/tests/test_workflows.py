@@ -11,10 +11,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
 from audit.text import workflows  # noqa: E402
 
-is_dedicated_scanner_workflow = ci_workflows.is_dedicated_scanner_workflow
 workflow_job_blocks = workflows.workflow_job_blocks
 
 
@@ -40,11 +38,6 @@ class WorkflowJobBlocksTest(unittest.TestCase):
             'jobs:\n  lint:\n    runs-on: a\n'
         )
         self.assertEqual([name for name, _ in blocks], ['lint'])
-
-    def test_a_workflow_with_no_jobs_is_not_a_scanner(self):
-        self.assertFalse(
-            is_dedicated_scanner_workflow('on:\n  push:\n')
-        )
 
     # Each spelling GitHub Actions accepts for a job key. A job this
     # misses has no block, so every guard built on it passes the job.
