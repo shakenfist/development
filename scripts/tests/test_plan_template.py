@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the PlanTemplate check in audit/checks/plans.py.
+"""Tests for the PlanTemplate check in audit/checks/required_blocks.py.
 
 Run with: python3 scripts/tests/test_plan_template.py
 """
@@ -12,10 +12,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import required_blocks  # noqa: E402
 from tests.base import REPO_ROOT, CheckTestCase, link_outside, oversize, repo_text  # noqa: E402
 
-PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
+PLAN_TEMPLATE_BLOCKS = required_blocks.PLAN_TEMPLATE_BLOCKS
 
 
 class PlanTemplateTest(CheckTestCase):
@@ -28,7 +28,7 @@ class PlanTemplateTest(CheckTestCase):
     contents or that the check reads it.
     """
 
-    check_class = plans.PlanTemplate
+    check_class = required_blocks.PlanTemplate
 
     def setUp(self):
         super().setUp()

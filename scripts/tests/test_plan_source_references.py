@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the checks on plan references in source, in audit/checks/plans.py.
+"""Tests for the checks on plan references in source, in audit/checks/plan_references.py.
 
 PlanSourceReferences reads the paths of plans and PlanHistoryInSource
 their phase, step and decision numbers.
@@ -28,7 +28,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import plan_references  # noqa: E402
 from tests.base import CheckTestCase, link_outside, oversize  # noqa: E402
 
 
@@ -74,7 +74,7 @@ def assert_long_lines_are_linear(case, prefix, assert_verdict):
 class PlanSourceReferenceTest(CheckTestCase):
     """Plan pointers written into source and configuration."""
 
-    check_class = plans.PlanSourceReferences
+    check_class = plan_references.PlanSourceReferences
 
     def _check(self, files):
         """The check over a checkout holding these files, staged.
@@ -237,7 +237,7 @@ class PlanSourceReferenceTest(CheckTestCase):
 class PlanHistoryInSourceTest(CheckTestCase):
     """Plan phase, decision and step numbers cited in source."""
 
-    check_class = plans.PlanHistoryInSource
+    check_class = plan_references.PlanHistoryInSource
 
     def _check(self, files):
         """The check over a checkout holding these files, staged.

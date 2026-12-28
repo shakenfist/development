@@ -23,7 +23,7 @@ import re
 import subprocess
 
 from audit.check import ToolFailure
-from audit.repo import DEVELOPMENT_ROOT, read_within
+from audit.repo import DEVELOPMENT_ROOT, READ_MAX_BYTES, read_within
 from audit.text.workflows import calls_with_inherited_secrets
 
 
@@ -55,6 +55,25 @@ def check_file_contains(repo, path, pattern):
     """Does a repository file contain a match for a regex?"""
     content = repo.read(path)
     return content is not None and bool(re.search(pattern, content))
+
+
+def unreadable_file_detail(repo, name):
+    """Why a file that is there cannot be read, or None if it can or is absent.
+
+    Repo.read() returns None for an absent file and for one it will
+    not read -- over the read cap, a link out of the clone, not a
+    regular file -- and a criterion that takes None to mean "absent"
+    reports not_applicable, which closes the open issue about it. The
+    file is there; an audit that cannot read it has found a problem
+    to name, not a reason to stand down.
+    """
+    if repo.isfile(name) or not os.path.lexists(repo.join(name)):
+        return None
+    return (
+        f'{name} could not be read (it may be over the '
+        f'{READ_MAX_BYTES // (1024 * 1024)} MB read limit, a link out '
+        f'of the repository, or not a regular file)'
+    )
 
 
 def file_mentions(repo, path, needle):

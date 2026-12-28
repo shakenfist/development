@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the verdicts of the PlanAuditPhase check in audit/checks/plans.py.
+"""Tests for the verdicts of the check in audit/checks/plan_audit_phase.py.
 
 Phases written as headings are tested in
 test_plan_audit_phase_headings.py, and what the index says of a plan in
@@ -28,18 +28,20 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit import plan_files  # noqa: E402
+from audit.checks import plan_audit_phase  # noqa: E402
 from audit.repo import READ_MAX_BYTES  # noqa: E402
+from audit.text import plan_index  # noqa: E402
 from tests.base import FixtureRepo  # noqa: E402
 from tests.plan_audit_phase_fixtures import PlanAuditPhaseTestCase  # noqa: E402
 
-PLAN_STATUSES = plans.PLAN_STATUSES
+PLAN_STATUSES = plan_index.PLAN_STATUSES
 
 
 class PlanAuditPhaseTest(PlanAuditPhaseTestCase):
     """Master plans ending with a phase that runs PUSH-AUDIT.md."""
 
-    check_class = plans.PlanAuditPhase
+    check_class = plan_audit_phase.PlanAuditPhase
 
     def test_not_applicable_without_an_index(self):
         result = self._check({'PLAN-one.md': self._plan(['Build'])})
@@ -210,7 +212,7 @@ class PlanAuditPhaseTest(PlanAuditPhaseTestCase):
         excluding newlines makes it slower; bounding both caps the
         work at each start position.
         """
-        from audit.checks.plans import PLAN_LINK_MAX_CHARS, PLAN_LINK_RE
+        from audit.text.plan_index import PLAN_LINK_MAX_CHARS, PLAN_LINK_RE
         over = 'x' * (PLAN_LINK_MAX_CHARS + 1)
         self.assertEqual([], PLAN_LINK_RE.findall(f'[a]({over})'))
         self.assertEqual([], PLAN_LINK_RE.findall(f'[{over}](a.md)'))
@@ -264,9 +266,9 @@ class PlanAuditPhaseTest(PlanAuditPhaseTestCase):
         plans_dir = os.path.join(self.fixture.path, 'docs', 'plans')
         os.symlink(elsewhere, plans_dir)
         repo = self.repo()
-        self.assertIsNone(plans.plan_index_target_path(
+        self.assertIsNone(plan_files.plan_index_target_path(
             repo, plans_dir, 'PLAN-leak.md', 'PLAN-leak.md',
-            plans.plan_file_paths(plans_dir)))
+            plan_files.plan_file_paths(plans_dir)))
         self.assert_skip(self.check(), containing='No docs/plans/index.md')
 
     def test_an_oversize_plan_is_declined_rather_than_truncated(self):
@@ -326,7 +328,7 @@ class PlanAuditPhaseTest(PlanAuditPhaseTestCase):
         # The carve-out is stated in terms of the vocabulary, so a
         # term renamed there must not leave a dangling carve-out.
         self.assertTrue(
-            set(plans.PLAN_TERMINAL_STATUSES) <= set(PLAN_STATUSES))
+            set(plan_index.PLAN_TERMINAL_STATUSES) <= set(PLAN_STATUSES))
 
     def test_unrun_audit_phase_that_is_not_last_asks_to_move_it(self):
         # An audit that has not run yet is simply in the wrong place,

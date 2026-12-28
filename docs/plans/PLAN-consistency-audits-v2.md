@@ -1145,7 +1145,8 @@ because the following statements will be true:
   - from `packaging.py`, the release-artifact exclusion model and the
     dependency criteria;
   - from `ci_workflows.py`, fuzz reporting and review automation;
-  - from `plans.py`, the plan-structure parser, into `audit/text/`.
+  - ~~from `plans.py`, the plan-structure parser, into `audit/text/`.~~
+    Done in December 2026, with the module itself divided by criterion.
 
   Each split moves reviewed lines and stales their marks for no change
   in behaviour, so it is worth doing only alongside a change that

@@ -2,8 +2,8 @@
 
 """Tests for how PlanAuditPhase reads phases written as headings.
 
-The check is in audit/checks/plans.py. Its verdicts are tested in
-test_plan_audit_phase.py.
+The reading is in audit/text/plan_phases.py. The verdicts of the check that
+uses it are tested in test_plan_audit_phase.py.
 
 Run with: python3 scripts/tests/test_plan_audit_phase_headings.py
 """
@@ -27,14 +27,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import plan_audit_phase  # noqa: E402
 from tests.plan_audit_phase_fixtures import PlanAuditPhaseTestCase  # noqa: E402
 
 
 class PlanAuditPhaseHeadingsTest(PlanAuditPhaseTestCase):
     """Which headings in a plan are phases, and which one is its last."""
 
-    check_class = plans.PlanAuditPhase
+    check_class = plan_audit_phase.PlanAuditPhase
 
     def test_phases_written_as_sections_are_read(self):
         # A plan whose phases are numbered sections rather than table

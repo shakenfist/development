@@ -144,7 +144,7 @@ tracks it.
 ## Requiring a block in a document
 
 Adding a name to `PUSH_AUDIT_BLOCKS` or `PLAN_TEMPLATE_BLOCKS` in
-`scripts/audit/checks/plans.py` is what makes a block compulsory, and
+`scripts/audit/checks/required_blocks.py` is what makes a block compulsory, and
 it is the line of such a change with the widest consequence: every
 repository not already embedding the block fails the criterion on the
 next scheduled run. Guards in `scripts/tests/test_push_audit.py` and

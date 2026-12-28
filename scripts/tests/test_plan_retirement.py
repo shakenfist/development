@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the rows the PlanRetirement check reads, in audit/checks/plans.py.
+"""Tests for the rows the PlanRetirement check reads, in audit/checks/plan_retirement.py.
 
 Its clock is tested in test_plan_retirement_clock.py.
 
@@ -21,7 +21,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import plan_retirement, plans  # noqa: E402
 from audit.repo import Repo  # noqa: E402
 from tests.base import FixtureRepo, link_outside, oversize  # noqa: E402
 from tests.plan_retirement_fixtures import PlanRetirementTestCase  # noqa: E402
@@ -33,7 +33,7 @@ class PlanRetirementTest(PlanRetirementTestCase):
     And what it reports of the rest.
     """
 
-    check_class = plans.PlanRetirement
+    check_class = plan_retirement.PlanRetirement
 
     def test_a_repository_with_no_plan_index_is_not_applicable(self):
         # Nothing at the path at all, which is the one shape that

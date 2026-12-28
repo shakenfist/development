@@ -158,8 +158,8 @@ beside it:
   the test that holds the three statements to each other.
 - `audit/checks/` -- the criteria, grouped the way their specifications
   are.
-- `audit/text/` and `audit/files.py` -- the parsing and file reading
-  they share.
+- `audit/text/`, `audit/files.py` and `audit/plan_files.py` -- the
+  parsing and file reading they share.
 
 `scripts/audit_common.py` still holds the check-to-spec mapping and
 the issue titles that `audit-manage-issues.py` and

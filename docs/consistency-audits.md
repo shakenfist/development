@@ -605,11 +605,14 @@ the package. Turning them into methods to tidy a diagram would make
 their tests worse.
 
 **Modules by specification family, not one file per check.** The
-checks in a family share their parsing: the plan checks share their
-`PLAN_*` patterns, the runner checks share label parsing, and the
-LLM-document checks share heading iteration. One file per check would
-scatter that across dozens of modules. Parsing used by more than one
-family lives in `audit/text/`.
+checks in a family share their parsing: the runner checks share label
+parsing, and the LLM-document checks share heading iteration. One file
+per check would scatter that across dozens of modules. Parsing used by
+more than one module lives in `audit/text/`. That is also how a family
+too long to review in one file is divided: the plan criteria are several
+modules, and share the index reader in `audit/text/plan_index.py` and
+the containment rules in `audit/plan_files.py` rather than importing
+from each other.
 
 **`scripts/audit-check.py` is a shim at its old path.** The workflows,
 `README.md` and these documents name it by path, so it keeps the path,
