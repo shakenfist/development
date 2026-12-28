@@ -873,6 +873,12 @@ a criterion regressed. It is the one suite named after neither a
 check module nor a script, because the alternative is each tripwire
 landing in whichever criterion's suite happened to want it first.
 
+It also validates the shared blocks embedded in this repository's own
+`PUSH-AUDIT.md` and `PLAN-TEMPLATE.md`, with the function and required
+lists their criteria use, because the audit smoke run in CI does not
+assert verdicts. A block bumped without re-embedding it here fails
+the pull request.
+
 A test whose subject is a check stays with its check, which is what
 a `CheckTestCase` or a `Repo` nearly always means. The subject
 decides it and not the instrument: a tripwire may build a fixture
