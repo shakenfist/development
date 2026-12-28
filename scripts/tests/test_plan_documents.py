@@ -51,7 +51,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import contribution, plans  # noqa: E402
+from audit.checks import contribution, plan_blocks, plans  # noqa: E402
+from audit.repo import Repo  # noqa: E402
 from audit.text import shared_blocks  # noqa: E402
 from tests.base import REPO_ROOT, FixtureRepo, repo_text  # noqa: E402
 
@@ -300,6 +301,25 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
             self.assertEqual(expected, found, shape)
         self.assertNotIn('# step 3 here', result.stdout)
         self.assertIn('# phase 12ab here', result.stdout)
+
+
+class EmbeddedSharedBlocksTest(unittest.TestCase):
+    """This repository's own copies of the blocks match the canonical ones.
+
+    The `push-audit` and `plan-template` criteria compare them, but CI's
+    audit smoke run does not assert verdicts, so without this a block
+    bumped and not re-embedded passes its pull request (#518).
+    """
+
+    def _assert_current(self, document, required):
+        problems = shared_blocks.validate_shared_blocks(repo_text(document), required=required)
+        self.assertEqual([], problems, f'{document}: ' + '; '.join(problems))
+
+    def test_push_audit_blocks_are_current(self):
+        self._assert_current('PUSH-AUDIT.md', PUSH_AUDIT_BLOCKS)
+
+    def test_plan_template_blocks_are_current(self):
+        self._assert_current('PLAN-TEMPLATE.md', PLAN_TEMPLATE_BLOCKS)
 
 
 class CanonicalSharedBlocksTest(unittest.TestCase):
@@ -1115,6 +1135,37 @@ class PlanRunbookParagraphTest(unittest.TestCase):
             'AUDIT_RANGE, so a planner reading it would not learn to set '
             'the variable for an already-landed phase: '
             + '; '.join(stale))
+
+    def test_every_live_plan_with_the_block_carries_the_paragraph(self):
+        # Keyed on the block: a plan with no phases carries neither.
+        repo = Repo(REPO_ROOT, 'development')
+        plans_dir = repo.join(os.path.dirname(plans.PLAN_INDEX_PATH))
+        paths = plans.plan_file_paths(plans_dir)
+        examined = []
+        missing = []
+        for name, target, status in plans.plan_index_entries(repo_text(plans.PLAN_INDEX_PATH)):
+            # No status is not a live status: counting it would let an
+            # index whose Status column stopped parsing pass.
+            if status is None or plans.plan_status_is_terminal(status):
+                continue
+            path = plans.plan_index_target_path(repo, plans_dir, target, name, paths)
+            if path is None:
+                continue
+            content = repo_text(repo.relative(path))
+            for line, block, _version in plan_blocks.block_markers(content):
+                if block != 'plan-push-audit-phase':
+                    continue
+                examined.append(name)
+                if self.OPENING not in '\n'.join(content.splitlines()[line:]):
+                    missing.append(name)
+        self.assertTrue(
+            examined,
+            f'no live plan with a plan-push-audit-phase block was found through {plans.PLAN_INDEX_PATH}; '
+            'do its statuses still parse?')
+        self.assertEqual(
+            [], missing,
+            f'live plans without the "{self.OPENING}" paragraph after their plan-push-audit-phase block: '
+            + ', '.join(missing))
 
 
 if __name__ == '__main__':
