@@ -1027,6 +1027,70 @@
     {
       "path": ".github/fork-posture.json",
       "author": "mikal"
+    },
+    {
+      "path": "docs/audits/test-tooling-separation.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/source-size-ratchet/pre-commit-hook.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/log-context.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_rust_source.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/text/rust_source.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/source_size.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-audit-phase.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-shared-blocks.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-template.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/reading-guide.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/review-coverage.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/source-size-ratchet.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/third-party-action-pinning.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/ci-review-automation.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
