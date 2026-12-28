@@ -116,9 +116,8 @@ use them rather than argue with the block.
 
 Thirty-four metrics exist in the three repositories read (andris,
 kerbside and ryll), by the count phase 3's survey records and step 3f
-may revise. Thirty were counted from their trees on 2026-12-23; four
-more landed in kerbside that same day. Every one is Rust and they live in
-exactly two files. The other
+may revise, counted from their trees on 2026-12-23. Every one is Rust
+and they live in exactly two files. The other
 in-scope repositories were not searched for this plan; phase 3
 states the fleet-wide count from a real run.
 
@@ -186,10 +185,9 @@ and workflows, and no Rust at all.
 
 This repository has no metrics criterion today: none in
 `scripts/audit/registry.py`, no page in `docs/audits/`, and no
-check reads a metric name. Grep for `metric` across
-`scripts/audit/` returned nothing when this plan was written; it
-now finds only phase 2's masker, which names the job it was
-extracted for rather than doing any of it.
+check reads a metric name. Grep for `metric` across `scripts/audit/`
+finds only phase 2's masker, which names the job it was extracted for
+rather than doing any of it.
 
 Andris has already reasoned out one rule the contract would otherwise
 have to invent. `andris/docs/running.md` records that no metric is
@@ -338,7 +336,9 @@ renames the contract implies are counted in phase 4's list.
   a differently-spelled variant of a reserved stem, and reads this
   list to do it; left implicit here, phase 3 invents it. Phase 3
   parses the table out of the canonical block rather than
-  re-spelling it, so there is one copy of the 29 stems; the parse
+  re-spelling it, so there is one copy of the reserved stems --
+  twenty-nine rows as phase 1 wrote it, thirty-three once step 3e
+  adds the four; the parse
   uses a named constant for the table's heading and a guard that
   raises where the table is missing, as `ScopeParseError` and
   `UNMEASURED_ANCHOR` do, not a bare `split()`.
@@ -466,9 +466,8 @@ rather than bytes relayed from the backend.
   thirty-four metrics reserve thirty-one stems: two reserve nothing
   under a component prefix, being the ones that move to the
   standard `process_*` namespace, and one predates the rule and is
-  renamed onto a stem already reserved. Phase 1 derived twenty-seven
-  from the thirty it measured; phase 3's step 3e adds the four
-  kerbside stems that arrived after that count. No stem is spelled by both
+  renamed onto a stem already reserved. Step 3e adds the four
+  kerbside stems the block does not yet hold. No stem is spelled by both
   components today, so every overlap in this section is conceptual
   rather than literal.
 * The reserved-stem list, which is those stems plus the two andris
@@ -873,10 +872,24 @@ today, so that finding does not fire on day one.
 1. **Applicability rests on constructor use, not on a filename.** The
    run proceeds in three stages. No tracked `*.rs` at all is
    `not_applicable` ("no Rust"). Tracked Rust whose every file is free
-   of a `prometheus` constructor is `not_applicable` ("no Prometheus
-   metrics"), whatever it calls its modules -- this is how ryll is
-   skipped, and it is skipped for the true reason rather than by a name
-   it happens not to have. Only then are the metrics modules located by
+   of a matched `prometheus` constructor is `not_applicable` ("no
+   Prometheus metrics"), whatever it calls its modules -- this is how
+   ryll is skipped, and it is skipped for the true reason rather than
+   by a name it happens not to have. "Matched" means decision 4's
+   word-boundary table, never 3a's raw-text pre-filter: the pre-filter
+   is a substring superset that exists only to decide what to mask, and
+   reading it as the applicability test would make `register_handler`
+   alone enough to pull a repository in. Two matched names are not
+   prometheus's alone -- `Opts::new` and the `register_*!` family -- so
+   those two count toward applicability only where a tracked
+   `Cargo.toml` names `prometheus`, or the same file carries a
+   `prometheus::` path; the unambiguous names (`IntCounter::new`,
+   `IntCounterVec::new`, `IntGauge::new` and the rest) count on their
+   own. Without that gate a repository calling an unrelated crate's
+   `Opts::new` leaves `not_applicable` and, by decision 7, fails
+   naming a constant to extend -- which files an issue on another
+   team's tracker under the bot's identity, the one outcome here we
+   cannot take back. Only then are the metrics modules located by
    index, and a repository with constructors but no module is a finding
    naming the files, never `not_applicable`. Discovery by index stays
    (`require_tracked_paths(repo.path, '*metrics.rs', '*/metrics/mod.rs')`,
@@ -919,8 +932,8 @@ today, so that finding does not fire on day one.
    decision 5's parser a real example alongside its synthetic fixture.
    The annotation is for names that predate the rule; a name written
    after it takes the `<stem>_live` construction instead, and review
-   cites this line when the next request arrives;
-   the drift is in our registry, not in kerbside's code, and filing an issue against
+   cites this line when the next request arrives. The drift is in our
+   registry, not in kerbside's code, and filing an issue against
    somebody for a stem we neglected to write down would be the
    criterion's first act in the fleet. Phase 4's bump to v2 for the
    `channel` row is unaffected and still lands after adopters exist.
@@ -1032,6 +1045,48 @@ today, so that finding does not fire on day one.
    naming the constant to extend, never a `KeyError` and never a pass;
    3c fixtures it.
 
+8. **The variant algorithm is token-multiset equality after
+   normalisation, not an edit distance.** Phase 1 left this one
+   decision to this phase by name (`:547-559`) and ruled out
+   enumerating the flagged pairs as a substitute for taking it, so it
+   is taken here rather than invented by 3b. A stem normalises to a
+   list of tokens: casefold, split on `_`, strip a trailing `s`, `es`
+   or `ed` from each token, and stop there -- no stemmer, which is the
+   next thing a reader will reach for and which would make the rule
+   unexplainable in a finding. Two stems are near-variants when their
+   normalised token *multisets* are equal. That is exactly the three
+   differences phase 1 named as candidates -- case, plural and word
+   order -- with `frames_dropped` against `dropped_frames` the case the
+   multiset catches and a prefix comparison would not. Edit distance is
+   the fourth candidate and it is declined: its threshold is a number
+   nobody can derive, one tuned against thirty-three rows misbehaves at
+   sixty, and a criterion that fails somebody's repository has to name
+   the rule that was broken rather than report that two strings scored
+   close.
+
+   The block's three sanctioned constructions become rules rather than
+   fixtures. Two of them exempt a pair this predicate would otherwise
+   flag: a count against a duration differing by `s`/`ed`
+   (`ack_window_stalls` against `ack_window_stalled`, which normalise
+   alike), and a plural count against the singular carrying bytes
+   (`draws` against `draw`, the `stream` family with it). The `_live`
+   construction is not an exemption, because `sessions` and
+   `sessions_live` differ by a whole token and so never collide; it is
+   a rule in its own right, and it is the rule that makes decision 3's
+   annotation load-bearing. An unsuffixed gauge stem is a gauge of a
+   count, and where the table reserves a counter stem differing from it
+   in exactly the last token, the block requires the `<stem>_live`
+   spelling, or kerbside's existing `active_<stem>`. Under that rule
+   `control_stream_up` **is** flagged against `control_stream_opens` --
+   the verdict decision 3 assumed without stating, and which this
+   decision now supplies. So the annotation is what admits the row, 3b
+   has a real pair to assert over beside its synthetic one, and the row
+   the block carries into two other repositories earns its place. Had
+   this gone the other way the annotation would have had to come out,
+   which is why it could not be left to the implementer. The algorithm
+   lives in `scripts/audit/checks/metrics.py` beside the parser, and
+   its own test pins each construction separately.
+
 **What the specification page says, and says it cannot do.** It can
 assert that a name sits under the agreed prefix, carries a legal unit
 suffix, matches the grammar, is defined in the metrics module, and is
@@ -1042,7 +1097,15 @@ where the name is attributed to a counter type (`IntCounter`,
 unsuffixed name attributed to a gauge constructor conforms as a gauge
 of a count, as `kerbside_proxy_active_connections` does; 3c pins that
 with a passing `IntGauge::new` fixture. A bare `Opts::new` leaves the
-type unknown, and an unsuffixed name there is left to review. Names
+type unknown, and an unsuffixed name there is left to review. A name
+attributed to `HistogramOpts::new` is a histogram, and the block puts
+histograms out of scope at v1
+(`templates/shared-blocks/metric-naming.md:19-21`): its prefix, grammar
+and stem are checked as any other name's are, its suffix is not, and a
+`_seconds` base name is reported as an amendment to the canonical block
+naming that file rather than as a breach. `_bucket`, `_sum` and
+`_count` are generated by the client library rather than written in
+source, so no literal ever carries them. Names
 matching `process_*` are exempt from the prefix, suffix and stem checks
 and reserve no stem. It cannot assert that two repositories mean the
 same thing by the same name, nor that a label's value set is a bounded
@@ -1087,15 +1150,15 @@ directly rather than joining `PUSH_AUDIT_BLOCKS`
 (`scripts/audit/checks/plans.py:268`) or `PLAN_TEMPLATE_BLOCKS`
 (`:1250`).
 
-| Step | Effort | Model | Isolation | Brief for sub-agent |
-|------|--------|-------|-----------|---------------------|
-| 3a | high | opus | none | Write `scripts/audit/checks/metrics.py`: the `Check` subclass, the three-stage applicability of decision 1, the prefix and wrapper constants, and the scan that collects name literals at the constructors and configured wrappers. Names come from `mask_comments`, the `audit-ok: metric-naming` marker from `mask_strings` -- confusing the two is this phase's worst failure. Match constructors on a word boundary so `ByteCounter::new` at `kerbside/.../transcode/decode.rs:97` does not fire; include `CounterVec::new`. The name is argument 1 in andris's four wrappers and argument 0 in kerbside's `int_counter_vec`, and literals usually sit on the line after the opening paren. Per decision 2, use `Check.unreadable` for a located metrics module and the host file; a `continue` only for a tracked `.rs` outside them, recorded in the verdict's reason. Implement decision 7: the host-file constant and block validation, innermost-constructor attribution with (file, offset) keys, the per-line marker, and decision 4's non-literal-argument finding. Pre-filter on raw text: masking never introduces a token, so a file containing none of decision 4's tokens cannot hold a constructor call and need not be masked |
-| 3b | high | opus | none | Write the reserved-table parser and the variant rule per decision 5: a named constant for the heading row, a guard that raises where the table or block is missing or malformed in the manner of `ScopeParseError`, handling of `load_canonical_block` returning None, and all three annotation forms. Then the both-ways table comparison and the `process_*` exemption. The variant check's tests enumerate every pair it flags over the real table |
-| 3c | medium | sonnet | none | Write `scripts/tests/test_metrics.py` following `CheckTestCase`. Fixtures: the doc comment at `kerbside/.../transcode/mod.rs:337` as copied text not a line citation, the five further out-of-module mentions, a `process_*` name, a synthetic `(deliberate variant of <stem>)` row in addition to the real `control_stream_up` row, a `(`transcode` feature)` Defined by cell, an unreadable `.rs` met during the applicability scan, the nested form split over three lines with the marker above the outer constructor, a repository with a `metrics.rs` and no constructors (ryll's shape), one with constructors and no module, an unreadable module, a module-conforming repository whose host file lacks the block, the nested `IntCounterVec::new(Opts::new(..))` form and a bare `Opts::new`, a new unregistered helper passing a non-literal, and, for every discovery fixture, `init_git()` and a commit (`scripts/tests/base.py`) or the check reports `error` rather than the verdict under test; and a per-line marker exempting one name but not its neighbour, an unsuffixed `IntGauge::new` name that passes, and an unsuffixed counter name that fails. Assert that the fifteen `kerbside_*` false positives in kerbside's Python are not reported |
-| 3d | medium | sonnet | none | The remaining five files: registration in `CHECKS`, the three frozen lines, `docs/audits/metric-naming.md` with its `## Projects` section and no hand-written marker block, and the `docs/audits/README.md` index line. Copy the shape of `console-logging`'s entries (`test_metadata.py:193`, `:436`, `:511`). `FROZEN_CHECK_ORDER` position must match the `CHECKS` order. The issue title is the fleet-wide idempotency key and is frozen once, as `Prometheus metric naming` (copy it, do not invent it). The spec page names symbols, not line numbers, and cites no phase numbers: `docs-line-references` and `plan-phase-references` read `docs/` outside `plans/` |
-| 3e | medium | sonnet | none | Add the four kerbside stems to the reserved table in place at v1 per decision 3, with `control_stream_up` annotated `(deliberate variant of control_stream_opens)`, and rewrite `templates/shared-blocks/README.md`'s `:72-77` paragraph and the `:32` lead sentence. Also record in the block's sanctioned-constructions paragraph that the `(deliberate variant of <stem>)` row admits a name that predates the rule, and that a name written after it takes the `<stem>_live` construction, so the limit lives in the embedded block and `docs/audits/metric-naming.md` cites the block. Judge the block as the code it becomes in two other repositories |
-| 3f | medium | sonnet | none | Run the criterion against fresh clones of every repository `scope.matrix_repos(root)` returns, and record the real fleet-wide count and the day-one failure set in the execution notes. The survey's figures came from stale local clones and three repositories have none, so this is the first real run. Do not file issues; `--dry-run` only |
-| 3g | medium | sonnet | none | Mutation-check the table parser, the variant rule, the wrapper table and decision 4's non-literal-argument finding with the `mutation-check` helper, under `timeout`, one mutant per run. Report every survivor with why it survived |
+| Step | Order | Effort | Model | Isolation | Brief for sub-agent |
+|------|-------|--------|-------|-----------|---------------------|
+| 3a | 2 | high | opus | none | Write `scripts/audit/checks/metrics.py`: the `Check` subclass, the three-stage applicability of decision 1, the prefix and wrapper constants, and the scan that collects name literals at the constructors and configured wrappers. Names come from `mask_comments`, the `audit-ok: metric-naming` marker from `mask_strings` -- confusing the two is this phase's worst failure. Match constructors on a word boundary so `ByteCounter::new` at `kerbside/.../transcode/decode.rs:97` does not fire; include `CounterVec::new`. The name is argument 1 in andris's four wrappers and argument 0 in kerbside's `int_counter_vec`, and literals usually sit on the line after the opening paren. Per decision 2, use `Check.unreadable` for a located metrics module and the host file; a `continue` only for a tracked `.rs` outside them, recorded in the verdict's reason. Implement decision 7: the host-file constant and block validation, innermost-constructor attribution with (file, offset) keys, the per-line marker, and decision 4's non-literal-argument finding. Pre-filter on raw text: masking never introduces a token, so a file containing none of decision 4's tokens cannot hold a constructor call and need not be masked |
+| 3b | 3 | high | opus | none | Write the reserved-table parser per decision 5 and the variant rule per decision 8: a named constant for the heading row, a guard that raises where the table or block is missing or malformed in the manner of `ScopeParseError`, handling of `load_canonical_block` returning None, and all three annotation forms. Then the both-ways table comparison and the `process_*` exemption. The variant rule's test asserts each sanctioned construction separately as a rule, and asserts that the `control_stream_up` pair appears as a finding once its annotation is removed from the fixture |
+| 3c | 4 | medium | sonnet | none | Write `scripts/tests/test_metrics.py` following `CheckTestCase`. Fixtures: the doc comment at `kerbside/.../transcode/mod.rs:337` as copied text not a line citation, the five further out-of-module mentions, a `process_*` name, a synthetic `(deliberate variant of <stem>)` row in addition to the real `control_stream_up` row, a `(`transcode` feature)` Defined by cell, an unreadable `.rs` met during the applicability scan, the nested form split over three lines with the marker above the outer constructor, a repository with a `metrics.rs` and no constructors (ryll's shape), one with constructors and no module, an unreadable module, a module-conforming repository whose host file lacks the block, the nested `IntCounterVec::new(Opts::new(..))` form and a bare `Opts::new`, a new unregistered helper passing a non-literal, and, for every discovery fixture, `init_git()` and a commit (`scripts/tests/base.py`) or the check reports `error` rather than the verdict under test; and a per-line marker exempting one name but not its neighbour, an unsuffixed `IntGauge::new` name that passes, and an unsuffixed counter name that fails. Assert that the fifteen `kerbside_*` false positives in kerbside's Python are not reported |
+| 3d | 5 | medium | sonnet | none | The remaining five files: registration in `CHECKS`, the three frozen lines, `docs/audits/metric-naming.md` with its `## Projects` section and no hand-written marker block, and the `docs/audits/README.md` index line. Copy the shape of `console-logging`'s entries (`test_metadata.py:193`, `:436`, `:511`). `FROZEN_CHECK_ORDER` position must match the `CHECKS` order. The issue title is the fleet-wide idempotency key and is frozen once, as `Prometheus metric naming` (copy it, do not invent it). The spec page names symbols, not line numbers, and cites no phase numbers: `docs-line-references` and `plan-phase-references` read `docs/` outside `plans/` |
+| 3e | 1 | medium | sonnet | none | Add the four kerbside stems to the reserved table in place at v1 per decision 3, with `control_stream_up` annotated `(deliberate variant of control_stream_opens)`, and rewrite `templates/shared-blocks/README.md`'s `:72-77` paragraph and the `:32` lead sentence. Also record in the block's sanctioned-constructions paragraph that the `(deliberate variant of <stem>)` row admits a name that predates the rule, and that a name written after it takes the `<stem>_live` construction, so the limit lives in the embedded block and `docs/audits/metric-naming.md` cites the block. Judge the block as the code it becomes in two other repositories |
+| 3f | 6 | medium | sonnet | none | Run the criterion against fresh clones of every repository `scope.matrix_repos(root)` returns, and record the real fleet-wide count and the day-one failure set in the execution notes. The survey's figures came from stale local clones and three repositories have none, so this is the first real run. Do not file issues; `--dry-run` only. A conforming stem the table does not hold is recorded in the execution notes and re-opens the back brief, never added here: by decision 3 adding a stem is a gate, not a step's discretion |
+| 3g | 7 | medium | sonnet | none | Mutation-check the table parser, the variant rule, the wrapper table and decision 4's non-literal-argument finding with the `mutation-check` helper, under `timeout`, one mutant per run. Report every survivor with why it survived |
 
 3e runs first, because 3b and 3c assert over the real block and 3e
 rewrites its table. 3a and 3b both write `metrics.py` and run in
@@ -1106,7 +1169,11 @@ run last.
 undo, and are asked before any step runs, 3e being first. First, decision 3: adding four
 stems to the canonical block in this phase, rather than letting the
 criterion report them, changes what the fleet is held to without an
-issue being filed about it. Second, decision 5: the reserved table
+issue being filed about it. Answer it together with decision 8, which
+supplies the verdict decision 3 rests on: with decision 8's `_live`
+rule `control_stream_up` is a flagged near-variant and its annotation
+is what admits it, and without that rule the annotation is a row two
+other repositories would carry for nothing. Second, decision 5: the reserved table
 stays in the block, which is the fourth time that split has been
 declined, and the phase plan is the last place it can be taken
 cheaply -- 3b writes the parser either way, and writing it against a
@@ -1172,6 +1239,23 @@ without orphaning every open issue for the check.
 * The reserved table is read from the canonical block, and a missing,
   malformed or absent block raises rather than returning a partial
   list, asserted for all three.
+* A pair differing only in word order (`frames_dropped` against
+  `dropped_frames`) is reported, asserted by a fixture, while
+  `ack_window_stalls` against `ack_window_stalled` and `draws` against
+  `draw` are not: each sanctioned construction is asserted as a rule,
+  not as an enumerated pair.
+* `control_stream_up` is reported against `control_stream_opens` once
+  its `(deliberate variant of ...)` annotation is removed from the
+  fixture table, and not reported with it present. This is the
+  assertion that decision 3's annotation is load-bearing.
+* A repository whose only prometheus-shaped token is an unrelated
+  `Opts::new` or `register_*` with no `prometheus` dependency in a
+  tracked `Cargo.toml` reports `not_applicable`, asserted by a
+  fixture. No issue is filed against it.
+* A name attributed to `HistogramOpts::new` has its prefix and stem
+  checked and its suffix left alone, asserted by a fixture carrying a
+  `_seconds` base name reported as a block amendment rather than a
+  breach.
 * Every stem the block marks defined today is found in the component
   that defines it, and every stem found is in the block -- run against
   andris and kerbside, with the four added stems present.
