@@ -3,8 +3,9 @@
 """Tests for audit/text/pre_commit.py.
 
 The criteria that read pre-commit's YAML are tested against it in
-test_ci_workflows.py and test_review.py; these pin down the shapes the
-scanner itself must handle, since a regression here would move both.
+test_pre_commit_node_version.py, test_review.py and
+test_source_size_checks.py; these pin down the shapes the scanner
+itself must handle, since a regression here would move all three.
 
 Run with: python3 scripts/tests/test_pre_commit.py
 """

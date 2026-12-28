@@ -18,7 +18,6 @@
 2390 scripts/audit/checks/packaging.py
 2588 scripts/audit/checks/plans.py
 1859 scripts/review-tracking.py
-5213 scripts/tests/test_ci_workflows.py
 2876 scripts/tests/test_packaging.py
 4818 scripts/tests/test_plans.py
 1548 scripts/tests/test_registry.py

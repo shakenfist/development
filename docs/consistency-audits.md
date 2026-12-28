@@ -691,7 +691,10 @@ so a step added to it reaches both.
    [Testing a change](#testing-a-change). A criterion no test module
    instantiates fails
    `test_every_check_is_reachable_from_a_test_module` in
-   `scripts/tests/test_metadata.py`.
+   `scripts/tests/test_metadata.py`. A family whose suite is too long
+   to review in one sitting has a module per check or closely related
+   group of them instead, as `ci_workflows` does; what several of those
+   share goes in a `<subject>_fixtures.py` beside them.
 
 4. **`docs/audits/<check-id>.md`** -- the specification, following the
    structure in `docs/audits/README.md`. Under `## Projects`, link
