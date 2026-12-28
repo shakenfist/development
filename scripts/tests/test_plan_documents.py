@@ -305,7 +305,8 @@ class EmbeddedSharedBlocksTest(unittest.TestCase):
     """
 
     def _assert_current(self, document, required):
-        problems = shared_blocks.validate_shared_blocks(repo_text(document), required=required)
+        problems = shared_blocks.validate_shared_blocks(
+            repo_text(document), required=required)
         self.assertEqual([], problems, f'{document}: ' + '; '.join(problems))
 
     def test_push_audit_blocks_are_current(self):
@@ -1080,6 +1081,10 @@ class PlanRunbookParagraphTest(unittest.TestCase):
     the live plans left six terminal files saying it -- with their
     block bumped to v5 beside the paragraph that contradicted v5 --
     and nothing to notice.
+
+    The presence assertion carves the other way, live plans only: a
+    closed plan that never carried the paragraph is not reopened to
+    acquire one, the carve-out `plan-push-audit-phase` itself states.
     """
 
     #: The paragraph's opening, which is template text and so is the
@@ -1131,12 +1136,15 @@ class PlanRunbookParagraphTest(unittest.TestCase):
 
     def test_every_live_plan_with_the_block_carries_the_paragraph(self):
         # Keyed on the block: a plan with no phases carries neither.
+        # Live plans only, because a closed plan is not reopened to
+        # acquire the paragraph (see the class docstring).
         repo = Repo(REPO_ROOT, 'development')
         plans_dir = repo.join(os.path.dirname(plan_index.PLAN_INDEX_PATH))
         paths = plan_files.plan_file_paths(plans_dir)
         examined = []
         missing = []
-        for name, target, status in plan_index.plan_index_entries(repo_text(plan_index.PLAN_INDEX_PATH)):
+        index = repo_text(plan_index.PLAN_INDEX_PATH)
+        for name, target, status in plan_index.plan_index_entries(index):
             # No status is not a live status: counting it would let an
             # index whose Status column stopped parsing pass.
             if status is None or plan_index.plan_status_is_terminal(status):
@@ -1145,20 +1153,25 @@ class PlanRunbookParagraphTest(unittest.TestCase):
             if path is None:
                 continue
             content = repo_text(repo.relative(path))
+            lines = content.splitlines()
             for line, block, _version in plan_blocks.block_markers(content):
                 if block != 'plan-push-audit-phase':
                     continue
                 examined.append(name)
-                if self.OPENING not in '\n'.join(content.splitlines()[line:]):
+                # The paragraph is the first one after the block's end marker.
+                rest = lines[line:]
+                end = next((i for i, text in enumerate(rest) if 'shared-block-end' in text), None)
+                after = '\n'.join(rest[end + 1:]).lstrip('\n') if end is not None else ''
+                if not after.startswith(self.OPENING):
                     missing.append(name)
         self.assertTrue(
             examined,
-            f'no live plan with a plan-push-audit-phase block was found through {plan_index.PLAN_INDEX_PATH}; '
-            'do its statuses still parse?')
+            'no live plan with a plan-push-audit-phase block was found '
+            f'through {plan_index.PLAN_INDEX_PATH}; do its statuses still parse?')
         self.assertEqual(
             [], missing,
-            f'live plans without the "{self.OPENING}" paragraph after their plan-push-audit-phase block: '
-            + ', '.join(missing))
+            f'live plans without the "{self.OPENING}" paragraph directly '
+            'after their plan-push-audit-phase block: ' + ', '.join(missing))
 
 
 if __name__ == '__main__':
