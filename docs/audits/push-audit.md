@@ -60,6 +60,10 @@ Repositories that carry a pre-push audit runbook must:
   from a file is reconciled against it by a recorded command. It
   also points at [`swarm.md`](../swarm.md) for sessions
   coordinating with other agents;
+* embed the current **`audit-range-rule`** shared block where the
+  runbook says how it is used -- which commits an audit reads, how a
+  command and a sub-agent are given that range, and that an empty diff
+  means nothing was audited rather than that the audit passed;
 * keep every embedded block verbatim and at the current version; and
 * be **referenced from `AGENTS.md`**, so a session can discover it.
 
@@ -139,6 +143,21 @@ documentation reviewer that "`README.md` reflects any new features",
 which is the exact feedback loop that bloats READMEs.
 
 ### Recently enforced
+
+**`audit-range-rule` became a required block on 2026-12-29.** Two
+mistakes in an audit's range look like a clean result: a stale local
+default branch adds other people's work to the diff, and a range over
+work that has already merged is empty, so every check passes having
+read nothing. Three push audits here met one or the other before this
+repository's runbook stated the rule, and nothing carried the rule to
+the other runbooks. Of the fourteen audited on 2026-12-29, eight took
+their default range from an unqualified branch or a placeholder for
+one, and three named no range at all. The block names no branch,
+because the fleet has both `main` and `develop`. Every repository with a `PUSH-AUDIT.md` is
+non-compliant from the next run. The fix is a verbatim copy of
+`templates/shared-blocks/audit-range-rule.md`, and then moving the
+runbook's own commands and briefs onto the form it gives, which this
+criterion does not check.
 
 **`embedded-languages` became a required block on 2026-12-28.** It was
 prompted by instar's `scripts/create-vhd-testdata.sh`, a 2,006-line

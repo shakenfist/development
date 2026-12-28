@@ -41,7 +41,8 @@ the documents suite enforces both halves of that.
   `log-context`, `path-traversal-review`,
   `python-version-discipline`, `functional-test-coverage`,
   `reading-guide-discipline`, `test-tooling-separation`,
-  `evidence-controls` and `embedded-languages` in `PUSH-AUDIT.md`;
+  `evidence-controls`, `embedded-languages` and
+  `audit-range-rule` in `PUSH-AUDIT.md`;
   `plan-file-conventions`, `plan-status-vocabulary`,
   `subagent-execution-model`, `plan-planning-effort`,
   `subagent-step-guidance`, `subagent-model-roster`,

@@ -26,7 +26,7 @@ PUSH_AUDIT_BLOCKS = [
     'path-traversal-review', 'python-version-discipline',
     'functional-test-coverage', 'reading-guide-discipline',
     'test-tooling-separation', 'evidence-controls',
-    'embedded-languages',
+    'embedded-languages', 'audit-range-rule',
 ]
 
 
