@@ -175,15 +175,19 @@ job: `scripts/audit/text/python_source.py` is parameterised
 wrappers `mask_comments_and_strings` and `mask_strings`), and the
 Python checks mostly match code, so they mask both. This check
 matches string literals and so needs comments masked and strings
-kept, and reads its exemption marker from the opposite view. There
-is no Rust masker in `scripts/audit/text/` at all -- the
-directory holds markdown, patterns, pre-commit, Python source,
-release jobs, shared blocks and workflows.
+kept, and reads its exemption marker from the opposite view. The
+Rust masker that view needs is
+`scripts/audit/text/rust_source.py`, which phase 2 extracted from
+`source_size.py`; before that phase the directory held markdown,
+patterns, pre-commit, Python source, release jobs, shared blocks
+and workflows, and no Rust at all.
 
-This repository has nothing about metrics today: no criterion in
-`scripts/audit/registry.py`, no page in `docs/audits/`, no helper
-anywhere under `scripts/`. Grep for `metric` across `scripts/audit/`
-returns nothing.
+This repository has no metrics criterion today: none in
+`scripts/audit/registry.py`, no page in `docs/audits/`, and no
+check reads a metric name. Grep for `metric` across
+`scripts/audit/` returned nothing when this plan was written; it
+now finds only phase 2's masker, which names the job it was
+extracted for rather than doing any of it.
 
 Andris has already reasoned out one rule the contract would otherwise
 have to invent. `andris/docs/running.md` records that no metric is
@@ -296,7 +300,7 @@ repositories and is driven by the issues phase 3's first run files.
 | Phase | Status | Merged |
 |-------|--------|--------|
 | 1. The naming contract | Complete | `52866eb` |
-| 2. A Rust comment masker | In progress | |
+| 2. A Rust comment masker | Complete | `c8fc3ac` |
 | 3. The `metric-naming` criterion | Not started | |
 | 4. Adoption in andris and kerbside | Not started | |
 | 5. Push audit | Not started | |
@@ -1535,9 +1539,26 @@ message, which is not a place anybody reads:
   failure looks like a regression to whoever runs the suite the other
   way, which is how it cost a review round here.
 
-**Bugs found, not yet fixed.** `CHAR_LITERAL_RE`
-(`scripts/audit/checks/source_size.py:348`) does not match `'\''`,
-because its escape branch cannot contain the quote being escaped.
-`rust-function-length-lint` has never been wrong because of it -- an
-unmatched quote is stepped over as a lifetime is -- so this is phase
-2's to fix as it extracts the scanner, not a bug to fix first.
+**Bugs fixed during this work.** Both in phase 2, and both found
+by extracting a scanner rather than by using it:
+
+- `CHAR_LITERAL_RE` did not match `'\''`, because its escape branch
+  `\\[^']+` could not contain the quote being escaped. Harmless in
+  `rust_attributes`, where an unmatched quote is stepped over as a
+  lifetime is, and not harmless in a masker that keeps char
+  literals, because the literal's closing quote then reads as an
+  opening one. Now `'(?:\\.[^']*|[^\\'])'` at
+  `scripts/audit/text/rust_source.py:32`, with `'\''` as a fixture.
+  The widened pattern leaves `rust_attributes` returning identical
+  results over 614 tracked `.rs` files in andris, kerbside, ryll and
+  instar.
+- `scripts/tests/test_audit_snapshot.py`'s network-reachability scan
+  keyed symbol bodies by bare name across every module under
+  `scripts/audit/`, so the new module's `mask_source` and its
+  wrappers collided with `python_source.py`'s and the last module
+  walked won -- while the test carried an assertion against exactly
+  that collision. The table was fixed rather than the names: a name
+  now maps to every definition of it, and any one of them reaching
+  the network is enough.
+
+**Bugs found, not yet fixed.** None outstanding.
