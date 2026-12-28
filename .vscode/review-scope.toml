@@ -119,7 +119,13 @@ exclude = [
     # --write-snapshot` and refreshed whenever a fleet workflow moves.
     # Named separately because the pattern above cannot match it and
     # `*.json` is in the include list; reviewing it would be reviewing
-    # the survey's output rather than the judgements in
-    # fork-lane-verdicts.json, which stays in scope.
+    # the survey's output.
     'tools/fork-lane-snapshot.json',
+    # Unlike the two above this carries written judgement, but it is
+    # about other repositories' workflows at a pinned commit, so it
+    # cannot be checked by reading it here, and one corrected reason
+    # among well over a hundred would invalidate the whole-file mark. The
+    # corrections are reviewed as diffs in their pull requests, and each
+    # repository's own .github/fork-exposure.json is the authority.
+    'tools/fork-lane-verdicts.json',
 ]
