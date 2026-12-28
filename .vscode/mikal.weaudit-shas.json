@@ -213,10 +213,6 @@
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
     },
-    "docs/audits/push-audit.md": {
-      "sha": "7a29a415556290456c2910c5ee13bbc705838ceb",
-      "date": "2026-12-28"
-    },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
       "date": "2026-12-05"
@@ -636,10 +632,6 @@
     "scripts/tests/test_patterns.py": {
       "sha": "4477ff162d7fd9a3ffb14e31b5979850e23e514f",
       "date": "2026-10-21"
-    },
-    "scripts/tests/test_plans.py": {
-      "sha": "4a2e824b224884294ad71e0be57f4e64dbff6d2c",
-      "date": "2026-12-28"
     },
     "scripts/tests/test_pre_commit.py": {
       "sha": "0111894d5b9d552062558ecb4beae6bb906d2cc0",
