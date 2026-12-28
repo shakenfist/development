@@ -1149,8 +1149,10 @@ because the following statements will be true:
     Done in December 2026, with the module itself divided by criterion.
 
   Each split moves reviewed lines and stales their marks for no change
-  in behaviour, so it is worth doing only alongside a change that
-  touches the module anyway.
+  in behaviour, so the two remaining bullets are worth doing only
+  alongside a change that touches the module anyway. `plans.py` was
+  done on its own because it had grown past what a review session can
+  read.
 
 * Automatic assignment or triage of audit issues.
 

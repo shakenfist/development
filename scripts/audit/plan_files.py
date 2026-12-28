@@ -28,7 +28,8 @@ def plan_file_paths(plans_dir):
     """Basename to path for every markdown file under plans_dir.
 
     Built once by the caller and handed to plan_index_target_path,
-    the way plan_file_names() is handed to plan_reference_resolves():
+    the way plan_file_names() is handed to plan_reference_resolves()
+    in audit/checks/plan_references.py:
     the by-name fallback fires for every link an index writes from the
     repository root rather than from beside itself, and walking the
     tree once per link is a walk per plan for no answer that changes.

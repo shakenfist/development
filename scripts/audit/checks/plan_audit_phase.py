@@ -78,8 +78,8 @@ class PlanAuditPhase(Check):
         made by plan-index rather than here. An index that is there
         and cannot be read is a finding, not an N/A: closing this
         criterion's issue as not applicable on the strength of a file
-        the audit could not open is the same conflation the retirement
-        criterion below had.
+        the audit could not open is the same conflation plan-retirement
+        had.
         """
         detail = plan_index_unreadable_detail(repo)
         if detail is not None:

@@ -205,8 +205,9 @@ def plan_subject_column(header):
     heading said `Plan` before they report anything about a cell --
     both when they could not read it and when they could: a
     positionally-found cell that links `../releases/2026.1.md` is a
-    release, not a plan. plan_retirement_index asks both questions,
-    with plan_subject_is_contained for the second. This answers
+    release, not a plan. plan_retirement_index (in
+    audit/checks/plan_retirement.py) asks both questions, with
+    plan_subject_is_contained for the second. This answers
     which column to read, never whether reading it was a good idea.
     """
     if not header:
@@ -222,7 +223,8 @@ def plan_subject_column(header):
 
 # The one directory a document retirement names has to be in, as
 # docs/plan-retirement.md states it and as
-# PLAN_RETIREMENT_PERMALINK_RE requires of a permalink, and the
+# PLAN_RETIREMENT_PERMALINK_RE (audit/checks/plan_retirement.py)
+# requires of a permalink, and the
 # prefix that tells a target written from the repository root from
 # one written beside the index: no index links into a `docs/`
 # directory below `docs/plans/`, so only the root-relative spelling
@@ -243,11 +245,12 @@ def plan_subject_is_contained(target):
     documents, so the cell proves it itself. The proof
     docs/plan-retirement.md gives is containment -- "it is in
     `docs/plans/`" is the first thing it says about a document that
-    retires -- and PLAN_RETIREMENT_PERMALINK_RE asks the same of an
+    retires -- and PLAN_RETIREMENT_PERMALINK_RE, in
+    audit/checks/plan_retirement.py, asks the same of an
     already-retired row's permalink, so the rule is one, not two.
-    Textual, because plan_retirement_index reads revisions of the
-    index out of git history as well as the one in the checkout and
-    has no tree to resolve against, so nothing here reads a file.
+    Textual, because plan_retirement_index there reads revisions of
+    the index out of git history as well as the one in the checkout
+    and has no tree to resolve against, so nothing here reads a file.
 
     Each of the two spellings an index uses is read the one way it
     can mean anything: a target under PLAN_SUBJECT_ROOT_PREFIX from
