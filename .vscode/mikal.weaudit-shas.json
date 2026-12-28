@@ -41,9 +41,17 @@
       "sha": "51e83b611ebf07c01607761df62764167c89788e",
       "date": "2026-12-18"
     },
+    ".github/workflows/ci.yml": {
+      "sha": "10c4405fcdbd036482bdedfc4608e6dade8e934f",
+      "date": "2026-12-29"
+    },
     ".github/workflows/codeql-analysis.yml": {
       "sha": "d47d989db0b635f5c811da4f06f0607bcfdaf526",
       "date": "2026-12-01"
+    },
+    ".github/workflows/consistency-audit.yml": {
+      "sha": "697b6f2f7957bec047ef63d444bf1755fd4f9fd7",
+      "date": "2026-12-29"
     },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
@@ -57,9 +65,17 @@
       "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
       "date": "2026-12-02"
     },
+    ".github/workflows/pr-re-review.yml": {
+      "sha": "da608d58a2246cb846b2ff02a1ae01d042d74264",
+      "date": "2026-12-29"
+    },
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-11-25"
+    },
+    ".github/workflows/renovate-fleet.yml": {
+      "sha": "146a8d5e559365f187f2d556a114e174dc9363c3",
+      "date": "2026-12-29"
     },
     ".github/workflows/secret-scan.yml": {
       "sha": "04ade4644f25fd536b964b3832f58f9a99230563",
@@ -72,6 +88,10 @@
     "SECURITY.md": {
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
+    },
+    "docs/audits/README.md": {
+      "sha": "cd41558e926d129baea3addbe876afefacc13488",
+      "date": "2026-12-29"
     },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
@@ -189,6 +209,10 @@
       "sha": "df7aea389e9120a7e2474dbab10e7a05b302c962",
       "date": "2026-10-05"
     },
+    "docs/audits/plan-audit-phase.md": {
+      "sha": "4baceaf6e795ab55e502a7524406cd97dbb7716c",
+      "date": "2026-12-29"
+    },
     "docs/audits/plan-history-in-source.md": {
       "sha": "3370f0b20bc11a943a7aaaf8601dad73e737f544",
       "date": "2026-12-01"
@@ -205,9 +229,17 @@
       "sha": "62dc2c35d559d5b87a82c999ed4e1cd10e6e5b25",
       "date": "2026-11-15"
     },
+    "docs/audits/plan-shared-blocks.md": {
+      "sha": "729756d9a5ea7a26e9a86a365085acba38d3a2e7",
+      "date": "2026-12-29"
+    },
     "docs/audits/plan-source-references.md": {
       "sha": "f4a5692ebc7df73e1408d526523d5b407ea851e4",
       "date": "2026-10-12"
+    },
+    "docs/audits/plan-template.md": {
+      "sha": "113daf4c22bddfee6edde46c0a10ba86b6e89f4a",
+      "date": "2026-12-29"
     },
     "docs/audits/pre-commit-node-version.md": {
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
@@ -220,6 +252,10 @@
     "docs/audits/python-version.md": {
       "sha": "9a0d830c93451a83df32cfffc968795f2552af22",
       "date": "2026-10-05"
+    },
+    "docs/audits/reading-guide.md": {
+      "sha": "525b6852d1fd0ca512b84459d1ff371538395a7c",
+      "date": "2026-12-29"
     },
     "docs/audits/readme-absolute-links.md": {
       "sha": "72b2a747da85384df8cb79445d289d25a6d06cbf",
@@ -248,6 +284,10 @@
     "docs/audits/renovate-lockstep-groups.md": {
       "sha": "c58fa988567ea392014294842ae64989649a56f4",
       "date": "2026-10-19"
+    },
+    "docs/audits/review-coverage.md": {
+      "sha": "a6f468a87f1c7b165e522b3694088df9df2dcfdb",
+      "date": "2026-12-29"
     },
     "docs/audits/review-scope-completeness.md": {
       "sha": "69d0195f65c8f013a8002447e85574320e355617",
@@ -285,6 +325,10 @@
       "sha": "1e63efd183af8da9cbfbaaacfb0f295332b741c5",
       "date": "2026-10-18"
     },
+    "docs/audits/source-size-ratchet.md": {
+      "sha": "b443b3d43dd191d2ffe02bc67abfc647ef2cae1a",
+      "date": "2026-12-29"
+    },
     "docs/audits/test-coverage.md": {
       "sha": "54f7bfcad8af5ac2edd635cee6d6818e45d30bc0",
       "date": "2026-08-29"
@@ -292,6 +336,10 @@
     "docs/audits/test-tooling-separation.md": {
       "sha": "24aa63f10d29f4d2d9b076d3a690f574b256d734",
       "date": "2026-12-28"
+    },
+    "docs/audits/third-party-action-pinning.md": {
+      "sha": "0ed38a7d1051a24fcda13cbd8f45769cebbef9e8",
+      "date": "2026-12-29"
     },
     "docs/audits/undeclared-direct-dependency.md": {
       "sha": "42997f16a50394d4263554775d72fd348fa4ee7c",
@@ -304,6 +352,10 @@
     "docs/audits/version-file-gitignore.md": {
       "sha": "179afb0f85bc331ee7c78e5e8c20c8b497b242c3",
       "date": "2026-10-05"
+    },
+    "docs/ci-review-automation.md": {
+      "sha": "f452a7eb6c85cc8fa499100601e30045c160622c",
+      "date": "2026-12-29"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
