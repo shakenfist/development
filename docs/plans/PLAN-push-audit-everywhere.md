@@ -490,7 +490,7 @@ directly follows.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. Sync the thirteen existing runbooks | In progress | Landing table in phase 1 |
+| 1. Sync the thirteen existing runbooks | Complete | Landing table in phase 1 |
 | 2. Promote the structural prose into shared blocks | Not started | |
 | 3. Skeletons, appendices and the shared range resolver | Not started | |
 | 4. Flip the criterion | Not started | |
@@ -826,20 +826,20 @@ merges.
 
 | Step | Repository | Merge commit | Pull request | Audit verdict |
 |---|---|---|---|---|
-| 1b | development | | | Wave 1 pass (`pre-commit run --all-files`, 2026-12-26); wave 2 not run as sub-agents -- see execution notes |
-| 1c | actions | | | |
-| 1c | andris | | | |
-| 1c | client-python-k3s | | | |
-| 1c | hunkydory | | | |
-| 1c | instar | | | |
-| 1c | kerbside | | | |
-| 1c | occystrap | | | |
-| 1c | ryll | | | |
-| 1c | sfui | | | |
-| 1c | shakenfist | | | |
-| 1c | teneral | | | |
-| 1c | uncalibrated-sextant | | | |
-| 1d | divergulent | | | |
+| 1b | development | `f9794912` | #644 | Wave 1 pass (`pre-commit run --all-files`, 2026-12-26); wave 2 not run as sub-agents -- see execution notes |
+| 1c | actions | `d8fdd5e1` | actions#338 | Wave 1 pass; judgment sections answered in one read |
+| 1c | andris | `bcdc91b6` | andris#233 | Wave 1 pass; judgment sections answered in one read |
+| 1c | client-python-k3s | `2c23e231` | client-python-k3s#205 | Mechanical checks pass; live cluster exercise not run, no orchestration change; judgment sections answered in one read |
+| 1c | hunkydory | `a55c0a23` | hunkydory#206 | Wave 1 pass, `npm run corpus` one commit before the head; fuzz and container editor tests not run, no counting or editor change; judgment sections answered in one read |
+| 1c | instar | `1e5f8a52` | instar#1203 | Wave 1 pass; one reason per judgment section, as the diff is block text only |
+| 1c | kerbside | `aea3cbd8` | kerbside#904 | Wave 1 pass; judgment sections answered in one read |
+| 1c | occystrap | `c5179d79` | occystrap#249 | Mechanical checks pass; judgment sections answered in one read |
+| 1c | ryll | `0aaa5d0f` | ryll#970 | Wave 1 pass; judgment sections answered in one read |
+| 1c | sfui | `95604a34` | sfui#99 | Wave 1 pass; judgment sections answered in one read |
+| 1c | shakenfist | open: Galaxy outage | shakenfist#5453 | Wave 1 pass except the Kerbside wiring hook, which needs Galaxy; judgment sections answered in one read |
+| 1c | teneral | `257cc9b9` | teneral#48 | Wave 1 pass; judgment sections answered in one read |
+| 1c | uncalibrated-sextant | `01bb3004` | uncalibrated-sextant#61 | Wave 1 pass, run by hand; judgment sections answered in one read |
+| 1d | divergulent | `fc86142a` | divergulent#198 | Wave 1 pass; judgment sections answered in one read |
 
 The rows are written by phase 2's first commit under the close-out
 rule (a phase is closed out in the first commit of the next phase),
@@ -980,9 +980,49 @@ once the service is back. So:
   table reading "open: Galaxy outage" in place of a merge commit. That
   is the one gap definition of done item 7 allows.
 - When shakenfist#5453 merges, 1e's checks are repeated for
-  `shakenfist` alone and the row is filled. 2d edits the same runbook,
-  so its `shakenfist` pull request follows shakenfist#5453. Phase 7
-  reads this table, so it does not start with the row open.
+  `shakenfist` alone and the row is filled. Phase 2 edits the same
+  runbook, so any `shakenfist` pull request it opens follows
+  shakenfist#5453. Phase 7 reads this table, so it does not start with
+  the row open.
+
+*1e's verdicts* (2026-12-28), over fresh clones. development#658 made
+`embedded-languages` a required block at 02:46 UTC that day, after the
+sweep was written and before its last pull request merged. 1e was
+therefore run twice: against the criterion and blocks at `21e0c1f3`,
+the parent of #658's merge, which is what this phase is judged by, and
+against `bcd4b62a`, then the head of `main`.
+
+1. *`push-audit` status.* At `21e0c1f3`, eleven repositories pass.
+   `development` and `instar` fail only because they already embed
+   `embedded-languages`, which that commit does not know. `shakenfist`
+   fails on exactly what shakenfist#5453 fixes, confirmed by merging it
+   in a scratch copy.
+2. *Dry run.* At `21e0c1f3` the only creations are for `development`
+   and `instar`, for the same reason. There are closures for andris#239
+   and ryll#973, and shakenfist#5459 is open and current.
+3. *Blocks.* Every phase 1 block is byte-identical to its canonical
+   copy in the thirteen. `shakenfist` still has `source-file-size` v2.
+4. *Ratchet.* In the twelve swept repositories other than `shakenfist`
+   the script matches the template and the hook is verbose, and none of
+   the twelve landings moved a baseline entry.
+5. *Other criteria.* 1,148 dry-run lines. `llm-context-lint` reported
+   `error` everywhere because `skillsaw` was not installed where this
+   ran.
+
+Checks 3 and 4 were each shown to fail on an altered copy. At
+`bcd4b62a` the eleven fail only for the missing `embedded-languages`,
+`development` passes, and `instar` fails because its copy is a draft
+of that block. None of that is this phase's work: definition of done
+items 1, 2 and 3 hold for the blocks that were required when the sweep
+was written, and step 2e carries the new one. For item 4,
+teneral#29 is closed; andris#239, ryll#973 and shakenfist#5459 were
+filed after their pull requests were written, and now stay open until
+2e lands in those repositories.
+
+The audited head in the andris, occystrap and ryll pull requests is
+the one before a final rebase. `git range-diff` showed the commits
+unchanged for andris and ryll, and only a resolved table row for
+occystrap, and `pre-commit` passed again on each rebased tree.
 
 **Definition of done.**
 
