@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the ForkGuards check in audit/checks/ci_workflows.py.
+"""Tests for the ForkGuards check in audit/checks/fork_lanes.py.
 
 ForkInventory is tested in test_fork_inventory.py.
 
@@ -14,8 +14,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
-from audit.text import workflows  # noqa: E402
+from audit.checks import fork_lanes  # noqa: E402
+from audit.text import fork_jobs, workflows  # noqa: E402
 from tests.base import CheckTestCase  # noqa: E402
 from tests.fork_lane_fixtures import (  # noqa: E402
     DATA_ONLY_STEPS, FLEET_RUNNER, FORK_GUARD, FORK_GUARD_REVERSED, fork_job, FORK_LANE_CORPUS, fork_workflow,
@@ -37,7 +37,7 @@ class ForkGuardsTest(CheckTestCase):
     park a fixable problem in a column nobody sweeps.
     """
 
-    check_class = ci_workflows.ForkGuards
+    check_class = fork_lanes.ForkGuards
 
     PROSE = (
         '# CI\n\n'
@@ -59,7 +59,7 @@ class ForkGuardsTest(CheckTestCase):
         """
         self.fixture.workflows(workflows_mapping)
         self.fixture.write_all({
-            ci_workflows.FORK_POSTURE_FILE: declared,
+            fork_lanes.FORK_POSTURE_FILE: declared,
             'docs/ci.md': self.PROSE if prose is None else prose,
         })
         props.setdefault('has_workflows_dir', True)
@@ -287,7 +287,7 @@ class ForkGuardsTest(CheckTestCase):
     def test_an_unreadable_declaration_is_not_reported_as_absent(self):
         self.fixture.workflows(self.lanes())
         self.fixture.write_all({'docs/ci.md': self.PROSE})
-        os.makedirs(os.path.join(self.fixture.path, ci_workflows.FORK_POSTURE_FILE))
+        os.makedirs(os.path.join(self.fixture.path, fork_lanes.FORK_POSTURE_FILE))
         result = self.check(has_workflows_dir=True)
         self.assert_fail(result)
         self.assertIn('cannot be read', result['details'])
@@ -347,7 +347,7 @@ class ForkGuardsTest(CheckTestCase):
         # Under any posture, the guards one included. A guard is not
         # what makes such a job safe, and requiring one would refuse
         # the fork-safe lane on sight.
-        for posture in ci_workflows.FORK_POSTURES:
+        for posture in fork_lanes.FORK_POSTURES:
             with self.subTest(posture=posture):
                 self.fresh_fixture()
                 self.assert_pass(self.run_check(
@@ -431,12 +431,12 @@ class ForkGuardsTest(CheckTestCase):
     def test_a_flow_mapping_with_on_a_head_checkout_is_head_content(self):
         step = '\n'.join([f'    runs-on: {FLEET_RUNNER}', '    steps:', '      - uses: actions/checkout@v5',
                           '        with: {ref: ${{ github.event.pull_request.head.sha }}}'])
-        self.assertTrue(ci_workflows.job_runs_head_content(step))
+        self.assertTrue(fork_jobs.job_runs_head_content(step))
         call = '\n'.join(['    uses: org/shared/.github/workflows/lane.yml@main',
                           '    with: {ref: ${{ github.event.pull_request.head.sha }}}'])
-        self.assertTrue(ci_workflows.job_runs_head_content(call))
+        self.assertTrue(fork_jobs.job_runs_head_content(call))
         guarded = '\n'.join(['    uses: org/shared/.github/workflows/lane.yml@main', f'    if: {FORK_GUARD}'])
-        self.assertFalse(ci_workflows.job_runs_head_content(guarded))
+        self.assertFalse(fork_jobs.job_runs_head_content(guarded))
 
     def test_a_guard_in_a_disjunction_is_credited_though_it_should_not_be(self):
         # Known over-credit, tracked in development#594: either arm of the
@@ -453,7 +453,7 @@ class ForkGuardsTest(CheckTestCase):
         # ordinary job's first step must not be read as one.
         body = raw_job(f'    runs-on: {FLEET_RUNNER}', '    steps:', '      - uses: some/action@v1',
                        '        with:', '          ref: ${{ github.event.pull_request.head.sha }}')
-        self.assertFalse(ci_workflows.job_runs_head_content(body))
+        self.assertFalse(fork_jobs.job_runs_head_content(body))
 
     def test_a_marker_on_the_job_key_line_excuses_a_first_key_runs_on(self):
         job = raw_job(f'    runs-on: {FLEET_RUNNER}', '    steps:', '      - run: make test')
@@ -475,9 +475,9 @@ class ForkGuardsTest(CheckTestCase):
         # `trigger_re('pull_request')` cannot match `pull_request_target:`
         # and the reverse is not true of a substring reading, so each
         # event is asserted on a workflow declaring only the other.
-        self.assertEqual(['pull_request_target'], ci_workflows.fork_trigger_events(
+        self.assertEqual(['pull_request_target'], fork_jobs.fork_trigger_events(
             fork_workflow(triggers=ON_PULL_REQUEST_TARGET)))
-        self.assertEqual(['pull_request'], ci_workflows.fork_trigger_events(
+        self.assertEqual(['pull_request'], fork_jobs.fork_trigger_events(
             fork_workflow(triggers=ON_PULL_REQUEST)))
 
     # `workflow_call` reachability.

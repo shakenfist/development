@@ -2,7 +2,7 @@
 
 """Tests for how FuzzNightlyReporting traces a lane to an issue filing.
 
-The check is in audit/checks/ci_workflows.py. What counts as a scheduled
+The check is in audit/checks/fuzz_nightly.py. What counts as a scheduled
 lane is tested in test_fuzz_nightly.py.
 
 Run with: python3 scripts/tests/test_fuzz_nightly_reporter.py
@@ -14,14 +14,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import fuzz_nightly  # noqa: E402
 from tests.fuzz_nightly_fixtures import FuzzNightlyTestCase, GOOD_NIGHTLY  # noqa: E402
 
 
 class FuzzNightlyReporterTest(FuzzNightlyTestCase):
     """Whether a scheduled lane can file an issue, through however many scripts."""
 
-    check_class = ci_workflows.FuzzNightlyReporting
+    check_class = fuzz_nightly.FuzzNightlyReporting
 
     def test_an_inline_gh_issue_create_passes(self):
         """The script indirection is recommended, not required."""
@@ -111,7 +111,7 @@ class FuzzNightlyReporterTest(FuzzNightlyTestCase):
             content = GOOD_NIGHTLY.replace(
                 'tools/ci/report-fuzz-crash.sh', escape)
             self.assertFalse(
-                ci_workflows.reaches_issue_filing(RecordingRepo(), content),
+                fuzz_nightly.reaches_issue_filing(RecordingRepo(), content),
                 escape)
             self.assertEqual([], requested, escape)
 
@@ -233,9 +233,9 @@ class FuzzNightlyReporterTest(FuzzNightlyTestCase):
                       'TMP=$DIR:-fallback\necho "issue create something"\n',
                       'cat <<EOF\nusage: $PROG\nissue create <title>\nEOF\n'):
             self.assertIsNone(
-                ci_workflows.FILES_AN_ISSUE_RE.search(prose), prose)
+                fuzz_nightly.FILES_AN_ISSUE_RE.search(prose), prose)
         # The seam the alternative exists for still reads as a call.
-        self.assertIsNotNone(ci_workflows.FILES_AN_ISSUE_RE.search(
+        self.assertIsNotNone(fuzz_nightly.FILES_AN_ISSUE_RE.search(
             'GH="${GH:-gh}"\n"${GH}" issue create --title x\n'))
 
     def test_the_variable_standing_in_for_the_command_is_an_expansion(self):
@@ -254,12 +254,12 @@ class FuzzNightlyReporterTest(FuzzNightlyTestCase):
                            '$GH} issue create --title x\n'):
             with self.subTest(unbalanced=unbalanced):
                 self.assertIsNone(
-                    ci_workflows.FILES_AN_ISSUE_RE.search(unbalanced))
+                    fuzz_nightly.FILES_AN_ISSUE_RE.search(unbalanced))
         for accepted in ('echo "usage: $PROG issue create <title>"\n',
                          'echo "we should $TOOL issue create later"\n'):
             with self.subTest(accepted=accepted):
                 self.assertIsNotNone(
-                    ci_workflows.FILES_AN_ISSUE_RE.search(accepted))
+                    fuzz_nightly.FILES_AN_ISSUE_RE.search(accepted))
 
     def test_a_caller_reaches_a_reporter_two_scripts_deep(self):
         """The caller side is walked as far as the callee side.
@@ -378,7 +378,7 @@ class FuzzNightlyReporterTest(FuzzNightlyTestCase):
             with self.subTest(reference=reference):
                 self.assertEqual(
                     expected,
-                    list(ci_workflows.referenced_scripts(
+                    list(fuzz_nightly.referenced_scripts(
                         reference, 'tools/ci')))
 
     def test_a_quoted_expansion_before_the_separator_is_followed(self):
@@ -398,11 +398,11 @@ class FuzzNightlyReporterTest(FuzzNightlyTestCase):
             with self.subTest(spelling=spelling):
                 self.assertEqual(
                     ['tools/ci/helper.sh', 'helper.sh'],
-                    list(ci_workflows.referenced_scripts(
+                    list(fuzz_nightly.referenced_scripts(
                         spelling, 'tools/ci')))
         # A quote does not make an absolute path relative.
         self.assertEqual(
-            [], list(ci_workflows.referenced_scripts(
+            [], list(fuzz_nightly.referenced_scripts(
                 'echo "/etc/x.sh"', 'tools/ci')))
 
     def test_a_quoted_expansion_reaches_the_reporter(self):
@@ -441,7 +441,7 @@ class FuzzNightlyReporterTest(FuzzNightlyTestCase):
             with self.subTest(reference=reference):
                 self.assertEqual(
                     expected,
-                    list(ci_workflows.referenced_scripts(
+                    list(fuzz_nightly.referenced_scripts(
                         reference, 'tools/ci')))
 
     def test_a_bare_sibling_is_resolved_against_its_own_directory(self):
@@ -454,7 +454,7 @@ class FuzzNightlyReporterTest(FuzzNightlyTestCase):
         """
         self.assertEqual(
             ['tools/ci/helper.sh', 'helper.sh'],
-            list(ci_workflows.referenced_scripts('helper.sh "$1"',
+            list(fuzz_nightly.referenced_scripts('helper.sh "$1"',
                                                  'tools/ci')))
 
     def test_filing_the_issue_with_an_action_passes(self):

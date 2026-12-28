@@ -9,16 +9,15 @@ languages whose toolchain can measure one.
 Not in `packaging.py` beside `rust-unwrap-lint`, nor in
 `ci_workflows.py` beside the other pre-commit criteria, although each
 has a claim on one of these. Both modules, and both of their test
-suites, sit exactly at their `tools/source-size-baseline` entries, so
-adding a criterion to either would mean raising an entry by hand --
-which is the question the ratchet exists to ask, and not one a
-criterion implementing the ratchet gets to answer with "to land the
-criterion".
+suites, sat exactly at their `tools/source-size-baseline` entries when
+these were written, so adding a criterion to either would have meant
+raising an entry by hand -- which is the question the ratchet exists to
+ask, and not one a criterion implementing the ratchet gets to answer
+with "to land the criterion".
 
 So a reader looking for the Rust lint beside `rust-unwrap-lint`, or
 for the pre-commit criterion beside `pre-commit-config`, finds it
-here: this module is the family those two have in common, and the
-modules they are not in are the ones that have run out of room.
+here: this module is the family those two have in common.
 """
 
 import ast

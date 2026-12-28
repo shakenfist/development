@@ -2,8 +2,7 @@
 
 """Tests for audit/checks/ci_workflows.py.
 
-The larger checks in that module have suites of their own, each named
-for what it tests.
+PreCommitNodeVersion is tested in test_pre_commit_node_version.py.
 
 Run with: python3 scripts/tests/test_ci_workflows.py
 """

@@ -1286,7 +1286,7 @@ chosen to defer to here, so that we do not forget them.
   file against the adopting organisation's listing, in the runner
   repository, so a new repository there is decided rather than
   invisible.
-* `merge_queue_is_serial()` (`scripts/audit/checks/ci_workflows.py`)
+* `merge_queue_is_serial()` (`scripts/audit/checks/merge_queue.py`)
   reads the branch rules a second way rather than through
   `branch_rules()`. Harmless while `merge-group-cancellation` is
   fleet-only; route it through the one helper if that ever changes.

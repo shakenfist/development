@@ -135,6 +135,67 @@ PRE_COMMIT_RUN_ALL_RE = re.compile(
     r'pre[-_]commit[\'"]?\s+run\s*(?:-|\\\s*$)')
 
 
+# What marks a directory as a composite action. Both spellings, because
+# Actions accepts both.
+COMPOSITE_ACTION_MANIFESTS = ('action.yml', 'action.yaml')
+
+
+# The four things CiReviewAutomation can name in a finding beyond a
+# missing file. A maintainer following an audit issue has to
+# land on a spec page that states the thing they are being measured
+# against, and a rewrite of that page dropped the shared action while
+# the check went on filing it -- so the names live here and
+# CiReviewAutomationSpecTest asserts the page carries every one.
+#
+# pr-retest.yml is retired: neither its absence nor a copy still waiting
+# to be deleted is a finding. A copy which has lost its fork gate is; see
+# CI_REVIEW_FORK_GATED_WORKFLOWS.
+CI_REVIEW_DEVELOPER_WORKFLOWS = ('pr-re-review.yml',)
+
+
+CI_REVIEW_SHARED_ACTION = 'review-pr-with-claude@main'
+
+
+CI_REVIEW_REUSABLE_WORKFLOW = (
+    'shakenfist/actions/.github/workflows/pr-auto-review.yml@main')
+
+
+CI_REVIEW_TRIGGER_ACTION = 'shakenfist/actions/pr-bot-trigger@main'
+
+
+def automated_reviewer_workflows(repo):
+    """The workflows which review pull requests through the shared action.
+
+    Either reference counts: the reusable pr-auto-review.yml reaches
+    review-pr-with-claude itself, so a caller of it never names the
+    action, while a hand-written reviewer job names the action directly.
+
+    The developer workflow is not a candidate. pr-re-review.yml names
+    the action because a maintainer can ask it for another review, so
+    while it counted, every repository carrying it passed this
+    requirement whatever its automatic reviewer was -- or with no
+    automatic reviewer at all (shakenfist/development#233).
+
+    A reference in a full-line comment does not count, so a
+    commented-out reviewer job is not a reviewer.
+
+    Returns the matching workflow file names, sorted.
+    """
+    return sorted(
+        wf for wf in repo.workflows()
+        if wf not in CI_REVIEW_DEVELOPER_WORKFLOWS
+        and any(
+            file_mentions(repo, f'.github/workflows/{wf}', needle)
+            for needle in (CI_REVIEW_SHARED_ACTION,
+                           CI_REVIEW_REUSABLE_WORKFLOW)))
+
+
+# Scanners we accept, by the name they are invoked under. gitleaks
+# is the reference implementation; the others are equivalent enough
+# that requiring a specific one would be churn for no gain.
+SECRET_SCANNERS = ['gitleaks', 'trufflehog', 'detect-secrets']
+
+
 def file_matches(repo, path, pattern):
     """Does a repository file match a regex, outside of its comments?
 

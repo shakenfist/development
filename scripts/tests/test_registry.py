@@ -23,7 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from audit import registry, scope  # noqa: E402
 from audit.repo import REPO_OVERRIDES, detect_repo_properties  # noqa: E402
 from audit_common import AUDIT_METADATA, ISSUE_TITLES  # noqa: E402
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import ci_review_automation  # noqa: E402
+from audit.files import CI_REVIEW_TRIGGER_ACTION  # noqa: E402
 from audit.text.workflows import (  # noqa: E402
     indented_block, job_level_keys, job_outputs, mapping_entries, step_action,
     step_keys, step_with_inputs, strip_yaml_comments, workflow_job_blocks,
@@ -840,7 +841,7 @@ class MergeRefResolutionTest(unittest.TestCase):
                 self.assertEqual(step_keys(resolve).get('id'), 'ref')
                 self.assertEqual(
                     step_action(resolve),
-                    ci_workflows.CI_REVIEW_REF_ACTION.split('@')[0])
+                    ci_review_automation.CI_REVIEW_REF_ACTION.split('@')[0])
                 self.assertEqual(
                     step_with_inputs(resolve).get('mode'), 'resolve')
                 # Read from the checkout step's own inputs: a search of
@@ -891,7 +892,7 @@ class MergeRefResolutionTest(unittest.TestCase):
                     'if', step_keys(confirm), f'{name} makes the confirm '
                     f'step conditional, so one checkout path goes '
                     f'unconfirmed')
-                self.assertTrue(ci_workflows.calls_shared_confirm(confirm))
+                self.assertTrue(ci_review_automation.calls_shared_confirm(confirm))
                 inputs = step_with_inputs(confirm)
                 self.assertEqual(
                     inputs.get('head-sha'),
@@ -951,8 +952,8 @@ class MergeRefResolutionTest(unittest.TestCase):
                 with open(os.path.join(REPO_ROOT, name)) as f:
                     content = f.read()
                 wf = os.path.basename(name)
-                findings = ci_workflows.fork_gate_findings(wf, content)
-                findings += ci_workflows.confirm_step_findings(wf, content)
+                findings = ci_review_automation.fork_gate_findings(wf, content)
+                findings += ci_review_automation.confirm_step_findings(wf, content)
                 self.assertEqual([], findings)
 
     BOT_GUARDS = [
@@ -1001,7 +1002,7 @@ class MergeRefResolutionTest(unittest.TestCase):
                         jobs = dict(workflow_job_blocks(f.read()))
                     steps = workflow_step_blocks(jobs[trigger])
                     self.assertEqual(
-                        [ci_workflows.CI_REVIEW_TRIGGER_ACTION.split('@')[0]],
+                        [CI_REVIEW_TRIGGER_ACTION.split('@')[0]],
                         [step_action(step) for step in steps],
                         f'{name}: {trigger} should be pr-bot-trigger alone')
                     step_id = step_keys(steps[0]).get('id')

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for CiReviewAutomation's fork gate, in audit/checks/ci_workflows.py.
+"""Tests for CiReviewAutomation's fork gate, in audit/checks/ci_review_automation.py.
 
 The rest of that check is tested in test_ci_review_automation.py.
 
@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import ci_review_automation  # noqa: E402
 from tests.base import CheckTestCase  # noqa: E402
 from tests.ci_review_fixtures import REVIEWER_WORKFLOW, template_workflow  # noqa: E402
 
@@ -29,7 +29,7 @@ class ForkGateAndConfirmStepTest(CheckTestCase):
     repositories on the next scheduled run.
     """
 
-    check_class = ci_workflows.CiReviewAutomation
+    check_class = ci_review_automation.CiReviewAutomation
 
     SAME_REPO_OUTPUT = '      same_repo: ${{ steps.trigger.outputs.same-repo }}\n'
     FORK_GATE = (
@@ -188,7 +188,7 @@ jobs:
             'pr-re-review.yml',
             'uses: shakenfist/actions/pr-bot-trigger@main',
             'run: echo hand-rolled')
-        findings = ci_workflows.fork_gate_findings('pr-re-review.yml', re_review)
+        findings = ci_review_automation.fork_gate_findings('pr-re-review.yml', re_review)
         self.assertEqual(1, len(findings))
         self.assertIn('pr-re-review.yml has no '
                       'shakenfist/actions/pr-bot-trigger@main step', findings[0])
