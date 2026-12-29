@@ -29,9 +29,9 @@ one is a deliberate local difference.
 ## The blocks
 
 All twelve live in
-[`templates/shared-blocks/`](https://github.com/shakenfist/development/tree/main/templates/shared-blocks)
-at v1. The shared-blocks README says where each one's wording came
-from.
+[`templates/shared-blocks/`](https://github.com/shakenfist/development/tree/main/templates/shared-blocks).
+The shared-blocks README gives each one's current version and where
+its wording came from.
 
 | Block | Covers |
 |-------|--------|
@@ -40,7 +40,7 @@ from.
 | `merge-process-state-file-setup` | Copying the review state template into the worktree at Step 0, and keeping it unstaged |
 | `merge-process-wave0-tooling` | Why the deterministic Wave 0 tools run first, and that they come from the base branch |
 | `merge-process-scanner-self-match` | Why a branch that edits the scanners' own documentation trips them, and what to do |
-| `merge-process-injection-brief` | The brief for the prompt-injection review: the question asked and where to look |
+| `merge-process-injection-brief` | The brief for the prompt-injection review: where the range comes from, the question asked, and where to look |
 | `merge-process-injection-reporting` | How that review reports, and the reviewer's own exposure to the diff |
 | `merge-process-triage` | The classes findings are sorted into, and the action for each |
 | `merge-process-followup-plan-sections` | The sections a follow-up plan carries |

@@ -105,6 +105,16 @@ could no longer grow without a reviewed baseline edit. v3 let it grow
 to 5% past its entry, because an exact entry is a merge conflict no
 reviewer can adjudicate (see `docs/audits/push-audit.md`).
 
+`merge-process-injection-brief` v2 took the literal
+`git diff develop...HEAD` out of the brief and sends the reviewer to
+the range the operator resolved, after `audit-range-rule` forbade
+diffing against a local branch. v1 spelled the command out on the
+grounds that a command a reader runs is not a rule, and that a
+placeholder inside a pasted command is a worse trap than a branch
+name right for every current adopter. That rule retired both
+halves: the name was right for no adopter, and handing every
+reviewer a resolved range is neither a placeholder nor a branch.
+
 `subagent-step-guidance` v2 added the rule that a verification step
 names the files it tests and does not use a file the run itself
 rewrites as a whole-file did-anything-change witness, after a brief
@@ -279,7 +289,7 @@ would want the other two changed with it.
 | `merge-process-state-file-setup` | Copying `REVIEW-STATE-TEMPLATE.md` into the worktree and what goes in it first. |
 | `merge-process-wave0-tooling` | Why the deterministic scanners run first, and what makes them unmanipulable. |
 | `merge-process-scanner-self-match` | That a branch editing the scanners' own documentation matches their patterns, and what to do about it. |
-| `merge-process-injection-brief` | The prompt-injection sub-agent's question and the first three places to look. |
+| `merge-process-injection-brief` | Where the range comes from, the prompt-injection sub-agent's question, and the first three places to look. |
 | `merge-process-injection-reporting` | How that sub-agent reports, and that it is itself exposed while reading. |
 | `merge-process-triage` | The four finding classes, the bias toward follow-up, and who classifies. |
 | `merge-process-followup-plan-sections` | The six sections of the follow-up plan file. |
@@ -314,12 +324,15 @@ rule two ways would be the defect, and the branch these blocks are
 canonical in is `main`. So all three copies change that phrase on
 adoption, which is why no adopter column shows it as free.
 
-The prompt-injection brief keeps `git diff develop...HEAD`. It is a
-command a reader runs rather than a rule, and a placeholder inside
-one that gets pasted is a worse trap than a branch name that is
-right for every current adopter. That cost is recorded rather than
-papered over: a repository whose default branch is not `develop`
-cannot adopt that one block unchanged.
+The prompt-injection brief names no range at all: it takes the one
+the operator hands the reviewer, which is neither a placeholder nor
+a branch name, so adopting it does not turn on what a repository
+calls its default branch. It does presuppose that the embedding
+runbook resolves the range and passes it, or a patch file made from
+it, to the prompt-injection sub-agent, as `audit-range-rule`'s
+fourth bullet requires; a copy whose dispatch step does not leaves
+the reviewer nothing it is permitted to read, and cannot adopt v2
+unchanged.
 
 Where one copy had added material *inside* a shared sentence or
 list item, the block takes the wording the other two share and the
@@ -404,4 +417,4 @@ gate on a privileged act, not prose, and a copy that drifts is one
 that stops saying so. "This" in it means the fork section the block
 is embedded in, not the block.
 
-All twelve are `v1`.
+All are `v1` except `merge-process-injection-brief`, at `v2`.
