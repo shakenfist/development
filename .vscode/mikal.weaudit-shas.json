@@ -89,6 +89,14 @@
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
     },
+    "docs/audits/README.md": {
+      "sha": "ed01cc52e8d346af33e805fc6876043dfd5c18cd",
+      "date": "2026-12-30"
+    },
+    "docs/audits/audit-range-template.md": {
+      "sha": "f11e98c30fcd1bd90d7080f6821f7b134e0f6635",
+      "date": "2026-12-30"
+    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
       "date": "2026-12-18"
@@ -181,9 +189,17 @@
       "sha": "3dd0b2fb0bab55ab115518573b7bf82fea04e768",
       "date": "2026-10-18"
     },
+    "docs/audits/mach33labs-links.md": {
+      "sha": "184366c00f65615108fc89c369334be60c394c0b",
+      "date": "2026-12-30"
+    },
     "docs/audits/merge-group-cancellation.md": {
       "sha": "992b720f884d3dc12eac5ad80d76621a9698c3af",
       "date": "2026-12-29"
+    },
+    "docs/audits/merge-process.md": {
+      "sha": "ff52554976665b3367828ebdcc22a29a11afcffb",
+      "date": "2026-12-30"
     },
     "docs/audits/merge-queue-config.md": {
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
@@ -192,6 +208,10 @@
     "docs/audits/mermaid-lint-ci.md": {
       "sha": "1ef48eebcd7e7dcdc3edb4f06704ccce6f70b88b",
       "date": "2026-12-10"
+    },
+    "docs/audits/moving-ref-source-protection.md": {
+      "sha": "f6c9dd78a62019730ba21e6bc09a0e57033941d5",
+      "date": "2026-12-30"
     },
     "docs/audits/npm-pin-indirect-dependencies.md": {
       "sha": "38d030fe3fc547238a6109e280051312e4585532",
@@ -208,6 +228,10 @@
     "docs/audits/pin-indirect-dependencies.md": {
       "sha": "df7aea389e9120a7e2474dbab10e7a05b302c962",
       "date": "2026-10-05"
+    },
+    "docs/audits/plan-audit-phase.md": {
+      "sha": "bed975c02a5fd9f1ba75ba186a2d168a667ee106",
+      "date": "2026-12-30"
     },
     "docs/audits/plan-history-in-source.md": {
       "sha": "3370f0b20bc11a943a7aaaf8601dad73e737f544",
@@ -229,9 +253,17 @@
       "sha": "f4a5692ebc7df73e1408d526523d5b407ea851e4",
       "date": "2026-10-12"
     },
+    "docs/audits/plan-template.md": {
+      "sha": "3362346d817665f7df3f407bc76b4fc68a3f7f5a",
+      "date": "2026-12-30"
+    },
     "docs/audits/pre-commit-node-version.md": {
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
+    },
+    "docs/audits/push-audit.md": {
+      "sha": "a2334231a4a618a9df8c6b65a5dfff89527c9342",
+      "date": "2026-12-30"
     },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",

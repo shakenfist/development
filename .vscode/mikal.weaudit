@@ -1171,6 +1171,58 @@
     {
       "path": "tools/source-size-ratchet.py",
       "author": "mikal"
+    },
+    {
+      "path": "docs/audits/audit-range-template.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/mach33labs-links.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/merge-process.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/moving-ref-source-protection.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-audit-phase.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-shared-blocks.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-template.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/push-audit.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/reading-guide.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/review-coverage.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/source-size-ratchet.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/third-party-action-pinning.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
