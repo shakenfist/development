@@ -206,6 +206,7 @@ lint) differs per project and takes judgment.
   README how drift in its copies is caught. `docs/templates.md` has
   the convention, and `CONVERTED_TEMPLATES` in
   `scripts/tests/test_templates.py` is what holds it.
+- A new `PUSH-AUDIT.md` starts from a skeleton in `templates/push-audit/`.
 - Some of the prose here is parsed. `audit/scope.py` reads the
   in-scope and excluded lists out of `docs/audits/README.md` by
   splitting it on literal phrases, and raises `ScopeParseError` unless

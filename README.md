@@ -78,10 +78,7 @@ says which, why, and how the convention is held:
   libraries deliberately leave resolution to their consumers)
 - [`templates/issue-link-check/`](https://github.com/shakenfist/development/tree/main/templates/issue-link-check) --
   Reports a pull request whose issue-closing stanza GitHub will not act
-  on, which is what a backticked stanza or a commit-message-only stanza in
-  a merge queue repository amounts to; standalone it goes red without
-  blocking, and merge queue repositories add the job to their existing
-  enqueue gate instead
+  on, such as a backticked one
 - [`templates/mermaid-lint/`](https://github.com/shakenfist/development/tree/main/templates/mermaid-lint) --
   Renders every mermaid diagram in a repository's markdown on pull
   requests that touch markdown, so a diagram that does not parse fails
@@ -92,6 +89,9 @@ says which, why, and how the convention is held:
 - [`templates/review-tracking/`](https://github.com/shakenfist/development/tree/main/templates/review-tracking) --
   The `prune-reviews` workflow, its script and the by-hand wrapper
   for repositories adopted into code review tracking
+- [`templates/push-audit/`](https://github.com/shakenfist/development/tree/main/templates/push-audit) --
+  Skeletons for a repository's first `PUSH-AUDIT.md`, and mechanical checks
+  to paste into them
 - [`templates/shared-blocks/`](https://github.com/shakenfist/development/tree/main/templates/shared-blocks) --
   Versioned blocks of canonical wording embedded verbatim across
   repositories, in each one's `PUSH-AUDIT.md` and
@@ -99,10 +99,8 @@ says which, why, and how the convention is held:
 - [`templates/merge-process/`](https://github.com/shakenfist/development/tree/main/templates/merge-process) --
   Merging an external PR: shared blocks, no file to copy
 - [`templates/source-size-ratchet/`](https://github.com/shakenfist/development/tree/main/templates/source-size-ratchet) --
-  A pre-commit hook that fails when a source file over 1,500 lines
-  grows more than 5% past its entry, or a new one crosses the line,
-  or a file's comment-block length grows, without a stated reason
-  recorded in a checked-in baseline
+  A pre-commit hook that fails when a source file over 1,500 lines,
+  or a long comment block, grows without a stated reason
 
 ## Claude Code Skills
 
