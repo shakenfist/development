@@ -395,6 +395,10 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
         # file, headed by the do-not-edit notice naming its own path,
         # and free of commit SHAs: these files are pasted into
         # repositories this one does not control.
+        self.assertLessEqual(
+            set(self.MERGE_PROCESS_VERSIONS),
+            set(self._merge_process_names()),
+            'MERGE_PROCESS_VERSIONS names a block that does not exist')
         for name in self._merge_process_names():
             with self.subTest(block=name):
                 blocks = shared_blocks.extract_shared_blocks(
@@ -488,6 +492,12 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                 self.assertIn(
                     word, text.lower(),
                     f'{"/".join(readme)} does not say "{word}" blocks')
+                self.assertNotIn(
+                    f'All {word} are `v1`', text,
+                    f'{"/".join(readme)} claims a blanket version')
+        shared = repo_text('templates', 'shared-blocks', 'README.md')
+        for name, version in self.MERGE_PROCESS_VERSIONS.items():
+            self.assertIn(f'`{name}` v{version}', shared)
 
 
 class ForkSafeCheckBlockTest(unittest.TestCase):

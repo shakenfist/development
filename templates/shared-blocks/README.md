@@ -108,9 +108,12 @@ reviewer can adjudicate (see `docs/audits/push-audit.md`).
 `merge-process-injection-brief` v2 took the literal
 `git diff develop...HEAD` out of the brief and sends the reviewer to
 the range the operator resolved, after `audit-range-rule` forbade
-diffing against a local branch. The `MERGE-TEMPLATE.md` section
-below says why v1 spelled a branch out and what retired that
-reasoning.
+diffing against a local branch. v1 spelled the command out on the
+grounds that a command a reader runs is not a rule, and that a
+placeholder inside a pasted command is a worse trap than a branch
+name right for every current adopter. That rule retired both
+halves: the name was right for no adopter, and handing every
+reviewer a resolved range is neither a placeholder nor a branch.
 
 `subagent-step-guidance` v2 added the rule that a verification step
 names the files it tests and does not use a file the run itself
@@ -317,18 +320,14 @@ canonical in is `main`. So all three copies change that phrase on
 adoption, which is why no adopter column shows it as free.
 
 The prompt-injection brief names no range at all: it takes the one
-the operator hands the reviewer. v1 spelled out
-`git diff develop...HEAD`, on the grounds that a command a reader
-runs is not a rule, and that a placeholder inside a pasted command
-is a worse trap than a branch name right for every current adopter.
-`audit-range-rule` retired both halves of that. Diffing against a
-local branch is now forbidden outright, stale or not, so the name
-was right for no adopter; and that block's own last bullet already
-says what a brief does instead -- give every reviewer the resolved
-range, or a patch file made from it -- which is neither a
-placeholder nor a branch name. The recorded cost went with it:
-adopting this block no longer turns on what a repository calls its
-default branch.
+the operator hands the reviewer, which is neither a placeholder nor
+a branch name, so adopting it does not turn on what a repository
+calls its default branch. It does presuppose that the embedding
+runbook resolves the range and passes it, or a patch file made from
+it, to the prompt-injection sub-agent, as `audit-range-rule`'s
+fourth bullet requires; a copy whose dispatch step does not leaves
+the reviewer nothing it is permitted to read, and cannot adopt v2
+unchanged.
 
 Where one copy had added material *inside* a shared sentence or
 list item, the block takes the wording the other two share and the
@@ -413,4 +412,4 @@ gate on a privileged act, not prose, and a copy that drifts is one
 that stops saying so. "This" in it means the fork section the block
 is embedded in, not the block.
 
-All twelve are `v1`.
+All are `v1` except `merge-process-injection-brief`, at `v2`.

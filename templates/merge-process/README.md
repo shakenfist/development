@@ -29,9 +29,9 @@ one is a deliberate local difference.
 ## The blocks
 
 All twelve live in
-[`templates/shared-blocks/`](https://github.com/shakenfist/development/tree/main/templates/shared-blocks)
-at v1. The shared-blocks README says where each one's wording came
-from.
+[`templates/shared-blocks/`](https://github.com/shakenfist/development/tree/main/templates/shared-blocks).
+The shared-blocks README gives each one's current version and where
+its wording came from.
 
 | Block | Covers |
 |-------|--------|
