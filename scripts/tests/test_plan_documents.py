@@ -33,6 +33,7 @@ Run with: python3 scripts/tests/test_plan_documents.py
 #
 # Likewise the phase, decision and step numbers.
 
+import glob
 import os
 import re
 import shlex
@@ -60,38 +61,126 @@ COMMIT_SHA_RE = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
 load_canonical_block = shared_blocks.load_canonical_block
 
 
+def push_audit_skeletons(case):
+    """Every runbook skeleton, failing the case if the glob found none."""
+    pattern = os.path.join('templates', 'push-audit', '*', 'PUSH-AUDIT.md')
+    skeletons = sorted(glob.glob(pattern, root_dir=REPO_ROOT))
+    case.assertTrue(skeletons, f'{pattern} matched no file')
+    return skeletons
+
+
+def push_audit_runbooks(case):
+    """This repository's own runbook, then every skeleton."""
+    return ['PUSH-AUDIT.md'] + push_audit_skeletons(case)
+
+
+def push_audit_documents(case):
+    """Every document holding commands: the runbooks and the appendices."""
+    pattern = os.path.join('templates', 'push-audit', 'mechanical', '*.md')
+    appendices = sorted(glob.glob(pattern, root_dir=REPO_ROOT))
+    case.assertTrue(appendices, f'{pattern} matched no file')
+    return push_audit_runbooks(case) + appendices
+
+
 class PushAuditRunbookRangeTest(unittest.TestCase):
-    """This repository's own PUSH-AUDIT.md states an explicit range.
+    """The runbooks and appendices state a range that is safe to run.
 
-    Three plans recorded the `main...HEAD` defect and none fixed it,
-    because the only thing standing between the runbook and its
-    return was a person noticing. Against a stale local `main` the
-    range silently widens; against work that has already landed it is
-    empty, and an empty diff reads as a clean audit rather than as no
-    audit. This test is that noticing, done on every run.
-
-    `origin/main...HEAD` is the documented default and contains the
-    forbidden string as a substring, so the pattern requires the
-    match to be unqualified.
+    Against a stale local branch a range silently widens; against work
+    that has already landed it is empty, and an empty diff reads as a
+    clean audit rather than as no audit. An unset `$AUDIT_RANGE` is
+    empty in the same way. Three plans recorded the defect in this
+    repository's runbook and none fixed it, because only a person
+    noticing stood in its way, and a skeleton hands it to every
+    repository that copies one.
     """
 
-    BARE_RANGE_RE = re.compile(r'(^|[^/])main\.\.\.HEAD')
+    # The right-hand side is limited to what a command would name, so
+    # that prose may discuss `A..B` and end a sentence in dots.
+    RANGE_RE = re.compile(
+        r'(?P<left>[^\s`():=,|*.-][^\s`():=,|*]*?)\.{2,3}[\'"]?(?:HEAD\b|\$|<\w|[0-9a-f]{7})')
+    # A remote-tracking branch, or the parent of a landed commit.
+    SAFE_LEFT_RE = re.compile(r'origin/.+|(?:<[\w-]+>|[0-9a-f]{7,40})\^1?')
+    # A range variable with no default, or with one that is not safe.
+    BARE_VARIABLE_RE = re.compile(
+        r'\$(?:\w*RANGE\b|\{\w*RANGE\b(?!:-origin/[^\s}]+\.\.\.HEAD\}))')
 
-    def test_no_diff_command_uses_a_bare_main_head_range(self):
-        path = os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')
-        with open(path) as f:
-            hits = [
-                (n, line.rstrip()) for n, line in enumerate(f, 1)
-                if self.BARE_RANGE_RE.search(line)
-            ]
-        self.assertEqual(
-            [], hits,
-            'PUSH-AUDIT.md has regained a bare main...HEAD range; use '
-            '"${AUDIT_RANGE:-origin/main...HEAD}" instead')
+    UNSAFE = (
+        'main...HEAD', 'develop...HEAD', 'master...HEAD', 'feature/x...HEAD', 'refs/heads/develop...HEAD',
+        'fork-origin/develop...HEAD', '<base>...HEAD', '<default-branch>...HEAD', '[[FILL IN: branch]]...HEAD',
+        '$BASE...HEAD', '${BASE}...HEAD', '"$BASE"...HEAD', '$BASE..."$TIP"', '<first>...<last>',
+        '1a2b3c4...5d6e7f8', '${AUDIT_RANGE:-develop...HEAD}', '${AUDIT_RANGE:-<default-branch>...HEAD}',
+    )
+    UNSAFE_VARIABLES = (
+        '$AUDIT_RANGE', '"$AUDIT_RANGE"', '${AUDIT_RANGE}', '${AUDIT_RANGE:-}', '$RANGE',
+        '${AUDIT_RANGE-origin/develop...HEAD}', '${AUDIT_RANGE:-origin/develop..HEAD}',
+    )
+    SAFE = (
+        'git diff "${AUDIT_RANGE:-origin/develop...HEAD}" -- \'*.py\'',
+        'Read `git diff "${AUDIT_RANGE:-origin/<default-branch>...HEAD}"`.',
+        'git diff origin/develop...HEAD', 'git log origin/master..HEAD',
+        "export AUDIT_RANGE='<sha>^1..<sha>'", 'git diff <first>^..<last>', 'git diff <sha>^1...<sha>',
+        'git diff 1a2b3c4^1..1a2b3c4', 'git diff 1a2b3c4^..5d6e7f8',
+    )
+    PROSE = (
+        'Wait... then read HEAD.', 'Read on ...', 'Read on ...<br>',
+        'Recorded as `first..last`, but `A..B` excludes `A`.',
+        'See ../docs/ci.md and ../../HEAD.', 'Pages 1..3, e.g. a, b, ... and z.', '[[FILL IN: ...]]',
+        'Set AUDIT_RANGE first.', 'The `AUDIT_RANGE` variable holds the range.',
+    )
+
+    def _hits(self, text):
+        """The (line number, line) pairs holding an unsafe range."""
+        # Blocks are skipped: the range block has to name the bare form
+        # it forbids, and EmbeddedSharedBlocksTest pins every word.
+        for _, _, block in shared_blocks.extract_shared_blocks(text):
+            if block is not None:
+                text = text.replace(block, '\n' * block.count('\n'))
+        return [
+            (n, line) for n, line in enumerate(text.splitlines(), 1)
+            if self.BARE_VARIABLE_RE.search(line) or any(
+                not self.SAFE_LEFT_RE.fullmatch(match['left'].strip('\'"'))
+                for match in self.RANGE_RE.finditer(line))
+        ]
+
+    def test_no_runbook_holds_an_unsafe_range(self):
+        for runbook in push_audit_documents(self):
+            with self.subTest(runbook=runbook):
+                self.assertEqual(
+                    [], self._hits(repo_text(runbook)),
+                    f'{runbook} has an unsafe range; use '
+                    '"${AUDIT_RANGE:-origin/<default-branch>...HEAD}" instead')
+
+    def test_each_unsafe_form_is_found(self):
+        two_dots = tuple(form.replace('...', '..') for form in self.UNSAFE)
+        for form in self.UNSAFE + two_dots + self.UNSAFE_VARIABLES:
+            for line in (f'git diff {form} -- \'*.py\'', f'Read `git diff {form}`.', f'Read {form}, then'):
+                with self.subTest(line=line):
+                    self.assertEqual([(1, line)], self._hits(line))
+
+    def test_safe_ranges_and_prose_are_not_found(self):
+        for line in self.SAFE + self.PROSE:
+            with self.subTest(line=line):
+                self.assertEqual([], self._hits(line))
+
+    def test_an_unsafe_range_beside_a_shared_block_is_found(self):
+        unsafe = 'git diff $AUDIT_RANGE'
+        for runbook in push_audit_runbooks(self):
+            lines, expected = [], []
+            for line in repo_text(runbook).splitlines():
+                if shared_blocks.SHARED_BLOCK_BEGIN_RE.search(line):
+                    lines.append(unsafe)
+                    expected.append((len(lines), unsafe))
+                lines.append(line)
+                if shared_blocks.SHARED_BLOCK_END in line:
+                    lines.append(unsafe)
+                    expected.append((len(lines), unsafe))
+            with self.subTest(runbook=runbook):
+                self.assertEqual(2 * len(PUSH_AUDIT_BLOCKS), len(expected))
+                self.assertEqual(expected, self._hits('\n'.join(lines)))
 
 
 class PushAuditRunbookPathspecTest(unittest.TestCase):
-    """No option in the runbook sits after `--`, where git reads paths.
+    """No option in a runbook sits after `--`, where git reads paths.
 
     `git diff ... -- 'templates/shared-blocks/*.md' --name-only`
     printed 278 lines of patch for a one-commit range where the intent
@@ -101,13 +190,25 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
     the auditor reads past: there is no error, just more than was
     asked for.
 
-    The two surviving copies of the mistake would be a flag on any of
-    fourteen commands, so this is a property of the file rather than
-    of the one line that had it.
+    Any command could regain the mistake, so this is a property of
+    each file rather than of the one line that had it.
     """
 
-    def _commands(self):
-        """Every git command in the runbook, continuations joined.
+    # Exact, because a command the parser stops seeing is a command
+    # nothing below checks. Count again when adding or removing one.
+    COMMAND_COUNTS = {
+        'PUSH-AUDIT.md': 15,
+        'templates/push-audit/docs/PUSH-AUDIT.md': 6,
+        'templates/push-audit/flat/PUSH-AUDIT.md': 4,
+        'templates/push-audit/wave/PUSH-AUDIT.md': 4,
+        'templates/push-audit/mechanical/docs.md': 4,
+        'templates/push-audit/mechanical/patches.md': 12,
+        'templates/push-audit/mechanical/python.md': 6,
+        'templates/push-audit/mechanical/rust.md': 7,
+    }
+
+    def _commands(self, runbook):
+        """Every git command in one runbook, continuations joined.
 
         Returns (line number, tokens) with the pipeline cut at the
         first *bare* `|` token: what follows is grep or awk, whose
@@ -118,13 +219,12 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
         quoted argument -- `git log --grep='a|b' -- path` -- truncates
         a character-level cut, which drops the command's `--` and
         makes the pathspec test skip it with nothing to say. No
-        command in the runbook has that shape today, which is the
+        command in a runbook has that shape today, which is the
         reason to tokenise properly rather than to wait for one: a
         test that stops looking is indistinguishable from a test that
         looked and found nothing.
         """
-        with open(os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')) as f:
-            lines = f.read().splitlines()
+        lines = repo_text(runbook).splitlines()
         commands = []
         current = None
         for lineno, line in enumerate(lines, 1):
@@ -150,19 +250,21 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
                 tokens = shlex.split(command)
             except ValueError as error:
                 self.fail(
-                    f'PUSH-AUDIT.md line {lineno} does not tokenise '
+                    f'{runbook} line {lineno} does not tokenise '
                     f'({error}): {command}')
             if '|' in tokens:
                 tokens = tokens[:tokens.index('|')]
             tokenised.append((lineno, tokens))
-        self.assertTrue(tokenised, 'no git commands found in PUSH-AUDIT.md')
+        self.assertTrue(tokenised, f'no git commands found in {runbook}')
         return tokenised
 
     def test_every_git_command_is_found(self):
-        # Without this the test below passes on an empty list, which
-        # is what a change to how the runbook formats its commands
+        # Without this the tests below pass on an empty list, which
+        # is what a change to how a runbook formats its commands
         # would produce.
-        self.assertEqual(15, len(self._commands()))
+        self.assertEqual(
+            self.COMMAND_COUNTS,
+            {runbook: len(self._commands(runbook)) for runbook in push_audit_documents(self)})
 
     def test_every_command_tokenises_to_a_git_invocation(self):
         """Nothing was truncated into something that is not a command.
@@ -182,29 +284,31 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
         exactly what a line continuation lost mid-command leaves
         behind -- which is the defect this class was written for.
         """
-        for lineno, tokens in self._commands():
-            self.assertEqual('git', tokens[0], f'line {lineno}: {tokens}')
-            self.assertGreater(len(tokens), 1, f'line {lineno}: {tokens}')
-            self.assertNotEqual(
-                '--', tokens[-1],
-                f'line {lineno} ends on the pathspec separator, so the '
-                f'command lost its tail: {tokens}')
+        for runbook in push_audit_documents(self):
+            for lineno, tokens in self._commands(runbook):
+                with self.subTest(runbook=runbook, line=lineno):
+                    self.assertEqual('git', tokens[0], tokens)
+                    self.assertGreater(len(tokens), 1, tokens)
+                    self.assertNotEqual(
+                        '--', tokens[-1],
+                        f'ends on the pathspec separator, so the command lost its tail: {tokens}')
 
     def test_no_option_follows_the_pathspec_separator(self):
-        offenders = []
-        for lineno, tokens in self._commands():
-            if '--' not in tokens:
-                continue
-            after = tokens[tokens.index('--') + 1:]
-            offenders.extend(
-                f'line {lineno}: {token}' for token in after
-                if token.startswith('-')
-            )
-        self.assertEqual(
-            [], offenders,
-            'PUSH-AUDIT.md puts an option after `--`, where git reads it '
-            'as a pathspec; move it before the separator: '
-            + '; '.join(offenders))
+        for runbook in push_audit_documents(self):
+            offenders = []
+            for lineno, tokens in self._commands(runbook):
+                if '--' not in tokens:
+                    continue
+                after = tokens[tokens.index('--') + 1:]
+                offenders.extend(
+                    f'line {lineno}: {token}' for token in after
+                    if token.startswith('-')
+                )
+            with self.subTest(runbook=runbook):
+                self.assertEqual(
+                    [], offenders,
+                    f'{runbook} puts an option after `--`, where git reads it '
+                    'as a pathspec; move it before the separator')
 
 
 class PushAuditPlanReferenceGrepTest(unittest.TestCase):
@@ -280,7 +384,9 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         shapes = ['phase 3', 'phase 3a', 'phase 12ab', 'step 5f',
                   'step 12ab', 'step 3', 'two-phase commit',
                   'step-5f', 'steps-2a', 'step-3', 'phase1']
-        fixture.write('scripts/tool.py', ''.join(f'# {shape} here\n' for shape in shapes))
+        # With and without a comment marker, because a pattern that needs
+        # a character first misses a reference which starts its line.
+        fixture.write('scripts/tool.py', ''.join(f'# {shape} here\n{shape} here\n' for shape in shapes))
         fixture.commit('add references')
 
         result = subprocess.run(
@@ -290,18 +396,20 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         self.assertEqual('', result.stderr)
         for shape in shapes:
             expected = bool(plan_references.PLAN_HISTORY_RE.search(shape))
-            found = f'# {shape} here' in result.stdout
-            self.assertEqual(expected, found, shape)
+            for line in (f'# {shape} here', f'{shape} here'):
+                self.assertEqual(expected, f'+{line}\n' in result.stdout, line)
         self.assertNotIn('# step 3 here', result.stdout)
         self.assertIn('# phase 12ab here', result.stdout)
 
 
 class EmbeddedSharedBlocksTest(unittest.TestCase):
-    """This repository's own copies of the blocks match the canonical ones.
+    """The copies of the blocks held here match the canonical ones.
 
-    The `push-audit` and `plan-template` criteria compare them, but CI's
-    audit smoke run does not assert verdicts, so without this a block
-    bumped and not re-embedded passes its pull request (#518).
+    The `push-audit` and `plan-template` criteria compare this
+    repository's own two documents, but CI's audit smoke run does not
+    assert verdicts, so without this a block bumped and not re-embedded
+    passes its pull request (#518). No criterion reads the skeletons, so
+    nothing else notices one handing a stale block to an adopter.
     """
 
     def _assert_current(self, document, required):
@@ -311,6 +419,11 @@ class EmbeddedSharedBlocksTest(unittest.TestCase):
 
     def test_push_audit_blocks_are_current(self):
         self._assert_current('PUSH-AUDIT.md', PUSH_AUDIT_BLOCKS)
+
+    def test_push_audit_skeleton_blocks_are_current(self):
+        for skeleton in push_audit_skeletons(self):
+            with self.subTest(skeleton=skeleton):
+                self._assert_current(skeleton, PUSH_AUDIT_BLOCKS)
 
     def test_plan_template_blocks_are_current(self):
         self._assert_current('PLAN-TEMPLATE.md', PLAN_TEMPLATE_BLOCKS)

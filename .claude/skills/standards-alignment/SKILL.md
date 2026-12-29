@@ -98,7 +98,11 @@ Packaging first, because several checks key off the presence of
    only, links into `docs/` if that directory exists. Verify any
    command examples against the actual CLI option names.
 10. **Repo settings** via the GitHub API (see below).
-11. **Add the repo to the audit matrix** in this repository's
+11. **Push audit runbook** (if there is no `PUSH-AUDIT.md`) -- pick a
+    skeleton using `templates/push-audit/README.md`, fill it in as that
+    file says, starting with *What a defect here breaks*, and reference
+    the runbook from `AGENTS.md`.
+12. **Add the repo to the audit matrix** in this repository's
     `.github/workflows/consistency-audit.yml`, as its own branch and
     commit here. Land it after the target repo's branch, so the first
     audit run does not file issues against work still in flight.

@@ -134,7 +134,12 @@ second is the common ordering rather than the exception.
      it, so there is no copy to go stale; or
    * it has not yet reached main, so every copy is in the same
      branch and is edited with it, and nothing outside can go stale.
-3. Commit. The next consistency-audit run marks every
+3. If the block is in `PUSH_AUDIT_BLOCKS`, copy it again into this
+   repository's `PUSH-AUDIT.md` and every
+   `templates/push-audit/*/PUSH-AUDIT.md`. No criterion reads the
+   skeletons, so `EmbeddedSharedBlocksTest` in
+   `scripts/tests/test_plan_documents.py` is what fails on a stale copy.
+4. Commit. The next consistency-audit run marks every
    repository carrying the old version non-compliant and files
    issues automatically -- no per-repository chasing needed.
 
