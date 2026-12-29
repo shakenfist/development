@@ -384,7 +384,9 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         shapes = ['phase 3', 'phase 3a', 'phase 12ab', 'step 5f',
                   'step 12ab', 'step 3', 'two-phase commit',
                   'step-5f', 'steps-2a', 'step-3', 'phase1']
-        fixture.write('scripts/tool.py', ''.join(f'# {shape} here\n' for shape in shapes))
+        # With and without a comment marker, because a pattern that needs
+        # a character first misses a reference which starts its line.
+        fixture.write('scripts/tool.py', ''.join(f'# {shape} here\n{shape} here\n' for shape in shapes))
         fixture.commit('add references')
 
         result = subprocess.run(
@@ -394,8 +396,8 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         self.assertEqual('', result.stderr)
         for shape in shapes:
             expected = bool(plan_references.PLAN_HISTORY_RE.search(shape))
-            found = f'# {shape} here' in result.stdout
-            self.assertEqual(expected, found, shape)
+            for line in (f'# {shape} here', f'{shape} here'):
+                self.assertEqual(expected, f'+{line}\n' in result.stdout, line)
         self.assertNotIn('# step 3 here', result.stdout)
         self.assertIn('# phase 12ab here', result.stdout)
 
