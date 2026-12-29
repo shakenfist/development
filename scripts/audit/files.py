@@ -11,9 +11,11 @@ more than one family asks about the same thing: two families ask
 whether a workflow invokes pre-commit, and they need to agree on how
 one is spelled. PRE_COMMIT_RUN_RE is llm-context-lint-ci's and
 PRE_COMMIT_RUN_ALL_RE, the narrower one, is source-size-ratchet's;
-file_matches() is the helper both use. A constant imported from one
-criterion's check module into another's points the dependency the
-wrong way.
+file_matches() is the helper both use. The CI_REVIEW_* names and
+automated_reviewer_workflows() are asked about by ci_review_automation.py
+and ci_lane_filters.py, and COMPOSITE_ACTION_MANIFESTS by action_pinning.py
+and ci_review_automation.py. A constant imported from one criterion's
+check module into another's points the dependency the wrong way.
 """
 
 import functools
@@ -154,6 +156,23 @@ PRE_COMMIT_RUN_ALL_RE = re.compile(
     r'pre[-_]commit[\'"]?\s+run\s*(?:-|\\\s*$)')
 
 
+def file_matches(repo, path, pattern):
+    """Does a repository file match a regex, outside of its comments?
+
+    The comment handling matches file_mentions: a header comment
+    describing what something else does must not count as doing it.
+    """
+    content = repo.read(path)
+    if content is None:
+        return False
+    for line in content.split('\n'):
+        if line.lstrip().startswith('#'):
+            continue
+        if pattern.search(line):
+            return True
+    return False
+
+
 # What marks a directory as a composite action. Both spellings, because
 # Actions accepts both.
 COMPOSITE_ACTION_MANIFESTS = ('action.yml', 'action.yaml')
@@ -209,27 +228,11 @@ def automated_reviewer_workflows(repo):
                            CI_REVIEW_REUSABLE_WORKFLOW)))
 
 
-# Scanners we accept, by the name they are invoked under. gitleaks
-# is the reference implementation; the others are equivalent enough
-# that requiring a specific one would be churn for no gain.
-SECRET_SCANNERS = ['gitleaks', 'trufflehog', 'detect-secrets']
-
-
-def file_matches(repo, path, pattern):
-    """Does a repository file match a regex, outside of its comments?
-
-    The comment handling matches file_mentions: a header comment
-    describing what something else does must not count as doing it.
-    """
-    content = repo.read(path)
-    if content is None:
-        return False
-    for line in content.split('\n'):
-        if line.lstrip().startswith('#'):
-            continue
-        if pattern.search(line):
-            return True
-    return False
+# Scanners SecretScanningCi (audit/checks/ci_workflows.py) accepts, by the
+# name they are invoked under. gitleaks is the reference implementation; the
+# others are equivalent enough that requiring a specific one would be churn
+# for no gain. ci_lane_filters.py extends it for its own question.
+SECRET_SCANNERS = ('gitleaks', 'trufflehog', 'detect-secrets')
 
 
 def toml_section_has_key(content, section, key_pattern):

@@ -2,6 +2,7 @@
 
 Which events a fork can raise, whether a job's `if:` or its runner keeps
 it out, and whether the job puts the fork's commit in its working tree.
+Exercised through test_fork_guards.py and test_fork_inventory.py.
 """
 
 import re

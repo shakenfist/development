@@ -122,7 +122,10 @@ def job_runs_a_scanner(body):
 # separate. SecretScanningCi, in audit/checks/ci_workflows.py, asks
 # whether this repository scans for credentials at all, and skillsaw is
 # not an answer to that.
-CONTENT_SCANNERS = SECRET_SCANNERS + ['skillsaw']
+CONTENT_SCANNERS = SECRET_SCANNERS + ('skillsaw',)
+
+
+REVIEW_SCOPE_PATH = '.vscode/review-scope.toml'
 
 
 class ExpensiveLanePathFilter(Check):
@@ -182,7 +185,7 @@ class ExpensiveLanePathFilter(Check):
         excludables = []
         if os.path.isdir(os.path.join(repo.path, 'docs')):
             excludables.append(('docs/', 'docs/**'))
-        if repo.exists('.vscode/review-scope.toml'):
+        if repo.exists(REVIEW_SCOPE_PATH):
             excludables.append(('review marks', 'REVIEWS.md'))
         if not excludables:
             return self.skip(
@@ -294,9 +297,6 @@ class ExpensiveLanePathFilter(Check):
         return self.ok(
             f'{expensive} expensive PR lane(s) are path-filtered '
             f'or exempt (content scanners, marked exceptions)')
-
-
-REVIEW_SCOPE_PATH = '.vscode/review-scope.toml'
 
 
 # A list item in a workflow: `- 'docs/**'`, quoted either way or not.

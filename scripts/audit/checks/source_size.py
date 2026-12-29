@@ -6,18 +6,9 @@ threshold to its current length so that growing one is a baseline edit
 a reviewer cannot scroll past, and a function-level lint for the
 languages whose toolchain can measure one.
 
-Not in `packaging.py` beside `rust-unwrap-lint`, nor in
-`ci_workflows.py` beside the other pre-commit criteria, although each
-has a claim on one of these. Both modules, and both of their test
-suites, sat exactly at their `tools/source-size-baseline` entries when
-these were written, so adding a criterion to either would have meant
-raising an entry by hand -- which is the question the ratchet exists to
-ask, and not one a criterion implementing the ratchet gets to answer
-with "to land the criterion".
-
-So a reader looking for the Rust lint beside `rust-unwrap-lint`, or
-for the pre-commit criterion beside `pre-commit-config`, finds it
-here: this module is the family those two have in common.
+This is the family the Rust lint (beside `rust-unwrap-lint` in
+`packaging.py`) and the pre-commit criterion (beside `pre-commit-config`)
+have in common, so a reader looking for either finds it here.
 """
 
 import ast
