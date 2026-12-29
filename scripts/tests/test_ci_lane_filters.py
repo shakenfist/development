@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the checks on what a CI lane skips, in audit/checks/ci_workflows.py.
-
-The larger checks in that module have suites of their own, each named for what it tests.
+"""Tests for the checks on what a CI lane skips, in audit/checks/ci_lane_filters.py.
 
 Run with: python3 scripts/tests/test_ci_lane_filters.py
 """
@@ -13,7 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import ci_lane_filters  # noqa: E402
 from tests.base import CheckTestCase, REPO_ROOT, run_check  # noqa: E402
 from tests.ci_review_fixtures import REVIEWER_WORKFLOW, template_workflow  # noqa: E402
 
@@ -21,11 +19,11 @@ from tests.ci_review_fixtures import REVIEWER_WORKFLOW, template_workflow  # noq
 class ExpensiveLanePathFilterTest(CheckTestCase):
     """Which expensive lanes are allowed to skip a path filter."""
 
-    check_class = ci_workflows.ExpensiveLanePathFilter
+    check_class = ci_lane_filters.ExpensiveLanePathFilter
 
     def test_a_workflow_with_no_jobs_is_not_a_scanner(self):
         self.assertFalse(
-            ci_workflows.is_dedicated_scanner_workflow('on:\n  push:\n')
+            ci_lane_filters.is_dedicated_scanner_workflow('on:\n  push:\n')
         )
 
     LINT_JOB = """  lint:
@@ -282,7 +280,7 @@ class ExpensiveLanePathFilterTest(CheckTestCase):
 class ReviewScopeCiTest(CheckTestCase):
     """A pull request changing only the scope config reaches the reviewer."""
 
-    check_class = ci_workflows.ReviewScopeCi
+    check_class = ci_lane_filters.ReviewScopeCi
 
     REVIEW_STATE = ("      - 'REVIEWS.md'\n"
                     "      - '.vscode/*.weaudit'\n"
@@ -452,7 +450,7 @@ class ReviewScopeCiTest(CheckTestCase):
                          'Changes to .vscode/review-scope.toml reach the automated reviewer in ci.yml')
 
     def test_this_repository_passes(self):
-        result = run_check(ci_workflows.ReviewScopeCi(), REPO_ROOT, name='development')
+        result = run_check(ci_lane_filters.ReviewScopeCi(), REPO_ROOT, name='development')
         self.assertEqual(result['status'], 'pass', result['details'])
 
 

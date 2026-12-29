@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the ForkInventory check in audit/checks/ci_workflows.py.
+"""Tests for the ForkInventory check in audit/checks/fork_lanes.py.
 
 ForkGuards is tested in test_fork_guards.py.
 
@@ -15,10 +15,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import fork_lanes  # noqa: E402
 from audit.github import FakeGitHub  # noqa: E402
 from audit.repo import Repo  # noqa: E402
-from audit.text import workflows  # noqa: E402
+from audit.text import fork_jobs, workflows  # noqa: E402
 from tests.base import CheckTestCase, FixtureRepo  # noqa: E402
 from tests.fork_lane_fixtures import (  # noqa: E402
     BOUND_RUNNER, FLEET_RUNNER, FORK_GUARD, fork_job, FORK_LANE_CORPUS, fork_workflow, HEAD_CHECKOUT_STEPS,
@@ -46,7 +46,7 @@ class ForkInventoryTest(CheckTestCase):
     repository's own and a pull request fixes it.
     """
 
-    check_class = ci_workflows.ForkInventory
+    check_class = fork_lanes.ForkInventory
 
     ENTRY = {'exposure': 'RUNS_PR_CODE', 'reason': 'Runs the test suite from the merge ref.'}
 
@@ -62,14 +62,14 @@ class ForkInventoryTest(CheckTestCase):
         `.github/fork-exposure.json`; None for either writes no file,
         because the absent case has to be spellable.
         """
-        if posture in ci_workflows.FORK_POSTURES:
+        if posture in fork_lanes.FORK_POSTURES:
             posture = json.dumps({'posture': posture, 'documented': 'docs/ci.md'})
         if inventory is not None and not isinstance(inventory, str):
             inventory = json.dumps(inventory)
         self.fixture.workflows(workflows_mapping)
         self.fixture.write_all({
-            ci_workflows.FORK_POSTURE_FILE: posture,
-            ci_workflows.FORK_EXPOSURE_FILE: inventory,
+            fork_lanes.FORK_POSTURE_FILE: posture,
+            fork_lanes.FORK_EXPOSURE_FILE: inventory,
         })
         props.setdefault('has_workflows_dir', True)
         return self.check(**props)
@@ -88,7 +88,7 @@ class ForkInventoryTest(CheckTestCase):
     def test_no_posture_declaration_is_not_applicable_and_names_fork_guards(self):
         result = self.assert_skip(self.run_check(self.lanes(), posture=None, inventory=self.entries()),
                                   containing='No posture declared, so fork-guards has the open finding')
-        self.assertIn(ci_workflows.FORK_POSTURE_FILE, result['details'])
+        self.assertIn(fork_lanes.FORK_POSTURE_FILE, result['details'])
 
     def test_an_unreadable_posture_declaration_is_not_applicable_and_names_fork_guards(self):
         cases = [
@@ -131,7 +131,7 @@ class ForkInventoryTest(CheckTestCase):
                                   containing='No posture declared')
         self.assertTrue(result['details'].strip())
         self.fresh_fixture()
-        self.fixture.write_all({ci_workflows.FORK_POSTURE_FILE: '{"posture": "approval"}'})
+        self.fixture.write_all({fork_lanes.FORK_POSTURE_FILE: '{"posture": "approval"}'})
         self.assert_skip(self.check(has_workflows_dir=False), containing='nothing to describe')
 
     def test_approval_and_both_are_measured(self):
@@ -193,7 +193,7 @@ class ForkInventoryTest(CheckTestCase):
         self.assertTrue(workflows.GITHUB_HOSTED_LABEL_RE.search('ubuntu-22-04'))
         self.assertIsNone(workflows.GITHUB_HOSTED_LABEL_RE.fullmatch('ubuntu-22-04'))
         body = '    runs-on: [self-hosted, ubuntu-22-04]\n    steps:\n      - run: make test\n'
-        self.assertIs(True, ci_workflows.fork_lane_self_hosted(body)[1])
+        self.assertIs(True, fork_jobs.fork_lane_self_hosted(body)[1])
 
     def test_a_guarded_job_still_needs_an_entry(self):
         # A guard is matched and not evaluated, so it is not a reason to leave a job undescribed.
@@ -286,8 +286,8 @@ class ForkInventoryTest(CheckTestCase):
 
     def test_an_unreadable_inventory_is_a_finding(self):
         self.fixture.workflows(self.lanes())
-        self.fixture.write_all({ci_workflows.FORK_POSTURE_FILE: '{"posture": "approval"}'})
-        os.makedirs(os.path.join(self.fixture.path, ci_workflows.FORK_EXPOSURE_FILE))
+        self.fixture.write_all({fork_lanes.FORK_POSTURE_FILE: '{"posture": "approval"}'})
+        os.makedirs(os.path.join(self.fixture.path, fork_lanes.FORK_EXPOSURE_FILE))
         result = self.check(has_workflows_dir=True)
         self.assert_fail(result, containing='exists but cannot be read')
         self.assertEqual(['ci.yml:build'], result['findings'])
@@ -323,7 +323,7 @@ class ForkInventoryTest(CheckTestCase):
         self.assertEqual(['ci.yml:lane: no entry for this job'], result['findings'])
 
     def test_every_level_is_accepted_on_a_job_a_pull_request_reaches(self):
-        for level in ci_workflows.FORK_EXPOSURES:
+        for level in fork_lanes.FORK_EXPOSURES:
             with self.subTest(level=level):
                 self.fresh_fixture()
                 self.assert_pass(self.run_check(
@@ -398,8 +398,8 @@ class ForkInventoryTest(CheckTestCase):
     # The vocabulary is shared with the survey.
 
     def test_the_levels_are_the_surveys_levels(self):
-        self.assertEqual(set(fork_lane_survey.EXPOSURES), set(ci_workflows.FORK_EXPOSURES))
-        self.assertEqual(len(ci_workflows.FORK_EXPOSURES), len(set(ci_workflows.FORK_EXPOSURES)))
+        self.assertEqual(set(fork_lane_survey.EXPOSURES), set(fork_lanes.FORK_EXPOSURES))
+        self.assertEqual(len(fork_lanes.FORK_EXPOSURES), len(set(fork_lanes.FORK_EXPOSURES)))
 
 
 class ForkLaneVerdictParityTest(unittest.TestCase):
@@ -439,7 +439,7 @@ class ForkLaneVerdictParityTest(unittest.TestCase):
                     for record in fork_lane_survey.survey_repository(repo, 'develop', CORPUS_SHA)
                     if not record['error']}
         criterion = {(record['workflow'], record['job']): record
-                     for record in ci_workflows.fork_lane_jobs(repo)}
+                     for record in fork_lanes.fork_lane_jobs(repo)}
         return (
             {key: bool(record['fork_reachable']) for key, record in surveyed.items()},
             {key: key in criterion and not criterion[key]['guarded'] for key in surveyed},
@@ -466,7 +466,7 @@ class ForkLaneVerdictParityTest(unittest.TestCase):
         kinds = {}
         for label, workflows_mapping in sorted(FORK_LANE_CORPUS.items()):
             repo = self.repo_for(workflows_mapping)
-            for record in ci_workflows.fork_lane_jobs(repo):
+            for record in fork_lanes.fork_lane_jobs(repo):
                 if 'pull_request_target' in record['events']:
                     kinds.setdefault(record['head_content'], []).append(label)
         self.assertTrue(kinds.get(True), 'no head-checkout pull_request_target lane')

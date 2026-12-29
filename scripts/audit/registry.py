@@ -23,9 +23,10 @@ import traceback
 
 from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
-    action_pinning, ci_workflows, contribution, distros, docs_content, github_config, llm_docs, mach33labs_links,
-    mermaid_lint, npm_dependencies, packaging, plan_audit_phase, plan_blocks, plan_references, plan_retirement, plans,
-    release, required_blocks, review, runners, source_size, suite_layout,
+    action_pinning, ci_lane_filters, ci_review_automation, ci_workflows, contribution, distros, docs_content,
+    fork_lanes, fuzz_nightly, github_config, llm_docs, mach33labs_links, merge_queue, mermaid_lint, npm_dependencies,
+    packaging, plan_audit_phase, plan_blocks, plan_references, plan_retirement, plans, release, required_blocks, review,
+    runners, source_size, suite_layout,
 )
 
 
@@ -77,21 +78,21 @@ CHECKS = [
     runners.CloudRunnerSize(),
     distros.EolDistro(),
     distros.EolProducers(),
-    ci_workflows.CiReviewAutomation(),
+    ci_review_automation.CiReviewAutomation(),
     ci_workflows.WorkflowPermissions(),
     ci_workflows.PreCommitConfig(),
     ci_workflows.DevpiFallback(),
     ci_workflows.DevpiStaleIp(),
-    ci_workflows.ExpensiveLanePathFilter(),
-    ci_workflows.ReviewScopeCi(),
-    ci_workflows.MergeGroupCancellation(),
+    ci_lane_filters.ExpensiveLanePathFilter(),
+    ci_lane_filters.ReviewScopeCi(),
+    merge_queue.MergeGroupCancellation(),
     ci_workflows.SecretScanningCi(),
-    ci_workflows.FuzzNightlyReporting(),
+    fuzz_nightly.FuzzNightlyReporting(),
     ci_workflows.ScheduledWorkflowHealth(),
     ci_workflows.ReusableWorkflowSecrets(),
     ci_workflows.PreCommitNodeVersion(),
-    ci_workflows.ForkGuards(),
-    ci_workflows.ForkInventory(),
+    fork_lanes.ForkGuards(),
+    fork_lanes.ForkInventory(),
     review.ReviewMarksPreCommit(),
     review.ReviewCoverage(),
     review.ReviewScopeCompleteness(),

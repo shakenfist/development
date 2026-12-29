@@ -2,7 +2,7 @@
 
 """Tests for what FuzzNightlyReporting counts as a scheduled fuzz lane.
 
-The check is in audit/checks/ci_workflows.py. Whether a lane can file an
+The check is in audit/checks/fuzz_nightly.py. Whether a lane can file an
 issue is tested in test_fuzz_nightly_reporter.py.
 
 Run with: python3 scripts/tests/test_fuzz_nightly.py
@@ -15,7 +15,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import fuzz_nightly  # noqa: E402
 from tests.fuzz_nightly_fixtures import FuzzNightlyTestCase, GOOD_NIGHTLY  # noqa: E402
 
 SCHEDULING_CALLER = """\
@@ -31,7 +31,7 @@ jobs:
 class FuzzNightlyScheduleTest(FuzzNightlyTestCase):
     """Which repositories fuzz, and whether a schedule runs it off the merge queue."""
 
-    check_class = ci_workflows.FuzzNightlyReporting
+    check_class = fuzz_nightly.FuzzNightlyReporting
 
     def _callee(self, trigger):
         """GOOD_NIGHTLY as a reusable workflow, triggered as given."""
@@ -310,34 +310,34 @@ class FuzzNightlyScheduleTest(FuzzNightlyTestCase):
         self.fixture.workflow('coverage-fuzz.yml', GOOD_NIGHTLY)
 
         walked = []
-        real = ci_workflows.repo_fuzz_target_dirs
+        real = fuzz_nightly.repo_fuzz_target_dirs
 
         def counting(path):
             walked.append(path)
             return real(path)
 
-        ci_workflows.repo_fuzz_target_dirs = counting
+        fuzz_nightly.repo_fuzz_target_dirs = counting
         try:
             self.assert_pass(self.check(has_workflows_dir=True))
         finally:
-            ci_workflows.repo_fuzz_target_dirs = real
+            fuzz_nightly.repo_fuzz_target_dirs = real
         self.assertEqual([], walked)
 
     def test_every_skipped_directory_hides_a_fuzz_target(self):
         """`target/` is the realistic case; the rest reach it another way."""
         self.assertEqual(set(self.SKIPPED_DIRECTORIES),
-                         set(ci_workflows.FUZZ_WALK_SKIP))
+                         set(fuzz_nightly.FUZZ_WALK_SKIP))
         for skipped in self.SKIPPED_DIRECTORIES:
             with self.subTest(directory=skipped):
                 with tempfile.TemporaryDirectory() as path:
                     os.makedirs(os.path.join(path, skipped, 'dep',
                                              'fuzz_targets'))
                     self.assertEqual(
-                        [], ci_workflows.repo_fuzz_target_dirs(path))
+                        [], fuzz_nightly.repo_fuzz_target_dirs(path))
         with tempfile.TemporaryDirectory() as path:
             os.makedirs(os.path.join(path, 'src', 'fuzz', 'fuzz_targets'))
             self.assertEqual(['src/fuzz/fuzz_targets'],
-                             ci_workflows.repo_fuzz_target_dirs(path))
+                             fuzz_nightly.repo_fuzz_target_dirs(path))
 
     def test_a_schedule_line_carrying_a_comment_is_still_a_schedule(self):
         """The mirror of the merge_group case, failing the other way.

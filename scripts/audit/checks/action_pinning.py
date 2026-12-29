@@ -19,8 +19,7 @@ import os
 import re
 
 from audit.check import Check
-from audit.checks.ci_workflows import COMPOSITE_ACTION_MANIFESTS
-from audit.files import require_tracked_paths
+from audit.files import COMPOSITE_ACTION_MANIFESTS, require_tracked_paths
 from audit.text.workflows import (
     indented_block, job_level_keys, step_keys, strip_yaml_comments, unquote, workflow_job_blocks, workflow_step_blocks,
 )

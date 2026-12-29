@@ -174,9 +174,9 @@ class ForkPostureDeclarationTest(unittest.TestCase):
     """
 
     def run_criterion(self, check_class):
-        from audit.checks import ci_workflows
+        from audit.checks import fork_lanes
         from tests.base import REPO_ROOT, run_check
-        return run_check(getattr(ci_workflows, check_class)(), REPO_ROOT, name='development')
+        return run_check(getattr(fork_lanes, check_class)(), REPO_ROOT, name='development')
 
     def test_the_inventory_covers_every_fork_reachable_job(self):
         result = self.run_criterion('ForkInventory')

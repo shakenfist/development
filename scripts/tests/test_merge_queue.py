@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the merge queue checks in audit/checks/ci_workflows.py.
-
-The larger checks in that module have suites of their own, each named for what it tests.
+"""Tests for the merge queue checks in audit/checks/merge_queue.py.
 
 Run with: python3 scripts/tests/test_merge_queue.py
 """
@@ -16,7 +14,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.check import ToolFailure  # noqa: E402
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import merge_queue  # noqa: E402
 from audit.github import CompletedCommand, FakeGitHub  # noqa: E402
 from tests.base import CheckTestCase  # noqa: E402
 
@@ -33,7 +31,7 @@ class MergeQueueIsSerialTest(unittest.TestCase):
     RULES = 'api repos/shakenfist/testrepo/rules/branches/develop'
 
     def ask(self, responses):
-        return ci_workflows.merge_queue_is_serial(
+        return merge_queue.merge_queue_is_serial(
             'testrepo', 'shakenfist', FakeGitHub(responses))
 
     def rules(self, *builds):
@@ -78,7 +76,7 @@ class MergeQueueIsSerialTest(unittest.TestCase):
 class MergeGroupCancellationTest(CheckTestCase):
     """Which merge group jobs must be able to cancel each other."""
 
-    check_class = ci_workflows.MergeGroupCancellation
+    check_class = merge_queue.MergeGroupCancellation
 
     QUEUE_REF_KEY = """    concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-cluster
@@ -118,9 +116,9 @@ class MergeGroupCancellationTest(CheckTestCase):
 
     def setUp(self):
         super().setUp()
-        self.addCleanup(setattr, ci_workflows, 'merge_queue_is_serial',
-                        ci_workflows.merge_queue_is_serial)
-        ci_workflows.merge_queue_is_serial = (
+        self.addCleanup(setattr, merge_queue, 'merge_queue_is_serial',
+                        merge_queue.merge_queue_is_serial)
+        merge_queue.merge_queue_is_serial = (
             lambda repo_name, org, github=None: self.serial_queue
         )
 
@@ -626,7 +624,7 @@ class MergeGroupCancellationTest(CheckTestCase):
     def github_not_answering(self):
         def ask(repo_name, org, github=None):
             raise ToolFailure('Could not query GitHub for branch rules: HTTP 502')
-        ci_workflows.merge_queue_is_serial = ask
+        merge_queue.merge_queue_is_serial = ask
 
     def test_github_not_answering_keeps_a_fail_the_files_already_give(self):
         # A finding resting on what is on disk is one whatever the queue

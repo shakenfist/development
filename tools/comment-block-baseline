@@ -21,8 +21,8 @@
 87 26 .github/workflows/renovate-fleet.yml
 180 67 .pre-commit-config.yaml
 99 75 .vscode/review-scope.toml
-65 39 scripts/audit/checks/ci_workflows.py
 41 25 scripts/audit/checks/distros.py
+65 39 scripts/audit/checks/fuzz_nightly.py
 49 33 scripts/audit/checks/github_config.py
 48 24 scripts/audit/checks/llm_docs.py
 22 22 scripts/audit/checks/mermaid_lint.py

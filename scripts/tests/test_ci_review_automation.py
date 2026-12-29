@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the CiReviewAutomation check in audit/checks/ci_workflows.py.
+"""Tests for the CiReviewAutomation check in audit/checks/ci_review_automation.py.
 
 Its fork gate is tested in test_ci_review_fork_gate.py.
 
@@ -13,18 +13,17 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import ci_workflows  # noqa: E402
+from audit.checks import ci_review_automation  # noqa: E402
+from audit.files import (  # noqa: E402
+    CI_REVIEW_DEVELOPER_WORKFLOWS, CI_REVIEW_REUSABLE_WORKFLOW, CI_REVIEW_SHARED_ACTION, CI_REVIEW_TRIGGER_ACTION,
+)
 from tests.base import CheckTestCase, REPO_ROOT  # noqa: E402
 from tests.ci_review_fixtures import REVIEWER_WORKFLOW, template_workflow  # noqa: E402
 
-CI_REVIEW_DEVELOPER_WORKFLOWS = ci_workflows.CI_REVIEW_DEVELOPER_WORKFLOWS
-CI_REVIEW_FORK_GATED_WORKFLOWS = ci_workflows.CI_REVIEW_FORK_GATED_WORKFLOWS
-CI_REVIEW_SHARED_ACTION = ci_workflows.CI_REVIEW_SHARED_ACTION
-CI_REVIEW_REUSABLE_WORKFLOW = ci_workflows.CI_REVIEW_REUSABLE_WORKFLOW
-CI_REVIEW_TRIGGER_ACTION = ci_workflows.CI_REVIEW_TRIGGER_ACTION
-CI_REVIEW_REF_ACTION = ci_workflows.CI_REVIEW_REF_ACTION
-RETIRED_ADDRESSER_SCRIPTS = ci_workflows.RETIRED_ADDRESSER_SCRIPTS
-RETIRED_ADDRESSER_WORKFLOW = ci_workflows.RETIRED_ADDRESSER_WORKFLOW
+CI_REVIEW_FORK_GATED_WORKFLOWS = ci_review_automation.CI_REVIEW_FORK_GATED_WORKFLOWS
+CI_REVIEW_REF_ACTION = ci_review_automation.CI_REVIEW_REF_ACTION
+RETIRED_ADDRESSER_SCRIPTS = ci_review_automation.RETIRED_ADDRESSER_SCRIPTS
+RETIRED_ADDRESSER_WORKFLOW = ci_review_automation.RETIRED_ADDRESSER_WORKFLOW
 
 
 class CiReviewAutomationSpecTest(unittest.TestCase):
@@ -80,7 +79,7 @@ class RetiredCommentAddresserTest(CheckTestCase):
     ever there for that script to call.
     """
 
-    check_class = ci_workflows.CiReviewAutomation
+    check_class = ci_review_automation.CiReviewAutomation
 
     def _check(self, leftovers=(), docs_only=False):
         """The check over a clean repository plus the named leftovers.
@@ -299,7 +298,7 @@ class PrReReviewTriggerTest(CheckTestCase):
     fixes made to the action either.
     """
 
-    check_class = ci_workflows.CiReviewAutomation
+    check_class = ci_review_automation.CiReviewAutomation
 
     INLINE = (
         'name: PR Re-review\n'
@@ -373,7 +372,7 @@ class AutomatedReviewerTest(CheckTestCase):
     is enough, failed (shakenfist/development#233).
     """
 
-    check_class = ci_workflows.CiReviewAutomation
+    check_class = ci_review_automation.CiReviewAutomation
 
     HAND_WRITTEN = (
         'jobs:\n'
@@ -450,7 +449,7 @@ class PrAutoReviewSecretsInheritTest(CheckTestCase):
     another repository.
     """
 
-    check_class = ci_workflows.CiReviewAutomation
+    check_class = ci_review_automation.CiReviewAutomation
 
     REVIEWER = (
         '  automated_reviewer:\n'
