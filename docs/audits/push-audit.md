@@ -153,8 +153,9 @@ repository's runbook stated the rule, and nothing carried the rule to
 the other runbooks. Of the fourteen audited on 2026-12-29, eight took
 their default range from an unqualified branch or a placeholder for
 one, and three named no range at all. The block names no branch,
-because the fleet has both `main` and `develop`. Every repository with a `PUSH-AUDIT.md` is
-non-compliant from the next run. The fix is a verbatim copy of
+because the fleet has both `main` and `develop`. Every repository
+with a `PUSH-AUDIT.md` is non-compliant from the next run. The fix
+is a verbatim copy of
 `templates/shared-blocks/audit-range-rule.md`, and then moving the
 runbook's own commands and briefs onto the form it gives, which this
 criterion does not check.

@@ -23,6 +23,14 @@ The `<name>` must match the filename (`<name>.md`), and `<N>` is at
 most six digits. Repositories embed the whole block -- markers and
 all -- verbatim.
 
+A block that carries a placeholder keeps it, because the embedded
+copy is byte-compared: filling one in is what makes the criterion
+fail. `audit-range-rule`'s `origin/<default-branch>` is the case
+today, and it tells an adopter to spell their default branch out.
+That is done in the commands and briefs around the block, never
+inside it; this repository's own `PUSH-AUDIT.md` is the worked
+example.
+
 Prose in a block wraps at 70 columns or fewer, because the block is
 pasted into documents this repository does not control and a long
 line is a diff nobody can read. A markdown table row is exempt: GFM

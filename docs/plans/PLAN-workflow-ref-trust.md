@@ -2998,13 +2998,13 @@ phase's first commit, and later steps should not redo them):
    further.** Its `Merged` cell records both landings --
    `29de88a` (#439, the phase 3 close-out and phase 4's planning)
    and `63284af` (#622, the re-plan and step 4a) -- because the
-   push-audit phase needs the accumulated diff and #439 is where
-   4a's brief was written. Its `Status` stays `In progress`: step 4b
-   is dated on or after 2027-02-01 and the first scheduled audit has
-   not yet reported its count. Recording the cell while the status
-   is still open is what `plan-push-audit-phase` v5 asks for -- the
-   cell is a record of what landed, not a claim that the phase is
-   over.
+   push-audit phase reads what every phase landed, taken together,
+   and #439 is where 4a's brief was written. Its `Status` stays
+   `In progress`: step 4b is dated on or after 2027-02-01 and the
+   first scheduled audit has not yet reported its count. Recording
+   the cell while the status is still open is what
+   `plan-push-audit-phase` asks for -- the cell is a record of what
+   landed, not a claim that the phase is over.
 
 6. **Phase 6 is not touched.** Its `Merged` cell stays empty for
    whichever phase directly follows it to fill. Filling it here

@@ -1000,8 +1000,9 @@ than only here.
    b28ba45^1..b28ba45` is 7 files, +1412 -16; and `git log
    b28ba45..main` over the phase's paths is empty, so nothing of
    phase 1 landed outside it. `AUDIT_RANGE=b28ba45^1..b28ba45` is the
-   whole phase, and `plan-push-audit-phase`'s accumulated-diff
-   reasoning reduces to that one merge with nothing left over.
+   whole phase, and `plan-push-audit-phase`'s rule that the audit
+   reads the recorded landings reduces to that one merge with nothing
+   left over.
 
 6. **"No `Merged` cell for this phase" is conditional, not flat.**
    The sketch stated it absolutely. `plan-phase-landing` in

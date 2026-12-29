@@ -98,19 +98,20 @@ have one is a separate decision". `docs/audits/push-audit.md` repeats
 that sentence. development#232 was opened to be that decision and
 scoped itself to three producer repositories.
 
-**Fourteen repositories have a runbook and nine in-scope
+**Fourteen audited repositories have a runbook and nine in-scope
 repositories have none.** The nine are `agent-python`,
 `client-python`, `client-python-ova`, `clingwrap`, `cloudgood`,
 `kerbside-client`, `kerbside-patches`, `library-utilities` and
 `visual-digest-rust`. Seven further repositories are outside the
 criterion. Six have no runbook and `images` has had one since
-2026-11-28, but every one of them is held to a narrowed check list through
-`only_checks` in `REPO_OVERRIDES` -- five to `security-policy` alone,
-`images` to two criteria, `private-ci` to seven -- so `push-audit`
-does not run against them at all and a change to its absent-file
-verdict cannot reach them. The nine are therefore the whole of the
-immediate blast radius, which is unusually easy to state for a
-criterion change here.
+2026-11-28, so fifteen repositories carry one and fourteen are
+audited for it. Every one of the seven is held to a narrowed check
+list through `only_checks` in `REPO_OVERRIDES` -- five to
+`security-policy` alone, `images` to two criteria, `private-ci` to
+seven -- so `push-audit` does not run against them at all and a
+change to its absent-file verdict cannot reach them. The nine are
+therefore the whole of the immediate blast radius, which is unusually
+easy to state for a criterion change here.
 
 **The runbooks are already heavily customised, and nobody syncs the
 file.** Measured on each repository's default branch:
@@ -512,10 +513,9 @@ table in that phase's execution notes -- the shape the block already
 sanctions for a reconstructed record -- and phase 7 reads the table
 rather than the cell. A phase that lands as a single pull request in
 this repository still records its own merge commit in the cell, and a
-phase that lands both here and elsewhere (phase 3: 3a-3f and 3h
-here, 3i and 3g
-across three repositories) records its own merge commits in the cell
-and points at the landing table for the sweep.
+phase that lands both here and elsewhere (phase 3: 3a-3f and 3h here,
+3i and 3g across three repositories) records its own merge commits in
+the cell and points at the landing table for the sweep.
 
 ### Decisions the plan takes
 
@@ -1039,8 +1039,8 @@ occystrap, and `pre-commit` passed again on each rebased tree.
 1. `python3 scripts/audit-check.py --repo-path <clone> --repo-name
    <name>` reports `push-audit` as `pass` for all fourteen audited
    repositories (`shakenfist` excepted while shakenfist#5453 is open,
-   see the execution notes), run against clones freshly made from their default
-   branches.
+   see the execution notes), run against clones freshly made from
+   their default branches.
 2. Every block embedded in those fourteen runbooks (`shakenfist`
    excepted, as above) is byte-identical
    to its canonical copy in `templates/shared-blocks/`, checked by a
@@ -1066,10 +1066,10 @@ occystrap, and `pre-commit` passed again on each rebased tree.
    paragraph. That paragraph says the `plan-push-audit-phase`
    checklist is not the instrument, rather than citing it as one.
 7. Once phase 2's first commit has closed this phase out, the landing
-   table above has a merge commit, a pull request number
-   and an audit verdict in every row, except that the `shakenfist` row
-   may read "open: Galaxy outage" until shakenfist#5453 merges, which is what phase 7 reads
-   instead of re-running fourteen audits.
+   table above has a merge commit, a pull request number and an audit
+   verdict in every row. Phase 7 reads that table instead of
+   re-running fourteen audits. The `shakenfist` row may read "open:
+   Galaxy outage" until shakenfist#5453 merges.
 
 **The risk.** The way this phase fails is by pasting a block into
 the wrong place in eleven repositories at once, or by pasting a
@@ -1365,7 +1365,8 @@ corrected on 2026-12-29 against the three resolvers and real history;
 
 `audit-range.sh` is bash. A wave script sources it; it is run directly
 only to turn landings into an `AUDIT_RANGE`. The only input that selects
-the audited commits is `AUDIT_RANGE`, the name the runbooks already use. It defines:
+the audited commits is `AUDIT_RANGE`, the name the runbooks already
+use. It defines:
 
 * `audit_range_resolve`: sets `AUDIT_RANGE_MEMBERS`, an array of
   resolved members, and `AUDIT_RANGE_HEAD`, the commit content is read
@@ -1430,7 +1431,7 @@ be audited. The README gives this reason beside the statuses.
 | A member that begins with `-`, holds a glob character, or names something that is not a commit | Fatal, bad range; a glob is never expanded |
 | Same, `HEAD` is unborn | Fatal, no default: there is nothing to audit |
 | `A...B` with no merge base | Fatal, bad range |
-| Any member whose diff is empty, measured from the merge base for `A...B` | Fatal, bad range, even when another member's is not; the message says to leave out a landing that changed nothing |
+| Any member whose diff is empty, measured from the merge base for `A...B` | Fatal, bad range, even when another member's is not; the message says to leave out a landing that changed nothing and to record that it was read and empty |
 | A member's head is not an ancestor of the next member's head | Fatal, bad range: content would be read from before the change |
 | Uncommitted changes in the working tree | Warns that they are not audited; content is still the head's |
 | A path a member changed that is absent at `AUDIT_RANGE_HEAD` | Not listed by `audit_range_files` |
@@ -1445,16 +1446,26 @@ be audited. The README gives this reason beside the statuses.
 | Same, a SHA is not a merge commit, is not on the default branch, or is out of order | Fatal, bad range; for a direct landing the message says to write `<first>^..<last>` by hand |
 | Same, on any failure | Prints `derivation-failed` to stdout as well, which no later resolve accepts |
 
+Fatal rather than warn-and-drop for an empty member is deliberate: a
+member the tool quietly drops is the silent skip this block exists to
+stop. The auditor leaves that landing out of `AUDIT_RANGE` by hand, and
+the push-audit phase names it and records that its diff was empty, so
+the exclusion is written down rather than inferred from a shorter range.
+Three merges in the three adopters are of this shape.
+
 `audit_range_resolve` returns one status for *bad range* and another for
 *no default*, and a direct run exits with the same two. 3e picks the
 numbers, avoiding 1, 2, 127 and 128+N, which git and the shell use, and
-the README lists them. The README's usage is
-`export AUDIT_RANGE="$(tools/audit/audit-range.sh <sha> ...)"`. That line
-hides the script's exit status, as `kerbside`'s `eval` does today, and an
-empty value would then audit the default range; `derivation-failed` is
-printed so that the next resolve is fatal instead. A wave script tests
-only for non-zero and exits with a status of its own, because all three already number theirs (a bad
-range is 6 in `ryll` and in `kerbside`'s wave 1, and 9 in `instar`).
+the README lists them. The README's usage checks the status:
+`AUDIT_RANGE="$(tools/audit/audit-range.sh <sha> ...)" || exit 1`, then
+`export AUDIT_RANGE` on its own line. The single-line
+`export AUDIT_RANGE="$(...)"` form hides the script's exit status, as
+`kerbside`'s `eval` does today, and an empty value would then audit the
+default range; `derivation-failed` is printed so that the next resolve
+is fatal even where the usage has been copied into that shape. A wave
+script tests only for non-zero and exits with a status of its own,
+because all three already number theirs (a bad range is 6 in `ryll` and
+in `kerbside`'s wave 1, and 9 in `instar`).
 
 **Consumers the interface must serve.** Beyond the functions above, the
 three adopters today use: `instar`'s added-files-only listing
@@ -1558,7 +1569,9 @@ read it, so 3i keeps that passage.
 exactly. How many would newly fail was not: thirteen fail
 `plan-template`, and eleven of those already did for another stale
 block. The survey had also missed `private-ci`, which `plan-template`
-measures, so the sweep is up to sixteen repositories.
+measures, so the sweep is up to sixteen repositories -- one more than
+the fifteen the back brief above approved, which was given before the
+survey ran. Gate 2 asks for the sixteenth.
 
 *3e runs beside 3h*, in a worktree of its own, because it uses nothing
 3h writes. It still lands after 3d.
@@ -1573,8 +1586,8 @@ in by the step that lands it.
 
 * *3i straddles an audit run.* Every repository not yet merged gets a
   `push-audit` issue, and most a `plan-template` one. 3h does not merge
-  until 3i's branches exist and have passed their own checks; if it is not merged by Friday it waits for
-  the following Monday.
+  until 3i's branches exist and have passed their own checks; if it is
+  not merged by Friday it waits for the following Monday.
 * *The block's wording is wrong for one runbook and is then in fourteen.*
   The gate below puts the text in front of Michael first, and 3h checks
   each of the five statements against all fourteen runbooks.
@@ -1623,8 +1636,10 @@ in by the step that lands it.
 
 1. Before 3h is committed: the exact text of `audit-range-rule` and of the
    reworded bullet in v6.
-2. Before 3i opens anything: permission for up to fifteen pull requests,
-   and that 3h and all of them can merge in the same audit week.
+2. Before 3i opens anything: permission for up to sixteen pull
+   requests -- the back brief approved fifteen, before the survey found
+   `private-ci` -- and that 3h and all of them can merge in the same
+   audit week.
 3. Before 3e is written: the final interface, if serving the consumers
    above changes the contract.
 4. Before 3g opens anything: permission for three pull requests.
