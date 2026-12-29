@@ -653,10 +653,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/plan_blocks.py",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/cloud-runner-size.md",
       "author": "mikal"
     },
@@ -678,10 +674,6 @@
     },
     {
       "path": "scripts/tests/test_runners.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_hooks.py",
       "author": "mikal"
     },
     {
@@ -762,10 +754,6 @@
     },
     {
       "path": "templates/renovate",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/files.py",
       "author": "mikal"
     },
     {
@@ -945,14 +933,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/base.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_audit_seams.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_contribution.py",
       "author": "mikal"
     },
@@ -978,10 +958,6 @@
     },
     {
       "path": "templates/merge-process",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/contribution.py",
       "author": "mikal"
     },
     {
@@ -1153,10 +1129,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_plan_blocks.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_registry.py",
       "author": "mikal"
     },
@@ -1197,10 +1169,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/embedded-languages.md",
       "author": "mikal"
     },
@@ -1222,10 +1190,6 @@
     },
     {
       "path": "templates/shared-blocks/test-tooling-separation.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/shared-blocks",
       "author": "mikal"
     },
     {
