@@ -15,6 +15,12 @@ Run with: python3 scripts/tests/test_plans.py
 # criteria are tested by naming plans that do not resolve,
 # so the marker belongs to the file rather than to any one
 # line of it.
+#
+# audit-ok: phase-reference-file
+#
+# Likewise the phase numbers: they are in the status text of a
+# fixture index, which PlanIndex has to reject. Only the weekly
+# audit reads this marker, so removing it fails nothing here.
 
 import os
 import sys
