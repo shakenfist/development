@@ -104,8 +104,9 @@ whole of the answer for the copy its maintainer writes anyway, because
 the criterion reports `not_applicable` rather than comparing it.
 `templates/push-audit/` ships skeletons, which an adopter starts from
 and nothing compares with the result: the `push-audit` criterion
-compares only the blocks. By contrast, the script in
-`templates/source-size-ratchet/` is compared byte for byte.
+compares only the blocks. By contrast, the scripts in
+`templates/source-size-ratchet/` and `templates/audit-range/` are
+compared byte for byte.
 
 ## How the convention is held
 
