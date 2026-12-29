@@ -119,8 +119,9 @@ def job_runs_a_scanner(body):
 # least as readily as a key does.
 #
 # Kept separate from SECRET_SCANNERS so the two questions stay
-# separate. SecretScanningCi asks whether this repository scans for
-# credentials at all, and skillsaw is not an answer to that.
+# separate. SecretScanningCi, in audit/checks/ci_workflows.py, asks
+# whether this repository scans for credentials at all, and skillsaw is
+# not an answer to that.
 CONTENT_SCANNERS = SECRET_SCANNERS + ['skillsaw']
 
 

@@ -159,16 +159,16 @@ PRE_COMMIT_RUN_ALL_RE = re.compile(
 COMPOSITE_ACTION_MANIFESTS = ('action.yml', 'action.yaml')
 
 
-# The four things CiReviewAutomation can name in a finding beyond a
-# missing file. A maintainer following an audit issue has to
-# land on a spec page that states the thing they are being measured
-# against, and a rewrite of that page dropped the shared action while
-# the check went on filing it -- so the names live here and
+# The four things CiReviewAutomation (audit/checks/ci_review_automation.py)
+# can name in a finding beyond a missing file. A maintainer following an
+# audit issue has to land on a spec page that states the thing they are
+# being measured against, and a rewrite of that page dropped the shared
+# action while the check went on filing it -- so the names live here and
 # CiReviewAutomationSpecTest asserts the page carries every one.
 #
 # pr-retest.yml is retired: neither its absence nor a copy still waiting
 # to be deleted is a finding. A copy which has lost its fork gate is; see
-# CI_REVIEW_FORK_GATED_WORKFLOWS.
+# CI_REVIEW_FORK_GATED_WORKFLOWS in audit/checks/ci_review_automation.py.
 CI_REVIEW_DEVELOPER_WORKFLOWS = ('pr-re-review.yml',)
 
 
