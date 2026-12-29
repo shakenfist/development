@@ -1009,10 +1009,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/source_size.py",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/consistency-audit.yml",
       "author": "mikal"
     },
@@ -1093,10 +1089,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_ci_workflow_guards.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_comment_block_ratchet.py",
       "author": "mikal"
     },
@@ -1121,10 +1113,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_registry.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_source_size_checks.py",
       "author": "mikal"
     },
@@ -1138,10 +1126,6 @@
     },
     {
       "path": "scripts/tests/test_templates.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/action_pinning.py",
       "author": "mikal"
     },
     {

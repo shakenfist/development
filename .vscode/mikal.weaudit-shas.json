@@ -445,10 +445,6 @@
       "sha": "d54faddeed246c3b084571825d542bf04c1bb930",
       "date": "2026-09-02"
     },
-    "scripts/audit/checks/action_pinning.py": {
-      "sha": "c98480af9e8bed2d6472eab3f08759184ad1f44c",
-      "date": "2026-12-29"
-    },
     "scripts/audit/checks/distros.py": {
       "sha": "4f0f4391251374a00b66c7ad711b00e32dc2ad3d",
       "date": "2026-10-14"
@@ -496,10 +492,6 @@
     "scripts/audit/checks/runners.py": {
       "sha": "1919b1e2dd181c5e559f7b889e4a98c1cc49052a",
       "date": "2026-12-03"
-    },
-    "scripts/audit/checks/source_size.py": {
-      "sha": "983bad42fdd76b58dcec4f015150d66f9c592de4",
-      "date": "2026-12-28"
     },
     "scripts/audit/checks/suite_layout.py": {
       "sha": "93091f36261f0237301f2148d52ec8f15cf5f466",
@@ -637,10 +629,6 @@
       "sha": "01428db952b33332228afe1752e98f8438d93966",
       "date": "2026-12-02"
     },
-    "scripts/tests/test_ci_workflow_guards.py": {
-      "sha": "be38e623c70fd23fa9db33490e530f205931603d",
-      "date": "2026-12-29"
-    },
     "scripts/tests/test_comment_block_ratchet.py": {
       "sha": "383e130b7b50a04aca4c22f3342a8211dac8ad78",
       "date": "2026-12-29"
@@ -752,10 +740,6 @@
     "scripts/tests/test_python_source.py": {
       "sha": "5ac39fc5a13c1f189f2b52f3bf8524191be85d75",
       "date": "2026-09-04"
-    },
-    "scripts/tests/test_registry.py": {
-      "sha": "9c1dc68f675488891ccd177a1bdccbf060d43570",
-      "date": "2026-12-29"
     },
     "scripts/tests/test_release.py": {
       "sha": "a5a9fa379c0996567bb95ab66a6f2e64d87f23b0",
