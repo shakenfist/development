@@ -686,8 +686,23 @@ so a step added to it reaches both.
    results are reported in, and there is no second table to add the id
    to.
 
-3. **`scripts/tests/test_<family>.py`** -- tests beside the check,
-   following the `CheckTestCase` convention in
+3. **`scripts/tests/test_<family>.py`** -- tests beside the check. Start
+   with one suite per family; once a family's suite has grown past what
+   a whole-file review can usefully re-read, split it by check or by the
+   aspect of a check a suite reads, each named for what it covers. The
+   plans family is the worked example: `test_plan_audit_phase.py`,
+   `_headings.py` and `_index.py` for one check, `test_plan_retirement.py`
+   and `_clock.py` for another, `test_plan_source_references.py` shared
+   by two checks that read the same files, and `test_plans.py` left
+   holding plan-index. Those last two are named for the family and a
+   sibling check rather than for what they cover: `test_plans.py` because
+   plan documents and `PLAN-TEMPLATE.md` point at it, the shared suite
+   because both checks read the same files through the same walk.
+   Scaffolding several suites share goes in a
+   `*_fixtures.py` module, which discovery does not collect; a `test_*`
+   method written into one fails
+   `test_no_module_discovery_skips_defines_a_test` in
+   `scripts/tests/test_hooks.py`. Follow the `CheckTestCase` convention in
    [Testing a change](#testing-a-change). A criterion no test module
    instantiates fails
    `test_every_check_is_reachable_from_a_test_module` in
@@ -916,7 +931,7 @@ standalone:
 ```
 python3 -m unittest discover -s scripts/tests -t scripts
 python3 scripts/tests/test_review_tracking.py
-python3 scripts/tests/test_plans.py
+python3 scripts/tests/test_plan_retirement.py
 ```
 
 A test for a check subclasses `CheckTestCase` from

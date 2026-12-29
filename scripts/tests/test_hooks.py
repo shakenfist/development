@@ -312,6 +312,30 @@ class SuiteLocationTest(unittest.TestCase):
             'these are test suites outside ' + self.SUITES + ':\n  '
             + '\n  '.join(stray))
 
+    def test_no_module_discovery_skips_defines_a_test(self):
+        """A `test_*` method in a module discovery does not collect never runs.
+
+        Shared fixture modules (`*_fixtures.py`) sit in scripts/tests/
+        but do not match the `test*.py` pattern, so a case written into
+        one is silently dropped.
+        """
+        stray = []
+        for path in tracked_files():
+            base = os.path.basename(path)
+            if (os.path.dirname(path) != self.SUITES or not base.endswith('.py')
+                    or base.startswith('test')):
+                continue
+            with open(os.path.join(repo_root(), path), encoding='utf-8') as f:
+                tree = ast.parse(f.read())
+            for node in ast.walk(tree):
+                if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                        and node.name.startswith('test_')):
+                    stray.append(path + ':' + node.name)
+        self.assertEqual(
+            stray, [],
+            'these are never run; rename the module test_*.py or move the '
+            'case into a suite:\n  ' + '\n  '.join(stray))
+
     def test_a_hook_runs_every_suite(self):
         covered = set()
         for hook in hooks().values():
@@ -368,7 +392,7 @@ class SuiteLocationTest(unittest.TestCase):
 
     #: A document named, and a read of this repository rather than of a
     #: fixture tree. Both are needed: `PUSH-AUDIT.md` appears in
-    #: test_plans.py as fixture content dozens of times, and a class
+    #: test_push_audit.py as fixture content dozens of times, and a class
     #: that only names it is not reading it.
     DOCUMENTS = ('PUSH-AUDIT.md', 'templates/shared-blocks')
     ROOT_READS = ('REPO_ROOT', 'repo_text')
