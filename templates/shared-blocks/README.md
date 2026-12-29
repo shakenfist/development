@@ -23,6 +23,14 @@ The `<name>` must match the filename (`<name>.md`), and `<N>` is at
 most six digits. Repositories embed the whole block -- markers and
 all -- verbatim.
 
+A block that carries a placeholder keeps it, because the embedded
+copy is byte-compared: filling one in is what makes the criterion
+fail. `audit-range-rule`'s `origin/<default-branch>` is the case
+today, and it tells an adopter to spell their default branch out.
+That is done in the commands and briefs around the block, never
+inside it; this repository's own `PUSH-AUDIT.md` is the worked
+example.
+
 Prose in a block wraps at 70 columns or fewer, because the block is
 pasted into documents this repository does not control and a long
 line is a diff nobody can read. A markdown table row is exempt: GFM
@@ -41,7 +49,8 @@ the documents suite enforces both halves of that.
   `log-context`, `path-traversal-review`,
   `python-version-discipline`, `functional-test-coverage`,
   `reading-guide-discipline`, `test-tooling-separation`,
-  `evidence-controls` and `embedded-languages` in `PUSH-AUDIT.md`;
+  `evidence-controls`, `embedded-languages` and
+  `audit-range-rule` in `PUSH-AUDIT.md`;
   `plan-file-conventions`, `plan-status-vocabulary`,
   `subagent-execution-model`, `plan-planning-effort`,
   `subagent-step-guidance`, `subagent-model-roster`,
@@ -144,13 +153,14 @@ tracks it.
 ## Requiring a block in a document
 
 Adding a name to `PUSH_AUDIT_BLOCKS` or `PLAN_TEMPLATE_BLOCKS` in
-`scripts/audit/checks/plans.py` is what makes a block compulsory, and
+`scripts/audit/checks/required_blocks.py` is what makes a block compulsory, and
 it is the line of such a change with the widest consequence: every
 repository not already embedding the block fails the criterion on the
-next scheduled run. Four guards in `scripts/tests/test_plans.py` hold
-the rest of the change in step with it -- the canonical file has to
-exist, the criterion's specification page and this README have to name
-the block, and the test fixture has to carry it.
+next scheduled run. Guards in `scripts/tests/test_push_audit.py` and
+`scripts/tests/test_plan_template.py` hold the rest of the change in
+step with it -- the canonical file has to exist, the criterion's
+specification page and this README have to name the block, and the
+test fixture has to carry it.
 
 The two lists are not symmetrical in that last one. `PlanTemplateTest`
 builds its fixture by looping over `PLAN_TEMPLATE_BLOCKS`, so a name

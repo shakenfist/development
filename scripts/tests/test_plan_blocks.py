@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plan_blocks  # noqa: E402
 from audit.text.shared_blocks import extract_shared_blocks  # noqa: E402
-from audit.checks.plans import PLAN_STATUSES, PLAN_TERMINAL_STATUSES  # noqa: E402
+from audit.text.plan_index import PLAN_STATUSES, PLAN_TERMINAL_STATUSES  # noqa: E402
 from audit.repo import READ_MAX_BYTES  # noqa: E402
 from tests.base import REPO_ROOT, CheckTestCase, repo_text  # noqa: E402
 

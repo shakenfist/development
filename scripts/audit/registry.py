@@ -24,9 +24,9 @@ import traceback
 from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
     action_pinning, ci_lane_filters, ci_review_automation, ci_workflows, contribution, distros, docs_content,
-    fork_lanes, fuzz_nightly, github_config, llm_docs, mach33labs_links, merge_queue,
-    mermaid_lint, npm_dependencies, packaging, plan_blocks, plans, release, review, runners, source_size,
-    suite_layout,
+    fork_lanes, fuzz_nightly, github_config, llm_docs, mach33labs_links, merge_queue, mermaid_lint, npm_dependencies,
+    packaging, plan_audit_phase, plan_blocks, plan_references, plan_retirement, plans, release, required_blocks, review,
+    runners, source_size, suite_layout,
 )
 
 
@@ -45,14 +45,14 @@ CHECKS = [
     docs_content.DocsLineReferences(),
     docs_content.ReadingGuide(),
     mermaid_lint.MermaidLintCi(),
-    plans.PlanPhaseReferences(),
-    plans.PlanSourceReferences(),
-    plans.PlanHistoryInSource(),
+    plan_references.PlanPhaseReferences(),
+    plan_references.PlanSourceReferences(),
+    plan_references.PlanHistoryInSource(),
     plans.PlanIndex(),
-    plans.PlanAuditPhase(),
-    plans.PushAudit(),
-    plans.PlanTemplate(),
-    plans.PlanRetirement(),
+    plan_audit_phase.PlanAuditPhase(),
+    required_blocks.PushAudit(),
+    required_blocks.PlanTemplate(),
+    plan_retirement.PlanRetirement(),
     plan_blocks.PlanSharedBlocks(),
     release.ReleaseProcess(),
     packaging.Renovate(),

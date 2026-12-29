@@ -5,17 +5,9 @@
 Not tests of a check. Each class here reads a *document* -- `PUSH-AUDIT.md`,
 a canonical file under `templates/shared-blocks/`, or the plan files that
 copy one -- and asserts that a claim some other code or convention rests on
-is still in it. Nine of them were 620 lines of `test_plans.py`, where
-nothing but history put them: that file is the suite for
-`audit/checks/plans.py`, and a test of a runbook's wording is not a test of
-a criterion. `PlanRunbookParagraphTest` arrived the same way from
-`test_plan_blocks.py`.
-
-The seam matters beyond tidiness. `test_plans.py` sits on its
-`tools/source-size-baseline` entry, so every round of review that adds a
-document tripwire moved the baseline for a file that was already the
-largest in the tree -- which is the reason `plan_blocks.py` exists as its
-own module, applied one layer out.
+is still in it. A test of a runbook's wording is not a test of a
+criterion, and a document tripwire added to a check's suite grows a file
+that a whole-file review has to re-read.
 
 What belongs here: a test whose *subject* is prose, and whose failure means
 a document was reworded or retracted. What does not: a test whose subject is
@@ -51,15 +43,17 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import contribution, plans  # noqa: E402
-from audit.text import shared_blocks  # noqa: E402
+from audit import plan_files  # noqa: E402
+from audit.checks import contribution, plan_references, required_blocks  # noqa: E402
+from audit.repo import Repo  # noqa: E402
+from audit.text import plan_index, shared_blocks  # noqa: E402
 from tests.base import REPO_ROOT, FixtureRepo, repo_text  # noqa: E402
 
 
 MERGE_PROCESS_BLOCKS = contribution.MERGE_PROCESS_BLOCKS
-PLAN_STATUSES = plans.PLAN_STATUSES
-PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
-PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
+PLAN_STATUSES = plan_index.PLAN_STATUSES
+PLAN_TEMPLATE_BLOCKS = required_blocks.PLAN_TEMPLATE_BLOCKS
+PUSH_AUDIT_BLOCKS = required_blocks.PUSH_AUDIT_BLOCKS
 SHARED_BLOCKS_DIR = shared_blocks.SHARED_BLOCKS_DIR
 # A digit is required so that words spelt from a-f ('defaced') do not match.
 COMMIT_SHA_RE = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
@@ -295,11 +289,31 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
             capture_output=True, text=True)
         self.assertEqual('', result.stderr)
         for shape in shapes:
-            expected = bool(plans.PLAN_HISTORY_RE.search(shape))
+            expected = bool(plan_references.PLAN_HISTORY_RE.search(shape))
             found = f'# {shape} here' in result.stdout
             self.assertEqual(expected, found, shape)
         self.assertNotIn('# step 3 here', result.stdout)
         self.assertIn('# phase 12ab here', result.stdout)
+
+
+class EmbeddedSharedBlocksTest(unittest.TestCase):
+    """This repository's own copies of the blocks match the canonical ones.
+
+    The `push-audit` and `plan-template` criteria compare them, but CI's
+    audit smoke run does not assert verdicts, so without this a block
+    bumped and not re-embedded passes its pull request (#518).
+    """
+
+    def _assert_current(self, document, required):
+        problems = shared_blocks.validate_shared_blocks(
+            repo_text(document), required=required)
+        self.assertEqual([], problems, f'{document}: ' + '; '.join(problems))
+
+    def test_push_audit_blocks_are_current(self):
+        self._assert_current('PUSH-AUDIT.md', PUSH_AUDIT_BLOCKS)
+
+    def test_plan_template_blocks_are_current(self):
+        self._assert_current('PLAN-TEMPLATE.md', PLAN_TEMPLATE_BLOCKS)
 
 
 class CanonicalSharedBlocksTest(unittest.TestCase):
@@ -657,6 +671,10 @@ PUSH_AUDIT_BLOCK_RULES = {
     'not in the status cell': '`Status` column keeps',
     'one commit is not a range': 'only ever enough when it is a merge commit',
     'complete plans are not reopened': 'not reopened to acquire',
+    'the phases are audited together': 'taken together, not the last phase alone',
+    'landings may be read one at a time': 'one pass per landing with the findings pooled',
+    'landings may be read as a union': "the union of the landings' diffs",
+    'landings are never read as one span': 'Never read it as one span',
     'no runbook still has a floor': 'at least the checklist below',
     'every landing has a recorded form': 'takes one of the forms above',
     'a bare range drops its first commit': '`A..B` excludes `A`',
@@ -668,6 +686,57 @@ PUSH_AUDIT_BLOCK_RULES = {
     'removals are checked by grep': 'with the greps stated',
     'publishing fails closed': 'fails closed',
 }
+
+
+# The rules of audit-range-rule, frozen by phrase for the reason
+# PUSH_AUDIT_BLOCK_RULES is, per the "a named constant and an
+# assertion" rule in AGENTS.md. Nothing mechanical reads a range: a
+# reword that dropped the defaulted expansion, or the sentence saying
+# why a bare variable reads nothing, would leave the block looking
+# intact and every audit in fourteen repositories passing over an
+# empty diff. Grep for this list before rewording the canonical block.
+AUDIT_RANGE_RULE_RULES = {
+    'fetch before the range is read': 'Fetch first',
+    'the default range is three dots to HEAD':
+        'default branch to `HEAD`, with three dots',
+    'never a local branch': 'Never diff against a local branch',
+    'the default lives inside the expansion':
+        '`"${AUDIT_RANGE:-origin/<default-branch>...HEAD}"`',
+    'a bare variable diffs the working tree':
+        'comparing the working tree with the index',
+    'and so reads nothing': 'every check passes over nothing',
+    'landed work is outside the default range':
+        'already landed is outside the default range',
+    'a merge is read against its first parent':
+        '`<sha>^1..<sha>` for a merge',
+    'a direct landing keeps the caret':
+        '`<first>^..<last>` for commits that landed directly',
+    'several landings are pooled or unioned':
+        'pool the findings, or read the union',
+    'landings are never read as one span': 'Never use one span',
+    'a sub-agent inherits no range':
+        "A sub-agent's shell inherits nothing",
+    'a reviewer is handed the range or a patch':
+        'the resolved range, or a patch file made from it',
+    'including a brief another document names':
+        'another document sends a reviewer to a brief',
+    'every review reports its totals':
+        'reports the insertions and deletions it read',
+    'an empty diff is not a pass':
+        'was not audited, not that it passed',
+}
+
+
+# The wording v6 of plan-push-audit-phase retired. The block used to
+# send a plan's last phase at the accumulated diff of the whole plan
+# against the default branch; once the phases have merged that diff is
+# empty, so v6 reads the recorded landings instead. The phrase outlives
+# the block in the prose beside it, which no criterion compares with
+# anything: two live plans still carried it a version later, and a
+# third described a plan with no phases as having no accumulated diff
+# to audit. A plan that needs to say what the block used to ask for
+# names the version rather than reusing the phrase.
+RETIRED_RANGE_WORDING = re.compile(r'accumulated(?:\s+\S+)?\s+diff')
 
 
 # The rules of plan-file-conventions, frozen by phrase for the same
@@ -1034,9 +1103,46 @@ class PushAuditPhaseBlockTest(unittest.TestCase):
         start = anchored(self, flat, self.CARVE_OUT_START, 'the block')
         end = anchored(self, flat, self.CARVE_OUT_END, 'the block', start)
         carve_out = flat[start:end]
-        for status in plans.PLAN_TERMINAL_STATUSES:
+        for status in plan_index.PLAN_TERMINAL_STATUSES:
             with self.subTest(status=status):
                 self.assertIn(f'`{status}`', carve_out)
+
+
+class AuditRangeRuleBlockTest(unittest.TestCase):
+    """The canonical block is the only statement of what range an audit reads.
+
+    Both mistakes it names look like a clean result rather than a
+    failure -- a stale local branch quietly widens the diff, and a
+    range over work that has already merged is empty -- so a retraction
+    here is not noticed by the audit it breaks. That the block is
+    required of every `PUSH-AUDIT.md` is asserted by PushAuditTest,
+    which owns that invariant; this owns the wording.
+    """
+
+    def test_canonical_block_still_states_each_rule(self):
+        canonical = load_canonical_block('audit-range-rule')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        # Collapsed first, for the reason PushAuditPhaseBlockTest
+        # gives: a tripwire that fails on a cosmetic reflow teaches
+        # people to edit the tripwire.
+        flat = ' '.join(text.split())
+        for rule, phrase in AUDIT_RANGE_RULE_RULES.items():
+            with self.subTest(rule=rule):
+                self.assertIn(phrase, flat)
+
+    def test_the_block_names_no_default_branch(self):
+        # The fleet runs both main and develop, so the block carries a
+        # placeholder and the branch is spelled out in the commands
+        # around it. A block that named one would be wrong for half the
+        # repositories and byte-identical in all of them.
+        canonical = load_canonical_block('audit-range-rule')
+        self.assertIsNotNone(canonical)
+        _, text = canonical
+        flat = ' '.join(text.split())
+        self.assertIn('origin/<default-branch>...HEAD', flat)
+        self.assertNotIn('origin/main', flat)
+        self.assertNotIn('origin/develop', flat)
 
 
 class PlanRunbookParagraphTest(unittest.TestCase):
@@ -1067,6 +1173,10 @@ class PlanRunbookParagraphTest(unittest.TestCase):
     the live plans left six terminal files saying it -- with their
     block bumped to v5 beside the paragraph that contradicted v5 --
     and nothing to notice.
+
+    The presence assertion carves the other way, live plans only: a
+    closed plan that never carried the paragraph is not reopened to
+    acquire one, the carve-out `plan-push-audit-phase` itself states.
     """
 
     #: The paragraph's opening, which is template text and so is the
@@ -1088,6 +1198,36 @@ class PlanRunbookParagraphTest(unittest.TestCase):
                 continue
             found.append((name, os.path.join(plans_dir, name)))
         self.assertTrue(found, 'no plan files found in docs/plans/')
+        return found
+
+    def _live_plans(self):
+        """Every live plan the index links, by name, with its content.
+
+        The index rather than the directory, because liveness is the
+        index's `Status` column and nothing in a plan file states it.
+        A plan the index does not link is `plan-index`'s finding under
+        its own title, which is why a target that does not resolve is
+        skipped here rather than failed.
+        """
+        repo = Repo(REPO_ROOT, 'development')
+        plans_dir = repo.join(os.path.dirname(plan_index.PLAN_INDEX_PATH))
+        paths = plan_files.plan_file_paths(plans_dir)
+        index = repo_text(plan_index.PLAN_INDEX_PATH)
+        found = []
+        for name, target, status in plan_index.plan_index_entries(index):
+            # No status is not a live status: counting it would let an
+            # index whose Status column stopped parsing pass.
+            if status is None or plan_index.plan_status_is_terminal(status):
+                continue
+            path = plan_files.plan_index_target_path(
+                repo, plans_dir, target, name, paths)
+            if path is None:
+                continue
+            found.append((name, repo_text(repo.relative(path))))
+        self.assertTrue(
+            found,
+            'no live plan was found through '
+            f'{plan_index.PLAN_INDEX_PATH}; do its statuses still parse?')
         return found
 
     def test_the_runbook_takes_its_range_from_the_variable(self):
@@ -1115,6 +1255,65 @@ class PlanRunbookParagraphTest(unittest.TestCase):
             'AUDIT_RANGE, so a planner reading it would not learn to set '
             'the variable for an already-landed phase: '
             + '; '.join(stale))
+
+    def test_every_live_plan_with_the_block_carries_the_paragraph(self):
+        # Keyed on the block: a plan with no phases carries neither.
+        # Live plans only, because a closed plan is not reopened to
+        # acquire the paragraph (see the class docstring).
+        examined = []
+        missing = []
+        unclosed = []
+        for name, content in self._live_plans():
+            offset = 0
+            for block, _version, text in shared_blocks.extract_shared_blocks(
+                    content):
+                if block != 'plan-push-audit-phase':
+                    continue
+                examined.append(name)
+                # extract_shared_blocks pairs a begin marker with its
+                # own end marker and returns None where the block never
+                # closes, rather than borrowing the next block's.
+                # Scanning for the marker by hand finds that next one
+                # instead and reports a missing paragraph, which sends
+                # the reader after prose that is already there.
+                if text is None:
+                    unclosed.append(name)
+                    continue
+                offset = content.find(text, offset) + len(text)
+                after = content[offset:].lstrip('\n')
+                if not after.startswith(self.OPENING):
+                    missing.append(name)
+        self.assertTrue(
+            examined,
+            'no live plan with a plan-push-audit-phase block was found '
+            f'through {plan_index.PLAN_INDEX_PATH}; do its statuses still parse?')
+        self.assertEqual(
+            [], unclosed,
+            'live plans whose plan-push-audit-phase block never closes, '
+            f'so where its paragraph should start cannot be read; each '
+            f'wants a {shared_blocks.SHARED_BLOCK_END} of its own before '
+            'the next block begins: ' + ', '.join(unclosed))
+        self.assertEqual(
+            [], missing,
+            f'live plans without the "{self.OPENING}" paragraph directly '
+            'after their plan-push-audit-phase block: ' + ', '.join(missing))
+
+    def test_no_live_plan_calls_the_range_an_accumulated_diff(self):
+        # The item above keeps the paragraph in step with the runbook;
+        # this keeps the rest of a live plan's prose in step with the
+        # block. Flattened first: plans wrap at seventy columns, so the
+        # phrase straddles a line break as often as not.
+        stale = []
+        for name, content in self._live_plans():
+            flat = ' '.join(content.split())
+            for match in RETIRED_RANGE_WORDING.finditer(flat):
+                start = max(0, match.start() - 60)
+                stale.append(f'{name}: ...{flat[start:match.end() + 20]}...')
+        self.assertEqual(
+            [], stale,
+            "a live plan describes the push-audit phase's range in the "
+            'wording plan-push-audit-phase v6 retired; that phase reads '
+            'the recorded landings, pooled or unioned: ' + '; '.join(stale))
 
 
 if __name__ == '__main__':

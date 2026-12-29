@@ -15,10 +15,8 @@
 # split. Comments here are not preserved when the tool rewrites this file.
 
 2390 scripts/audit/checks/packaging.py
-2588 scripts/audit/checks/plans.py
 1859 scripts/review-tracking.py
 2876 scripts/tests/test_packaging.py
-4818 scripts/tests/test_plans.py
 1548 scripts/tests/test_registry.py
 1570 scripts/tests/test_release.py
 2581 scripts/tests/test_review_tracking.py

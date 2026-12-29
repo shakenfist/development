@@ -273,9 +273,13 @@ re-synced.
 |---------|----------------|-----------|
 | [actions](https://github.com/shakenfist/actions) | `main` | App |
 | [andris](https://github.com/shakenfist/andris) | `develop` | App |
+| [clingwrap](https://github.com/shakenfist/clingwrap) | `develop` | App |
 | [development](https://github.com/shakenfist/development) | `main` | App |
 | [hunkydory](https://github.com/shakenfist/hunkydory) | `develop` | App |
+| [instar](https://github.com/shakenfist/instar) | `develop` | App |
 | [kerbside](https://github.com/shakenfist/kerbside) | `develop` | App |
-| [kerbside-client](https://github.com/shakenfist/kerbside-client) | `develop` | `GITHUB_TOKEN` |
+| [kerbside-client](https://github.com/shakenfist/kerbside-client) | `develop` | App |
+| [occystrap](https://github.com/shakenfist/occystrap) | `develop` | App |
 | [ryll](https://github.com/shakenfist/ryll) | `develop` | App |
 | [sfui](https://github.com/shakenfist/sfui) | `develop` | `GITHUB_TOKEN` |
+| [teneral](https://github.com/shakenfist/teneral) | `develop` | `GITHUB_TOKEN` |
