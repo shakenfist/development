@@ -1419,6 +1419,7 @@ be audited. The README gives this reason beside the statuses.
 | `AUDIT_RANGE` unset, or set to the empty string | `origin/<default>...HEAD`, the default branch read from `refs/remotes/origin/HEAD` |
 | Same, on a branch behind its remote | Resolves against the remote-tracking ref, not a local branch |
 | Same, and its diff is empty | Warns; returns zero; no members; unscoped checks run; the summary repeats it and returns non-zero |
+| Same, `HEAD` is unborn | Fatal, no default: there is nothing to audit. An explicit member naming `HEAD` there is a bad range, because it is not a commit |
 | Same, `refs/remotes/origin/HEAD` absent | Reads the name with `git ls-remote --symref origin HEAD`, with prompts off, ssh in batch mode and a short `timeout` |
 | That lookup fails, times out, or finds no HEAD | Fatal, no default |
 | Same, no `origin` remote | Fatal, no default: set `AUDIT_RANGE` |
@@ -1429,11 +1430,11 @@ be audited. The README gives this reason beside the statuses.
 | `A..B` or `A...B`, or several separated by any run of whitespace, forms mixed | Resolves, one member each |
 | `A..`, `..B`, `^rev` or a bare revision | Fatal, bad range: write `<sha>^..<sha>` for one commit |
 | A member that begins with `-`, holds a glob character, or names something that is not a commit | Fatal, bad range; a glob is never expanded |
-| Same, `HEAD` is unborn | Fatal, no default: there is nothing to audit |
 | `A...B` with no merge base | Fatal, bad range |
 | Any member whose diff is empty, measured from the merge base for `A...B` | Fatal, bad range, even when another member's is not; the message says to leave out a landing that changed nothing and to record that it was read and empty |
+| `A..B` where `A` is not an ancestor of `B` | Fatal, bad range: additions would read as deletions. The message says to write `A...B` for a branch, or to swap reversed ends. Checked after the empty diff, so `X..X` is reported as changing nothing |
 | A member's head is not an ancestor of the next member's head | Fatal, bad range: content would be read from before the change |
-| Uncommitted changes in the working tree | Warns that they are not audited; content is still the head's |
+| Uncommitted changes in the working tree, untracked files that are not ignored among them | Warns that they are not audited; content is still the head's |
 | A path a member changed that is absent at `AUDIT_RANGE_HEAD` | Not listed by `audit_range_files` |
 | A path deleted by one member and added back by a later one | Listed |
 | A path that is not ASCII, or holds a space or a glob character | Listed and shown exactly |
@@ -1441,9 +1442,10 @@ be audited. The README gives this reason beside the statuses.
 | `audit_range_files` with a pathspec | Filtered to it |
 | `audit_range_diff` under a `diff.*` or `core.*` setting that changes output | Output unchanged |
 | A reader called before `audit_range_resolve`, or after it failed | Returns non-zero with a message; never an empty answer |
-| A member with an unreadable blob | The reader returns non-zero; never a shorter answer |
+| A member with an unreadable blob | `audit_range_diff`, `audit_range_member_diff` and `audit_range_show` return non-zero and print nothing; never a shorter answer. `audit_range_files` reads trees, so it still lists every path, unless finding renames needs that blob, when it fails too |
 | Run directly, with merge SHAs, oldest first | Prints the bare value, `<sha>^1..<sha>` for each, space-separated, ignoring any `AUDIT_RANGE` already set. The default branch is looked up as for an unset `AUDIT_RANGE`, with the same statuses |
-| Same, a SHA is not a merge commit, is not on the default branch, or is out of order | Fatal, bad range; for a direct landing the message says to write `<first>^..<last>` by hand |
+| Same, a SHA is not a merge commit, is not on the default branch's first-parent chain, or is out of order | Fatal, bad range; for a direct landing the message says to write `<first>^..<last>` by hand. Being an ancestor is not enough: a merge of the default branch into a topic branch is one, and holds everybody else's work |
+| Same, with no arguments | Fatal, bad range: prints the usage |
 | Same, on any failure | Prints `derivation-failed` to stdout as well, which no later resolve accepts |
 
 Fatal rather than warn-and-drop for an empty member is deliberate: a
