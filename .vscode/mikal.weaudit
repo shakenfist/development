@@ -865,10 +865,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/audits/merge-process.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/fork-guards.md",
       "author": "mikal"
     },
@@ -886,10 +882,6 @@
     },
     {
       "path": "templates/shared-blocks/merge-process-fork-ci-approval.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/shared-blocks/merge-process-injection-brief.md",
       "author": "mikal"
     },
     {
@@ -946,14 +938,6 @@
     },
     {
       "path": "scripts/audit-manage-issues.py",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/merge-process/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/merge-process",
       "author": "mikal"
     },
     {
@@ -1077,10 +1061,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/templates.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_action_pinning.py",
       "author": "mikal"
     },
@@ -1102,10 +1082,6 @@
     },
     {
       "path": "scripts/tests/test_github_config.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_metadata.py",
       "author": "mikal"
     },
     {

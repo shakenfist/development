@@ -89,10 +89,6 @@
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
       "date": "2026-12-11"
     },
-    "docs/audits/README.md": {
-      "sha": "cd41558e926d129baea3addbe876afefacc13488",
-      "date": "2026-12-29"
-    },
     "docs/audits/bypass-actor-identity.md": {
       "sha": "b807ee43f2c63f4fabd544757036b385305d75d1",
       "date": "2026-12-18"
@@ -192,10 +188,6 @@
     "docs/audits/merge-group-cancellation.md": {
       "sha": "992b720f884d3dc12eac5ad80d76621a9698c3af",
       "date": "2026-12-29"
-    },
-    "docs/audits/merge-process.md": {
-      "sha": "33b4a115dfd116959855135da2ffe429de2e9b4f",
-      "date": "2026-12-21"
     },
     "docs/audits/merge-queue-config.md": {
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
@@ -403,10 +395,6 @@
     },
     "docs/swarm.md": {
       "sha": "2787cf0d38a742e757436f996167742cadfc5619",
-      "date": "2026-12-29"
-    },
-    "docs/templates.md": {
-      "sha": "2c5514241ca446771c2ac7f3e659904e430a46d7",
       "date": "2026-12-29"
     },
     "renovate-runner.json": {
@@ -709,10 +697,6 @@
       "sha": "3daea1489d6ecd83f7110743a09f75a4655ca1c2",
       "date": "2026-12-10"
     },
-    "scripts/tests/test_metadata.py": {
-      "sha": "f1f8085f99891450418aaefd395a216f09471895",
-      "date": "2026-12-29"
-    },
     "scripts/tests/test_npm_dependencies.py": {
       "sha": "33bfc114bf1bd1ffd385153f27fc2b6e4588dc3b",
       "date": "2026-11-26"
@@ -865,10 +849,6 @@
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
     },
-    "templates/merge-process/README.md": {
-      "sha": "01d9c9206acc55c9862d3386db76963011d382ed",
-      "date": "2026-12-21"
-    },
     "templates/mermaid-lint/README.md": {
       "sha": "3a62618657198a5889a183232abd9ba64e2b2646",
       "date": "2026-12-02"
@@ -999,10 +979,6 @@
     },
     "templates/shared-blocks/merge-process-fork-ci-approval.md": {
       "sha": "fb2d1bb46105a97d880f87979907b647c1d6e36b",
-      "date": "2026-12-21"
-    },
-    "templates/shared-blocks/merge-process-injection-brief.md": {
-      "sha": "3040dc683a10fedddaa424fd8ba97ff2fb190a83",
       "date": "2026-12-21"
     },
     "templates/shared-blocks/merge-process-injection-reporting.md": {
