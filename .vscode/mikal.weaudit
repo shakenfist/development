@@ -1223,6 +1223,18 @@
     {
       "path": "docs/audits/third-party-action-pinning.md",
       "author": "mikal"
+    },
+    {
+      "path": "docs/ci-review-automation.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/templates.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

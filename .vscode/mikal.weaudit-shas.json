@@ -377,9 +377,17 @@
       "sha": "c9fa7d5e0edeaa1210b7d18d376a987512f4061a",
       "date": "2026-12-29"
     },
+    "docs/ci-review-automation.md": {
+      "sha": "f452a7eb6c85cc8fa499100601e30045c160622c",
+      "date": "2026-12-30"
+    },
     "docs/ci.md": {
       "sha": "d828a0a51d201f77cf84bf1d0f6d395b0ba724b0",
       "date": "2026-12-29"
+    },
+    "docs/consistency-audits.md": {
+      "sha": "0585c04888c93ae133699a488067903306f8b5cd",
+      "date": "2026-12-30"
     },
     "docs/plan-retirement.md": {
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
@@ -396,6 +404,10 @@
     "docs/swarm.md": {
       "sha": "2787cf0d38a742e757436f996167742cadfc5619",
       "date": "2026-12-29"
+    },
+    "docs/templates.md": {
+      "sha": "e924ea9ed29765413bdaca95b07f9ddc9ef9c875",
+      "date": "2026-12-30"
     },
     "renovate-runner.json": {
       "sha": "2d3ebe608e3b01f57e2b9a65cfe6741d324b56db",
