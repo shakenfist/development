@@ -23,9 +23,9 @@ import traceback
 
 from audit.check import ERROR, NOT_APPLICABLE, ToolFailure
 from audit.checks import (
-    action_pinning, ci_workflows, contribution, distros, docs_content, github_config, llm_docs, mach33labs_links,
-    mermaid_lint, npm_dependencies, packaging, plan_audit_phase, plan_blocks, plan_references, plan_retirement, plans,
-    release, required_blocks, review, runners, source_size, suite_layout,
+    action_pinning, audit_range, ci_workflows, contribution, distros, docs_content, github_config, llm_docs,
+    mach33labs_links, mermaid_lint, npm_dependencies, packaging, plan_audit_phase, plan_blocks, plan_references,
+    plan_retirement, plans, release, required_blocks, review, runners, source_size, suite_layout,
 )
 
 
@@ -115,6 +115,7 @@ CHECKS = [
     contribution.MergeProcess(),
     action_pinning.ThirdPartyActionPinning(),
     suite_layout.ToolingSeparation(),
+    audit_range.AuditRangeTemplate(),
 ]
 
 

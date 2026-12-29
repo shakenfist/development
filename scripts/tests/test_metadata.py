@@ -383,6 +383,10 @@ FROZEN_METADATA = {
         'spec': 'docs/audits/test-tooling-separation.md',
         'template': None,
     },
+    'audit-range-template': {
+        'spec': 'docs/audits/audit-range-template.md',
+        'template': 'templates/audit-range/',
+    },
 }
 
 FROZEN_ISSUE_TITLES = {
@@ -470,6 +474,7 @@ FROZEN_ISSUE_TITLES = {
     'merge-process': 'External contribution merge process',
     'third-party-action-pinning': 'Third-party action pinning',
     'test-tooling-separation': 'Tooling tests kept apart from product tests',
+    'audit-range-template': 'Audit range template',
 }
 
 #: The order of CHECKS, frozen. The module docstring of
@@ -563,6 +568,7 @@ FROZEN_CHECK_ORDER = [
     'merge-process',
     'third-party-action-pinning',
     'test-tooling-separation',
+    'audit-range-template',
 ]
 
 FROZEN_COLUMN_NAMES = {
@@ -895,7 +901,7 @@ class ContractTest(unittest.TestCase):
         failed = sorted(check.id for check, result in self.results(self.repo())
                         if result['status'] == self.TOOL_FAILURE)
         self.assertEqual([
-            'bypass-actor-identity',
+            'audit-range-template', 'bypass-actor-identity',
             'default-branch-naming', 'delete-branch-on-merge',
             'github-security', 'header-sanitization', 'llm-doc-naming',
             'mach33labs-homepage', 'merge-process', 'merge-queue-config',

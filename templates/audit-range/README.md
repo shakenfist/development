@@ -27,7 +27,11 @@ inline commands*), and gains nothing from a script.
 Both scripts copy with no per-project substitution and have to stay
 byte-identical to these, so that a review of the template is a review
 of every copy. They name no default branch for that reason. Change
-them here and re-sync, rather than editing a copy.
+them here and re-sync, rather than editing a copy. The
+[`audit-range-template`](https://github.com/shakenfist/development/blob/main/docs/audits/audit-range-template.md)
+audit catches drift: it compares both copies with these byte for byte,
+and fails where an older resolver is still there or no workflow names
+the tests.
 
 ## Adopting it
 
