@@ -821,10 +821,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/audit/checks/mach33labs_links.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_github_config_moving_ref.py",
       "author": "mikal"
     },
@@ -841,15 +837,7 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/tests/test_mach33labs_links.py",
-      "author": "mikal"
-    },
-    {
       "path": "templates/source-size-ratchet/ci-job.yaml",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/mach33labs-links.md",
       "author": "mikal"
     },
     {

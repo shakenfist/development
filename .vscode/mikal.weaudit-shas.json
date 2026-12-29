@@ -181,10 +181,6 @@
       "sha": "3dd0b2fb0bab55ab115518573b7bf82fea04e768",
       "date": "2026-10-18"
     },
-    "docs/audits/mach33labs-links.md": {
-      "sha": "f47282853b47c3fa2e1d77e351d8b57302b7926b",
-      "date": "2026-12-18"
-    },
     "docs/audits/merge-group-cancellation.md": {
       "sha": "992b720f884d3dc12eac5ad80d76621a9698c3af",
       "date": "2026-12-29"
@@ -449,10 +445,6 @@
       "sha": "5f06d1db69fb844461faf3a76b123870eb65e169",
       "date": "2026-11-29"
     },
-    "scripts/audit/checks/mach33labs_links.py": {
-      "sha": "d2ce6e8f928dd8c9322521436c30cc7a2143e308",
-      "date": "2026-12-18"
-    },
     "scripts/audit/checks/mermaid_lint.py": {
       "sha": "4c6bf07eeb4bcd5c1042550aa9cd335228f01233",
       "date": "2026-12-10"
@@ -680,10 +672,6 @@
     "scripts/tests/test_llm_docs.py": {
       "sha": "25371b66c0cefc2ab495e451022839bca1746d8d",
       "date": "2026-10-21"
-    },
-    "scripts/tests/test_mach33labs_links.py": {
-      "sha": "3ff23b8e3eb61b7aef5141f98a46b0717a6f9856",
-      "date": "2026-12-18"
     },
     "scripts/tests/test_manage_issues.py": {
       "sha": "b62037f116d0bc14a94ef9dec307d23a3f39be61",
