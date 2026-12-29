@@ -11,7 +11,9 @@ site links to mach33labs.com itself. mach33labs.com has one "sheet" per
 flagship project at /projects/<repository name>/, and a repository that
 has one must point at its sheet rather than the home page. Which sheets
 exist is read from the site's sitemap, once per run and only when the
-verdict depends on it.
+verdict depends on it. A repository that is part of another project
+links that project's sheet instead, and REPO_OVERRIDES says which:
+see covering_sheet().
 """
 
 import fnmatch
@@ -72,6 +74,26 @@ def sheet_url(repo_name):
     return f'{MACH33LABS_ORIGIN}{PROJECTS_PREFIX}{repo_name.lower()}/'
 
 
+def covering_sheet(repo):
+    """The project whose sheet covers this repository: its own name, or the one REPO_OVERRIDES names.
+
+    A repository that is part of another project -- a client library
+    for a server, documented and supported with it -- has no sheet of
+    its own and is not going to get one, so the project's sheet is
+    where its readers belong. Without the override that link is another
+    project's page, which this module rejects on sight.
+    """
+    return repo.props.get('mach33labs_sheet') or repo.name
+
+
+def sheet_subject(repo):
+    """How a finding names what the sheet it asks for is for."""
+    covered = covering_sheet(repo)
+    if covered.lower() == repo.name.lower():
+        return repo.name
+    return f'{repo.name}, which {covered} covers'
+
+
 def sheets_in_sitemap(text):
     """The project names with a sheet, from a sitemaps.org <urlset> document.
 
@@ -115,7 +137,7 @@ def link_finding(repo, url, what):
     on a linking project site, or nowhere near mach33labs.com, needs no
     answer from the site.
     """
-    expected = sheet_url(repo.name)
+    expected = sheet_url(covering_sheet(repo))
     if not isinstance(url, str) or not url.strip():
         return (f'{what} is not set: set it to {expected} (or the home page {MACH33LABS_ORIGIN}/ if mach33labs.com '
                 'has no sheet for this project, or the project\'s own site where that site links to mach33labs.com)')
@@ -126,12 +148,13 @@ def link_finding(repo, url, what):
         return (f'{what} is {url}, which is neither on {MACH33LABS_ORIGIN}/ nor on a project site that links to it '
                 f'({", ".join(sorted(LINKING_PROJECT_SITES))}); use {expected}')
     named = sheet_name(url)
-    if named == repo.name.lower():
+    covered = covering_sheet(repo)
+    if named == covered.lower():
         return None
     if named:
-        return f'{what} is {url}, the sheet for {named}, not for {repo.name}: use {expected}'
-    if repo.name.lower() in mach33labs_sheets(repo):
-        return f'{what} is {url}, but mach33labs.com has a sheet for {repo.name}: use {expected}'
+        return f'{what} is {url}, the sheet for {named}, not for {sheet_subject(repo)}: use {expected}'
+    if covered.lower() in mach33labs_sheets(repo):
+        return f'{what} is {url}, but mach33labs.com has a sheet for {covered}: use {expected}'
     return None
 
 
@@ -360,18 +383,19 @@ class Mach33labsPackageUrls(Check):
 
 def python_finding(repo, path, urls):
     """Why [project.urls] has no acceptable mach33labs.com entry, or None."""
-    alternative = f'{sheet_url(repo.name)} (or {MACH33LABS_ORIGIN}/work-with-us/ if mach33labs.com has no sheet ' \
+    covered = covering_sheet(repo)
+    alternative = f'{sheet_url(covered)} (or {MACH33LABS_ORIGIN}/work-with-us/ if mach33labs.com has no sheet ' \
                   'for this project)'
     if not urls:
         return f'{path} declares no [project.urls]: add an entry for {alternative}'
     links = [url for url in urls.values() if origin_of(url) == MACH33LABS_ORIGIN]
     if not links:
         return f'{path} [project.urls] has no entry on {MACH33LABS_ORIGIN}/: add one for {alternative}'
-    if any(sheet_name(url) == repo.name.lower() for url in links):
+    if any(sheet_name(url) == covered.lower() for url in links):
         return None
-    if repo.name.lower() in mach33labs_sheets(repo):
-        return (f'{path} [project.urls] links to mach33labs.com but not to its sheet for {repo.name}: '
-                f'add {sheet_url(repo.name)}')
+    if covered.lower() in mach33labs_sheets(repo):
+        return (f'{path} [project.urls] links to mach33labs.com but not to its sheet for {sheet_subject(repo)}: '
+                f'add {sheet_url(covered)}')
     return None
 
 

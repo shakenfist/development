@@ -33,6 +33,9 @@ SITEMAP = (
 )
 NO_SHEET = SITEMAP.replace('  <url><loc>https://mach33labs.com/projects/testrepo/</loc></url>\n', '')
 SHEET = 'https://mach33labs.com/projects/testrepo/'
+#: The sheet of the project a covered repository belongs to, which the
+#: sitemap above has and testrepo's own name does not reach.
+OTHER_SHEET = 'https://mach33labs.com/projects/other/'
 
 
 def web_with(sitemap=SITEMAP):
@@ -115,6 +118,27 @@ class HomepageTest(LinkTestCase):
         self.assert_fail(self.run_check(self.github('https://mach33labs.com/projects/ryll/'), web),
                          containing='not for testrepo')
         self.assertEqual([], web.calls)
+
+    def test_the_covering_projects_sheet_passes_and_the_repositorys_own_name_no_longer_does(self):
+        """The override moves the sheet a repository must link, rather than adding a second one.
+
+        kerbside-client is documented and supported as part of
+        kerbside, so its Website field points at kerbside's sheet. Both
+        halves matter: the covering sheet passes without the sitemap,
+        and a sheet named for the repository itself -- which the site
+        does not publish, and which a reader following it would find a
+        404 at -- stops passing.
+        """
+        web = FakeWeb()
+        self.assert_pass(self.run_check(self.github(OTHER_SHEET), web, mach33labs_sheet='other'))
+        self.assertEqual([], web.calls)
+        self.assert_fail(self.run_check(self.github(SHEET), FakeWeb(), mach33labs_sheet='other'),
+                         containing='not for testrepo, which other covers')
+
+    def test_a_covered_repository_is_sent_to_the_covering_sheet_from_the_home_page(self):
+        self.assert_fail(self.run_check(self.github('https://mach33labs.com/'), web_with(NO_SHEET),
+                                        mach33labs_sheet='other'),
+                         containing=f'has a sheet for other: use {OTHER_SHEET}')
 
     def test_the_home_page_fails_when_there_is_a_sheet(self):
         self.assert_fail(self.run_check(self.github('https://mach33labs.com/'), web_with()), containing=SHEET)
@@ -212,6 +236,15 @@ class PackageUrlsTest(LinkTestCase):
     def test_a_non_sheet_mach33labs_url_fails_when_there_is_a_sheet(self):
         self.pyproject({'Support': 'https://mach33labs.com/work-with-us/'})
         self.assert_fail(self.run_check(self.github(), web_with()), containing=SHEET)
+
+    def test_project_urls_take_the_covering_sheet_instead_of_the_repositorys_own(self):
+        self.pyproject({'mach33labs': OTHER_SHEET})
+        web = FakeWeb()
+        self.assert_pass(self.run_check(self.github(), web, mach33labs_sheet='other'))
+        self.assertEqual([], web.calls)
+        self.pyproject({'mach33labs': 'https://mach33labs.com/work-with-us/'})
+        self.assert_fail(self.run_check(self.github(), web_with(NO_SHEET), mach33labs_sheet='other'),
+                         containing=f'sheet for testrepo, which other covers: add {OTHER_SHEET}')
 
     def test_a_private_repository_is_not_applicable(self):
         self.pyproject(None)

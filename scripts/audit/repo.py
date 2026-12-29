@@ -167,6 +167,13 @@ REPO_OVERRIDES = {
     # their source repositories, and flagging the import would
     # double-report findings that must be fixed at the source.
     'shakenfist': {'doc_content_excludes': ['docs/components/']},
+    # kerbside-client is the Python client for kerbside, documented and
+    # supported as part of that project rather than as one of its own,
+    # so mach33labs.com has no sheet for it and is not going to have
+    # one. Its links point at the server project's sheet on purpose,
+    # which the sheet rule reads as another project's page unless it is
+    # told which sheet covers this repository.
+    'kerbside-client': {'mach33labs_sheet': 'kerbside'},
 }
 
 
@@ -196,6 +203,7 @@ def detect_repo_properties(repo_path, repo_name):
         ),
         'only_checks': overrides.get('only_checks', []),
         'doc_content_excludes': overrides.get('doc_content_excludes', []),
+        'mach33labs_sheet': overrides.get('mach33labs_sheet', ''),
     }
 
 

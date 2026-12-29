@@ -513,6 +513,24 @@ class RepoOverridesTest(unittest.TestCase):
             props['doc_content_excludes'], ['docs/components/']
         )
 
+    def test_kerbside_client_is_covered_by_kerbsides_sheet(self):
+        # The client is documented and supported as part of kerbside,
+        # so mach33labs.com has no sheet of its own for it: the
+        # override is what stops the criterion reading the server
+        # project's sheet as another project's page.
+        props = detect_repo_properties(
+            tempfile.mkdtemp(), 'kerbside-client'
+        )
+        self.assertEqual(props['mach33labs_sheet'], 'kerbside')
+
+    def test_ordinary_repo_links_its_own_sheet(self):
+        # An empty override means the repository's own name, so no
+        # repository is sent to another project's sheet by accident.
+        props = detect_repo_properties(
+            tempfile.mkdtemp(), 'occystrap'
+        )
+        self.assertEqual(props['mach33labs_sheet'], '')
+
     def test_ordinary_repo_has_no_doc_content_excludes(self):
         props = detect_repo_properties(
             tempfile.mkdtemp(), 'occystrap'
