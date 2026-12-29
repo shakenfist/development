@@ -382,17 +382,26 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
         self.assertTrue(names)
         return names
 
+    #: The canonical version of each merge-process block that is past
+    #: v1, so that a bump is a deliberate edit here rather than a
+    #: silent one. `merge-process-injection-brief` reached v2 when
+    #: `audit-range-rule` made the literal range it carried wrong for
+    #: every adopter rather than only for the ones whose default
+    #: branch is not `develop`.
+    MERGE_PROCESS_VERSIONS = {'merge-process-injection-brief': 2}
+
     def test_merge_process_blocks_are_structurally_sound(self):
-        # Exactly one block at v1, named for its file, headed by the
-        # do-not-edit notice naming its own path, and free of commit
-        # SHAs: these files are pasted into repositories this one does
-        # not control.
+        # Exactly one block at its canonical version, named for its
+        # file, headed by the do-not-edit notice naming its own path,
+        # and free of commit SHAs: these files are pasted into
+        # repositories this one does not control.
         for name in self._merge_process_names():
             with self.subTest(block=name):
                 blocks = shared_blocks.extract_shared_blocks(
                     repo_text('templates', 'shared-blocks', f'{name}.md'))
                 self.assertEqual(1, len(blocks))
-                self.assertEqual((name, 1), blocks[0][:2])
+                expected = self.MERGE_PROCESS_VERSIONS.get(name, 1)
+                self.assertEqual((name, expected), blocks[0][:2])
                 body = blocks[0][2]
                 self.assertIsNotNone(body)
                 flat = ' '.join(body.split())
@@ -410,9 +419,11 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
                     f'{name}: blank line must follow the notice')
 
     def test_base_branch_wording_decisions_are_pinned(self):
-        # Wave 0 says 'the base branch' whatever the repository calls
-        # it; the injection brief deliberately keeps one literal
-        # `git diff develop...HEAD`. The word is matched whole so that
+        # No merge-process block names a branch: Wave 0 says 'the base
+        # branch' whatever the repository calls it, and the injection
+        # brief takes the range from the operator rather than spelling
+        # one, because a range a sub-agent works out from a local
+        # branch can be stale. The word is matched whole so that
         # 'shakenfist/development' does not count.
         wave0 = repo_text('templates', 'shared-blocks',
                           'merge-process-wave0-tooling.md')
@@ -424,10 +435,11 @@ class CanonicalSharedBlocksTest(unittest.TestCase):
             hits = re.findall(r'.*\bdevelop\b.*', text)
             if hits:
                 found[name] = hits
-        self.assertEqual(['merge-process-injection-brief'], list(found))
-        self.assertEqual(1, len(found['merge-process-injection-brief']))
-        self.assertIn('git diff develop...HEAD',
-                      found['merge-process-injection-brief'][0])
+        self.assertEqual({}, found)
+        brief = repo_text('templates', 'shared-blocks',
+                          'merge-process-injection-brief.md')
+        self.assertIn('the range the operator gives you', brief)
+        self.assertIsNone(re.search(r'git diff', brief))
 
     #: Where the shared-blocks README's requirement list says which
     #: document must embed these blocks. The clause is sliced out
