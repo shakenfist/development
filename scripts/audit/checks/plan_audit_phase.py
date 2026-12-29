@@ -25,7 +25,7 @@ class PlanAuditPhase(Check):
         """Check master plans end with a push audit phase.
 
         Every master plan's last phase runs the repository's
-        PUSH-AUDIT.md over the accumulated diff of the whole plan.
+        PUSH-AUDIT.md over what every phase landed, taken together.
         Last is the part of the rule that matters and the part that
         rots: an audit scheduled in the middle of a plan is outrun by
         the phases that follow it, and the plan reaches Complete with
