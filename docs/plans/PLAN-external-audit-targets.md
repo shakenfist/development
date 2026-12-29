@@ -150,7 +150,8 @@ Further than it looks, and not far enough.
   429-433), which is wrong for anyone else.
 - **Fleet code that would misfire elsewhere is small but real.**
   `AUDITED_CALLEE_PREFIXES` treats any `shakenfist/` reusable
-  workflow as audited (`ci_workflows.py:674` when surveyed; now `merge_queue.py`),
+  workflow as audited (`ci_workflows.py:674` when surveyed; now
+  `merge_queue.py`),
   and `ScopeCoverage.applies()` gates on the bare name `development`
   (`github_config.py:992-1003`) before listing `repo.org`
   (lines 1046-1049). Both belong to checks this plan classifies as
@@ -205,8 +206,8 @@ Five checks reach the branch-rules endpoint: `MergeQueueConfig`
 `BypassActorIdentity` once its environment is confirmed absent
 (588-589) and `MovingRefSourceProtection` (820), all four through
 `branch_rules()` (47-65), and a second copy of the same read in
-`merge_queue_is_serial()` (`ci_workflows.py:889-926` when surveyed; now `merge_queue.py`) for
-`merge-group-cancellation`. Each raises `ToolFailure` on the 403.
+`merge_queue_is_serial()` (`ci_workflows.py:889-926` when surveyed;
+now `merge_queue.py`) for `merge-group-cancellation`. Each raises `ToolFailure` on the 403.
 `GithubSecurity` raises one for the `null`
 (`github_config.py:233-236`). Of those, only `merge-queue-config` and
 `github-security` are generic under the classification below; the
