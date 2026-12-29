@@ -221,10 +221,6 @@
       "sha": "df7aea389e9120a7e2474dbab10e7a05b302c962",
       "date": "2026-10-05"
     },
-    "docs/audits/plan-audit-phase.md": {
-      "sha": "4baceaf6e795ab55e502a7524406cd97dbb7716c",
-      "date": "2026-12-29"
-    },
     "docs/audits/plan-history-in-source.md": {
       "sha": "3370f0b20bc11a943a7aaaf8601dad73e737f544",
       "date": "2026-12-01"
@@ -249,17 +245,9 @@
       "sha": "f4a5692ebc7df73e1408d526523d5b407ea851e4",
       "date": "2026-10-12"
     },
-    "docs/audits/plan-template.md": {
-      "sha": "113daf4c22bddfee6edde46c0a10ba86b6e89f4a",
-      "date": "2026-12-29"
-    },
     "docs/audits/pre-commit-node-version.md": {
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
-    },
-    "docs/audits/push-audit.md": {
-      "sha": "919fb04d5ce4be489751216ccec4bd4c353bfd15",
-      "date": "2026-12-29"
     },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
@@ -1096,10 +1084,6 @@
     "templates/shared-blocks/plan-planning-effort.md": {
       "sha": "1e7f1b0747ba292069e22f69a8a6b4a27c0518b1",
       "date": "2026-09-04"
-    },
-    "templates/shared-blocks/plan-push-audit-phase.md": {
-      "sha": "11c01396aa7057b4221baaa945016b23a487b98c",
-      "date": "2026-12-03"
     },
     "templates/shared-blocks/plan-references-in-code.md": {
       "sha": "9432aa8e0135fd334edb264232b45174b52f62d4",

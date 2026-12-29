@@ -665,10 +665,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/shared-blocks/plan-push-audit-phase.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/plan-phase-landing.md",
       "author": "mikal"
     },
@@ -1050,10 +1046,6 @@
     },
     {
       "path": "docs/audits/reusable-workflow-secrets.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/push-audit.md",
       "author": "mikal"
     },
     {
