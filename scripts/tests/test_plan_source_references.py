@@ -29,7 +29,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plan_references  # noqa: E402
-from tests.base import CheckTestCase, link_outside, oversize  # noqa: E402
+from tests.base import CheckTestCase, REPO_ROOT, link_outside, oversize, run_check  # noqa: E402
 
 
 def assert_found(case, result, location):
@@ -516,6 +516,16 @@ class PlanHistoryInSourceTest(CheckTestCase):
 
     def test_a_long_line_is_scanned_in_linear_time(self):
         assert_long_lines_are_linear(self, '# Added in phase 1. ', self.assert_fail)
+
+    def test_this_repository_passes(self):
+        """A missing marker fails here instead of filing an issue a week later.
+
+        CI's audit smoke run exercises this criterion but asserts no
+        verdict, and a suite made of plan-shaped fixtures passes with or
+        without its `audit-ok: phase-reference-file` marker.
+        """
+        result = run_check(plan_references.PlanHistoryInSource(), REPO_ROOT, name='development')
+        self.assertEqual('pass', result['status'], (result['details'], result.get('findings')))
 
 
 if __name__ == '__main__':

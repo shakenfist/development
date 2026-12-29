@@ -19,8 +19,7 @@ Run with: python3 scripts/tests/test_plans.py
 # audit-ok: phase-reference-file
 #
 # Likewise the phase numbers: they are in the status text of a
-# fixture index, which PlanIndex has to reject. Only the weekly
-# audit reads this marker, so removing it fails nothing here.
+# fixture index, which PlanIndex has to reject.
 
 import os
 import sys
