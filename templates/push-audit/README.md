@@ -18,6 +18,10 @@ and not here**: copy the block it names again.
 | `wave/PUSH-AUDIT.md` | Code that needs several reviewers | Mechanical checks, then four sub-agents |
 | `flat/PUSH-AUDIT.md` | Code one session can review | One session, section by section |
 | `docs/PUSH-AUDIT.md` | A repository whose product is its pages | As flat, with no test review or build |
+| `mechanical/python.md` | Python | Commands and greps to paste in |
+| `mechanical/rust.md` | Rust | The same |
+| `mechanical/docs.md` | Markdown, with the `docs` skeleton | The same |
+| `mechanical/patches.md` | Patches for upstream projects | The same |
 | `README.md` | -- | This file |
 
 ## Which one to pick
@@ -65,18 +69,13 @@ nothing to say. The one other placeholder is the branch name,
 3. Write *What a defect here breaks* before the rest, from what the
    repository does. It is the section that most needs its own words,
    and the other answers follow from it.
-4. Fill in the commands from `tox.ini`, `.pre-commit-config.yaml` and
-   the CI workflows, not from another runbook. Run each one. Two traps
-   are common. A `pre-commit` hook may already run the tests, or may
-   run neither them nor flake8. And a `tox` flake8 environment often
-   lints only the files in the last commit. Where the test extras
-   include flake8, this covers the whole package once the tests have
-   built their environment:
-
-   ```
-   tox exec -e py3 -- flake8 --max-line-length=120 <package>
-   ```
-
+4. Fill in the commands and greps of the mechanical checks. Start from
+   the file in `mechanical/` for the language, then correct it against
+   `tox.ini`, `.pre-commit-config.yaml`, the `Makefile` and the CI
+   workflows, not against another runbook. Run each one. A
+   `pre-commit` hook may already run the tests, or may run neither them
+   nor the linter. A lint wrapper often reads only the files in the last
+   commit.
 5. Fill in the rest. Where a question cannot apply, replace it with
    the one this repository does need, or delete it. Never delete a
    shared block: every repository carries the same ones.

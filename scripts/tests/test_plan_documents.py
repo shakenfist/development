@@ -74,8 +74,16 @@ def push_audit_runbooks(case):
     return ['PUSH-AUDIT.md'] + push_audit_skeletons(case)
 
 
+def push_audit_documents(case):
+    """Every document holding commands: the runbooks and the appendices."""
+    pattern = os.path.join('templates', 'push-audit', 'mechanical', '*.md')
+    appendices = sorted(glob.glob(pattern, root_dir=REPO_ROOT))
+    case.assertTrue(appendices, f'{pattern} matched no file')
+    return push_audit_runbooks(case) + appendices
+
+
 class PushAuditRunbookRangeTest(unittest.TestCase):
-    """The runbook and its skeletons state a range that is safe to run.
+    """The runbooks and appendices state a range that is safe to run.
 
     Against a stale local branch a range silently widens; against work
     that has already landed it is empty, and an empty diff reads as a
@@ -135,7 +143,7 @@ class PushAuditRunbookRangeTest(unittest.TestCase):
         ]
 
     def test_no_runbook_holds_an_unsafe_range(self):
-        for runbook in push_audit_runbooks(self):
+        for runbook in push_audit_documents(self):
             with self.subTest(runbook=runbook):
                 self.assertEqual(
                     [], self._hits(repo_text(runbook)),
@@ -193,6 +201,10 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
         'templates/push-audit/docs/PUSH-AUDIT.md': 6,
         'templates/push-audit/flat/PUSH-AUDIT.md': 4,
         'templates/push-audit/wave/PUSH-AUDIT.md': 4,
+        'templates/push-audit/mechanical/docs.md': 4,
+        'templates/push-audit/mechanical/patches.md': 12,
+        'templates/push-audit/mechanical/python.md': 6,
+        'templates/push-audit/mechanical/rust.md': 7,
     }
 
     def _commands(self, runbook):
@@ -252,7 +264,7 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
         # would produce.
         self.assertEqual(
             self.COMMAND_COUNTS,
-            {runbook: len(self._commands(runbook)) for runbook in push_audit_runbooks(self)})
+            {runbook: len(self._commands(runbook)) for runbook in push_audit_documents(self)})
 
     def test_every_command_tokenises_to_a_git_invocation(self):
         """Nothing was truncated into something that is not a command.
@@ -272,7 +284,7 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
         exactly what a line continuation lost mid-command leaves
         behind -- which is the defect this class was written for.
         """
-        for runbook in push_audit_runbooks(self):
+        for runbook in push_audit_documents(self):
             for lineno, tokens in self._commands(runbook):
                 with self.subTest(runbook=runbook, line=lineno):
                     self.assertEqual('git', tokens[0], tokens)
@@ -282,7 +294,7 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
                         f'ends on the pathspec separator, so the command lost its tail: {tokens}')
 
     def test_no_option_follows_the_pathspec_separator(self):
-        for runbook in push_audit_runbooks(self):
+        for runbook in push_audit_documents(self):
             offenders = []
             for lineno, tokens in self._commands(runbook):
                 if '--' not in tokens:

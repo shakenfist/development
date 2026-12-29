@@ -109,7 +109,8 @@ the ones above. Cover lines over the length limit, stray debug
 output, new lint suppressions and `audit-ok:` markers, new
 dependencies, touched source files over 800 lines, and plan phase,
 step or decision numbers in code. Try each on a line it should match
-before trusting it to find nothing.]]
+before trusting it to find nothing. shakenfist/development's
+templates/push-audit/mechanical/ has a starting set for each language.]]
 ```
 
 **Exit condition.** Wave 1 passes when both of these hold:

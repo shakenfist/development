@@ -95,7 +95,9 @@ git diff "${AUDIT_RANGE:-origin/<default-branch>...HEAD}" -- ':!PUSH-AUDIT.md' |
 [[FILL IN: greps for this repository's own writing rules that its
 linter does not enforce, written like the ones above. Try each on a
 line it should match before trusting it to find nothing. Delete this
-if there are none.]]
+if there are none. shakenfist/development's
+templates/push-audit/mechanical/docs.md has a starting set of these
+and of the commands above.]]
 ```
 
 **Exit condition.** These checks pass when both of these hold:
