@@ -26,10 +26,11 @@
 49 33 scripts/audit/checks/github_config.py
 48 24 scripts/audit/checks/llm_docs.py
 22 22 scripts/audit/checks/mermaid_lint.py
-37 21 scripts/audit/checks/plans.py
+16 16 scripts/audit/checks/required_blocks.py
 35 19 scripts/audit/checks/runners.py
 70 29 scripts/audit/files.py
 45 45 scripts/audit/repo.py
+21 21 scripts/audit/text/plan_phases.py
 18 18 scripts/audit_snapshot.py
 37 21 scripts/commit-audit-docs.sh
 18 18 scripts/tests/test_audit_seams.py

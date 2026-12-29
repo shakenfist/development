@@ -43,16 +43,17 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import contribution, plan_blocks, plans  # noqa: E402
+from audit import plan_files  # noqa: E402
+from audit.checks import contribution, plan_blocks, plan_references, required_blocks  # noqa: E402
 from audit.repo import Repo  # noqa: E402
-from audit.text import shared_blocks  # noqa: E402
+from audit.text import plan_index, shared_blocks  # noqa: E402
 from tests.base import REPO_ROOT, FixtureRepo, repo_text  # noqa: E402
 
 
 MERGE_PROCESS_BLOCKS = contribution.MERGE_PROCESS_BLOCKS
-PLAN_STATUSES = plans.PLAN_STATUSES
-PLAN_TEMPLATE_BLOCKS = plans.PLAN_TEMPLATE_BLOCKS
-PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
+PLAN_STATUSES = plan_index.PLAN_STATUSES
+PLAN_TEMPLATE_BLOCKS = required_blocks.PLAN_TEMPLATE_BLOCKS
+PUSH_AUDIT_BLOCKS = required_blocks.PUSH_AUDIT_BLOCKS
 SHARED_BLOCKS_DIR = shared_blocks.SHARED_BLOCKS_DIR
 # A digit is required so that words spelt from a-f ('defaced') do not match.
 COMMIT_SHA_RE = re.compile(r'\b(?=[0-9a-f]{7,}\b)[0-9a-f]*[0-9][0-9a-f]*\b')
@@ -288,7 +289,7 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
             capture_output=True, text=True)
         self.assertEqual('', result.stderr)
         for shape in shapes:
-            expected = bool(plans.PLAN_HISTORY_RE.search(shape))
+            expected = bool(plan_references.PLAN_HISTORY_RE.search(shape))
             found = f'# {shape} here' in result.stdout
             self.assertEqual(expected, found, shape)
         self.assertNotIn('# step 3 here', result.stdout)
@@ -1046,7 +1047,7 @@ class PushAuditPhaseBlockTest(unittest.TestCase):
         start = anchored(self, flat, self.CARVE_OUT_START, 'the block')
         end = anchored(self, flat, self.CARVE_OUT_END, 'the block', start)
         carve_out = flat[start:end]
-        for status in plans.PLAN_TERMINAL_STATUSES:
+        for status in plan_index.PLAN_TERMINAL_STATUSES:
             with self.subTest(status=status):
                 self.assertIn(f'`{status}`', carve_out)
 
@@ -1131,16 +1132,16 @@ class PlanRunbookParagraphTest(unittest.TestCase):
     def test_every_live_plan_with_the_block_carries_the_paragraph(self):
         # Keyed on the block: a plan with no phases carries neither.
         repo = Repo(REPO_ROOT, 'development')
-        plans_dir = repo.join(os.path.dirname(plans.PLAN_INDEX_PATH))
-        paths = plans.plan_file_paths(plans_dir)
+        plans_dir = repo.join(os.path.dirname(plan_index.PLAN_INDEX_PATH))
+        paths = plan_files.plan_file_paths(plans_dir)
         examined = []
         missing = []
-        for name, target, status in plans.plan_index_entries(repo_text(plans.PLAN_INDEX_PATH)):
+        for name, target, status in plan_index.plan_index_entries(repo_text(plan_index.PLAN_INDEX_PATH)):
             # No status is not a live status: counting it would let an
             # index whose Status column stopped parsing pass.
-            if status is None or plans.plan_status_is_terminal(status):
+            if status is None or plan_index.plan_status_is_terminal(status):
                 continue
-            path = plans.plan_index_target_path(repo, plans_dir, target, name, paths)
+            path = plan_files.plan_index_target_path(repo, plans_dir, target, name, paths)
             if path is None:
                 continue
             content = repo_text(repo.relative(path))
@@ -1152,7 +1153,7 @@ class PlanRunbookParagraphTest(unittest.TestCase):
                     missing.append(name)
         self.assertTrue(
             examined,
-            f'no live plan with a plan-push-audit-phase block was found through {plans.PLAN_INDEX_PATH}; '
+            f'no live plan with a plan-push-audit-phase block was found through {plan_index.PLAN_INDEX_PATH}; '
             'do its statuses still parse?')
         self.assertEqual(
             [], missing,

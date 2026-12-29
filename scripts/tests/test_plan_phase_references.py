@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the PlanPhaseReferences check in audit/checks/plans.py.
+"""Tests for the PlanPhaseReferences check in audit/checks/plan_references.py.
 
 Run with: python3 scripts/tests/test_plan_phase_references.py
 """
@@ -24,12 +24,12 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import plan_references  # noqa: E402
 from tests.base import CheckTestCase  # noqa: E402
 
 
 class PlanPhaseReferencesTest(CheckTestCase):
-    check_class = plans.PlanPhaseReferences
+    check_class = plan_references.PlanPhaseReferences
 
     def _check(self, files, props=None):
         """files maps repo-relative paths to content.

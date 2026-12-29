@@ -22,7 +22,7 @@ import os
 import re
 
 from audit.check import Check
-from audit.checks.plans import unreadable_file_detail
+from audit.files import unreadable_file_detail
 from audit.text.markdown import (
     iter_fenced_blocks, iter_lines_outside_fences, iter_markdown_table_rows,
     markdown_heading,

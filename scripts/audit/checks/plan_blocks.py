@@ -19,21 +19,20 @@ bodies would report a plan for doing what the block asks; and binding
 terminal plans would turn every version bump into a sweep across every
 plan every repository has ever closed.
 
-It is a module of its own, not part of `plans`, because
-`scripts/audit/checks/plans.py` sits on its source-size-ratchet
-baseline and this criterion's tests would have to go somewhere else
-from the criterion itself.
+It is a module of its own, apart from `required_blocks.py`, because the
+question differs: that one asks whether a document carries a fixed list
+of blocks, and this one asks whether whatever a plan carries is current.
 """
 
 import os
 
 from audit.check import Check
-from audit.checks.plans import (
-    PLAN_INDEX_MAX_SHOWN, PLAN_INDEX_PATH, PLAN_TERMINAL_STATUSES,
-    plan_file_paths, plan_index_entries, plan_index_target_path,
-    plan_index_unreadable_detail,
-)
+from audit.plan_files import plan_file_paths, plan_index_target_path, plan_index_unreadable_detail
 from audit.text.markdown import iter_lines_outside_fences
+from audit.text.plan_index import (
+    PLAN_INDEX_MAX_SHOWN, PLAN_INDEX_PATH, PLAN_TERMINAL_STATUSES,
+    plan_index_entries,
+)
 from audit.text.shared_blocks import (
     SHARED_BLOCK_BEGIN_RE, copy_hint, load_canonical_block,
 )

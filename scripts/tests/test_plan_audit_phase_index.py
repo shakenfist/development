@@ -2,8 +2,8 @@
 
 """Tests for how PlanAuditPhase reads the plan index.
 
-The check is in audit/checks/plans.py. Its verdicts are tested in
-test_plan_audit_phase.py.
+The check is in audit/checks/plan_audit_phase.py. Its verdicts are tested
+in test_plan_audit_phase.py.
 
 Run with: python3 scripts/tests/test_plan_audit_phase_index.py
 """
@@ -21,7 +21,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import plan_audit_phase  # noqa: E402
 from tests.plan_audit_phase_fixtures import PlanAuditPhaseTestCase  # noqa: E402
 
 
@@ -31,7 +31,7 @@ class PlanAuditPhaseIndexTest(PlanAuditPhaseTestCase):
     And what it says each one's status is.
     """
 
-    check_class = plans.PlanAuditPhase
+    check_class = plan_audit_phase.PlanAuditPhase
 
     def test_a_plan_linked_by_absolute_url_is_not_judged(self):
         """An index row pointing at another repository's plan.

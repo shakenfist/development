@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the PushAudit check in audit/checks/plans.py.
+"""Tests for the PushAudit check in audit/checks/required_blocks.py.
 
 Run with: python3 scripts/tests/test_push_audit.py
 """
@@ -11,14 +11,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import required_blocks  # noqa: E402
 from tests.base import REPO_ROOT, CheckTestCase, link_outside, oversize, repo_text  # noqa: E402
 
-PUSH_AUDIT_BLOCKS = plans.PUSH_AUDIT_BLOCKS
+PUSH_AUDIT_BLOCKS = required_blocks.PUSH_AUDIT_BLOCKS
 
 
 class PushAuditTest(CheckTestCase):
-    check_class = plans.PushAudit
+    check_class = required_blocks.PushAudit
 
     def setUp(self):
         super().setUp()

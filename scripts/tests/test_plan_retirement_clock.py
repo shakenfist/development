@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Tests for the PlanRetirement check's clock, in audit/checks/plans.py.
+"""Tests for the PlanRetirement check's clock, in audit/checks/plan_retirement.py.
 
 The rows it reads are tested in test_plan_retirement.py.
 
@@ -21,7 +21,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import plans  # noqa: E402
+from audit.checks import plan_retirement  # noqa: E402
 from audit.repo import READ_MAX_BYTES  # noqa: E402
 from tests.base import FixtureRepo, repo_text  # noqa: E402
 from tests.plan_retirement_fixtures import PlanRetirementTestCase  # noqa: E402
@@ -36,7 +36,7 @@ class PlanRetirementClockTest(PlanRetirementTestCase):
     clock.
     """
 
-    check_class = plans.PlanRetirement
+    check_class = plan_retirement.PlanRetirement
 
     def unreadable_revision(self, ref='HEAD'):
         """Delete the blob holding the index at `ref`, keeping its tree.
@@ -359,10 +359,10 @@ class PlanRetirementClockTest(PlanRetirementTestCase):
             (300, self.index(self.row('PLAN-a.md', 'In progress'))),
             (120, self.index(self.row('PLAN-a.md', 'Complete'))),
         ])
-        original = plans.PLAN_RETIREMENT_WALK_BUDGET
-        plans.PLAN_RETIREMENT_WALK_BUDGET = 0
+        original = plan_retirement.PLAN_RETIREMENT_WALK_BUDGET
+        plan_retirement.PLAN_RETIREMENT_WALK_BUDGET = 0
         self.addCleanup(
-            setattr, plans, 'PLAN_RETIREMENT_WALK_BUDGET', original)
+            setattr, plan_retirement, 'PLAN_RETIREMENT_WALK_BUDGET', original)
         failure = self.assert_tool_failure(
             self.check, 'did not finish within 0 seconds')
         self.assertIn('after 0 revision(s)', str(failure))
@@ -399,10 +399,10 @@ class PlanRetirementClockTest(PlanRetirementTestCase):
             (300, self.index(self.row('PLAN-a.md', 'In progress'))),
             (120, self.index(self.row('PLAN-a.md', 'Complete'))),
         ])
-        original = plans.PLAN_RETIREMENT_SHOW_TIMEOUT
-        plans.PLAN_RETIREMENT_SHOW_TIMEOUT = 0
+        original = plan_retirement.PLAN_RETIREMENT_SHOW_TIMEOUT
+        plan_retirement.PLAN_RETIREMENT_SHOW_TIMEOUT = 0
         self.addCleanup(
-            setattr, plans, 'PLAN_RETIREMENT_SHOW_TIMEOUT', original)
+            setattr, plan_retirement, 'PLAN_RETIREMENT_SHOW_TIMEOUT', original)
         failure = self.assert_tool_failure(self.check, 'git show timed out')
         self.assertTrue(failure.transient)
 
@@ -498,7 +498,7 @@ class PlanRetirementClockTest(PlanRetirementTestCase):
         # losing every other criterion's verdict, and the page a
         # reader checks a finding against has to carry the same
         # number the code applies.
-        self.assertEqual(plans.PLAN_RETIREMENT_WALK_BUDGET, 300)
+        self.assertEqual(plan_retirement.PLAN_RETIREMENT_WALK_BUDGET, 300)
         self.assertIn(
             'five-minute',
             repo_text('docs', 'audits', 'plan-retirement.md'))
@@ -507,7 +507,7 @@ class PlanRetirementClockTest(PlanRetirementTestCase):
         # The page people read to decide whether a finding is right has
         # to carry the number the code applies.
         spec = repo_text('docs', 'audits', 'plan-retirement.md')
-        self.assertIn(f'{plans.RETIREMENT_AGE_DAYS} days', spec)
+        self.assertIn(f'{plan_retirement.RETIREMENT_AGE_DAYS} days', spec)
         self.assertIn('retire-plans', spec)
 
 

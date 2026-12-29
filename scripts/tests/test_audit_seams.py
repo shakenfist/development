@@ -373,7 +373,7 @@ class DeclaredReadsAreGuardedTest(unittest.TestCase):
     #: presence before them, so "no such file" is the honest reading
     #: of a `None` and there is no second question to disagree with.
     #:
-    #: The two reads of the plan index -- plans.py's and
+    #: The two reads of the plan index -- plan_audit_phase.py's and
     #: plan_blocks.py's -- are the second, and it is not that: both
     #: criteria gate on the index. They are honest because
     #: `plan_index_unreadable_detail(repo)` above each has already
@@ -385,8 +385,8 @@ class DeclaredReadsAreGuardedTest(unittest.TestCase):
     #: link out of the clone.
     ALLOWED = {
         ('docs_content.py', "'README.md'"),
+        ('plan_audit_phase.py', 'PLAN_INDEX_PATH'),
         ('plan_blocks.py', 'PLAN_INDEX_PATH'),
-        ('plans.py', 'PLAN_INDEX_PATH'),
     }
 
     @staticmethod

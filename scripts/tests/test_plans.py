@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
-"""Tests for the plan index and its subject column in audit/checks/plans.py.
+"""Tests for the PlanIndex check in audit/checks/plans.py, and for the
+subject column readers in audit/text/plan_index.py.
 
-The other checks in audit/checks/plans.py have suites of their own,
-named for the check; the plan-index suite kept the family name.
+The other plan criteria, now modules of their own, have suites named for
+the check; the plan-index suite kept the family name.
 
 Run with: python3 scripts/tests/test_plans.py
 """
@@ -22,6 +23,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import plans  # noqa: E402
+from audit.text import plan_index  # noqa: E402
 from tests.base import CheckTestCase, FixtureRepo  # noqa: E402
 
 
@@ -407,7 +409,7 @@ class PlanIndexTest(CheckTestCase):
              ('PLAN-angle.md', 'PLAN-angle.md', 'Complete'),
              ('PLAN-both.md', 'PLAN-both.md', 'Complete'),
              ('PLAN-sub.md', 'completed/PLAN-sub.md', 'Complete')],
-            plans.plan_index_entries(index))
+            plan_index.plan_index_entries(index))
 
     def test_more_than_the_shown_limit_is_summarised(self):
         names = [f'PLAN-{letter}.md' for letter in 'abcdefg']
@@ -459,7 +461,7 @@ class PlanSubjectColumnTest(unittest.TestCase):
     """
 
     def column(self, *headings):
-        return plans.plan_subject_column(list(headings))
+        return plan_index.plan_subject_column(list(headings))
 
     def test_a_plan_column_is_the_subject(self):
         self.assertEqual(1, self.column('date', 'plan', 'intent', 'status'))
@@ -501,7 +503,7 @@ class PlanSubjectIsContainedTest(unittest.TestCase):
     """
 
     def contained(self, target):
-        return plans.plan_subject_is_contained(target)
+        return plan_index.plan_subject_is_contained(target)
 
     def test_a_sibling_of_the_index_is_contained(self):
         self.assertTrue(self.contained('PLAN-a.md'))
