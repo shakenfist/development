@@ -33,6 +33,7 @@ Run with: python3 scripts/tests/test_plan_documents.py
 #
 # Likewise the phase, decision and step numbers.
 
+import glob
 import os
 import re
 import shlex
@@ -297,12 +298,16 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
 
 
 class EmbeddedSharedBlocksTest(unittest.TestCase):
-    """This repository's own copies of the blocks match the canonical ones.
+    """The copies of the blocks held here match the canonical ones.
 
-    The `push-audit` and `plan-template` criteria compare them, but CI's
-    audit smoke run does not assert verdicts, so without this a block
-    bumped and not re-embedded passes its pull request (#518).
+    The `push-audit` and `plan-template` criteria compare this
+    repository's own two documents, but CI's audit smoke run does not
+    assert verdicts, so without this a block bumped and not re-embedded
+    passes its pull request (#518). No criterion reads the skeletons, so
+    nothing else notices one handing a stale block to an adopter.
     """
+
+    SKELETONS = os.path.join('templates', 'push-audit', '*', 'PUSH-AUDIT.md')
 
     def _assert_current(self, document, required):
         problems = shared_blocks.validate_shared_blocks(
@@ -311,6 +316,13 @@ class EmbeddedSharedBlocksTest(unittest.TestCase):
 
     def test_push_audit_blocks_are_current(self):
         self._assert_current('PUSH-AUDIT.md', PUSH_AUDIT_BLOCKS)
+
+    def test_push_audit_skeleton_blocks_are_current(self):
+        skeletons = sorted(glob.glob(self.SKELETONS, root_dir=REPO_ROOT))
+        self.assertTrue(skeletons, f'{self.SKELETONS} matched no file')
+        for skeleton in skeletons:
+            with self.subTest(skeleton=skeleton):
+                self._assert_current(skeleton, PUSH_AUDIT_BLOCKS)
 
     def test_plan_template_blocks_are_current(self):
         self._assert_current('PLAN-TEMPLATE.md', PLAN_TEMPLATE_BLOCKS)
