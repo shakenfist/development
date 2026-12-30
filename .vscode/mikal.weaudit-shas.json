@@ -581,9 +581,29 @@
       "sha": "531d26fbe639291831bc7dff3a4959a702b09fe8",
       "date": "2026-09-04"
     },
+    "scripts/tests/base.py": {
+      "sha": "3898c6b89785a5134796f2d6c5b0c28a40b6f8e2",
+      "date": "2026-12-31"
+    },
+    "scripts/tests/ci_review_fixtures.py": {
+      "sha": "32ddb58a033baf47829ca1b2ee29125415977c36",
+      "date": "2026-12-31"
+    },
     "scripts/tests/fake_issues.py": {
       "sha": "10460b6ae248872a437175ef41c04844a8d319a3",
       "date": "2026-10-18"
+    },
+    "scripts/tests/fork_lane_fixtures.py": {
+      "sha": "5557dceaac0ba2760bbfc5bc14e3564f35521f66",
+      "date": "2026-12-31"
+    },
+    "scripts/tests/fuzz_nightly_fixtures.py": {
+      "sha": "ac7e9f1aeb5129147d686f08add39ca63a2089c4",
+      "date": "2026-12-31"
+    },
+    "scripts/tests/plan_audit_phase_fixtures.py": {
+      "sha": "3d4100ebb1a3020f4e857d56d2828db606ee32d9",
+      "date": "2026-12-31"
     },
     "scripts/tests/test_action_pinning.py": {
       "sha": "7dbfa3885a530370bddda651ceab8140c6a87b5b",
@@ -792,6 +812,10 @@
     "scripts/tests/test_templates.py": {
       "sha": "52546e24ab0344add47790a1bf6d40c3b1fbea2f",
       "date": "2026-12-29"
+    },
+    "scripts/tests/test_workflows.py": {
+      "sha": "eb8e5b0fbfec98b86f144e9aba8377235178fb91",
+      "date": "2026-12-31"
     },
     "templates/ci-review-automation/README.md": {
       "sha": "404eef008afd387979da1ca4f85f7fc5c7671d32",
