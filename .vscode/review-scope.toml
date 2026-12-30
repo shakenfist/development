@@ -125,8 +125,9 @@ exclude = [
     # corrected reason among well over a hundred would invalidate a
     # whole-file mark. It is about other repositories' workflows at a
     # pinned commit, so reading it here cannot verify it;
-    # `fork-lane-survey.py --check` against prepared clones can. The
-    # corrections are reviewed as diffs in their pull requests, and each
-    # repository's own .github/fork-exposure.json is the authority.
+    # `fork-lane-survey.py --check` against prepared clones reconciles
+    # the job set, not the reasons. The corrections are reviewed as
+    # diffs in their pull requests, and each repository's own
+    # .github/fork-exposure.json is the authority.
     'tools/fork-lane-verdicts.json',
 ]
