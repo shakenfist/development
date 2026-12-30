@@ -15,8 +15,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.checks import audit_range  # noqa: E402
+from audit.checks import audit_range, release_rust  # noqa: E402
 from audit.repo import READ_MAX_BYTES  # noqa: E402
+from audit.text.workflows import strip_trailing_comment  # noqa: E402
 from tests.base import CheckTestCase, repo_file  # noqa: E402
 
 
@@ -179,6 +180,19 @@ class AuditRangeTemplateCheckTest(CheckTestCase):
         self.fresh_fixture()
         self.write_bytes(RESOLVER, template(RESOLVER))
         self.assert_tool_failure(self.check)
+
+
+class TemplateTagCommandTest(unittest.TestCase):
+    def test_no_template_script_runs_a_tag_command(self):
+        # shakenfist/development has no Cargo.toml, so the release-process audit never measures these files
+        # here; an adopting Rust repository would, and cannot edit its byte-identical copy.
+        for destination in INSTALLED:
+            text = template(destination).decode()
+            for number, line in enumerate(text.splitlines(), 1):
+                self.assertIsNone(
+                    release_rust.GIT_TAG_RE.search(strip_trailing_comment(line)),
+                    f'{destination}:{number} runs a git tag command, which release-process invariant 15 '
+                    'flags in an adopting Rust repository')
 
 
 if __name__ == '__main__':

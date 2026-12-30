@@ -36,7 +36,7 @@ the tests.
 ## Adopting it
 
 1. Copy both scripts to `tools/audit/`, and keep them executable.
-   They need bash 4.4 and git, and `timeout` from coreutils.
+   They need bash 4.4, git, GNU coreutils and sed.
 2. Source the resolver from each audit script and resolve before the
    first check, so that a mistyped range costs seconds and not a
    build. Test only for failure, and exit with a status of the
