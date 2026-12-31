@@ -1131,14 +1131,23 @@ def full_marks(state):
     return set(e['path'] for e in audited if isinstance(e, dict) and isinstance(e.get('path'), str))
 
 
-def source_revision(source):
-    """Return the revision of the source whose history import walks.
+def source_revision(source, ref=None):
+    """Return the revision of the source whose history import walks, or None if ref is not in it.
+
+    ref is import's --source-ref: a reviewer's own unmerged review
+    branch, so that a session spanning repositories need not wait for
+    it to merge. What a rebase then discards, a later import from
+    origin/main replaces or removes as unsupported.
 
     SOURCE_BRANCH_REF when the source has it, as every clone of
     shakenfist/development does, CI's fresh one included. A source
     without it (a clone with no origin, say) falls back to HEAD and
     says so, since that is a branch nobody has vouched for.
     """
+    if ref is not None:
+        # --end-of-options: a ref is never to be read as a git option.
+        found = git('rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}', check=False, cwd=source)
+        return found.stdout.strip() if found.returncode == 0 else None
     if git('rev-parse', '--verify', '--quiet', SOURCE_BRANCH_REF + '^{commit}', check=False,
            cwd=source).returncode == 0:
         return SOURCE_BRANCH_REF
@@ -1408,7 +1417,10 @@ def cmd_import(args):
         print('review-import: WARNING: %s is a shallow clone, so reviews older than its history '
               'cannot be found; fetch its full history to import them' % SOURCE_ROOT, file=sys.stderr)
 
-    revision = source_revision(SOURCE_ROOT)
+    revision = source_revision(SOURCE_ROOT, args.source_ref)
+    if revision is None:
+        print('review-import: ERROR: %s has no commit %s' % (SOURCE_ROOT, args.source_ref), file=sys.stderr)
+        return 1
     blobs, attested = reviewed_blobs(SOURCE_ROOT, revision)
     include, exclude = load_scope()
     import_exclude = load_import_exclude()
@@ -1771,6 +1783,16 @@ def under_any(path, prefixes):
     return False
 
 
+def report_imported(paths, where):
+    """List the files an import covers, which weAudit shows without a tick, so nobody reads them again."""
+    if not paths:
+        return
+    print('review-next: %d file(s)%s already reviewed by import; VSCode shows no tick, but skip these:'
+          % (len(paths), where))
+    for path in paths:
+        print('review-next:   %s' % path)
+
+
 def cmd_next(args):
     include, exclude = load_scope()
     order = load_next_order(include)
@@ -1798,7 +1820,8 @@ def cmd_next(args):
         reviewed.update(audited)
     # An imported review is a review: the file is not offered.
     imports, _, _ = load_imports()
-    reviewed.update(imports.get('files', {}))
+    report_imported(sorted(set(candidates) & set(imports['files']) - reviewed), where)
+    reviewed.update(imports['files'])
     pool = [p for p in candidates if p not in reviewed]
     if not pool:
         print('review-next: every in-scope file%s is reviewed. Well done!' % where)
@@ -1829,6 +1852,9 @@ def main():
         'import', help='mark files reviewed whose content was reviewed in %s' % SOURCE_REPO)
     p_import.add_argument('--no-verify', action='store_true',
                           help='do not verify source commit signatures with gitsign')
+    p_import.add_argument('--source-ref', metavar='REF',
+                          help='import from this ref of the source clone, such as an unmerged review branch, '
+                               'rather than origin/main; signatures are still verified')
     sub.add_parser('regen', help='regenerate REVIEWS.md')
     p_next = sub.add_parser('next', help='pick an unreviewed in-scope file (random, or in scope order)')
     p_next.add_argument('--no-open', action='store_true', help='print the path only, do not open VSCode')

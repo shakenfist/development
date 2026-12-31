@@ -1847,6 +1847,63 @@ class ImportTest(unittest.TestCase):
         self.assertNotIn(unmerged, [c['argv'][-1] for c in self.gitsign_calls()])
         self.assertNotIn('WARNING', p.stderr)
 
+    def unmerged_review_of_b(self):
+        """Review a.py on origin/main and b.py on an unmerged branch; return the branch's commit."""
+        self.review_a()
+        self.git(self.source, 'checkout', '-b', 'reviews')
+        self.swrite('templates/b.py', 'b = 2\n')
+        commit = self.source_review({'templates/a.py': '2026-01-02', 'templates/b.py': '2026-01-03'},
+                                    publish=False)
+        self.git(self.source, 'checkout', 'main')
+        return commit
+
+    def test_source_ref_imports_from_an_unmerged_branch_and_still_verifies(self):
+        commit = self.unmerged_review_of_b()
+        p = self.run_import('--source-ref', 'reviews')
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(sorted(self.imported()), ['src/a.py', 'src/b.py'])
+        self.assertEqual(self.imported()['src/b.py']['imported']['commit'], commit)
+        self.assertTrue(self.imported()['src/b.py']['imported']['verified'])
+        self.assertIn(commit, [c['argv'][-1] for c in self.gitsign_calls()])
+
+    def test_a_source_ref_import_is_kept_once_its_branch_merges(self):
+        self.unmerged_review_of_b()
+        self.run_import('--source-ref', 'reviews')
+        self.tcommit('import')
+        before = self.imports()
+        self.git(self.source, 'merge', '--no-ff', '-m', 'merge', 'reviews')
+        self.publish()
+        p = self.run_import()
+        self.assertEqual(self.imports(), before)
+        self.assertNotIn('WARNING', p.stderr)
+
+    def test_a_source_ref_import_is_removed_by_a_later_import_if_its_branch_never_merged(self):
+        self.unmerged_review_of_b()
+        self.run_import('--source-ref', 'reviews')
+        self.tcommit('import')
+        p = self.run_import()
+        self.assertEqual(sorted(self.imported()), ['src/a.py'])
+        self.assertIn('removed import of src/b.py', p.stderr)
+
+    def test_source_ref_keeps_imports_its_own_history_does_not_hold(self):
+        """A review branch cut before origin/main moved cannot judge what main has gained since."""
+        self.git(self.source, 'branch', 'reviews')
+        self.review_a()
+        self.run_import()
+        self.tcommit('import')
+        p = self.run_import('--source-ref', 'reviews')
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(sorted(self.imported()), ['src/a.py'])
+        self.assertIn('kept 1 import(s)', p.stderr)
+
+    def test_an_unknown_source_ref_is_an_error_that_writes_nothing(self):
+        self.review_a()
+        for ref in ('no-such-branch', '--all'):
+            p = self.run_import('--source-ref=%s' % ref)
+            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+            self.assertIn('has no commit %s' % ref, p.stderr)
+            self.assertIsNone(self.imports())
+
     def test_a_source_without_origin_main_falls_back_to_head_and_says_so(self):
         self.review_a()
         self.git(self.source, 'update-ref', '-d', 'refs/remotes/origin/main')
@@ -2307,6 +2364,22 @@ class ImportTest(unittest.TestCase):
         p = self.run_tool('next', '--no-open')
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn('every in-scope file is reviewed', p.stdout)
+
+    def test_next_lists_imported_files_weaudit_shows_without_a_tick(self):
+        self.review_a()
+        self.run_import()
+        p = self.run_tool('next', '--no-open')
+        self.assertIn('1 file(s) already reviewed by import', p.stdout)
+        self.assertIn('review-next:   src/a.py\n', p.stdout)
+        self.assertIn('review-next: src/b.py (1 in-scope files awaiting review)', p.stdout)
+        self.assertNotIn('by import', self.run_tool('next', '--no-open', 'src/b.py').stdout)
+
+    def test_next_does_not_list_an_import_that_also_has_a_native_mark(self):
+        self.review_a()
+        self.run_import()
+        self.target_review(['src/a.py'])
+        self.assertIn('src/a.py', self.imported())
+        self.assertNotIn('by import', self.run_tool('next', '--no-open').stdout)
 
     def test_reviews_md_gives_an_import_a_row_with_its_source(self):
         commit = self.review_a()
