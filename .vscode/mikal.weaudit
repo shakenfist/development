@@ -613,10 +613,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/mermaid-lint/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/mermaid-lint/mermaid-lint.yml",
       "author": "mikal"
     },
@@ -626,18 +622,6 @@
     },
     {
       "path": "scripts/tests/test_ci_prune_reviews.py",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint/mermaid-lint.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/mermaid-lint.sh",
       "author": "mikal"
     },
     {
@@ -758,18 +742,6 @@
     },
     {
       "path": "templates/issue-fix",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/audit/checks/mermaid_lint.py",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/mermaid-lint-ci.md",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_mermaid_lint.py",
       "author": "mikal"
     },
     {
@@ -1170,6 +1142,502 @@
     },
     {
       "path": "tools/source-size-ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/audit-range-template.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/mach33labs-links.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/merge-process.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/moving-ref-source-protection.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-audit-phase.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-shared-blocks.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-template.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/push-audit.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/reading-guide.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/review-coverage.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/source-size-ratchet.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/third-party-action-pinning.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/ci-review-automation.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/consistency-audits.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/templates.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_workflows.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/base.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/ci_review_fixtures.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/fork_lane_fixtures.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/fuzz_nightly_fixtures.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/plan_audit_phase_fixtures.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/action_pinning.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/audit_range.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/ci_lane_filters.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/ci_review_automation.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/ci_workflows.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/contribution.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/fork_lanes.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/fuzz_nightly.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/mach33labs_links.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/merge_queue.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/plan_audit_phase.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/plan_blocks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/plan_references.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/plan_retirement.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/plans.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/required_blocks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/source_size.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/text/fork_jobs.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/text/plan_index.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/text/plan_phases.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/files.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/plan_files.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/repo.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/plan_retirement_fixtures.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_audit_range_template.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_audit_range.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_audit_seams.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_lane_filters.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_review_automation.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_review_fork_gate.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_workflow_guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_ci_workflows.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_fork_guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_fork_inventory.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_fuzz_nightly_reporter.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_fuzz_nightly.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_hooks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_mach33labs_links.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_merge_queue.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_metadata.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_audit_phase_headings.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_audit_phase_index.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_audit_phase.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_blocks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_documents.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_phase_references.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_retirement_clock.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_retirement.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_source_references.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_template.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plans.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_pre_commit_node_version.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_pre_commit.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_push_audit_appendices.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_push_audit.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/audit-range/test-audit-range.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "renovate-fleet.json",
+      "author": "mikal"
+    },
+    {
+      "path": "README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "PLAN-TEMPLATE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/wave/PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/wave",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/review-tracking/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/review-tracking",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/docs/PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/docs",
+      "author": "mikal"
+    },
+    {
+      "path": "AGENTS.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical/python.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/audit-range-rule.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical/rust.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/standards-alignment/SKILL.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/standards-alignment",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/merge-process/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/merge-process",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/audit-range/audit-range.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical/docs.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/merge-process-injection-brief.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/flat/PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/flat",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical/patches.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit",
+      "author": "mikal"
+    },
+    {
+      "path": "PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/audit-range/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/audit-range",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/plan-push-audit-phase.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/code-review-tracking.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_mermaid_lint.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/mermaid-lint.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint/mermaid-lint.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/mermaid-lint-ci.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/mermaid_lint.py",
       "author": "mikal"
     }
   ],
