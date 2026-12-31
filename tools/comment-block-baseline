@@ -42,7 +42,7 @@
 130 87 templates/issue-fix/issue-fix.yml
 49 49 templates/issue-fix/measure-change-size.sh
 31 31 templates/issue-fix/neutralise-pr-body.sh
-29 29 templates/mermaid-lint/mermaid-lint.sh
+28 28 templates/mermaid-lint/mermaid-lint.sh
 72 38 templates/mermaid-lint/mermaid-lint.yml
 16 16 templates/pin-indirect-dependencies/pin-indirect-dependencies-apt.sh
 77 77 templates/pin-indirect-dependencies/pin-indirect-dependencies.sh
@@ -58,5 +58,5 @@
 35 35 templates/review-tracking/review-tracking.sh
 23 23 tools/audit-snapshot.sh
 70 39 tools/ci-prune-reviews.sh
-29 29 tools/mermaid-lint.sh
+28 28 tools/mermaid-lint.sh
 27 27 tools/review-tracking.sh

@@ -652,9 +652,13 @@ class MermaidLintWrapperTest(unittest.TestCase):
         os.chmod(path, 0o755 if executable else 0o644)
         return path
 
-    def _run(self, args=(), cwd=None, actions=None):
+    def _run(self, args=(), cwd=None, actions=None, home=True):
+        """Run the wrapper; home=False unsets HOME rather than faking it."""
         environ = dict(os.environ)
-        environ['HOME'] = self.home
+        if home:
+            environ['HOME'] = self.home
+        else:
+            environ.pop('HOME', None)
         environ.pop('SHAKENFIST_ACTIONS', None)
         if actions is not None:
             environ['SHAKENFIST_ACTIONS'] = actions
@@ -737,6 +741,11 @@ class MermaidLintWrapperTest(unittest.TestCase):
         self.assertIn('Cannot find a shakenfist/actions clone',
                       result.stderr)
         self.assertIn('SHAKENFIST_ACTIONS', result.stderr)
+        # All three discovery locations are offered, not two: a
+        # developer whose clone is under the home directory was being
+        # told to make a second one beside the repository.
+        self.assertIn('src/shakenfist/actions under your home',
+                      result.stderr)
         self.assertIn(os.path.join(self.home, 'src', 'shakenfist', 'actions',
                                    'tools', 'mermaid-lint.sh'),
                       result.stderr)
@@ -750,6 +759,32 @@ class MermaidLintWrapperTest(unittest.TestCase):
             f.write('exit 3\n')
         result = self._run()
         self.assertEqual(result.returncode, 3, result.stdout)
+
+    def test_an_unset_home_is_not_searched_or_reported(self):
+        """An unset HOME must contribute no candidate at all.
+
+        Expanded bare it yields /src/shakenfist/actions, which is then
+        both searched and printed as a place the checker was looked
+        for, while the clone the developer really has under a home
+        directory the process could not read was never tried. A cron
+        entry, a container and a sudo without -H all arrive here.
+        """
+        self._clone(os.path.join(self.home, 'src', 'shakenfist', 'actions'),
+                    'home directory')
+        result = self._run(home=False)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        # The wrapper's own failure, not the shell's: under set -u an
+        # unguarded ${HOME} aborts with "unbound variable" instead,
+        # which is a different bug rather than this one fixed.
+        self.assertIn('Cannot find a shakenfist/actions clone',
+                      result.stderr)
+        self.assertNotIn('/src/shakenfist/actions', result.stderr)
+        self.assertNotIn('home directory', result.stdout)
+        # The candidates that do not depend on HOME are still
+        # searched, and reported as the wrapper builds them.
+        self.assertIn(os.path.join(self.repo, '..', 'actions', 'tools',
+                                   'mermaid-lint.sh'),
+                      result.stderr)
 
 
 if __name__ == '__main__':
