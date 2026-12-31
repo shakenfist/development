@@ -105,10 +105,6 @@
       "sha": "1eabbaf9c1f5fa4371a22fcc44ce1285240d6156",
       "date": "2026-12-31"
     },
-    "PUSH-AUDIT.md": {
-      "sha": "45139dfdc7463c628b06cf728a585064fc65e822",
-      "date": "2026-12-31"
-    },
     "README.md": {
       "sha": "a03845e4bc58acf806530040d04ef6de63f6e57c",
       "date": "2026-12-31"
@@ -261,10 +257,6 @@
       "sha": "bed975c02a5fd9f1ba75ba186a2d168a667ee106",
       "date": "2026-12-30"
     },
-    "docs/audits/plan-history-in-source.md": {
-      "sha": "3370f0b20bc11a943a7aaaf8601dad73e737f544",
-      "date": "2026-12-01"
-    },
     "docs/audits/plan-index.md": {
       "sha": "21ad42f59e6593023b27655bf0af980a94c86dd1",
       "date": "2026-12-03"
@@ -292,10 +284,6 @@
     "docs/audits/pre-commit-node-version.md": {
       "sha": "dd8d40d69bbe1195b9f85cb23c17c0b36db0cf62",
       "date": "2026-10-31"
-    },
-    "docs/audits/push-audit.md": {
-      "sha": "a2334231a4a618a9df8c6b65a5dfff89527c9342",
-      "date": "2026-12-30"
     },
     "docs/audits/pyproject-usage.md": {
       "sha": "e6a9bc8547e606b7ad4e0d3943766a6099e75c9a",
@@ -575,10 +563,6 @@
     },
     "scripts/audit/checks/plan_blocks.py": {
       "sha": "71c4b2c9f525ca774e586462f3aa14df39dea7fc",
-      "date": "2026-12-31"
-    },
-    "scripts/audit/checks/plan_references.py": {
-      "sha": "b899c8ef5a73381acfc71c405eee74331dcd5978",
       "date": "2026-12-31"
     },
     "scripts/audit/checks/plan_retirement.py": {
@@ -981,10 +965,6 @@
       "sha": "cc78e10caac051df12bd8431938bb827c1aef0c9",
       "date": "2026-12-31"
     },
-    "scripts/tests/test_plan_documents.py": {
-      "sha": "429c1ecf56a6e70299f6b7c7c2a1385311d54dc0",
-      "date": "2026-12-31"
-    },
     "scripts/tests/test_plan_phase_references.py": {
       "sha": "a7528cb8ded51cb772286759ea401d72acf2393d",
       "date": "2026-12-31"
@@ -1015,14 +995,6 @@
     },
     "scripts/tests/test_pre_commit_node_version.py": {
       "sha": "589013413218d5af2c7d3c78235512d29e2e22c7",
-      "date": "2026-12-31"
-    },
-    "scripts/tests/test_push_audit.py": {
-      "sha": "5011426ad5e0cda999c1665c2afebf4e40275ff4",
-      "date": "2026-12-31"
-    },
-    "scripts/tests/test_push_audit_appendices.py": {
-      "sha": "dbcca52acc481e78bb2d159aebd5127366d64db6",
       "date": "2026-12-31"
     },
     "scripts/tests/test_python_source.py": {
@@ -1209,32 +1181,8 @@
       "sha": "db20904257f524f15990653e431f12477c18620a",
       "date": "2026-12-31"
     },
-    "templates/push-audit/docs/PUSH-AUDIT.md": {
-      "sha": "3f5fcfab558f6d6554fdbc21d2b012d99f04faab",
-      "date": "2026-12-31"
-    },
-    "templates/push-audit/flat/PUSH-AUDIT.md": {
-      "sha": "e3b852a6ce8dbd112412f5b5ff58c705f3825041",
-      "date": "2026-12-31"
-    },
     "templates/push-audit/mechanical/docs.md": {
       "sha": "b3955bc8082f3857625d98cd654ac0f3e2196567",
-      "date": "2026-12-31"
-    },
-    "templates/push-audit/mechanical/patches.md": {
-      "sha": "a6c681c52da1806dff8d27e55dbaa86e30b2849c",
-      "date": "2026-12-31"
-    },
-    "templates/push-audit/mechanical/python.md": {
-      "sha": "e899b0cf93dae41a55edafd860ac88b0e81782f5",
-      "date": "2026-12-31"
-    },
-    "templates/push-audit/mechanical/rust.md": {
-      "sha": "3e6fb92f4d6997629493b986fe78fed187bb8458",
-      "date": "2026-12-31"
-    },
-    "templates/push-audit/wave/PUSH-AUDIT.md": {
-      "sha": "2ace4ebb953723ae14d9c1e26b1fd569655f9bd3",
       "date": "2026-12-31"
     },
     "templates/release-automation-rust/README.md": {
@@ -1304,10 +1252,6 @@
     "templates/security-policy/SECURITY.md": {
       "sha": "e3c8a9248dd797a020555aa71c9d528ff2b60243",
       "date": "2026-12-09"
-    },
-    "templates/shared-blocks/README.md": {
-      "sha": "5a4b1221fcdf186a8f6bf8700e88d269cf768685",
-      "date": "2026-12-31"
     },
     "templates/shared-blocks/audit-range-rule.md": {
       "sha": "a5222aa0beaef76fddf88510d86d92128628b92e",
@@ -1424,10 +1368,6 @@
     "templates/shared-blocks/plan-push-audit-phase.md": {
       "sha": "532d081505479e4575318bbf3e47984bcfcb0f35",
       "date": "2026-12-31"
-    },
-    "templates/shared-blocks/plan-references-in-code.md": {
-      "sha": "9432aa8e0135fd334edb264232b45174b52f62d4",
-      "date": "2026-09-25"
     },
     "templates/shared-blocks/plan-review-checklist.md": {
       "sha": "797ddae188bc6e38d94ba0ad7c10b18f8fb8ae30",
