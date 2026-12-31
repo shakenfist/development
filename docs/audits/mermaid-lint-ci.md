@@ -82,7 +82,13 @@ to copy the template directory, which brings the wrapper with it, and
 naming both faults at once would have a reader replace a workflow that
 is right.
 
-Two repositories are not compared. The action's own holds the checker
+The template is read from the audit's own checkout, and one it cannot
+read reports `error`: reading it as "no template" would pass every
+adopter.
+
+Nothing is compared in two cases, and a repository whose lane does not
+yet pass is also not compared, because the comparison runs only inside
+the passing branch. The action's own repository holds the checker
 itself at that path, so comparing there would tell the one repository
 that ships it to overwrite it with the stub that looks for it; the
 exemption is on the repository's identity, for the reason given above.

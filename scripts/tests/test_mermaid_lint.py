@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -177,6 +178,18 @@ class MermaidLintCiTest(CheckTestCase):
             '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
         })
         self.assert_fail(result, containing='copy that file byte for byte')
+
+    def test_an_unreadable_template_is_a_tool_failure(self):
+        """Reading it as "no template" would pass every adopter."""
+        files = {
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
+            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
+        }
+        with unittest.mock.patch.object(
+                mermaid_lint, 'DEVELOPMENT_ROOT', self.tempdir()):
+            self.assert_tool_failure(lambda: self._check(files),
+                                     containing='audit')
 
     def test_a_drifted_wrapper_is_not_reported_as_no_lint(self):
         """The remedy must not be the one for an unlinted repository.
@@ -726,10 +739,12 @@ class MermaidLintWrapperTest(unittest.TestCase):
         return path
 
     def _run(self, args=(), cwd=None, actions=None, home=True):
-        """Run the wrapper; home=False unsets HOME rather than faking it."""
+        """Run the wrapper; home=False unsets HOME, home=None empties it."""
         environ = dict(os.environ)
         if home:
             environ['HOME'] = self.home
+        elif home is None:
+            environ['HOME'] = ''
         else:
             environ.pop('HOME', None)
         environ.pop('SHAKENFIST_ACTIONS', None)
@@ -834,7 +849,12 @@ class MermaidLintWrapperTest(unittest.TestCase):
         self.assertEqual(result.returncode, 3, result.stdout)
 
     def test_an_unset_home_is_not_searched_or_reported(self):
-        """An unset HOME must contribute no candidate at all.
+        for home in (False, None):
+            with self.subTest(home=home):
+                self._unset_home_case(home)
+
+    def _unset_home_case(self, home):
+        """An unset or empty HOME must contribute no candidate at all.
 
         Expanded bare it yields /src/shakenfist/actions, which is then
         both searched and printed as a place the checker was looked
@@ -844,14 +864,18 @@ class MermaidLintWrapperTest(unittest.TestCase):
         """
         self._clone(os.path.join(self.home, 'src', 'shakenfist', 'actions'),
                     'home directory')
-        result = self._run(home=False)
+        result = self._run(home=home)
         self.assertEqual(result.returncode, 1, result.stdout)
         # The wrapper's own failure, not the shell's: under set -u an
         # unguarded ${HOME} aborts with "unbound variable" instead,
         # which is a different bug rather than this one fixed.
         self.assertIn('Cannot find a shakenfist/actions clone',
                       result.stderr)
+        # The leading slash is what separates the bare expansion from
+        # the help text's "src/shakenfist/actions under your home".
         self.assertNotIn('/src/shakenfist/actions', result.stderr)
+        # Stdout, because the failure message on stderr names the
+        # home directory too.
         self.assertNotIn('home directory', result.stdout)
         # The candidates that do not depend on HOME are still
         # searched, and reported as the wrapper builds them.

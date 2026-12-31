@@ -208,6 +208,12 @@ through review tracking's `import`, and a copy that drifted means the
 file shipped to the fleet is not the file run here. Sync from here
 rather than editing either copy in place.
 
+The fleet's copies are checked too: the `mermaid-lint-ci` audit
+criterion byte-compares an adopter's `tools/mermaid-lint.sh` against
+this template wherever that repository's lane passes. A repository
+with no wrapper is not drifted, and `shakenfist/actions` is exempt
+because that path holds the checker there.
+
 ## Using it by hand
 
 ```bash
