@@ -197,14 +197,14 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
     # Exact, because a command the parser stops seeing is a command
     # nothing below checks. Count again when adding or removing one.
     COMMAND_COUNTS = {
-        'PUSH-AUDIT.md': 15,
+        'PUSH-AUDIT.md': 16,
         'templates/push-audit/docs/PUSH-AUDIT.md': 6,
         'templates/push-audit/flat/PUSH-AUDIT.md': 4,
         'templates/push-audit/wave/PUSH-AUDIT.md': 4,
         'templates/push-audit/mechanical/docs.md': 4,
-        'templates/push-audit/mechanical/patches.md': 12,
-        'templates/push-audit/mechanical/python.md': 6,
-        'templates/push-audit/mechanical/rust.md': 7,
+        'templates/push-audit/mechanical/patches.md': 14,
+        'templates/push-audit/mechanical/python.md': 7,
+        'templates/push-audit/mechanical/rust.md': 8,
     }
 
     def _commands(self, runbook):
@@ -323,23 +323,39 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
     """
 
     # The grep half of the command is the line that searches for plan
-    # file names; the git diff half is the line before it.
+    # file names; the git diff half is the line before it. The bare
+    # label grep names no plan file, so it is found by its own shape.
     GREP_MARKER = 'PLAN-[A-Za-z0-9._-]+'
+    LABEL_MARKER = r'\bD[0-9]{1,2}\b'
 
-    def _command(self):
+    def _grep_command(self, marker, what):
         with open(os.path.join(REPO_ROOT, 'PUSH-AUDIT.md')) as f:
             lines = f.read().splitlines()
         found = [n for n, line in enumerate(lines)
-                 if self.GREP_MARKER in line and 'grep' in line]
+                 if marker in line and 'grep' in line]
         self.assertEqual(
-            1, len(found),
-            'expected exactly one plan-reference grep in PUSH-AUDIT.md')
+            1, len(found), f'expected exactly one {what} grep in PUSH-AUDIT.md')
         diff_line = lines[found[0] - 1]
         self.assertTrue(diff_line.startswith('git diff '), diff_line)
         self.assertTrue(diff_line.endswith('\\'), diff_line)
         return diff_line[:-1] + lines[found[0]]
 
+    def _command(self):
+        return self._grep_command(self.GREP_MARKER, 'plan-reference')
+
     def test_plans_directories_are_excluded_and_nothing_else(self):
+        # Each command has its own fixture line, because the label
+        # grep would not match a phase reference and the plan grep
+        # would not match a label.
+        commands = [
+            ('plan-reference', self._command(), '# phase 5 {path}'),
+            ('bare-label', self._grep_command(self.LABEL_MARKER, 'bare-label'), '# D13 {path}'),
+        ]
+        for what, command, template in commands:
+            with self.subTest(command=what):
+                self._assert_plans_excluded(command, template)
+
+    def _assert_plans_excluded(self, command, template):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         fixture = FixtureRepo(tmp.name)
@@ -355,21 +371,41 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
             'docs/sub/plans/notes.txt': False,
             'docs/guide.md': False,
         }
-        fixture.write_all({path: f'# phase 5 {path}\n' for path in paths})
+        fixture.write_all({path: template.format(path=path) + '\n' for path in paths})
         fixture.commit('add references')
 
         result = subprocess.run(
-            ['bash', '-c', self._command()], cwd=tmp.name,
+            ['bash', '-c', command], cwd=tmp.name,
             env=dict(os.environ, AUDIT_RANGE='HEAD^..HEAD'),
             capture_output=True, text=True)
         self.assertEqual('', result.stderr)
         hits = sorted(
             path for path in paths
-            if re.search(rf'phase 5 {re.escape(path)}$', result.stdout,
+            if re.search(re.escape(template.format(path=path)) + '$', result.stdout,
                          re.MULTILINE))
         self.assertEqual(
             sorted(path for path, expected in paths.items() if expected),
             hits, result.stdout)
+
+    def test_every_copy_of_the_label_pattern_is_the_same(self):
+        # The pattern is pasted into five commands in four files, and
+        # nothing else ties them together: a copy narrowed or widened
+        # alone changes what one lane reports and no test notices.
+        pattern = self.LABEL_MARKER
+        expected = {
+            'PUSH-AUDIT.md': 1,
+            'templates/push-audit/mechanical/python.md': 1,
+            'templates/push-audit/mechanical/rust.md': 1,
+            'templates/push-audit/mechanical/patches.md': 2,
+        }
+        for document, count in expected.items():
+            with open(os.path.join(REPO_ROOT, document)) as f:
+                commands = [line for line in f.read().splitlines()
+                            if line.lstrip().startswith('grep') and 'D[0-9]' in line]
+            with self.subTest(document=document):
+                self.assertEqual(count, len(commands), commands)
+                for command in commands:
+                    self.assertTrue(command.rstrip().endswith(pattern + "'"), command)
 
     def test_the_grep_matches_the_shapes_the_audit_matches(self):
         # The runbook grep is the audit's pattern rewritten for grep -E,
@@ -400,6 +436,46 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
                 self.assertEqual(expected, f'+{line}\n' in result.stdout, line)
         self.assertNotIn('# step 3 here', result.stdout)
         self.assertIn('# phase 12ab here', result.stdout)
+
+    def test_a_bare_label_is_a_candidate_for_a_reviewer_not_a_weekly_finding(self):
+        """The label grep matches what the audit pattern leaves alone.
+
+        A hit here is a candidate judged by the person about to push,
+        in a tree they are already reading, where a capitalised hex
+        byte or a disk cluster name costs them a glance and a marker
+        comment. The audit pattern is read by a run that files and
+        closes issues in other people's repositories, and a shape
+        nobody can judge without reading what the line is about does
+        not belong in one. So the two part company here, and both
+        halves are asserted: narrowing either closes the gap silently.
+
+        What the grep reads is a line. Case and word boundaries are on
+        it, so `d8`, `0xD8` and a label soldered into an identifier
+        miss; the subject of the line is not, so a hex marker written
+        in capitals is a hit, and the file header naming the fixture
+        is not.
+        """
+        lines = ['# D13 of the plan', 'D13 = retry_budget',
+                 '# the JPEG SOI marker is FF D8',
+                 '# not d8, not 0xD8, not PHASE_D13_RETRY, not D2026']
+        for line in lines:
+            self.assertIsNone(plan_references.PLAN_HISTORY_RE.search(line), line)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        fixture = FixtureRepo(tmp.name)
+        fixture.init_git()
+        fixture.write('README.md', 'Fixture.\n')
+        fixture.commit('base')
+        fixture.write('scripts/D7.py', ''.join(f'{line}\n' for line in lines))
+        fixture.commit('add labels')
+        result = subprocess.run(
+            ['bash', '-c', self._grep_command(self.LABEL_MARKER, 'bare-label')], cwd=tmp.name,
+            env=dict(os.environ, AUDIT_RANGE='HEAD^..HEAD'),
+            capture_output=True, text=True)
+        self.assertEqual('', result.stderr)
+        self.assertEqual(
+            [f'+{line}' for line in lines[:3]],
+            [line.split(':', 1)[1] for line in result.stdout.splitlines()])
 
 
 class EmbeddedSharedBlocksTest(unittest.TestCase):

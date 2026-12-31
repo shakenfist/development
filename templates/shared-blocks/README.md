@@ -105,6 +105,9 @@ could no longer grow without a reviewed baseline edit. v3 let it grow
 to 5% past its entry, because an exact entry is a merge conflict no
 reviewer can adjudicate (see `docs/audits/push-audit.md`).
 
+`plan-references-in-code` v2 extended the rule to bare plan labels
+(`D13`), for the reasons `docs/audits/push-audit.md` gives.
+
 `merge-process-injection-brief` v2 took the literal
 `git diff develop...HEAD` out of the brief and sends the reviewer to
 the range the operator resolved, after `audit-range-rule` forbade

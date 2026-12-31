@@ -68,6 +68,27 @@ def plan_case(marker, suffix, comment):
         ['from phase 5', 'Phase 6 starts', 'see PLAN-thing.md'])
 
 
+def label_case(marker, suffix, comment):
+    """A bare plan label is found, and so is a byte spelt the same way.
+
+    The grep reads one line, so case and word boundaries are all it has:
+    `d8`, `0xD8` and a label soldered into an identifier are not labels
+    to it, and what the line is about is not visible to it at all, so a
+    hex marker written in capitals is a hit and is exempted where it
+    occurs. The file named for a label is only in the diff header, which
+    the pattern does not read.
+    """
+    return case(
+        marker,
+        {f'src/tool.{suffix}': text(f'{comment} D7 of the plan', f'{comment} D13, and D5.',
+                                    f'{comment} the JPEG SOI marker is FF D8',
+                                    f'{comment} not d8, not 0xD8, not PHASE_D13_RETRY, not D2026'),
+         'docs/plans/notes.txt': text(f'{comment} D9'),
+         'docs/guide.md': text('D10'),
+         f'src/D7.{suffix}': text('x')},
+        ['D7 of the plan', 'D13, and D5.', 'FF D8'])
+
+
 def size_case(marker, suffixes, miss_suffix):
     """Files over 800 lines of the listed kinds, and no shorter or other file."""
     files = {f'long{n}.{suffix}': 'x\n' * 801 for n, suffix in enumerate(suffixes)}
@@ -100,6 +121,19 @@ NEW_PATCH = text(
     '+TODO_NOT = 1',
     '+xTODO = 1',
     '+# HACK added')
+
+OLD_LABEL_PATCH = text(
+    '@@ -1,3 +1,3 @@',
+    ' # D1 kept',
+    ' # keep',
+    '+# D2 becomes context')
+EDITED_LABEL_PATCH = text(
+    '@@ -1,4 +1,4 @@',
+    ' # D1 kept',
+    ' # keep',
+    ' # D2 becomes context',
+    '-# D3 removed upstream',
+    '+# D4 added upstream')
 
 # A patch that is edited, so the diff of the diff has all four shapes.
 OLD_PATCH = text(
@@ -135,6 +169,7 @@ PYTHON = [
          ['"one",', '+two', '+three', '+four', '+five', '+six']),
     size_case('wc -l', ('py', 'sh'), 'txt'),
     plan_case('PLAN-', 'py', '#'),
+    label_case('D[0-9]{1,2}', 'py', '#'),
 ]
 
 RUST = [
@@ -162,6 +197,7 @@ RUST = [
          ['name = "crc"']),
     size_case('wc -l', ('rs', 'py', 'sh'), 'txt'),
     plan_case('PLAN-', 'rs', '//'),
+    label_case('D[0-9]{1,2}', 'rs', '//'),
 ]
 
 DOCS = [
@@ -206,6 +242,16 @@ PATCHES = [
           'tools/a.py': text('# phase 8 ours')},
          ['See PLAN-thing.md', 'Done in phase 6.', '>+# phase 4 added upstream'],
          base={'upstream/x/series/v1/edited.patch': OLD_PATCH}),
+    label_case('D[0-9]{1,2}', 'py', '#'),
+    case('D[0-9]{1,2}',
+         {'upstream/x/series/v1/edited.patch': EDITED_LABEL_PATCH,
+          '_patches/new.patch-message': text(
+              'D7 of the plan, in a message.', 'The qcow2 clusters are D0 and D1.',
+              '    Indented for D13.', '     D9 in indented context', 'Not d8, and not 0xD8.'),
+          'docs/plans/old.patch': text('+# D5'),
+          'tools/a.py': text('# D6 ours')},
+         ['D7 of the plan', 'D0 and D1', 'Indented for D13', '>+# D4 added upstream'],
+         base={'upstream/x/series/v1/edited.patch': OLD_LABEL_PATCH}),
     case('set_trace',
          {'_patches/a.patch': text(
              '+    print("a")', '+printf("b");', '+printk("c");', '+breakpoint()', '+pdb.set_trace()',

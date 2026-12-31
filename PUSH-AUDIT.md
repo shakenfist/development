@@ -203,6 +203,16 @@ git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- '*.py' | \
 git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
     grep -niE '^\+([^+].*)?(\bphases?\s+[0-9]+[a-z]*\b|\bphase-[0-9]+\b|\bdecisions?\s+[0-9]+\b|\bsteps?\s+[0-9]+[a-z]+\b|\bsteps?-[0-9]+[a-z]+\b|PLAN-[A-Za-z0-9._-]+\.md)'
 
+# A bare plan label, which the same block forbids. It is a command of
+# its own because the grep above folds case, where `d8`, `d1` and
+# `d10` are hex bytes and ordinary identifiers. A capitalised hex byte
+# or a data-cluster name hits it too, so a hit here is a candidate for
+# the reviewer in the same way. This repository's own grep fixtures
+# (the grep tests under scripts/tests/) are a hit whenever a change
+# touches their fixture lines: pass over them.
+git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
+    grep -nE '^\+([^+].*)?\bD[0-9]{1,2}\b'
+
 # Documentation touched at all (warns if none)
 git diff "${AUDIT_RANGE:-origin/main...HEAD}" --name-only -- 'docs/*' '*.md'
 ```
@@ -411,7 +421,7 @@ copy lives in shakenfist/development at
   earns its length.
 <!-- shared-block-end -->
 
-<!-- shared-block: plan-references-in-code v1 -->
+<!-- shared-block: plan-references-in-code v2 -->
 Plan references in code (shared block; do not edit -- the
 canonical copy lives in shakenfist/development at
 `templates/shared-blocks/plan-references-in-code.md`):
@@ -423,6 +433,15 @@ canonical copy lives in shakenfist/development at
   5", "per decision 3", "pending step 5f" or "the phase-4 leaks
   pass": a reader of the code has not read the plan, and the
   number tells them nothing.
+- A bare plan label is the same defect as the spelled-out citation:
+  `D13`, `P7` (where a phase plan renumbers its decisions to avoid
+  colliding with its master plan's), `F5` and `N1` (a survey's
+  findings and its census). The citing file usually does not name its
+  plan on the same line, so the pointer does not resolve even with
+  every plan still in the tree. Retirement erases the referent
+  silently: plan retirement rewrites `PLAN-*.md` pointers because
+  they are machine-visible, but nothing machine-visible points at a
+  bare `D5`.
 - Where a comment cites a plan to explain why the code is the way
   it is, the explanation belongs in the comment. Write the reason
   -- the constraint, the measurement, the failure it prevents --

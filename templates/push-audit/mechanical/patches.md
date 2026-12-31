@@ -49,6 +49,20 @@ git diff --output-indicator-new='>' "${AUDIT_RANGE:-origin/<default-branch>...HE
     '*.patch' '*.patch-message' ':(exclude,glob)docs/**/plans/**' | \
     grep -niE '^>( {4}([^ ].*)?|[^ @-].*)?(\bphases?\s+[0-9]+[a-z]*\b|\bphase-[0-9]+\b|\bdecisions?\s+[0-9]+\b|\bsteps?\s+[0-9]+[a-z]+\b|\bsteps?-[0-9]+[a-z]+\b|PLAN-[A-Za-z0-9._-]+\.md)'
 
+# A bare plan label in the repository's own code. It is a command of
+# its own because the greps above fold case, where `d8`, `d1` and `d10`
+# are hex bytes and ordinary identifiers.
+# A capitalised hex byte or a disk cluster name hits it too, so a
+# hit is a candidate the person pushing judges.
+git diff "${AUDIT_RANGE:-origin/<default-branch>...HEAD}" -- \
+    ':!*.md' ':!*.patch' ':!*.patch-message' ':(exclude,glob)docs/**/plans/**' | \
+    grep -nE '^\+([^+].*)?\bD[0-9]{1,2}\b'
+
+# The same, in what a patch would send upstream
+git diff --output-indicator-new='>' "${AUDIT_RANGE:-origin/<default-branch>...HEAD}" -- \
+    '*.patch' '*.patch-message' ':(exclude,glob)docs/**/plans/**' | \
+    grep -nE '^>( {4}([^ ].*)?|[^ @-].*)?\bD[0-9]{1,2}\b'
+
 # Debug output and lint suppressions that a patch adds
 git diff --output-indicator-new='>' "${AUDIT_RANGE:-origin/<default-branch>...HEAD}" -- '*.patch' | \
     grep -nE '^>\+.*(\bprint[fk]?\(|\bbreakpoint\(|pdb\.set_trace|# *noqa|# *type: *ignore|# *nosec|audit-ok:)'
