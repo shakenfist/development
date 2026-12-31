@@ -550,7 +550,10 @@ Definition of done:
 * `python3 scripts/audit-check.py --repo-path . --repo-name
   development` reports `push-audit` compliant for this repository.
 * Running the new grep over a diff that adds `# D7 of the plan`
-  reports it, and over one that adds a hex `FF D8` comment does not.
+  reports it. A capitalised `FF D8` is reported as well: a command
+  that reads one line cannot see what the line is about. `d8`,
+  `0xD8` and a label inside an identifier are not reported, and
+  neither is the file header of a fixture named for a label.
 * No fact about which letters are matched is stated differently on
   `docs/audits/push-audit.md` and
   `docs/audits/plan-history-in-source.md`.
@@ -657,6 +660,16 @@ now stands at 1,499 lines against `source-size-ratchet`'s 1,500-line
 threshold. It passes, and the ratchet's own policy is that the
 baseline entry is made by the change that crosses the ceiling, so
 none was added here. The next addition to that file needs one.
+
+**2026-12-31, AEDT. Definition of done.** One criterion was wrong
+as written and is corrected above: it asked that the grep not
+report a hex `FF D8`, which a command reading a single line
+cannot do, and which step 1b's brief had already anticipated by
+telling the implementer to report the match rather than widen or
+narrow the pattern around it. The grep's behaviour is what was
+intended; the criterion described it wrongly. Every other
+criterion passed, with `reading-guide` and `review-coverage`
+failing on this branch as they do on `main`.
 
 **2026-12-31, AEDT. Step 1a.** Three facts in this file were wrong
 and are corrected here rather than worked around. The step row
