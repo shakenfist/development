@@ -4792,6 +4792,13 @@ says and a reclassification afterwards is a second fleet-wide pass.
 Planning effort: medium. The runbook and the ranges are fixed; the
 work is running it.
 
+**Not plannable before phases 5 and 6 have `Merged` cells.** The ranges
+this phase audits are read out of those cells, so planning it against
+an empty one produces a phase with nothing to run. Phase 6's cell is
+empty and stays so while 6e and 6g are owed, which makes this the last
+phase in execution order as well as in numbering, whatever the
+Execution table's note says about the two diverging.
+
 Run `PUSH-AUDIT.md` once per landing recorded in the `Merged` cells
 above, with `AUDIT_RANGE` set as its "How to use this runbook"
 section says: `<sha>^1..<sha>` for a merge commit, `<first>^..<last>`
