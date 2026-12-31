@@ -24,7 +24,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.text.workflows import indented_block, workflow_header  # noqa: E402
+from audit.text.workflows import (  # noqa: E402
+    indented_block, steps_region, workflow_header, workflow_job_blocks)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
@@ -55,9 +56,9 @@ CONVERTED_TEMPLATES = {
 #: workflow: a composite action cannot set `runs-on:`,
 #: `timeout-minutes:`, `concurrency:`, `permissions:` or a job-level
 #: `environment:`, so calling one at step level leaves all of those in
-#: every copy -- 151 lines in nine repositories, in four versions, by
-#: the time anything objected. An entry here is held to every other
-#: test in this file; what it buys is time, not an exception.
+#: every copy. An entry is exempt from the three shape tests
+#: (reusable callee, job-level call, no step-level composite) and held
+#: to the rest.
 PENDING_WRAP = {
     'mermaid-lint/mermaid-lint.yml':
         'converted before the rule existed; shakenfist/actions#350 adds '
@@ -87,10 +88,7 @@ LOCAL_DELEGATION_RE = re.compile(r'^\s*(?:-\s+)?uses:\s*\./')
 #: A composite action reference. The lookahead is what separates one from
 #: a reusable-workflow reference, which lives under `.github/workflows/`.
 STEP_LEVEL_COMPOSITE_RE = re.compile(
-    r'uses:\s*shakenfist/actions/(?!\.github/workflows/)')
-
-#: A `uses:` that is a list item is a step; a job-level call is a key.
-STEP_ITEM_USES_RE = re.compile(r'^\s*-\s+uses:')
+    r'^\s*(?:-\s+)?uses:\s*shakenfist/actions/(?!\.github/workflows/)')
 
 
 def _workflow_templates():
@@ -148,9 +146,7 @@ class ConvertedTemplatesTest(unittest.TestCase):
     the `on:` block, which GitHub resolves only in the repository
     holding the file. A composite action is a callee rather than
     something an adopter calls, and the reusable workflow it is
-    wrapped in is what carries the job keys it cannot set. The step
-    level call is still read here, because PENDING_WRAP holds the
-    template converted before that was decided.
+    wrapped in is what carries the job keys it cannot set.
 
     What no stub has is a `run:` step of its own: that is the work,
     and the work is what moved.
@@ -243,12 +239,13 @@ class ConvertedTemplatesTest(unittest.TestCase):
                 continue
             with self.subTest(template=relative):
                 offenders = [
-                    line.strip() for line in _content_lines(body)
-                    if STEP_ITEM_USES_RE.match(line)]
+                    name for name, job in workflow_job_blocks(body)
+                    if steps_region(job) is not None]
                 self.assertEqual([], offenders,
-                                 'templates/%s has a `uses:` step; the '
-                                 'callee must be a job-level `uses:`'
-                                 % relative)
+                                 'templates/%s has a `steps:` list in '
+                                 'job(s) %s; the callee must be a '
+                                 'job-level `uses:`'
+                                 % (relative, offenders))
 
     def test_no_stub_reaches_a_composite_action_at_step_level(self):
         """The recorded callee is not enough: the body must agree.

@@ -4582,8 +4582,8 @@ Enforcement table above and in Future work.
   and a composite action can set neither `runs-on` nor
   `timeout-minutes`, so every adopter kept the triggers, the fork
   guard, the runner label, the timeout, the concurrency group and the
-  checkout: 151 lines around one `uses:` line, in nine copies, which
-  6a counted as four versions. `shakenfist/actions`'
+  checkout: 151 lines around one `uses:` line, in nine copies. Before
+  the conversion 6a counted those nine as four versions. `shakenfist/actions`'
   `.github/workflows/mermaid-lint.yml` is that repository's own lane
   and not a callee -- it carries no `workflow_call`, and six of the
   thirteen workflows there do. `export-repo-config` took the other

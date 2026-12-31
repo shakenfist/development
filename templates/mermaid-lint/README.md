@@ -146,6 +146,8 @@ them forever. Two ways out, both fine:
   step in a job the gate already covers, guarded by the repository's
   `check_paths` output, and let the gate's "success or skipped" jq do
   the rest. ryll's `ci.yml` is the worked example of that pattern.
+  This is outside the stub-shape rule in `docs/templates.md`, which
+  governs what a shared template ships, not a repository's own gate.
 
 Read the second one's cost before taking it. A composite action runs
 inside the host job, with that job's token, environment and checkout,
