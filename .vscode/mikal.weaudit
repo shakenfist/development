@@ -1459,6 +1459,186 @@
     {
       "path": "scripts/review-tracking.py",
       "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/plan-references-in-code.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/review-tracking/prune-reviews.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/review-tracking",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_templates.py",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/prune-reviews.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/docs/PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/docs",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/mermaid-lint.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/plan-history-in-source.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/push-audit.md",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_push_audit_appendices.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_plan_documents.py",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/tests/test_push_audit.py",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/wave/PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/wave",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical/patches.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical/python.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical/rust.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/mechanical",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/flat/PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit/flat",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/push-audit",
+      "author": "mikal"
+    },
+    {
+      "path": "AGENTS.md",
+      "author": "mikal"
+    },
+    {
+      "path": "PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/codeql/codeql-analysis.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/codeql",
+      "author": "mikal"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/codeql-analysis.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation/release.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation-rust/release.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/release-automation-rust",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/shared-blocks",
+      "author": "mikal"
+    },
+    {
+      "path": "scripts/audit/checks/plan_references.py",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/templates.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint/mermaid-lint.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/audits/mermaid-lint-ci.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "templates/mermaid-lint",
+      "author": "mikal"
+    },
+    {
+      "path": "templates",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/consistency-audit.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/renovate-fleet.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows",
+      "author": "mikal"
+    },
+    {
+      "path": ".github",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
