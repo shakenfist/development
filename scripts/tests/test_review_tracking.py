@@ -1865,6 +1865,7 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(self.imported()['src/b.py']['imported']['commit'], commit)
         self.assertTrue(self.imported()['src/b.py']['imported']['verified'])
         self.assertIn(commit, [c['argv'][-1] for c in self.gitsign_calls()])
+        self.assertIn('importing from reviews (%s) rather than' % commit[:12], p.stderr)
 
     def test_a_source_ref_import_is_kept_once_its_branch_merges(self):
         self.unmerged_review_of_b()
@@ -1898,11 +1899,18 @@ class ImportTest(unittest.TestCase):
 
     def test_an_unknown_source_ref_is_an_error_that_writes_nothing(self):
         self.review_a()
-        for ref in ('no-such-branch', '--all'):
-            p = self.run_import('--source-ref=%s' % ref)
-            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
-            self.assertIn('has no commit %s' % ref, p.stderr)
-            self.assertIsNone(self.imports())
+        p = self.run_import('--source-ref=no-such-branch')
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn('has no commit no-such-branch', p.stderr)
+        self.assertIsNone(self.imports())
+
+    def test_a_source_ref_named_like_an_option_is_a_ref_not_an_option(self):
+        """Only --end-of-options makes this resolve: without it git reads --all^{commit} as a bad option."""
+        self.unmerged_review_of_b()
+        self.git(self.source, 'update-ref', 'refs/heads/--all', 'refs/heads/reviews')
+        p = self.run_import('--source-ref=--all')
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(sorted(self.imported()), ['src/a.py', 'src/b.py'])
 
     def test_a_source_without_origin_main_falls_back_to_head_and_says_so(self):
         self.review_a()

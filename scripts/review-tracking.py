@@ -24,18 +24,22 @@ development repository and passes through to this script:
   REVIEWS.md. Run after a pull, merge, or rebase; always exits zero.
 - import: mark as reviewed every in-scope file whose blob at HEAD was
   fully reviewed on origin/main of the clone of shakenfist/development
-  this script lives in, recording where the signed attestation lives
+  this script lives in (or on the ref --source-ref names, warning that
+  it is unmerged), recording where the signed attestation lives
   in .vscode/imports.weaudit-shas.json, then regenerate REVIEWS.md.
   Never writes a reviewer's own state file or sidecar. Run in that
   clone itself, or a worktree of it, it says so and does nothing.
   Exits zero whether or not it imported anything -- a review it cannot
   verify is skipped with a warning, not an error -- and exits 1 when
-  git cannot identify the target or source repository, or when it
-  refuses to run beside a stray .vscode/imports.weaudit.
+  git cannot identify the target or source repository, when
+  --source-ref names no commit, or when it refuses to run beside a
+  stray .vscode/imports.weaudit.
 - regen: regenerate REVIEWS.md from the current state.
 - next: pick a random in-scope file with no current review mark and
   open it in VSCode; with order = 'listed' in the scope config, the
-  first such file in include-list order instead. Optional path
+  first such file in include-list order instead. It first lists the
+  in-scope files an import already covers, which VSCode shows without
+  a tick. Optional path
   arguments narrow the pick to files under those directories (or to
   those files); relative paths are repo-relative, since the wrapper
   runs from the repo root.
@@ -1132,17 +1136,21 @@ def full_marks(state):
 
 
 def source_revision(source, ref=None):
-    """Return the revision of the source whose history import walks, or None if ref is not in it.
-
-    ref is import's --source-ref: a reviewer's own unmerged review
-    branch, so that a session spanning repositories need not wait for
-    it to merge. What a rebase then discards, a later import from
-    origin/main replaces or removes as unsupported.
+    """Return the revision of the source whose history import walks.
 
     SOURCE_BRANCH_REF when the source has it, as every clone of
     shakenfist/development does, CI's fresh one included. A source
     without it (a clone with no origin, say) falls back to HEAD and
     says so, since that is a branch nobody has vouched for.
+
+    ref is import's --source-ref: a reviewer's own unmerged review
+    branch, so that a session spanning repositories need not wait for
+    it to merge. It returns the resolved commit SHA, or None if ref
+    names no commit. Never a ref name, deliberately: cmd_import's
+    comparison with SOURCE_BRANCH_REF then fails, so that run keeps
+    the imports it cannot judge, and no later git command sees the
+    reviewer's string. What a rebase discards, a later import from
+    origin/main replaces or removes as unsupported.
     """
     if ref is not None:
         # --end-of-options: a ref is never to be read as a git option.
@@ -1421,6 +1429,10 @@ def cmd_import(args):
     if revision is None:
         print('review-import: ERROR: %s has no commit %s' % (SOURCE_ROOT, args.source_ref), file=sys.stderr)
         return 1
+    if args.source_ref is not None:
+        print('review-import: WARNING: importing from %s (%s) rather than %s; these entries point at commits '
+              'that have not merged, and the next import from %s removes any whose branch never lands'
+              % (args.source_ref, revision[:12], SOURCE_BRANCH_REF, SOURCE_BRANCH_REF), file=sys.stderr)
     blobs, attested = reviewed_blobs(SOURCE_ROOT, revision)
     include, exclude = load_scope()
     import_exclude = load_import_exclude()
@@ -1820,7 +1832,7 @@ def cmd_next(args):
         reviewed.update(audited)
     # An imported review is a review: the file is not offered.
     imports, _, _ = load_imports()
-    report_imported(sorted(set(candidates) & set(imports['files']) - reviewed), where)
+    report_imported(sorted((set(candidates) & set(imports['files'])) - reviewed), where)
     reviewed.update(imports['files'])
     pool = [p for p in candidates if p not in reviewed]
     if not pool:
