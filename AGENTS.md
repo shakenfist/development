@@ -203,7 +203,10 @@ lint) differs per project and takes judgment.
   (stdlib plus the `git` and `gh` CLIs only).
 - A template meant to be identical everywhere is a caller stub of
   `shakenfist/actions`, not a file to copy; anything else says in its
-  README how drift in its copies is caught. `docs/templates.md` has
+  README how drift in its copies is caught. The stub calls a reusable
+  workflow at job level, never a composite action at step level: a
+  composite action cannot set the job keys, so calling one directly
+  leaves them in every copy. `docs/templates.md` has
   the convention, and `CONVERTED_TEMPLATES` in
   `scripts/tests/test_templates.py` is what holds it.
 - A new `PUSH-AUDIT.md` starts from a skeleton in `templates/push-audit/`.
