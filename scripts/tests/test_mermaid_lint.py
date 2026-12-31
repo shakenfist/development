@@ -12,11 +12,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.checks import mermaid_lint  # noqa: E402
 from tests.base import CheckTestCase, repo_file  # noqa: E402
+
+
+# Passed as _run(home=...) to remove HOME from the wrapper's environment.
+UNSET_HOME = object()
 
 
 class MermaidLintCiTest(CheckTestCase):
@@ -77,8 +82,14 @@ class MermaidLintCiTest(CheckTestCase):
     )
     # The wrapper every adopter keeps at tools/mermaid-lint.sh. Its
     # presence says nothing about whether CI lints anything, which is
-    # what several cases below exist to pin.
-    WRAPPER = '#!/bin/bash\nexec "${SHAKENFIST_ACTIONS}/tools/mermaid-lint.sh"\n'
+    # what several cases below exist to pin. The template's own bytes,
+    # because the criterion requires a conforming copy to be exactly those.
+    WRAPPER = repo_file('templates', 'mermaid-lint',
+                        'mermaid-lint.sh').decode('utf-8')
+    # A copy that differs, standing in for the real fleet's drift, which
+    # is comment text rather than a rewritten script.
+    DRIFTED_WRAPPER = (
+        '#!/bin/bash\nexec "${SHAKENFIST_ACTIONS}/tools/mermaid-lint.sh"\n')
 
     # What the action's own repository has, and must have: a relative
     # call, so the lane runs the pull request's version of the action
@@ -144,15 +155,60 @@ class MermaidLintCiTest(CheckTestCase):
         Requiring it would report a repository whose diagrams are
         linted on every pull request as one whose diagrams are not
         linted, and the remedy it named would change nothing in CI.
-        The wrapper is held to the template by
-        MermaidLintDeploymentTest instead, which is where a comparison
-        of bytes belongs.
+        A wrapper that is there is compared with the template, which
+        is a different question from whether CI lints anything --
+        test_a_drifted_wrapper_is_a_second_by_hand_command is that
+        half.
         """
         result = self._check({
             'ARCHITECTURE.md': self.DIAGRAM,
             '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
         })
         self.assert_pass(result)
+
+    def test_a_drifted_wrapper_is_a_second_by_hand_command(self):
+        """A lane that lints, and a by-hand command that is not it.
+
+        The state the fleet is in whenever the template moves: CI runs
+        the shared checker on every pull request, and the command
+        AGENTS.md gives a developer runs whatever the copy taken at
+        adoption time did. The remedy must not be the one for an
+        unlinted repository: told to copy the whole template directory,
+        a reader replaces a workflow that is right.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
+            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
+        })
+        self.assert_fail(result, containing='copy that file byte for byte')
+        self.assertNotIn('are not linted', result['details'])
+
+    def test_an_unreadable_template_is_a_tool_failure(self):
+        """Reading it as "no template" would pass every adopter."""
+        files = {
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
+            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
+        }
+        with unittest.mock.patch.object(
+                mermaid_lint, 'DEVELOPMENT_ROOT', self.tempdir()):
+            self.assert_tool_failure(lambda: self._check(files),
+                                     containing=mermaid_lint.MERMAID_LINT_SCRIPT_TEMPLATE)
+
+    def test_a_drifted_wrapper_without_a_caller_says_the_lint_is_missing(self):
+        """One fault at a time, and the lint is the one worth naming.
+
+        Copying the template fixes both, so a repository with no lane
+        is not also told about its wrapper.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
+        })
+        self.assert_fail(result,
+                         containing='shakenfist/actions/mermaid-lint@main')
+        self.assertNotIn('byte for byte', result['details'])
 
     def test_fails_without_a_caller(self):
         result = self._check({
@@ -303,6 +359,27 @@ class MermaidLintCiTest(CheckTestCase):
                 + '      - run: tools/mermaid-lint.sh\n'),
         }, name='actions')
         self.assert_pass(result)
+
+    def test_the_action_homes_own_checker_is_never_compared(self):
+        """Pinned on the function, because the criterion cannot reach it.
+
+        In shakenfist/actions the lane calls ./mermaid-lint, so the
+        verdict is reached through the relative-call branch and the
+        wrapper is never asked about. That leaves the exemption
+        observable only here, and an exemption nothing observes is
+        exactly the mutant this module has already recorded surviving
+        once. The second half is what makes this a test of the
+        exemption rather than of the file: the same bytes in a
+        repository that is not the action's home are drift.
+        """
+        self.fixture.write('ARCHITECTURE.md', self.DIAGRAM)
+        self.fixture.write('tools/mermaid-lint.sh',
+                           '#!/bin/bash\n# the real checker\n')
+        self.fixture.commit()
+        self.assertFalse(
+            mermaid_lint.wrapper_drifted(self.repo(name='actions')))
+        self.assertTrue(
+            mermaid_lint.wrapper_drifted(self.repo(name='clingwrap')))
 
     def test_a_repository_named_actions_in_another_org_is_an_adopter(self):
         """Identity is the org and the name, not the name alone.
@@ -652,9 +729,13 @@ class MermaidLintWrapperTest(unittest.TestCase):
         os.chmod(path, 0o755 if executable else 0o644)
         return path
 
-    def _run(self, args=(), cwd=None, actions=None):
+    def _run(self, args=(), cwd=None, actions=None, home=None):
+        """Run the wrapper; HOME is the test home, the given value, or absent for UNSET_HOME."""
         environ = dict(os.environ)
-        environ['HOME'] = self.home
+        if home is UNSET_HOME:
+            environ.pop('HOME', None)
+        else:
+            environ['HOME'] = self.home if home is None else home
         environ.pop('SHAKENFIST_ACTIONS', None)
         if actions is not None:
             environ['SHAKENFIST_ACTIONS'] = actions
@@ -737,6 +818,11 @@ class MermaidLintWrapperTest(unittest.TestCase):
         self.assertIn('Cannot find a shakenfist/actions clone',
                       result.stderr)
         self.assertIn('SHAKENFIST_ACTIONS', result.stderr)
+        # All three discovery locations are offered, not two: a
+        # developer whose clone is under the home directory was being
+        # told to make a second one beside the repository.
+        self.assertIn('src/shakenfist/actions under your home',
+                      result.stderr)
         self.assertIn(os.path.join(self.home, 'src', 'shakenfist', 'actions',
                                    'tools', 'mermaid-lint.sh'),
                       result.stderr)
@@ -750,6 +836,41 @@ class MermaidLintWrapperTest(unittest.TestCase):
             f.write('exit 3\n')
         result = self._run()
         self.assertEqual(result.returncode, 3, result.stdout)
+
+    def test_an_unset_home_is_not_searched_or_reported(self):
+        for home in (UNSET_HOME, ''):
+            with self.subTest(home=home):
+                self._unset_home_case(home)
+
+    def _unset_home_case(self, home):
+        """An unset or empty HOME must contribute no candidate at all.
+
+        Expanded bare it yields /src/shakenfist/actions, which is then
+        both searched and printed as a place the checker was looked
+        for, while the clone the developer really has under a home
+        directory the process could not read was never tried. A cron
+        entry, a container and a sudo without -H all arrive here.
+        """
+        self._clone(os.path.join(self.home, 'src', 'shakenfist', 'actions'),
+                    'home directory')
+        result = self._run(home=home)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        # The wrapper's own failure, not the shell's: under set -u an
+        # unguarded ${HOME} aborts with "unbound variable" instead,
+        # which is a different bug rather than this one fixed.
+        self.assertIn('Cannot find a shakenfist/actions clone',
+                      result.stderr)
+        # The leading slash is what separates the bare expansion from
+        # the help text's "src/shakenfist/actions under your home".
+        self.assertNotIn('/src/shakenfist/actions', result.stderr)
+        # Stdout, because the failure message on stderr names the
+        # home directory too.
+        self.assertNotIn('home directory', result.stdout)
+        # The candidates that do not depend on HOME are still
+        # searched, and reported as the wrapper builds them.
+        self.assertIn(os.path.join(self.repo, '..', 'actions', 'tools',
+                                   'mermaid-lint.sh'),
+                      result.stderr)
 
 
 if __name__ == '__main__':

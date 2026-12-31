@@ -12,10 +12,12 @@ criterion and its tests can change without growing a file that is
 already large.
 """
 
+import os
 import re
 
-from audit.check import Check
+from audit.check import Check, ToolFailure
 from audit.files import require_tracked_paths
+from audit.repo import DEVELOPMENT_ROOT, read_within
 from audit.text.workflows import (
     step_action, step_uses, strip_yaml_comments, workflow_job_blocks,
     workflow_step_blocks)
@@ -45,6 +47,14 @@ MERMAID_LINT_ACTION_LOCAL = f'./{ACTION_DIR}'
 # keeps the by-hand command in AGENTS.md true -- so its presence says
 # nothing either way. Its presence in a *workflow* does.
 MERMAID_LINT_SCRIPT = 'tools/mermaid-lint.sh'
+
+# The template every adopter's wrapper is a copy of. Not required, but
+# compared where it is there: the wrapper is project-agnostic -- it
+# finds a clone and execs the checker, and nothing in it is a
+# per-repository choice -- so a copy that differs is drift rather than
+# adaptation, and what it drifts away from is the command AGENTS.md
+# tells a developer to run.
+MERMAID_LINT_SCRIPT_TEMPLATE = 'templates/mermaid-lint/mermaid-lint.sh'
 
 
 # Backticks, with no space before the language. Deliberately narrower
@@ -221,6 +231,49 @@ def runs_its_own_copy(repo):
     return names
 
 
+def wrapper_drifted(repo):
+    """Does a wrapper this repository carries differ from the template?
+
+    False where it carries none. The file stays unrequired -- a
+    repository without one has a developer with no by-hand command,
+    not a lane that lints nothing -- so absence is not drift, and a
+    comparison that treated it as drift would report the same
+    repositories the old presence check did.
+
+    False in the action's own repository, where that path holds the
+    checker itself rather than a wrapper around it. Comparing there
+    would tell the one repository that ships the checker to overwrite
+    it with the stub that looks for it, which is the same shape of
+    mistake export-repo-config's exemption avoids, so the exemption is
+    on identity for the same reason hosts_the_action() gives.
+
+    "Carries none" means no file read() will return, so a symlink out
+    of the clone, a directory or an oversize file is absence rather
+    than drift: the containment rule decides what a check may read,
+    and a wrapper the audit cannot read is not a second version of
+    the command it can quote.
+
+    The template is read from the audit's own checkout, so a run
+    against a stale clone of this repository compares with that
+    clone's template. An unreadable template is a ToolFailure rather
+    than a verdict: read as "no template" every adopter would pass,
+    which is the direction that certifies drift.
+    """
+    if hosts_the_action(repo):
+        return False
+    if not repo.isfile(MERMAID_LINT_SCRIPT):
+        return False
+    canonical = read_within(
+        DEVELOPMENT_ROOT,
+        os.path.join(DEVELOPMENT_ROOT, MERMAID_LINT_SCRIPT_TEMPLATE),
+        binary=True)
+    if canonical is None:
+        raise ToolFailure(
+            f'Could not read {MERMAID_LINT_SCRIPT_TEMPLATE} in the '
+            f'audit\'s own checkout')
+    return repo.read_blob(MERMAID_LINT_SCRIPT) != canonical
+
+
 class MermaidLintCi(Check):
     id = 'mermaid-lint-ci'
     spec = 'docs/audits/mermaid-lint-ci.md'
@@ -259,6 +312,14 @@ class MermaidLintCi(Check):
         runs, and requiring it would make a missing wrapper look like a
         missing lint.
 
+        A wrapper that *is* there is compared with the template byte
+        for byte, which is not the same requirement: nothing in it is a
+        per-repository choice, so a copy that differs is a second
+        version of the by-hand command rather than an adaptation. It is
+        checked only where the lane itself passes, because everywhere
+        else the remedy is already to copy the template, which brings
+        the wrapper with it.
+
         Calling the action and *also* still running a local copy fails
         rather than passing on the strength of the caller. It is the
         residue a half-finished conversion leaves, it burns a virtual
@@ -282,6 +343,14 @@ class MermaidLintCi(Check):
                 f'that step')
 
         if at_main:
+            if wrapper_drifted(repo):
+                return self.fail(
+                    f'mermaid diagrams are rendered by CI, but '
+                    f'{MERMAID_LINT_SCRIPT} differs from '
+                    f'{MERMAID_LINT_SCRIPT_TEMPLATE} in '
+                    f'shakenfist/development, so the command for '
+                    f'linting one by hand is a second version of it: '
+                    f'copy that file byte for byte')
             return self.ok('mermaid diagrams are rendered by CI')
 
         if pinned_elsewhere:

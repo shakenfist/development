@@ -4427,6 +4427,112 @@ Enforcement table above and in Future work.
   the reason this waits for a decision on a re-sync carrier rather
   than being folded in here.
 
+- 2026-12-31 (AEDT). The owed `templates/mermaid-lint/` defects,
+  three of the five. There is no step row for this work: 6a to 6f are
+  complete, and 6f's notes parked it as *Owed, and not this step's to
+  land* until a re-sync carrier was decided. The operator released it
+  on 2026-12-28 -- fix the defects, and have `mermaid-lint-ci`
+  byte-compare adopters' `tools/mermaid-lint.sh` only -- and on
+  2026-12-31 confirmed the comparison's shape (a wrapper that is
+  present but differs fails; an absent one still passes) and that the
+  weekly audit files one issue per repository rather than a sweep from
+  here, as for `export-repo-config`. Run by the management session
+  inline rather than by sub-agents, because no step brief asked for
+  them.
+- **The decision's own reasoning is wrong about which half is the
+  fix, and is corrected here rather than carried.** It attributed the
+  bare `/src/shakenfist/actions` search path to `set -e`, and the
+  remedy it named was `set -euo pipefail`. Under `set -u` an
+  unguarded `${HOME}` does not search correctly: it aborts with
+  "unbound variable" before the wrapper's own failure message, which
+  is a second defect rather than this one fixed. What closes it is
+  building the candidate as `${HOME:+${HOME}/src/shakenfist/actions}`
+  so that an unset or empty `HOME` contributes nothing. The
+  `set -euo pipefail` change is kept because it matches the script
+  this wrapper replaced, but it is convention: a mutant reverting it
+  alone survives `MermaidLintWrapperTest`, and that survivor is
+  reported rather than papered over.
+- **Two of the five defects are dissolved rather than fixed**, which
+  is why this landing is three. The dangling
+  `docs/audits/workflow-standards.md` citation is in the comment
+  explaining why the *caller* carries `timeout-minutes`, and the
+  comment blocks narrating the migration are in the same workflow
+  prose. Both leave with the caller once the stub shrinks, so fixing
+  them in place would have been edited twice and re-synced twice.
+- **The pilot landed half the shape the plan predicted, and this is
+  the churn the conversion was supposed to end.** "Two costs to plan
+  around" above says a template that ships a script probably wants
+  "a composite action for their steps, wrapped by a thin caller
+  workflow". 6c landed the composite action and no caller workflow,
+  and a composite action can set neither `runs-on` nor
+  `timeout-minutes`, so every adopter kept the triggers, the fork
+  guard, the runner label, the timeout, the concurrency group and the
+  checkout: 151 lines around one `uses:` line, in nine copies, which
+  6a counted as four versions. `shakenfist/actions`'
+  `.github/workflows/mermaid-lint.yml` is that repository's own lane
+  and not a callee -- it carries no `workflow_call`, and six of the
+  thirteen workflows there do. `export-repo-config` took the other
+  road and its drift is comment text only, which is the comparison
+  that makes the point.
+- The operator chose on 2026-12-31 to wrap it. The callee is
+  `.github/workflows/mermaid-lint-adopter.yml` in
+  `shakenfist/actions`, on branch `mermaid-lint-caller-workflow`,
+  which must merge before a stub here can call it at `@main`. A new
+  file rather than a `workflow_call` on the lane beside it, because
+  that lane calls `./mermaid-lint` relatively on purpose and runs two
+  checks over files no adopter has. The stub it allows is about 28
+  lines, not the dozen a first reading of this suggested: the trigger
+  block carries `push` and `pull_request` path filters, and those
+  cannot move, because GitHub resolves `on:` only in the repository
+  the file sits in. The path filter is therefore the one line an
+  adopter legitimately adapts, which is already on this plan's record
+  as shakenfist's `'!docs/components/**'`.
+- **A dead exemption, reintroduced and caught by the first mutation
+  run.** The wrapper comparison exempts the action's own repository,
+  where that path holds the checker itself, and nothing could observe
+  the exemption: `shakenfist/actions` reaches its verdict through the
+  relative-call branch and is never asked about its wrapper, so a
+  mutant deleting the exemption survived. It is pinned by a test
+  calling `wrapper_drifted()` directly, asserting both that the
+  action's home is exempt and that the same bytes elsewhere are
+  drift. This is the same shape `mermaid_lint.py` already records a
+  mutant surviving once, which is why the first run looked for it.
+- **What the comparison will report, measured on 2026-12-31 through
+  the contents API against each default branch** rather than from a
+  local clone. Twenty-four repositories in the managed set carry
+  `tools/mermaid-lint.sh` and every one of them differs from the
+  template as this branch leaves it, twelve of them by holding the
+  previous template exactly (`7b989e8`). That is not the count of
+  findings: the comparison runs only where the lane passes, and
+  eleven repositories call the action at `@main` -- client-python,
+  client-python-k3s, clingwrap, cloudgood, development, hunkydory,
+  instar, kerbside, occystrap, ryll and shakenfist. This branch fixes
+  development's own copy, so **ten repositories are newly flagged**,
+  one issue each, remedied by copying one file. The other thirteen
+  carry a wrapper and no lane; they are judged on the lane as before
+  and are not told about the wrapper, which is what keeps the two
+  faults from arriving in one message. `shakenfist/actions` is in
+  that thirteen only because it calls `./mermaid-lint`; it is exempt
+  by identity either way.
+- The wrapper's bytes change again when the stub lands, so those ten
+  repositories take two waves rather than one. That is the cost of
+  fixing the wrapper now, which the operator chose knowingly: the
+  defects are live in ten copies today and the stub cannot land until
+  the callee is on `shakenfist/actions` main.
+- Mutation runs: three mutants over the wrapper against
+  `MermaidLintWrapperTest` alone, so that the byte-identity test
+  could not mask them (two killed, the `set -e` revert survived as
+  above), and five over the criterion, all killed by the test named
+  for each. Mutants and results are in the session's scratch
+  directory, not the repository; the files mutated were restored byte
+  for byte by the helper.
+- The gate reported `exit 0` twice while shellcheck was failing,
+  because the command piped `pre-commit` into `tail` and the pipeline
+  returns the last command's status. SC2088 was the finding -- a
+  quoted `~` in the wrapper's new failure message -- and the first
+  commit was amended rather than left broken in the branch. Read
+  `PRECOMMIT_EXIT` from the log, not a pipeline's status.
+
 **Risks and mitigations.**
 
 - *6a classifies a template as shared whose copies differ for a
