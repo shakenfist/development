@@ -57,7 +57,10 @@ than taste. A composite action cannot set `runs-on:`,
 the fleet in late 2026 that left a 151-line "stub" in nine
 repositories, in four versions -- the shared implementation without
 the reduced copy, which is the half that was costing the reviews. A
-reusable workflow absorbs every one of those keys.
+reusable workflow absorbs every one of those keys except `permissions:` on
+the caller's token: a called workflow's `GITHUB_TOKEN` can only be the same as or more
+restrictive than the caller's, so a callee that needs more than the default has the
+stub grant it.
 
 That is also why the exposure argument does not decide this. A
 composite action runs inside the caller's job, which is wider exposure
@@ -148,10 +151,9 @@ It also fails if an entry names anything but a reusable workflow,
 which is the rule above made machine-checked. `PENDING_WRAP` beside
 the list is the only way to hold a composite reference, it names what
 will remove each entry, and a template in it is still held to every
-other test. A conversion written in the retired shape therefore fails
-`pre-commit` in the pull request that writes it, rather than being
-recognised by a reviewer who happens to remember the rule -- which is
-how the nine copies came about.
+other test. `PENDING_WRAP` is frozen at its one entry, so a conversion written in
+the retired shape fails `pre-commit` in the pull request that writes
+it; adding a second entry is a decision for a human, not a list edit.
 
 That test holds the templates in this repository. What holds the
 fleet's copies is a criterion per converted workflow, which fails a

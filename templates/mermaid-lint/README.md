@@ -147,6 +147,9 @@ them forever. Two ways out, both fine:
   `check_paths` output, and let the gate's "success or skipped" jq do
   the rest. ryll's `ci.yml` is the worked example of that pattern.
 
+This template is the retired step-level shape, kept until step 6g
+re-wraps it; see `docs/templates.md`.
+
 Read the second one's cost before taking it. A composite action runs
 inside the host job, with that job's token, environment and checkout,
 and a gate job usually has more of each than this lane needs -- a

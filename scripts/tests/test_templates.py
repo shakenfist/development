@@ -70,7 +70,7 @@ PENDING_WRAP = {
 #: comparison is of the reference's shape rather than of a list of
 #: known callees.
 REUSABLE_CALLEE_RE = re.compile(
-    r'^shakenfist/actions/\.github/workflows/[^/]+\.ya?ml@\w[\w.-]*$')
+    r'^shakenfist/actions/\.github/workflows/[^/]+\.ya?ml@\w[\w./-]*$')
 
 #: A step's `run:` key, at the start of a line and optionally the first
 #: key of a list item. Matching the bare string anywhere in the file
@@ -223,6 +223,29 @@ class ConvertedTemplatesTest(unittest.TestCase):
                     'workflow -- see "What a caller stub is" in '
                     'docs/templates.md, and PENDING_WRAP for the only '
                     'way to hold one' % (relative, callee))
+
+    def test_no_stub_reaches_a_composite_action_at_step_level(self):
+        """The recorded callee is not enough: the body must agree.
+
+        A stub that calls the reusable workflow and keeps a step-level
+        composite reference beside it would pass the test above.
+        """
+        for relative, body in _listed_templates():
+            if relative in PENDING_WRAP:
+                continue
+            with self.subTest(template=relative):
+                offenders = [
+                    line.strip() for line in _content_lines(body)
+                    if re.search(r'uses:\s*shakenfist/actions/(?!\.github/workflows/)', line)]
+                self.assertEqual([], offenders,
+                                 'templates/%s calls a composite action '
+                                 'directly' % relative)
+
+    def test_pending_wrap_is_frozen(self):
+        """A second entry is a decision for a human, not a list edit."""
+        self.assertEqual({'mermaid-lint/mermaid-lint.yml'}, set(PENDING_WRAP))
+        for relative, reason in PENDING_WRAP.items():
+            self.assertRegex(reason, r'#\d+|step \d', relative)
 
     def test_every_pending_wrap_entry_is_still_waiting(self):
         """An exemption outliving its reason is the rule quietly weakening.
