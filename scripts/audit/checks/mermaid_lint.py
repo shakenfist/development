@@ -247,6 +247,12 @@ def wrapper_drifted(repo):
     mistake export-repo-config's exemption avoids, so the exemption is
     on identity for the same reason hosts_the_action() gives.
 
+    "Carries none" means no file read() will return, so a symlink out
+    of the clone, a directory or an oversize file is absence rather
+    than drift: the containment rule decides what a check may read,
+    and a wrapper the audit cannot read is not a second version of
+    the command it can quote.
+
     The template is read from the audit's own checkout, so a run
     against a stale clone of this repository compares with that
     clone's template. An unreadable template is a ToolFailure rather

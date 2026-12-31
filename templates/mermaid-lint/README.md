@@ -228,15 +228,18 @@ rather than the checker. It looks for `tools/mermaid-lint.sh` in a
 
 1. `${SHAKENFIST_ACTIONS}`, if that variable is set;
 2. `../actions`, beside the repository;
-3. `~/src/shakenfist/actions`.
+3. `~/src/shakenfist/actions`, when `HOME` is set -- an unset or empty
+   `HOME` contributes no candidate rather than searching
+   `/src/shakenfist/actions`.
 
 It tests for the file rather than for its executable bit, so a clone
 in the right place with the bit dropped -- a zip export, a copy across
 filesystems, a restrictive umask -- is told to `chmod +x` rather than
 sent to look for a clone it has already made. With no clone found it
-exits 1 and prints the three paths it looked at, which is the message
+exits 1 and prints the paths it looked at, which is the message
 worth having: "cannot find it" without saying where it looked sends
-somebody to re-read the instructions they have already followed. This
+somebody to re-read the instructions they have already followed. The wrapper assumes bash 4.4 or later (macOS's `/bin/bash` 3.2 can
+abort on the empty `"$@"` under `set -u`). This
 is the same discovery shape `tools/review-tracking.sh` already uses to
 find a `shakenfist/development` clone.
 

@@ -12,10 +12,11 @@ in an ignored or untracked tree, such as a Rust registry cache, does
 not. A repository whose index git cannot list reports `error` rather
 than being called diagram-free.
 
-That is the whole requirement. The container pin, the fence rules, the
-exclusion handling and the exit-status handling all live in the action,
-so there is nothing left for a repository to carry a copy of. Two
-failures get their own message rather than being reported as "no
+That is the whole of what CI must run. The container pin, the fence
+rules, the exclusion handling and the exit-status handling all live in
+the action; the one thing a repository still carries a copy of is the
+by-hand wrapper at `tools/mermaid-lint.sh`, which is compared with the
+template, below. Two failures get their own message rather than being reported as "no
 lint": a repository still running its own `tools/mermaid-lint.sh` from
 a workflow -- the shape every adopter had before the checker moved,
 and the reason nine of them carried four versions of it -- is told
@@ -86,14 +87,14 @@ The template is read from the audit's own checkout, and one it cannot
 read reports `error`: reading it as "no template" would pass every
 adopter.
 
-Nothing is compared in two cases, and a repository whose lane does not
-yet pass is also not compared, because the comparison runs only inside
-the passing branch. The action's own repository holds the checker
+Two cases are exempt. The action's own repository holds the checker
 itself at that path, so comparing there would tell the one repository
 that ships it to overwrite it with the stub that looks for it; the
 exemption is on the repository's identity, for the reason given above.
 And a repository with no wrapper is not compared with one, because
-absence is not drift.
+absence is not drift: "no wrapper" means no file the audit may read,
+so a link out of the clone or an oversize file is absence too, since
+the containment rule decides what a check may read.
 
 Mermaid fails at *render* time, not at commit time. A diagram with a
 syntax error commits cleanly, passes actionlint, shellcheck, flake8

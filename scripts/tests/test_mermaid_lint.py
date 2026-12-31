@@ -20,6 +20,10 @@ from audit.checks import mermaid_lint  # noqa: E402
 from tests.base import CheckTestCase, repo_file  # noqa: E402
 
 
+# Passed as _run(home=...) to remove HOME from the wrapper's environment.
+UNSET_HOME = object()
+
+
 class MermaidLintCiTest(CheckTestCase):
     """Applicability is read from the index, as the linter reads it.
 
@@ -79,13 +83,11 @@ class MermaidLintCiTest(CheckTestCase):
     # The wrapper every adopter keeps at tools/mermaid-lint.sh. Its
     # presence says nothing about whether CI lints anything, which is
     # what several cases below exist to pin. The template's own bytes,
-    # because a conforming adopter's copy is exactly those and the
-    # criterion now says so.
+    # because the criterion requires a conforming copy to be exactly those.
     WRAPPER = repo_file('templates', 'mermaid-lint',
                         'mermaid-lint.sh').decode('utf-8')
-    # A copy that drifted: this was every fixture's wrapper until the
-    # comparison landed, and it stands in for the real fleet's drift,
-    # which is comment text rather than a rewritten script.
+    # A copy that differs, standing in for the real fleet's drift, which
+    # is comment text rather than a rewritten script.
     DRIFTED_WRAPPER = (
         '#!/bin/bash\nexec "${SHAKENFIST_ACTIONS}/tools/mermaid-lint.sh"\n')
 
@@ -170,7 +172,9 @@ class MermaidLintCiTest(CheckTestCase):
         The state the fleet is in whenever the template moves: CI runs
         the shared checker on every pull request, and the command
         AGENTS.md gives a developer runs whatever the copy taken at
-        adoption time did.
+        adoption time did. The remedy must not be the one for an
+        unlinted repository: told to copy the whole template directory,
+        a reader replaces a workflow that is right.
         """
         result = self._check({
             'ARCHITECTURE.md': self.DIAGRAM,
@@ -178,6 +182,7 @@ class MermaidLintCiTest(CheckTestCase):
             '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
         })
         self.assert_fail(result, containing='copy that file byte for byte')
+        self.assertNotIn('are not linted', result['details'])
 
     def test_an_unreadable_template_is_a_tool_failure(self):
         """Reading it as "no template" would pass every adopter."""
@@ -189,21 +194,7 @@ class MermaidLintCiTest(CheckTestCase):
         with unittest.mock.patch.object(
                 mermaid_lint, 'DEVELOPMENT_ROOT', self.tempdir()):
             self.assert_tool_failure(lambda: self._check(files),
-                                     containing='audit')
-
-    def test_a_drifted_wrapper_is_not_reported_as_no_lint(self):
-        """The remedy must not be the one for an unlinted repository.
-
-        Told to "copy templates/mermaid-lint/ from the development
-        repository" a reader replaces the workflow too, and the
-        workflow here is right.
-        """
-        result = self._check({
-            'ARCHITECTURE.md': self.DIAGRAM,
-            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
-            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
-        })
-        self.assertNotIn('are not linted', result['details'])
+                                     containing=mermaid_lint.MERMAID_LINT_SCRIPT_TEMPLATE)
 
     def test_a_drifted_wrapper_without_a_caller_says_the_lint_is_missing(self):
         """One fault at a time, and the lint is the one worth naming.
@@ -738,15 +729,13 @@ class MermaidLintWrapperTest(unittest.TestCase):
         os.chmod(path, 0o755 if executable else 0o644)
         return path
 
-    def _run(self, args=(), cwd=None, actions=None, home=True):
-        """Run the wrapper; home=False unsets HOME, home=None empties it."""
+    def _run(self, args=(), cwd=None, actions=None, home=None):
+        """Run the wrapper; HOME is the test home, the given value, or absent for UNSET_HOME."""
         environ = dict(os.environ)
-        if home:
-            environ['HOME'] = self.home
-        elif home is None:
-            environ['HOME'] = ''
-        else:
+        if home is UNSET_HOME:
             environ.pop('HOME', None)
+        else:
+            environ['HOME'] = self.home if home is None else home
         environ.pop('SHAKENFIST_ACTIONS', None)
         if actions is not None:
             environ['SHAKENFIST_ACTIONS'] = actions
@@ -849,7 +838,7 @@ class MermaidLintWrapperTest(unittest.TestCase):
         self.assertEqual(result.returncode, 3, result.stdout)
 
     def test_an_unset_home_is_not_searched_or_reported(self):
-        for home in (False, None):
+        for home in (UNSET_HOME, ''):
             with self.subTest(home=home):
                 self._unset_home_case(home)
 
