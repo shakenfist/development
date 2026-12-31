@@ -485,15 +485,7 @@
       "author": "mikal"
     },
     {
-      "path": "templates/review-tracking/prune-reviews.yml",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_audit_workflow.py",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/prune-reviews.yml",
       "author": "mikal"
     },
     {
@@ -530,10 +522,6 @@
     },
     {
       "path": "templates/release-automation/RELEASE-SETUP.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/codeql-analysis.yml",
       "author": "mikal"
     },
     {
@@ -574,14 +562,6 @@
     },
     {
       "path": "docs/audits/release-process.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/codeql/codeql-analysis.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/codeql",
       "author": "mikal"
     },
     {
@@ -653,27 +633,11 @@
       "author": "mikal"
     },
     {
-      "path": "templates/release-automation/release.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/release-automation",
-      "author": "mikal"
-    },
-    {
       "path": "renovate-runner.json",
       "author": "mikal"
     },
     {
       "path": "templates/shared-blocks/comment-proportion.md",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/release-automation-rust/release.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/release-automation-rust",
       "author": "mikal"
     },
     {
@@ -929,15 +893,7 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/consistency-audit.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pr-re-review.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/renovate-fleet.yml",
       "author": "mikal"
     },
     {
@@ -1421,10 +1377,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/review-tracking",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/audit-range-rule.md",
       "author": "mikal"
     },
@@ -1466,10 +1418,6 @@
     },
     {
       "path": "templates/shared-blocks/merge-process-injection-brief.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".pre-commit-config.yaml",
       "author": "mikal"
     },
     {
