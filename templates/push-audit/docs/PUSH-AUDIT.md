@@ -497,8 +497,9 @@ canonical copy lives in shakenfist/development at
   findings and its census). The citing file usually does not name its
   plan on the same line, so the pointer does not resolve even with
   every plan still in the tree. Retirement erases the referent
-  silently: `retire-plans` rewrites `PLAN-*.md` pointers, but nothing
-  machine-visible points at a bare `D5`.
+  silently: plan retirement rewrites `PLAN-*.md` pointers because
+  they are machine-visible, but nothing machine-visible points at a
+  bare `D5`.
 - Where a comment cites a plan to explain why the code is the way
   it is, the explanation belongs in the comment. Write the reason
   -- the constraint, the measurement, the failure it prevents --

@@ -95,13 +95,14 @@ PHASE_REFERENCE_FILE_OK = f'{PHASE_REFERENCE_TOKEN}-file'
 # matched, because procedural comments number steps in the ordinary
 # sense and only the lettered form is a plan's. String literals are
 # not stripped: a log line announcing a phase is history too.
-#
-# A step is written either way round, `step 5f` or `step-3d`, for the
-# same reason a phase is. The two spellings are separate alternatives
-# rather than one `[\s-]` class because PUSH-AUDIT.md carries this
-# pattern rewritten for grep -E, where `\s` inside a bracket
-# expression is a literal backslash and 's', and the two must keep
-# matching the same shapes (PushAuditPlanReferenceGrepTest).
+# A step is written either way round, `step 5f` or `step-3d`. The two
+# spellings are separate alternatives rather than one `[\s-]` class
+# because PUSH-AUDIT.md carries this pattern rewritten for grep -E,
+# where `\s` inside a bracket expression is a literal backslash and
+# 's', and the two must keep matching the same shapes
+# (PushAuditPlanReferenceGrepTest). The runbook's bare-label grep
+# (`D13`) is deliberately absent here: a weekly criterion cannot judge its false hits, and a test asserts
+# the gap (docs/audits/plan-history-in-source.md).
 PLAN_HISTORY_RE = re.compile(
     PHASE_REFERENCE_RE.pattern
     + r'|\bphase-\d+\b'

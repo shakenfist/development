@@ -116,13 +116,11 @@ measure it, and the absence is a decision rather than an oversight.
 The reason is the standard this page holds itself to: a boundary
 arrives with its measurement. A dry run over the fleet's clones says
 which letters a line-based pattern can carry. `D` can: outside
-markdown and plans directories the clones carry 786 lines with a
-genuine label (shakenfist 137, private-ci 608, instar 38, actions 3)
-against 16 false ones, and the false ones are recognisable -- ryll's
+markdown and plans directories the clones carry 788 hits, 772 of them
+a genuine label (shakenfist 137, private-ci 608, instar 24, actions 3)
+and 16 false, and the false ones are recognisable -- ryll's
 2 JPEG framing markers (`FF D8` start of image, `FF D9` end of image)
-and instar's 14 qcow2 data-cluster names (`D0`, `D1`). An earlier run
-that also read markdown and plans directories found about 930 against
-about 24; the ratio is the same. `F` cannot: all 111 of ryll's
+and instar's 14 qcow2 data-cluster names (`D0`, `D1`). `F` cannot: all 111 of ryll's
 `F` hits are function keys (F8, F10, F11, F12), and not one is a
 citation. `N` and `P` are thin in the clones and ambiguous outside
 them. So the pre-push grep is case-sensitive and matches `D` followed

@@ -208,8 +208,8 @@ git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/*
 # `d10` are hex bytes and ordinary identifiers. A capitalised hex byte
 # or a data-cluster name hits it too, so a hit here is a candidate for
 # the reviewer in the same way. This repository's own grep fixtures
-# (scripts/tests/test_plan_documents.py, test_push_audit_appendices.py)
-# are a standing hit: pass over them.
+# (the grep tests under scripts/tests/) are a hit whenever a change
+# touches their fixture lines: pass over them.
 git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
     grep -nE '^\+([^+].*)?\bD[0-9]{1,2}\b'
 
@@ -439,8 +439,9 @@ canonical copy lives in shakenfist/development at
   findings and its census). The citing file usually does not name its
   plan on the same line, so the pointer does not resolve even with
   every plan still in the tree. Retirement erases the referent
-  silently: `retire-plans` rewrites `PLAN-*.md` pointers, but nothing
-  machine-visible points at a bare `D5`.
+  silently: plan retirement rewrites `PLAN-*.md` pointers because
+  they are machine-visible, but nothing machine-visible points at a
+  bare `D5`.
 - Where a comment cites a plan to explain why the code is the way
   it is, the explanation belongs in the comment. Write the reason
   -- the constraint, the measurement, the failure it prevents --

@@ -103,8 +103,10 @@ and is the current figure. `plan-references-in-code` followed on
 the same reasoning to the guidance itself: a file over 1,500 lines
 could no longer grow without a reviewed baseline edit. v3 let it grow
 to 5% past its entry, because an exact entry is a merge conflict no
-reviewer can adjudicate (see `docs/audits/push-audit.md`). `plan-references-in-code` v2
-extended the rule to bare labels, for the reasons that page gives.
+reviewer can adjudicate (see `docs/audits/push-audit.md`).
+
+`plan-references-in-code` v2 extended the rule to bare plan labels
+(`D13`), for the reasons `docs/audits/push-audit.md` gives.
 
 `merge-process-injection-brief` v2 took the literal
 `git diff develop...HEAD` out of the brief and sends the reviewer to

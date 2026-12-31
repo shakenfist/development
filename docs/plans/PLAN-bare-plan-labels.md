@@ -133,13 +133,11 @@ without failing. Nothing fleet-wide matches them at all.
 
 A dry run over the fleet's clones says which letters can be matched on
 a line, which is all a language-agnostic walk can do. `D` is clean:
-about 930 lines carrying a genuine label against about 24 false ones, a
-figure that includes markdown and plans directories and whose clone list
-was not recorded. The survey below, which excludes both, is the
-reproducible one: 786 genuine lines (shakenfist 137, private-ci 608,
-instar 38, actions 3) against 16 false ones -- ryll's 2 JPEG framing
-markers (`FF D8` start of image, `FF D9` end of image) and instar's 14
-qcow2 data clusters (`D0`, `D1`).
+788 hits outside markdown and plans directories, 772 of them genuine
+(shakenfist 137, private-ci 608, instar 24, actions 3) and 16 false --
+ryll's 2 JPEG framing markers (`FF D8` start of image, `FF D9` end of
+image) and instar's 14 qcow2 data clusters (`D0`, `D1`). An earlier,
+unreproducible run that included those directories is superseded.
 `F` is not: all 111 of ryll's `F` hits are function keys
 (F8/F10/F11/F12), and none is a citation. `N` and `P` are thin here
 and ambiguous elsewhere -- instance types, pin numbers, priorities.
@@ -459,7 +457,7 @@ it does not ask a reader to carry one.
 
 1. **`D` only, and only as a letter.** The fleet pattern matches
    `D<n>` and not `P`, `F` or `N`. Measured over the clones, `D`
-   carries 786 genuine citations against 16 false outside markdown; `F` carries
+   carries 772 genuine citations against 16 false outside markdown; `F` carries
    111 false and none genuine, every one a function key in ryll. `N`
    and `P` are thin here and ambiguous elsewhere. The other three
    letters stay with shakenfist's Python-only advisory pass, which
@@ -584,10 +582,12 @@ request, where it is small:
   `tests/test_ci_apply_deploy_profile.py:50`.
 * **ryll** (2 lines): JPEG framing markers in
   `shakenfist-spice-compression/src/jpeg.rs:157` and
-  `video.rs:651`. Markers, not rewrites.
+  `video.rs:651`. Not rewrites: give each an ordinary explanatory
+  comment ("FF D8 is the JPEG start-of-image marker"). No `audit-ok`
+  token -- no checker reads one for labels.
 * **instar** (38 lines): mixed, and the only one needing judgement.
   The qcow2 cluster names in `qcow2-write/src/lib.rs` and `sim.rs`
-  take markers. `scripts/migration-proof.py` keeps its persisted
+  take an ordinary explanatory comment, as for ryll, not an `audit-ok` token. `scripts/migration-proof.py` keeps its persisted
   verdict strings -- renaming `D9-VIRTUAL-EQUAL` splits a committed
   dataset -- and rewrites the prose around them.
   `tools/snapshot-cli-parity.sh` defines `D1` to `D3` itself and
