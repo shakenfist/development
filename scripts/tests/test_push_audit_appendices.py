@@ -82,7 +82,7 @@ def label_case(marker, suffix, comment):
         marker,
         {f'src/tool.{suffix}': text(f'{comment} D7 of the plan', f'{comment} D13, and D5.',
                                     f'{comment} the JPEG SOI marker is FF D8',
-                                    f'{comment} not d8, not 0xD8, not PHASE_D13_RETRY'),
+                                    f'{comment} not d8, not 0xD8, not PHASE_D13_RETRY, not D2026'),
          'docs/plans/notes.txt': text(f'{comment} D9'),
          'docs/guide.md': text('D10'),
          f'src/D7.{suffix}': text('x')},

@@ -133,8 +133,13 @@ without failing. Nothing fleet-wide matches them at all.
 
 A dry run over the fleet's clones says which letters can be matched on
 a line, which is all a language-agnostic walk can do. `D` is clean:
-930 lines carrying a genuine label against about 24 false ones -- ryll's
-JPEG framing markers (`FF D8` start of image, `FF D9` end of image) and instar's qcow2 data clusters (`D0`, `D1`).
+about 930 lines carrying a genuine label against about 24 false ones, a
+figure that includes markdown and plans directories and whose clone list
+was not recorded. The survey below, which excludes both, is the
+reproducible one: 786 genuine lines (shakenfist 137, private-ci 608,
+instar 38, actions 3) against 16 false ones -- ryll's 2 JPEG framing
+markers (`FF D8` start of image, `FF D9` end of image) and instar's 14
+qcow2 data clusters (`D0`, `D1`).
 `F` is not: all 111 of ryll's `F` hits are function keys
 (F8/F10/F11/F12), and none is a citation. `N` and `P` are thin here
 and ambiguous elsewhere -- instance types, pin numbers, priorities.
@@ -454,7 +459,7 @@ it does not ask a reader to carry one.
 
 1. **`D` only, and only as a letter.** The fleet pattern matches
    `D<n>` and not `P`, `F` or `N`. Measured over the clones, `D`
-   carries about 930 genuine citations against 24 false; `F` carries
+   carries 786 genuine citations against 16 false outside markdown; `F` carries
    111 false and none genuine, every one a function key in ryll. `N`
    and `P` are thin here and ambiguous elsewhere. The other three
    letters stay with shakenfist's Python-only advisory pass, which
@@ -659,10 +664,12 @@ touches its line, and the comment beside it is what tells the
 reviewer to pass over it.
 
 **2026-12-31, AEDT. Step 1c.** `scripts/tests/test_plan_documents.py`
-now stands at 1,499 lines against `source-size-ratchet`'s 1,500-line
-threshold. It passes, and the ratchet's own policy is that the
-baseline entry is made by the change that crosses the ceiling, so
-none was added here. The next addition to that file needs one.
+stands at 1,531 lines, past `source-size-ratchet`'s 1,500-line
+threshold. The ratchet's policy is that the baseline entry is made by
+the change that crosses the ceiling, so `tools/source-size-baseline`
+carries one. The file should grow rather than split here because the
+suite is one subject (the plan documents) and a seam would separate
+tests that share fixtures.
 
 **2026-12-31, AEDT. Definition of done.** One criterion was wrong
 as written and is corrected above: it asked that the grep not

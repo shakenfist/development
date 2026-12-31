@@ -207,7 +207,9 @@ git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/*
 # its own because the grep above folds case, where `d8`, `d1` and
 # `d10` are hex bytes and ordinary identifiers. A capitalised hex byte
 # or a data-cluster name hits it too, so a hit here is a candidate for
-# the reviewer in the same way.
+# the reviewer in the same way. This repository's own grep fixtures
+# (scripts/tests/test_plan_documents.py, test_push_audit_appendices.py)
+# are a standing hit: pass over them.
 git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
     grep -nE '^\+([^+].*)?\bD[0-9]{1,2}\b'
 

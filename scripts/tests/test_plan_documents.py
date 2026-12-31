@@ -391,7 +391,7 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         # The pattern is pasted into five commands in four files, and
         # nothing else ties them together: a copy narrowed or widened
         # alone changes what one lane reports and no test notices.
-        pattern = r"\bD[0-9]{1,2}\b"
+        pattern = self.LABEL_MARKER
         expected = {
             'PUSH-AUDIT.md': 1,
             'templates/push-audit/mechanical/python.md': 1,
@@ -457,7 +457,7 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         """
         lines = ['# D13 of the plan', 'D13 = retry_budget',
                  '# the JPEG SOI marker is FF D8',
-                 '# not d8, not 0xD8, not PHASE_D13_RETRY']
+                 '# not d8, not 0xD8, not PHASE_D13_RETRY, not D2026']
         for line in lines:
             self.assertIsNone(plan_references.PLAN_HISTORY_RE.search(line), line)
         tmp = tempfile.TemporaryDirectory()
