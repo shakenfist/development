@@ -597,14 +597,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/mermaid-lint/mermaid-lint.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/mermaid-lint.yml",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_ci_prune_reviews.py",
       "author": "mikal"
     },
@@ -953,14 +945,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
-      "author": "mikal"
-    },
-    {
       "path": "docs/audits/scope-coverage.md",
       "author": "mikal"
     },
@@ -1038,10 +1022,6 @@
     },
     {
       "path": "scripts/tests/test_suite_layout.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_templates.py",
       "author": "mikal"
     },
     {
@@ -1182,10 +1162,6 @@
     },
     {
       "path": "docs/consistency-audits.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/templates.md",
       "author": "mikal"
     },
     {
@@ -1449,10 +1425,6 @@
       "author": "mikal"
     },
     {
-      "path": "AGENTS.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/shared-blocks/audit-range-rule.md",
       "author": "mikal"
     },
@@ -1513,10 +1485,6 @@
       "author": "mikal"
     },
     {
-      "path": "templates/mermaid-lint/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_mermaid_lint.py",
       "author": "mikal"
     },
@@ -1526,14 +1494,6 @@
     },
     {
       "path": "templates/mermaid-lint/mermaid-lint.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "templates/mermaid-lint",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/audits/mermaid-lint-ci.md",
       "author": "mikal"
     },
     {

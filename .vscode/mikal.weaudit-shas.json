@@ -65,10 +65,6 @@
       "sha": "6d0ce3ba5bf1008a1139a1a1be27959413f8ad0a",
       "date": "2026-09-09"
     },
-    ".github/workflows/mermaid-lint.yml": {
-      "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
-      "date": "2026-12-02"
-    },
     ".github/workflows/pr-re-review.yml": {
       "sha": "da608d58a2246cb846b2ff02a1ae01d042d74264",
       "date": "2026-12-29"
@@ -91,10 +87,6 @@
     },
     ".pre-commit-config.yaml": {
       "sha": "7a2f1696a27f9664a686d9c7e8691ad9d729222d",
-      "date": "2026-12-31"
-    },
-    "AGENTS.md": {
-      "sha": "8d1a30f588774e9f673ff1b8ab437070521113cb",
       "date": "2026-12-31"
     },
     "ARCHITECTURE.md": {
@@ -228,10 +220,6 @@
     "docs/audits/merge-queue-config.md": {
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
       "date": "2026-11-15"
-    },
-    "docs/audits/mermaid-lint-ci.md": {
-      "sha": "3b349409b0c78d65d10e01652b54368b2f6291ca",
-      "date": "2026-12-31"
     },
     "docs/audits/moving-ref-source-protection.md": {
       "sha": "f6c9dd78a62019730ba21e6bc09a0e57033941d5",
@@ -444,10 +432,6 @@
     "docs/swarm.md": {
       "sha": "2787cf0d38a742e757436f996167742cadfc5619",
       "date": "2026-12-29"
-    },
-    "docs/templates.md": {
-      "sha": "e924ea9ed29765413bdaca95b07f9ddc9ef9c875",
-      "date": "2026-12-30"
     },
     "renovate-fleet.json": {
       "sha": "4b8f852fd1d6eebb19575bf19b1f37e6ca8d4d27",
@@ -1065,10 +1049,6 @@
       "sha": "6480337858d52ad095a0be4134c99aed444fff2c",
       "date": "2026-12-29"
     },
-    "scripts/tests/test_templates.py": {
-      "sha": "52546e24ab0344add47790a1bf6d40c3b1fbea2f",
-      "date": "2026-12-29"
-    },
     "scripts/tests/test_workflows.py": {
       "sha": "eb8e5b0fbfec98b86f144e9aba8377235178fb91",
       "date": "2026-12-31"
@@ -1149,17 +1129,9 @@
       "sha": "47f9335eec3fb3f119a0f04926529ce31c6fed83",
       "date": "2026-12-31"
     },
-    "templates/mermaid-lint/README.md": {
-      "sha": "7790018885fc6e3a9a5961e712c3cb7a59017e8e",
-      "date": "2026-12-31"
-    },
     "templates/mermaid-lint/mermaid-lint.sh": {
       "sha": "d3609603d0fac0865b5fe04a25dba1acf97dc75c",
       "date": "2026-12-31"
-    },
-    "templates/mermaid-lint/mermaid-lint.yml": {
-      "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
-      "date": "2026-12-02"
     },
     "templates/pin-indirect-dependencies/README.md": {
       "sha": "c340937342fdf83e0c24ec1c9ce6a024933e12b1",
