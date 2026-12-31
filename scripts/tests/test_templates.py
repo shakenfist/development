@@ -24,7 +24,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from audit.text.workflows import indented_block, workflow_header  # noqa: E402
+from audit.text.workflows import (  # noqa: E402
+    indented_block, steps_region, workflow_header, workflow_job_blocks)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
@@ -50,6 +51,28 @@ CONVERTED_TEMPLATES = {
         'shakenfist/actions/.github/workflows/pr-review-publish.yml@main',
 }
 
+#: Converted templates whose entry above is still a composite action,
+#: with the work that removes each one. An adopter calls a reusable
+#: workflow: a composite action cannot set `runs-on:`,
+#: `timeout-minutes:`, `concurrency:`, `permissions:` or a job-level
+#: `environment:`, so calling one at step level leaves all of those in
+#: every copy. An entry is exempt from the three shape tests
+#: (reusable callee, job-level call, no step-level composite) and held
+#: to the rest.
+PENDING_WRAP = {
+    'mermaid-lint/mermaid-lint.yml':
+        'converted before the rule existed; shakenfist/actions#350 adds '
+        'the reusable workflow that wraps it',
+}
+
+#: A reference to a reusable workflow in shakenfist/actions, which is
+#: what an adopter calls. The `.github/workflows/` segment is what
+#: distinguishes it from a composite action's reference, so the
+#: comparison is of the reference's shape rather than of a list of
+#: known callees.
+REUSABLE_CALLEE_RE = re.compile(
+    r'^shakenfist/actions/\.github/workflows/[^/]+\.ya?ml@\w[\w./-]*$')
+
 #: A step's `run:` key, at the start of a line and optionally the first
 #: key of a list item. Matching the bare string anywhere in the file
 #: would read the word out of a comment, and these templates comment
@@ -61,6 +84,11 @@ RUN_STEP_RE = re.compile(r'^\s*(?:-\s+)?run:(?:\s|$)')
 #: other steps use, because the work it delegates to is a file every
 #: adopter still carries.
 LOCAL_DELEGATION_RE = re.compile(r'^\s*(?:-\s+)?uses:\s*\./')
+
+#: A composite action reference. The lookahead is what separates one from
+#: a reusable-workflow reference, which lives under `.github/workflows/`.
+STEP_LEVEL_COMPOSITE_RE = re.compile(
+    r'^\s*(?:-\s+)?uses:\s*shakenfist/actions/(?!\.github/workflows/)')
 
 
 def _workflow_templates():
@@ -113,13 +141,15 @@ def _listed_templates():
 class ConvertedTemplatesTest(unittest.TestCase):
     """The converted templates are caller stubs, and the list is complete.
 
-    Two stub shapes are legitimate and both are accepted here. A
-    reusable workflow is called at job level, so the job is a bare
-    `uses:` with `with:` and `secrets:` -- export-repo-config and
-    issue-link-check. A composite action is called at step level, so
-    the job keeps a `runs-on:` and may carry an `actions/checkout`
-    beside the call -- mermaid-lint. What neither has is a `run:` step
-    of its own: that is the work, and the work is what moved.
+    An adopter calls a reusable workflow, at job level: the job is a
+    bare `uses:` with `with:` and `secrets:`, and what stays behind is
+    the `on:` block, which GitHub resolves only in the repository
+    holding the file. A composite action is a callee rather than
+    something an adopter calls, and the reusable workflow it is
+    wrapped in is what carries the job keys it cannot set.
+
+    What no stub has is a `run:` step of its own: that is the work,
+    and the work is what moved.
     """
 
     def test_every_listed_template_exists(self):
@@ -141,7 +171,7 @@ class ConvertedTemplatesTest(unittest.TestCase):
             callee = CONVERTED_TEMPLATES[relative]
             with self.subTest(template=relative):
                 self.assertIn(
-                    'uses: %s' % callee, body,
+                    'uses: %s' % callee, '\n'.join(_content_lines(body)),
                     'templates/%s must call %s -- a stub that stops '
                     'naming its callee is the conversion coming undone'
                     % (relative, callee))
@@ -177,6 +207,114 @@ class ConvertedTemplatesTest(unittest.TestCase):
                                  'templates/%s delegates to a workflow in '
                                  'the adopter rather than to '
                                  'shakenfist/actions' % relative)
+
+    def test_every_listed_template_calls_a_reusable_workflow(self):
+        """A composite action called at step level is not a reduced copy.
+
+        It shares the implementation and leaves the job keys in every
+        adopter, which is the churn a conversion is for. The callee may
+        still be a composite action; what this asserts is that the
+        adopter does not reach it directly.
+        """
+        for relative in sorted(CONVERTED_TEMPLATES):
+            if relative in PENDING_WRAP:
+                continue
+            callee = CONVERTED_TEMPLATES[relative]
+            with self.subTest(template=relative):
+                self.assertRegex(
+                    callee, REUSABLE_CALLEE_RE,
+                    'templates/%s calls %s, which is not a reusable '
+                    'workflow -- see "What a caller stub is" in '
+                    'docs/templates.md, and PENDING_WRAP for the only '
+                    'way to hold one' % (relative, callee))
+
+    def test_the_callee_is_called_at_job_level(self):
+        """A stub has no `steps:` in any job.
+
+        A reusable workflow in a `steps:` list is invalid, and the easy
+        mistake when converting is editing an old step-level stub and
+        swapping the reference in place. This asserts more than that: a
+        stub is the job-level `uses:` and nothing else, so an unrelated
+        job carrying a third-party `uses:` step fails it too.
+        """
+        for relative, body in _listed_templates():
+            if relative in PENDING_WRAP:
+                continue
+            with self.subTest(template=relative):
+                offenders = [
+                    name for name, job in workflow_job_blocks(body)
+                    if steps_region(job) is not None]
+                self.assertEqual([], offenders,
+                                 'templates/%s has a `steps:` list in '
+                                 'job(s) %s; the callee must be a '
+                                 'job-level `uses:`'
+                                 % (relative, offenders))
+
+    def test_no_stub_reaches_a_composite_action_at_step_level(self):
+        """The recorded callee is not enough: the body must agree.
+
+        A stub that calls the reusable workflow and keeps a step-level
+        composite reference beside it would pass the test above.
+        """
+        for relative, body in _listed_templates():
+            if relative in PENDING_WRAP:
+                continue
+            with self.subTest(template=relative):
+                offenders = [
+                    line.strip() for line in _content_lines(body)
+                    if STEP_LEVEL_COMPOSITE_RE.search(line)]
+                self.assertEqual([], offenders,
+                                 'templates/%s calls a composite action '
+                                 'directly' % relative)
+
+    def test_the_step_level_guards_recognise_the_retired_shape(self):
+        """Positive control: the exempt template is the shape being rejected.
+
+        Without it the two guards above only ever see inputs that cannot
+        fail them. This test goes when `PENDING_WRAP` empties.
+        """
+        body = dict(_listed_templates())['mermaid-lint/mermaid-lint.yml']
+        self.assertTrue(
+            [line for line in _content_lines(body)
+             if STEP_LEVEL_COMPOSITE_RE.search(line)],
+            'STEP_LEVEL_COMPOSITE_RE no longer matches the retired shape')
+        self.assertTrue(
+            [name for name, job in workflow_job_blocks(body)
+             if steps_region(job) is not None],
+            'steps_region no longer finds the retired shape')
+
+    def test_pending_wrap_is_frozen(self):
+        """A second entry is a decision for a human, not a list edit."""
+        self.assertEqual(
+            {'mermaid-lint/mermaid-lint.yml'}, set(PENDING_WRAP),
+            'PENDING_WRAP is frozen: adding an entry is a human decision, '
+            'not a list edit, and emptying it means deleting this test '
+            'and test_every_pending_wrap_entry_is_still_waiting with it '
+            '-- see "What a caller stub is" in docs/templates.md')
+        for relative, reason in PENDING_WRAP.items():
+            self.assertRegex(
+                reason, r'#\d+|step \d',
+                'the PENDING_WRAP reason for templates/%s must name the '
+                'work that removes it, got %r' % (relative, reason))
+
+    def test_every_pending_wrap_entry_is_still_waiting(self):
+        """An exemption outliving its reason is the rule quietly weakening.
+
+        Two ways that happens: the entry names a template nothing
+        converted, or the template was wrapped and the entry was left
+        behind, so the next composite reference inherits a pass.
+        """
+        for relative, reason in sorted(PENDING_WRAP.items()):
+            with self.subTest(template=relative):
+                self.assertIn(
+                    relative, CONVERTED_TEMPLATES,
+                    'PENDING_WRAP names templates/%s, which is not a '
+                    'converted template' % relative)
+                self.assertNotRegex(
+                    CONVERTED_TEMPLATES[relative], REUSABLE_CALLEE_RE,
+                    'templates/%s now calls a reusable workflow, so its '
+                    'PENDING_WRAP entry is spent and should go: %s'
+                    % (relative, reason))
 
     def test_the_list_names_every_caller_stub(self):
         """A conversion that does not extend the list is unmeasured.

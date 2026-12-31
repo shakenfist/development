@@ -10,8 +10,8 @@
 # https://github.com/shakenfist/actions/blob/main/mermaid-lint/action.yml
 # -- which is where the pinned container, the fence rules, the
 # exclusion handling and the exit-status handling all live. A composite
-# action rather than a reusable workflow because the checker reads the
-# caller's checkout: tools/mermaid-lint-exclude and the markdown it
+# action, the retired step-level shape (docs/templates.md), because the
+# checker reads the caller's checkout: tools/mermaid-lint-exclude and the markdown it
 # lints are this repository's files, and a called workflow would need a
 # second checkout to reach them.
 #

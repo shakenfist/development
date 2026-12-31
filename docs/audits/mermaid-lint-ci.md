@@ -292,6 +292,9 @@ composite-action step cannot carry `timeout-minutes`, and a composite
 action cannot set a job-level runner or environment. That is what the
 shipped workflow is for -- it is a stub, but not an empty one.
 
+This is the retired step-level shape, kept until the lane is re-wrapped in
+a reusable workflow; see [`docs/templates.md`](../templates.md).
+
 ## Template
 
 Template: `templates/mermaid-lint/`
