@@ -67,8 +67,27 @@ Every adopter keeps one, as a wrapper that finds a
 how a developer lints a diagram by hand. But it is not what CI runs,
 so requiring it would report a repository whose diagrams are linted on
 every pull request as one whose diagrams are not, and the remedy it
-named would change nothing. The wrapper is held to the template by a
-byte comparison instead, which is where a comparison of bytes belongs.
+named would change nothing.
+
+A wrapper that *is* there is compared with
+`templates/mermaid-lint/mermaid-lint.sh` byte for byte, which is a
+different requirement rather than the same one restated: nothing in
+the wrapper is a per-repository choice -- it finds a clone and execs
+the checker, and what varies between repositories is
+`tools/mermaid-lint-exclude` and the workflow's path filter, which it
+does not read -- so a copy that differs is a second version of the
+by-hand command rather than an adaptation. The comparison runs only
+where the lane itself passes. Everywhere else the remedy is already
+to copy the template directory, which brings the wrapper with it, and
+naming both faults at once would have a reader replace a workflow that
+is right.
+
+Two repositories are not compared. The action's own holds the checker
+itself at that path, so comparing there would tell the one repository
+that ships it to overwrite it with the stub that looks for it; the
+exemption is on the repository's identity, for the reason given above.
+And a repository with no wrapper is not compared with one, because
+absence is not drift.
 
 Mermaid fails at *render* time, not at commit time. A diagram with a
 syntax error commits cleanly, passes actionlint, shellcheck, flake8

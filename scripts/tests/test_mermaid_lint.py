@@ -77,8 +77,16 @@ class MermaidLintCiTest(CheckTestCase):
     )
     # The wrapper every adopter keeps at tools/mermaid-lint.sh. Its
     # presence says nothing about whether CI lints anything, which is
-    # what several cases below exist to pin.
-    WRAPPER = '#!/bin/bash\nexec "${SHAKENFIST_ACTIONS}/tools/mermaid-lint.sh"\n'
+    # what several cases below exist to pin. The template's own bytes,
+    # because a conforming adopter's copy is exactly those and the
+    # criterion now says so.
+    WRAPPER = repo_file('templates', 'mermaid-lint',
+                        'mermaid-lint.sh').decode('utf-8')
+    # A copy that drifted: this was every fixture's wrapper until the
+    # comparison landed, and it stands in for the real fleet's drift,
+    # which is comment text rather than a rewritten script.
+    DRIFTED_WRAPPER = (
+        '#!/bin/bash\nexec "${SHAKENFIST_ACTIONS}/tools/mermaid-lint.sh"\n')
 
     # What the action's own repository has, and must have: a relative
     # call, so the lane runs the pull request's version of the action
@@ -144,15 +152,59 @@ class MermaidLintCiTest(CheckTestCase):
         Requiring it would report a repository whose diagrams are
         linted on every pull request as one whose diagrams are not
         linted, and the remedy it named would change nothing in CI.
-        The wrapper is held to the template by
-        MermaidLintDeploymentTest instead, which is where a comparison
-        of bytes belongs.
+        A wrapper that is there is compared with the template, which
+        is a different question from whether CI lints anything --
+        test_a_drifted_wrapper_is_a_second_by_hand_command is that
+        half.
         """
         result = self._check({
             'ARCHITECTURE.md': self.DIAGRAM,
             '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
         })
         self.assert_pass(result)
+
+    def test_a_drifted_wrapper_is_a_second_by_hand_command(self):
+        """A lane that lints, and a by-hand command that is not it.
+
+        The state the fleet is in whenever the template moves: CI runs
+        the shared checker on every pull request, and the command
+        AGENTS.md gives a developer runs whatever the copy taken at
+        adoption time did.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
+            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
+        })
+        self.assert_fail(result, containing='copy that file byte for byte')
+
+    def test_a_drifted_wrapper_is_not_reported_as_no_lint(self):
+        """The remedy must not be the one for an unlinted repository.
+
+        Told to "copy templates/mermaid-lint/ from the development
+        repository" a reader replaces the workflow too, and the
+        workflow here is right.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
+            '.github/workflows/mermaid-lint.yml': self.WORKFLOW,
+        })
+        self.assertNotIn('are not linted', result['details'])
+
+    def test_a_drifted_wrapper_without_a_caller_says_the_lint_is_missing(self):
+        """One fault at a time, and the lint is the one worth naming.
+
+        Copying the template fixes both, so a repository with no lane
+        is not also told about its wrapper.
+        """
+        result = self._check({
+            'ARCHITECTURE.md': self.DIAGRAM,
+            'tools/mermaid-lint.sh': self.DRIFTED_WRAPPER,
+        })
+        self.assert_fail(result,
+                         containing='shakenfist/actions/mermaid-lint@main')
+        self.assertNotIn('byte for byte', result['details'])
 
     def test_fails_without_a_caller(self):
         result = self._check({
@@ -303,6 +355,27 @@ class MermaidLintCiTest(CheckTestCase):
                 + '      - run: tools/mermaid-lint.sh\n'),
         }, name='actions')
         self.assert_pass(result)
+
+    def test_the_action_homes_own_checker_is_never_compared(self):
+        """Pinned on the function, because the criterion cannot reach it.
+
+        In shakenfist/actions the lane calls ./mermaid-lint, so the
+        verdict is reached through the relative-call branch and the
+        wrapper is never asked about. That leaves the exemption
+        observable only here, and an exemption nothing observes is
+        exactly the mutant this module has already recorded surviving
+        once. The second half is what makes this a test of the
+        exemption rather than of the file: the same bytes in a
+        repository that is not the action's home are drift.
+        """
+        self.fixture.write('ARCHITECTURE.md', self.DIAGRAM)
+        self.fixture.write('tools/mermaid-lint.sh',
+                           '#!/bin/bash\n# the real checker\n')
+        self.fixture.commit()
+        self.assertFalse(
+            mermaid_lint.wrapper_drifted(self.repo(name='actions')))
+        self.assertTrue(
+            mermaid_lint.wrapper_drifted(self.repo(name='clingwrap')))
 
     def test_a_repository_named_actions_in_another_org_is_an_adopter(self):
         """Identity is the org and the name, not the name alone.
