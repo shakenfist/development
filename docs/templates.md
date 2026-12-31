@@ -82,7 +82,7 @@ to depend on at all; see
 
 One template is still in the retired shape. `templates/mermaid-lint/`
 calls the composite action at step level, having been converted before
-this rule existed. It is the one entry exempted from the test below,
+this rule existed. It is the one entry exempted from the shape tests below,
 and that exemption names the work that removes it.
 
 First-party references are taken at `@main` deliberately, rather than
@@ -163,7 +163,8 @@ will remove each entry, and a template in it is exempt from the
 three shape tests (reusable callee, job-level call, no step-level
 composite) and held to the rest. `PENDING_WRAP` is frozen at its one
 entry, so a conversion written in the retired shape fails `pre-commit`
-in the pull request that writes it; adding a second entry is a decision for a human, not a list edit.
+in the pull request that writes it; adding a second entry is a decision
+for a human, not a list edit.
 
 The rule governs the shape of a shared template. A repository that
 folds the composite action's step into a gate job it already has is

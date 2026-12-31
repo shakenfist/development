@@ -171,7 +171,7 @@ class ConvertedTemplatesTest(unittest.TestCase):
             callee = CONVERTED_TEMPLATES[relative]
             with self.subTest(template=relative):
                 self.assertIn(
-                    'uses: %s' % callee, body,
+                    'uses: %s' % callee, '\n'.join(_content_lines(body)),
                     'templates/%s must call %s -- a stub that stops '
                     'naming its callee is the conversion coming undone'
                     % (relative, callee))
@@ -229,10 +229,13 @@ class ConvertedTemplatesTest(unittest.TestCase):
                     'way to hold one' % (relative, callee))
 
     def test_the_callee_is_called_at_job_level(self):
-        """A reusable workflow in a `steps:` list is invalid.
+        """A stub has no `steps:` in any job.
 
-        The easy mistake when converting is editing an old step-level
-        stub and swapping the reference in place.
+        A reusable workflow in a `steps:` list is invalid, and the easy
+        mistake when converting is editing an old step-level stub and
+        swapping the reference in place. This asserts more than that: a
+        stub is the job-level `uses:` and nothing else, so an unrelated
+        job carrying a third-party `uses:` step fails it too.
         """
         for relative, body in _listed_templates():
             if relative in PENDING_WRAP:
@@ -263,6 +266,22 @@ class ConvertedTemplatesTest(unittest.TestCase):
                 self.assertEqual([], offenders,
                                  'templates/%s calls a composite action '
                                  'directly' % relative)
+
+    def test_the_step_level_guards_recognise_the_retired_shape(self):
+        """Positive control: the exempt template is the shape being rejected.
+
+        Without it the two guards above only ever see inputs that cannot
+        fail them. This test goes when `PENDING_WRAP` empties.
+        """
+        body = dict(_listed_templates())['mermaid-lint/mermaid-lint.yml']
+        self.assertTrue(
+            [line for line in _content_lines(body)
+             if STEP_LEVEL_COMPOSITE_RE.search(line)],
+            'STEP_LEVEL_COMPOSITE_RE no longer matches the retired shape')
+        self.assertTrue(
+            [name for name, job in workflow_job_blocks(body)
+             if steps_region(job) is not None],
+            'steps_region no longer finds the retired shape')
 
     def test_pending_wrap_is_frozen(self):
         """A second entry is a decision for a human, not a list edit."""
