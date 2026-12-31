@@ -84,6 +84,14 @@ RUN_STEP_RE = re.compile(r'^\s*(?:-\s+)?run:(?:\s|$)')
 #: adopter still carries.
 LOCAL_DELEGATION_RE = re.compile(r'^\s*(?:-\s+)?uses:\s*\./')
 
+#: A composite action reference. The lookahead is what separates one from
+#: a reusable-workflow reference, which lives under `.github/workflows/`.
+STEP_LEVEL_COMPOSITE_RE = re.compile(
+    r'uses:\s*shakenfist/actions/(?!\.github/workflows/)')
+
+#: A `uses:` that is a list item is a step; a job-level call is a key.
+STEP_ITEM_USES_RE = re.compile(r'^\s*-\s+uses:')
+
 
 def _workflow_templates():
     """Every workflow-shaped file under templates/, relative to it.
@@ -224,6 +232,24 @@ class ConvertedTemplatesTest(unittest.TestCase):
                     'docs/templates.md, and PENDING_WRAP for the only '
                     'way to hold one' % (relative, callee))
 
+    def test_the_callee_is_called_at_job_level(self):
+        """A reusable workflow in a `steps:` list is invalid.
+
+        The easy mistake when converting is editing an old step-level
+        stub and swapping the reference in place.
+        """
+        for relative, body in _listed_templates():
+            if relative in PENDING_WRAP:
+                continue
+            with self.subTest(template=relative):
+                offenders = [
+                    line.strip() for line in _content_lines(body)
+                    if STEP_ITEM_USES_RE.match(line)]
+                self.assertEqual([], offenders,
+                                 'templates/%s has a `uses:` step; the '
+                                 'callee must be a job-level `uses:`'
+                                 % relative)
+
     def test_no_stub_reaches_a_composite_action_at_step_level(self):
         """The recorded callee is not enough: the body must agree.
 
@@ -236,16 +262,24 @@ class ConvertedTemplatesTest(unittest.TestCase):
             with self.subTest(template=relative):
                 offenders = [
                     line.strip() for line in _content_lines(body)
-                    if re.search(r'uses:\s*shakenfist/actions/(?!\.github/workflows/)', line)]
+                    if STEP_LEVEL_COMPOSITE_RE.search(line)]
                 self.assertEqual([], offenders,
                                  'templates/%s calls a composite action '
                                  'directly' % relative)
 
     def test_pending_wrap_is_frozen(self):
         """A second entry is a decision for a human, not a list edit."""
-        self.assertEqual({'mermaid-lint/mermaid-lint.yml'}, set(PENDING_WRAP))
+        self.assertEqual(
+            {'mermaid-lint/mermaid-lint.yml'}, set(PENDING_WRAP),
+            'PENDING_WRAP is frozen: adding an entry is a human decision, '
+            'not a list edit, and emptying it means deleting this test '
+            'and test_every_pending_wrap_entry_is_still_waiting with it '
+            '-- see "What a caller stub is" in docs/templates.md')
         for relative, reason in PENDING_WRAP.items():
-            self.assertRegex(reason, r'#\d+|step \d', relative)
+            self.assertRegex(
+                reason, r'#\d+|step \d',
+                'the PENDING_WRAP reason for templates/%s must name the '
+                'work that removes it, got %r' % (relative, reason))
 
     def test_every_pending_wrap_entry_is_still_waiting(self):
         """An exemption outliving its reason is the rule quietly weakening.

@@ -46,8 +46,9 @@ second checkout to reach one. The mermaid lint is that case: the
 checker script travels with the action. So the adopter calls a
 reusable workflow in `shakenfist/actions`, and that workflow calls the
 composite action. A relative `uses: ./x` inside a reusable workflow
-resolves against the *caller's* checkout, so the inner call is written
-at `@main` like any other.
+resolves against the *caller's* checkout, so the wrapper writes the
+full `shakenfist/actions/<action>@main` reference rather than
+`./<action>`.
 
 The shape this rules out is a composite action called at step level
 from each adopter's own file, and the reason is arithmetic rather
@@ -57,16 +58,22 @@ than taste. A composite action cannot set `runs-on:`,
 the fleet in late 2026 that left a 151-line "stub" in nine
 repositories, in four versions -- the shared implementation without
 the reduced copy, which is the half that was costing the reviews. A
-reusable workflow absorbs every one of those keys except `permissions:` on
-the caller's token: a called workflow's `GITHUB_TOKEN` can only be the same as or more
-restrictive than the caller's, so a callee that needs more than the default has the
-stub grant it.
+reusable workflow absorbs every one of those keys except
+`permissions:` on the caller's token: a called workflow's
+`GITHUB_TOKEN` can only be the same as or more restrictive than the
+caller's, so a callee that needs more than the default has the stub
+grant it. A stub may also keep its own `concurrency:` group, but the
+name must differ from the callee's, because a caller job holds its
+group for the whole call and sharing one deadlocks it;
+`pr-review-publish.yml` is the worked example. Secrets are named one
+by one, never `secrets: inherit`
+([`audits/reusable-workflow-secrets.md`](audits/reusable-workflow-secrets.md)).
 
 That is also why the exposure argument does not decide this. A
 composite action runs inside the caller's job, which is wider exposure
 than a reusable workflow's own job; wrapping it means the composite
-action runs inside the wrapper's job instead, in
-`shakenfist/actions`. Either way the boundary is that repository's
+action runs inside the wrapper workflow's job, whose token, secrets
+and checkout are only what the stub granted it. Either way the boundary is that repository's
 main branch requiring a pull request and passing CI, which is what
 makes a moving `@main` reference safe to depend on at all; see
 [`audits/moving-ref-source-protection.md`](audits/moving-ref-source-protection.md).

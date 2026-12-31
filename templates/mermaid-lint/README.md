@@ -15,7 +15,7 @@ than drawn in ASCII. Converting them is covered by the
 
 | File | Destination | Description |
 |------|-------------|-------------|
-| `mermaid-lint.yml` | `.github/workflows/mermaid-lint.yml` | Caller stub: calls `shakenfist/actions/mermaid-lint@main` on markdown-touching pull requests |
+| `mermaid-lint.yml` | `.github/workflows/mermaid-lint.yml` | Caller stub: calls `shakenfist/actions/mermaid-lint@main` on markdown-touching pull requests. This is the retired step-level shape, kept until it is re-wrapped in a reusable workflow; see `docs/templates.md` |
 | `mermaid-lint.sh` | `tools/mermaid-lint.sh` | Wrapper for running the lint by hand: finds a `shakenfist/actions` clone and runs the checker from it |
 | -- | `tools/mermaid-lint-exclude` | Optional, written by the adopting repository: trees to leave alone, one path per line |
 
@@ -146,9 +146,6 @@ them forever. Two ways out, both fine:
   step in a job the gate already covers, guarded by the repository's
   `check_paths` output, and let the gate's "success or skipped" jq do
   the rest. ryll's `ci.yml` is the worked example of that pattern.
-
-This template is the retired step-level shape, kept until step 6g
-re-wraps it; see `docs/templates.md`.
 
 Read the second one's cost before taking it. A composite action runs
 inside the host job, with that job's token, environment and checkout,

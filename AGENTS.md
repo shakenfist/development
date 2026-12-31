@@ -207,8 +207,9 @@ lint) differs per project and takes judgment.
   workflow at job level, never a composite action at step level: a
   composite action cannot set the job keys, so calling one directly
   leaves them in every copy. `docs/templates.md` has
-  the convention (`mermaid-lint` is the one exemption until step 6g), and `CONVERTED_TEMPLATES` in
-  `scripts/tests/test_templates.py` is what holds it.
+  the convention (`mermaid-lint` is the one exemption until it is
+  re-wrapped), and `CONVERTED_TEMPLATES` and `PENDING_WRAP` in
+  `scripts/tests/test_templates.py` are what hold it.
 - A new `PUSH-AUDIT.md` starts from a skeleton in `templates/push-audit/`.
 - Some of the prose here is parsed. `audit/scope.py` reads the
   in-scope and excluded lists out of `docs/audits/README.md` by
