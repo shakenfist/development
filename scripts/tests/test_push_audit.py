@@ -78,7 +78,7 @@ class PushAuditTest(CheckTestCase):
             '<!-- shared-block-end -->\n'
         )
         self.code_refs_block = (
-            '<!-- shared-block: plan-references-in-code v1 -->\n'
+            '<!-- shared-block: plan-references-in-code v2 -->\n'
             'Code plan reference wording.\n'
             '<!-- shared-block-end -->\n'
         )

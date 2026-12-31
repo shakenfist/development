@@ -180,7 +180,7 @@ Deliberately out of scope:
 * **`F`, `N` and `P` labels fleet-wide.** The measurement above says a
   line-based pattern cannot have them. shakenfist's Python-only
   tokenize and ast pass stays the authority there.
-* **Clearing shakenfist's 212 citations.** Each needs the plan that
+* **Clearing shakenfist's 137 citations.** Each needs the plan that
   defines it read before it can be rewritten, live-plan codes must
   survive, and PR #5489 was already a heavy review for about forty in
   one directory. It is several pull requests, sequenced by that
@@ -530,16 +530,19 @@ registry, and this phase adds no criterion.
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 1a | medium | sonnet | none | Bump `templates/shared-blocks/plan-references-in-code.md` to v2, adding one bullet after the existing "Do not write ..." bullet: a bare label is the same defect as the spelled-out citation, and name the shapes (`D13`; `P7` where a phase plan renumbers to avoid colliding with its master's; `F5`, `N1` for a survey's findings and census). Give the two reasons the Situation section measures -- the citing file usually does not name its plan, and retirement erases the referent because nothing machine-visible points at it -- not a third. `CanonicalSharedBlocksTest.test_canonical_blocks_wrap_at_seventy_columns` enforces a 70-column wrap on block prose, so wrap at 70, not 75. Then re-embed the block verbatim in `PUSH-AUDIT.md` and in all three skeletons under `templates/push-audit/{docs,flat,wave}/PUSH-AUDIT.md` (`EmbeddedSharedBlocksTest` reads all four), and update the hardcoded `'<!-- shared-block: plan-references-in-code v1 -->'` fixture string in `scripts/tests/test_push_audit.py:81`. Do not touch the grep in this step. |
+| 1a | medium | sonnet | none | Bump `templates/shared-blocks/plan-references-in-code.md` to v2, adding one bullet after the existing "Do not write ..." bullet: a bare label is the same defect as the spelled-out citation, and name the shapes (`D13`; `P7` where a phase plan renumbers to avoid colliding with its master's; `F5`, `N1` for a survey's findings and census). Give the two reasons the Situation section measures -- the citing file usually does not name its plan, and retirement erases the referent because nothing machine-visible points at it -- not a third. `CanonicalSharedBlocksTest.test_canonical_blocks_wrap_at_seventy_columns` enforces a 70-column wrap on block prose, so wrap at 70, not 75. Then re-embed the block verbatim in `PUSH-AUDIT.md` and in all three skeletons under `templates/push-audit/{docs,flat,wave}/PUSH-AUDIT.md` (`EmbeddedSharedBlocksTest` reads all four), and update the hardcoded v1 begin-marker fixture string in `scripts/tests/test_push_audit.py:81`. Do not touch the grep in this step. |
 | 1b | high | opus | none | Add the label grep. It is a new line of its own, case-sensitive, matching `D[0-9]{1,2}` on added lines, in five places: after the existing plan-reference grep in `PUSH-AUDIT.md` (around line 204), and in `templates/push-audit/mechanical/python.md`, `rust.md` and `patches.md` -- the last carries two forms of the command, one for the repository's own code and one reading `+` lines inside `.patch` files with `--output-indicator-new`, and both need the new line. Keep each neighbour's comment style and say in the comment why it is separate: the existing command runs `grep -niE`, and case-insensitively `d8`, `d1` and `d10` are hex bytes and identifiers. Verify by hand against a fixture that the new command matches `# D7 of the plan` and does not match `FF D8` written as hex in a comment -- if it does match, say so rather than widening the pattern, because that case is ryll's and is handled by a marker. |
 | 1c | high | opus | none | Make the tests state the divergence instead of tripping over it. `test_the_grep_matches_the_shapes_the_audit_matches` in `scripts/tests/test_plan_documents.py:373` asserts the runbook grep agrees with `plan_references.PLAN_HISTORY_RE` shape by shape over a hardcoded `shapes` list; `scripts/tests/test_push_audit_appendices.py:331-348` does the same for the appendix commands and asserts the `PLAN-`-bearing commands are exactly `['patches', 'patches', 'python', 'rust']`. Read both before editing. The label shape is deliberately in the greps and not in the audit pattern (decision 2), so add a test that asserts exactly that -- the label grep matches `D13` and `PLAN_HISTORY_RE` does not -- and leave the existing parity assertions covering the four audited shapes unchanged. Do not add `D13` to the existing `shapes` list, which would make the parity test assert the opposite of the decision. Also confirm whether `_command()` still finds exactly one line carrying `PLAN-[A-Za-z0-9._-]+` and the word `grep` after 1b: it must, because the new line does not carry that marker, and if it does not then 1b put the pattern in the wrong place. |
 | 1d | high | opus | none | The two specification pages. In `docs/audits/push-audit.md`: add a version-bump paragraph in the form the page already uses for `comment-proportion` (line 232) and `source-file-size` (249, 277) -- `**`plan-references-in-code` moved to v2**`, what changed, and that every repository carrying v1 is non-compliant from the next run; and extend the wave-1 prose at 297-300, which lists the grep's shapes as `phase 5`, `decision 3`, `step 2a`, `PLAN-foo.md`, to name the label shape too. In `docs/audits/plan-history-in-source.md`: add a row to the shapes table (29-34) only if decision 3 is overturned -- otherwise add a short section saying the label shape is caught before a push and deliberately not measured weekly, giving the false-positive measurement (ryll's 111 `F` hits are function keys; instar's `D0`/`D1` are qcow2 data clusters) as the reason, and extend *How it composes* (109-132) so the division of the rule lists the new grep. The page's own standard is that a boundary arrives with its measurement; this section is that measurement, for a shape it declines rather than adopts. |
 
 Definition of done:
 
-* `templates/shared-blocks/plan-references-in-code.md` carries v2, and
-  `grep -rn 'plan-references-in-code v1' .` finds nothing in this
-  repository.
+* `templates/shared-blocks/plan-references-in-code.md` carries v2,
+  and no file outside `docs/plans/` names the block at v1. A plan may
+  not quote a begin marker verbatim even in backticks: the
+  `plan-shared-blocks` checker reads one as an embedded block, and
+  this plan's own step table failed the criterion until the quote
+  came out.
 * `python3 -m pytest scripts/tests/` passes, including a test that
   fails if the label grep stops matching `D13` or if
   `PLAN_HISTORY_RE` starts matching it.
@@ -634,6 +637,25 @@ repository, taken together, as the shared block above requires. Phases
 `src/private/llm-setup` and as an issue -- so the audit's range is
 phase 1's commits, and the audit says so rather than appearing to have
 reviewed work it cannot see.
+
+### Execution notes
+
+**2026-12-31, AEDT. Phase 1 back brief.** Decision 2 confirmed: the
+label shape goes in the greps and deliberately not in
+`PLAN_HISTORY_RE`, and the tests assert that divergence rather than
+being narrowed until they stop noticing it. Open question 2 answered
+with its default: no third marker token. A line exempted for a hex
+byte or a cluster name reuses the existing marker, and the comment
+beside it carries the reason.
+
+**2026-12-31, AEDT. Step 1a.** Three facts in this file were wrong
+and are corrected here rather than worked around. The step row
+quoted a begin marker verbatim in backticks, which the
+`plan-shared-blocks` checker reads as an embedded block, so this
+plan failed that criterion the moment the canonical copy moved to
+v2; the definition of done asked for a repository-wide grep that its
+own text matched; and the out-of-scope bullet still carried the
+pre-#5489 count of shakenfist's backlog.
 
 ## Agent guidance
 
