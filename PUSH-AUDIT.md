@@ -203,6 +203,14 @@ git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- '*.py' | \
 git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
     grep -niE '^\+([^+].*)?(\bphases?\s+[0-9]+[a-z]*\b|\bphase-[0-9]+\b|\bdecisions?\s+[0-9]+\b|\bsteps?\s+[0-9]+[a-z]+\b|\bsteps?-[0-9]+[a-z]+\b|PLAN-[A-Za-z0-9._-]+\.md)'
 
+# A bare plan label, which the same block forbids. It is a command of
+# its own because the grep above folds case, where `d8`, `d1` and
+# `d10` are hex bytes and ordinary identifiers. A capitalised hex byte
+# or a data-cluster name hits it too, so a hit here is a candidate for
+# the reviewer in the same way.
+git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
+    grep -nE '^\+([^+].*)?\bD[0-9]{1,2}\b'
+
 # Documentation touched at all (warns if none)
 git diff "${AUDIT_RANGE:-origin/main...HEAD}" --name-only -- 'docs/*' '*.md'
 ```

@@ -57,4 +57,10 @@ git diff --name-only -z --diff-filter=d \
 # Plan phase, step or decision numbers, and plan file names, in code
 git diff "${AUDIT_RANGE:-origin/<default-branch>...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
     grep -niE '^\+([^+].*)?(\bphases?\s+[0-9]+[a-z]*\b|\bphase-[0-9]+\b|\bdecisions?\s+[0-9]+\b|\bsteps?\s+[0-9]+[a-z]+\b|\bsteps?-[0-9]+[a-z]+\b|PLAN-[A-Za-z0-9._-]+\.md)'
+
+# A bare plan label. It is a command of its own because the grep above
+# folds case, where `d8`, `d1` and `d10` are hex bytes and ordinary
+# identifiers.
+git diff "${AUDIT_RANGE:-origin/<default-branch>...HEAD}" -- ':!*.md' ':(exclude,glob)docs/**/plans/**' | \
+    grep -nE '^\+([^+].*)?\bD[0-9]{1,2}\b'
 ```

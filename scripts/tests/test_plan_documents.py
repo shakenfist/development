@@ -197,14 +197,14 @@ class PushAuditRunbookPathspecTest(unittest.TestCase):
     # Exact, because a command the parser stops seeing is a command
     # nothing below checks. Count again when adding or removing one.
     COMMAND_COUNTS = {
-        'PUSH-AUDIT.md': 15,
+        'PUSH-AUDIT.md': 16,
         'templates/push-audit/docs/PUSH-AUDIT.md': 6,
         'templates/push-audit/flat/PUSH-AUDIT.md': 4,
         'templates/push-audit/wave/PUSH-AUDIT.md': 4,
         'templates/push-audit/mechanical/docs.md': 4,
-        'templates/push-audit/mechanical/patches.md': 12,
-        'templates/push-audit/mechanical/python.md': 6,
-        'templates/push-audit/mechanical/rust.md': 7,
+        'templates/push-audit/mechanical/patches.md': 14,
+        'templates/push-audit/mechanical/python.md': 7,
+        'templates/push-audit/mechanical/rust.md': 8,
     }
 
     def _commands(self, runbook):
