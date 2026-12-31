@@ -381,10 +381,6 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/review-tracking.py",
-      "author": "mikal"
-    },
-    {
       "path": "scripts/tests/test_check_audit_read_token.py",
       "author": "mikal"
     },
@@ -550,10 +546,6 @@
     },
     {
       "path": "scripts/tests/test_markdown.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_review_tracking.py",
       "author": "mikal"
     },
     {
@@ -1602,10 +1594,6 @@
     },
     {
       "path": "templates/shared-blocks",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/code-review-tracking.md",
       "author": "mikal"
     },
     {

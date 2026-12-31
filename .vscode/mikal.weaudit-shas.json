@@ -433,10 +433,6 @@
       "sha": "d828a0a51d201f77cf84bf1d0f6d395b0ba724b0",
       "date": "2026-12-29"
     },
-    "docs/code-review-tracking.md": {
-      "sha": "7b1aa955009f7d998fb1475ce0f427ca08ff6354",
-      "date": "2026-12-31"
-    },
     "docs/consistency-audits.md": {
       "sha": "0585c04888c93ae133699a488067903306f8b5cd",
       "date": "2026-12-30"
@@ -724,10 +720,6 @@
     "scripts/renovate-measure.py": {
       "sha": "df4825d093be0ef9b584078dc13cbb5a2f7cda07",
       "date": "2026-12-11"
-    },
-    "scripts/review-tracking.py": {
-      "sha": "52f3f19b527aa1ce7ae6351730aa7e1d3bd81f06",
-      "date": "2026-10-28"
     },
     "scripts/tests/__init__.py": {
       "sha": "531d26fbe639291831bc7dff3a4959a702b09fe8",
@@ -1068,10 +1060,6 @@
     "scripts/tests/test_review.py": {
       "sha": "32c92b5bee3e3289907caa21f0980c797c4b30cf",
       "date": "2026-10-28"
-    },
-    "scripts/tests/test_review_tracking.py": {
-      "sha": "b03864a64ec6cde13c5e91a2d7ecdb9e2f2a2a9c",
-      "date": "2026-12-01"
     },
     "scripts/tests/test_runners.py": {
       "sha": "347e875bf146e47a5ccd61e43e6ff93a6d0e58e0",
