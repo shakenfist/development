@@ -233,6 +233,10 @@
       "sha": "347404a22bb1dfc487ed9bacbe8daf9c204c88de",
       "date": "2026-11-15"
     },
+    "docs/audits/mermaid-lint-ci.md": {
+      "sha": "3b349409b0c78d65d10e01652b54368b2f6291ca",
+      "date": "2026-12-31"
+    },
     "docs/audits/moving-ref-source-protection.md": {
       "sha": "f6c9dd78a62019730ba21e6bc09a0e57033941d5",
       "date": "2026-12-30"
@@ -551,6 +555,10 @@
     },
     "scripts/audit/checks/merge_queue.py": {
       "sha": "2a2d9512f0580bc817fe7367892f47c6f0eba851",
+      "date": "2026-12-31"
+    },
+    "scripts/audit/checks/mermaid_lint.py": {
+      "sha": "5195428ee506c3925a1f625ed7eda6a4a40fcd51",
       "date": "2026-12-31"
     },
     "scripts/audit/checks/npm_dependencies.py": {
@@ -925,6 +933,10 @@
       "sha": "c5ce1f4ea5e481f92af25780613e7938f63e1f6a",
       "date": "2026-12-31"
     },
+    "scripts/tests/test_mermaid_lint.py": {
+      "sha": "77aac3a74964f9a3fb093ac821b33a5f5c45cb37",
+      "date": "2026-12-31"
+    },
     "scripts/tests/test_metadata.py": {
       "sha": "c1b746e09b0ac907c5dec82e3c81a8ea2e0cddc9",
       "date": "2026-12-31"
@@ -1163,6 +1175,14 @@
     },
     "templates/merge-process/README.md": {
       "sha": "47f9335eec3fb3f119a0f04926529ce31c6fed83",
+      "date": "2026-12-31"
+    },
+    "templates/mermaid-lint/README.md": {
+      "sha": "7790018885fc6e3a9a5961e712c3cb7a59017e8e",
+      "date": "2026-12-31"
+    },
+    "templates/mermaid-lint/mermaid-lint.sh": {
+      "sha": "d3609603d0fac0865b5fe04a25dba1acf97dc75c",
       "date": "2026-12-31"
     },
     "templates/mermaid-lint/mermaid-lint.yml": {
@@ -1484,6 +1504,10 @@
     "tools/fork-lane-survey.py": {
       "sha": "9d2bae3d4f64aeaac0d48ecc89c9d5be2692aced",
       "date": "2026-12-21"
+    },
+    "tools/mermaid-lint.sh": {
+      "sha": "d3609603d0fac0865b5fe04a25dba1acf97dc75c",
+      "date": "2026-12-31"
     },
     "tools/report-audit-failure.sh": {
       "sha": "44d17f77b0a35be27b7368141c1bdadb9200e807",
