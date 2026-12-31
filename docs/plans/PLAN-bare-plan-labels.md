@@ -500,7 +500,7 @@ it does not ask a reader to carry one.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. Rule and pre-push grep | Not started | |
+| 1. Rule and pre-push grep | In progress | |
 | 2. Resync the fifteen adopters | Not started | |
 | 3. Retirement finds labels | Not started | |
 | 4. File the shakenfist debt | Not started | |
@@ -644,9 +644,19 @@ reviewed work it cannot see.
 label shape goes in the greps and deliberately not in
 `PLAN_HISTORY_RE`, and the tests assert that divergence rather than
 being narrowed until they stop noticing it. Open question 2 answered
-with its default: no third marker token. A line exempted for a hex
-byte or a cluster name reuses the existing marker, and the comment
-beside it carries the reason.
+with its default: no third marker token, and step 1b found that the
+question was narrower than it looked. The runbook greps read raw
+diff text and honour no marker at all -- the existing marker is read
+only by the criterion, whose pattern does not match labels -- so a
+capitalised hex byte hits the label grep again on every push that
+touches its line, and the comment beside it is what tells the
+reviewer to pass over it.
+
+**2026-12-31, AEDT. Step 1c.** `scripts/tests/test_plan_documents.py`
+now stands at 1,499 lines against `source-size-ratchet`'s 1,500-line
+threshold. It passes, and the ratchet's own policy is that the
+baseline entry is made by the change that crosses the ceiling, so
+none was added here. The next addition to that file needs one.
 
 **2026-12-31, AEDT. Step 1a.** Three facts in this file were wrong
 and are corrected here rather than worked around. The step row
