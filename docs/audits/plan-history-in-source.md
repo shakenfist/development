@@ -109,20 +109,22 @@ and plans directories is N/A.
 A plan numbers its decisions, and code cites one as a bare label --
 `D13` -- which is the spelled-out citation with the noun deleted. The
 `plan-references-in-code` block forbids it, and this repository's
-pre-push grep, with the equivalent in an adopting repository's
-runbook, reports one on a line a change adds. This audit does not
+pre-push grep, with the equivalent an adopting repository's runbook
+is asked to carry, reports one on a line a change adds. This audit does not
 measure it, and the absence is a decision rather than an oversight.
 
 The reason is the standard this page holds itself to: a boundary
 arrives with its measurement. A dry run over the fleet's clones says
 which letters a line-based pattern can carry. `D` can: about 930
-genuine citations against about 24 false ones, and the false ones are
-recognisable -- ryll's JPEG markers (`FF D8`, `D9`) and instar's
-qcow2 data-cluster names (`D0`, `D1`). `F` cannot: all 111 of ryll's
+lines carrying a genuine label against about 24 false ones, and the
+false ones are recognisable -- ryll's JPEG framing markers (`FF D8`
+start of image, `FF D9` end of image) and instar's qcow2
+data-cluster names (`D0`, `D1`). `F` cannot: all 111 of ryll's
 `F` hits are function keys (F8, F10, F11, F12), and not one is a
 citation. `N` and `P` are thin in the clones and ambiguous outside
 them. So the pre-push grep is case-sensitive and matches `D` followed
-by one or two digits and no other label letter; `F`, `N` and `P` stay
+by one or two digits and no other label letter (two, because a longer
+run of digits is a year or a size rather than a decision number); `F`, `N` and `P` stay
 with the Python-only `tokenize` and `ast` pass shakenfist runs over
 its own source, which reads comments, docstrings and identifiers and
 can afford a letter a raw line cannot.
@@ -161,7 +163,8 @@ Three criteria and two greps divide the rule between them:
   `decision 6.4` by its first number, strips nothing, and honours
   neither the markers nor the mkdocs exemption, so a hit is a
   candidate for the reviewer rather than a finding.
-* The same runbook's label grep, a case-sensitive command of its own
+* The same runbook's label grep (which an adopting repository's
+  runbook is likewise asked to carry), a case-sensitive command of its own
   because the one above folds case, reports a bare `D` label on an
   added line. That shape is not this audit's, for the reasons the
   section above measures.

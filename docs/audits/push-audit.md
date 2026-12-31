@@ -277,8 +277,8 @@ verbatim copy of the v3 block.
 
 **`plan-references-in-code` moved to v2** under
 [PLAN-bare-plan-labels.md](../plans/PLAN-bare-plan-labels.md). v1
-forbade the spelled-out citation and said nothing about the abbreviation a plan's own
-numbering invites: a bare `D13`, or `P7` where a phase plan renumbers
+forbade the spelled-out citation and said nothing about the
+abbreviation a plan's own numbering invites: a bare `D13`, or `P7` where a phase plan renumbers
 its decisions to avoid colliding with its master plan's, or `F5` and
 `N1` for a survey's findings and its census. v2 names those shapes as
 the same defect, for two reasons. The citing file usually does not
@@ -313,13 +313,18 @@ sweep also carries a report-only grep for added lines that look like
 plan references (`phase 5`, `decision 3`, `step 2a`, `PLAN-foo.md`),
 excluding markdown and `docs/**/plans/**`, and hands its hits to the
 reviewer.
+
 A bare plan label gets a second grep rather than another alternative
 in that one, because the first folds case, and case-insensitively
 `d8`, `d1` and `d10` are hex bytes and ordinary identifiers. The
 label command is case-sensitive and matches `D` followed by one or
-two digits and no other label letter: `P`, `F` and `N` are not viable
+two digits and no other label letter (two, because a longer run of
+digits is a year or a size rather than a decision number): `P`, `F`
+and `N` are not viable
 on a raw line, and stay with the Python-only `tokenize` and `ast`
-pass shakenfist runs over its own source. What the command reads is
+pass shakenfist runs over its own source.
+
+What the command reads is
 one line, so case and word boundaries are all it has -- `d8`, `0xD8`
 and a label soldered into an identifier such as `PHASE_D13_RETRY`
 miss, while a capitalised hex byte written as `FF D8` hits. Neither
@@ -327,6 +332,7 @@ command honours an exemption marker, so a hit is a candidate the
 person pushing judges rather than a verdict, and a line exempted for
 a hex byte or a disk cluster name hits again on every push that
 touches it.
+
 An adopting repository's runbook should carry the equivalent greps,
 adapted to its languages: the comment syntax and file extensions
 differ, and so do the paths where a plan may legitimately be cited.

@@ -52,6 +52,8 @@ git diff --output-indicator-new='>' "${AUDIT_RANGE:-origin/<default-branch>...HE
 # A bare plan label in the repository's own code. It is a command of
 # its own because the greps above fold case, where `d8`, `d1` and `d10`
 # are hex bytes and ordinary identifiers.
+# A capitalised hex byte or a disk cluster name hits it too, so a
+# hit is a candidate the person pushing judges.
 git diff "${AUDIT_RANGE:-origin/<default-branch>...HEAD}" -- \
     ':!*.md' ':!*.patch' ':!*.patch-message' ':(exclude,glob)docs/**/plans/**' | \
     grep -nE '^\+([^+].*)?\bD[0-9]{1,2}\b'

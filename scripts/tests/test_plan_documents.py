@@ -344,6 +344,18 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
         return self._grep_command(self.GREP_MARKER, 'plan-reference')
 
     def test_plans_directories_are_excluded_and_nothing_else(self):
+        # Each command has its own fixture line, because the label
+        # grep would not match a phase reference and the plan grep
+        # would not match a label.
+        commands = [
+            ('plan-reference', self._command(), '# phase 5 {path}'),
+            ('bare-label', self._grep_command(self.LABEL_MARKER, 'bare-label'), '# D13 {path}'),
+        ]
+        for what, command, template in commands:
+            with self.subTest(command=what):
+                self._assert_plans_excluded(command, template)
+
+    def _assert_plans_excluded(self, command, template):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         fixture = FixtureRepo(tmp.name)
@@ -359,21 +371,41 @@ class PushAuditPlanReferenceGrepTest(unittest.TestCase):
             'docs/sub/plans/notes.txt': False,
             'docs/guide.md': False,
         }
-        fixture.write_all({path: f'# phase 5 {path}\n' for path in paths})
+        fixture.write_all({path: template.format(path=path) + '\n' for path in paths})
         fixture.commit('add references')
 
         result = subprocess.run(
-            ['bash', '-c', self._command()], cwd=tmp.name,
+            ['bash', '-c', command], cwd=tmp.name,
             env=dict(os.environ, AUDIT_RANGE='HEAD^..HEAD'),
             capture_output=True, text=True)
         self.assertEqual('', result.stderr)
         hits = sorted(
             path for path in paths
-            if re.search(rf'phase 5 {re.escape(path)}$', result.stdout,
+            if re.search(re.escape(template.format(path=path)) + '$', result.stdout,
                          re.MULTILINE))
         self.assertEqual(
             sorted(path for path, expected in paths.items() if expected),
             hits, result.stdout)
+
+    def test_every_copy_of_the_label_pattern_is_the_same(self):
+        # The pattern is pasted into five commands in four files, and
+        # nothing else ties them together: a copy narrowed or widened
+        # alone changes what one lane reports and no test notices.
+        pattern = r"\bD[0-9]{1,2}\b"
+        expected = {
+            'PUSH-AUDIT.md': 1,
+            'templates/push-audit/mechanical/python.md': 1,
+            'templates/push-audit/mechanical/rust.md': 1,
+            'templates/push-audit/mechanical/patches.md': 2,
+        }
+        for document, count in expected.items():
+            with open(os.path.join(REPO_ROOT, document)) as f:
+                commands = [line for line in f.read().splitlines()
+                            if line.lstrip().startswith('grep') and 'D[0-9]' in line]
+            with self.subTest(document=document):
+                self.assertEqual(count, len(commands), commands)
+                for command in commands:
+                    self.assertTrue(command.rstrip().endswith(pattern + "'"), command)
 
     def test_the_grep_matches_the_shapes_the_audit_matches(self):
         # The runbook grep is the audit's pattern rewritten for grep -E,

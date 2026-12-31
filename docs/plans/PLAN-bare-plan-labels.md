@@ -133,8 +133,8 @@ without failing. Nothing fleet-wide matches them at all.
 
 A dry run over the fleet's clones says which letters can be matched on
 a line, which is all a language-agnostic walk can do. `D` is clean:
-930 genuine citations against about 24 false ones -- ryll's JPEG SOI
-markers (`FF D8`, `D9`) and instar's qcow2 data clusters (`D0`, `D1`).
+930 lines carrying a genuine label against about 24 false ones -- ryll's
+JPEG framing markers (`FF D8` start of image, `FF D9` end of image) and instar's qcow2 data clusters (`D0`, `D1`).
 `F` is not: all 111 of ryll's `F` hits are function keys
 (F8/F10/F11/F12), and none is a citation. `N` and `P` are thin here
 and ambiguous elsewhere -- instance types, pin numbers, priorities.
@@ -149,7 +149,7 @@ reason that ties opting in to adopting a runbook.
 
 The rest is small and mostly not citations at all. actions carries
 three, all genuine and each a one-line rewrite. ryll carries two, both
-JPEG SOI markers (`FF D8`, `FF D9`). instar carries 38 across five
+JPEG framing markers (`FF D8` start of image, `FF D9` end of image). instar carries 38 across five
 files and is mixed: 14 are qcow2 data-cluster names, 12 in
 `scripts/migration-proof.py` are a plan's labels leaked into persisted
 verdict strings (`D9-VIRTUAL-EQUAL`) with citing prose around them,
@@ -567,14 +567,17 @@ answers it.
 
 Ten of the fifteen carry no bare label and get a byte-identical block
 replacement and nothing else -- that is what keeps the sweep
-reviewable. The other five carry their paydown in the same pull
+reviewable. The appendix greps are not part of it: they reach the
+adopters whose runbooks embed the mechanical appendices through
+the ordinary runbook resync, and the specification pages ask for
+them rather than promise them. The other five carry their paydown in the same pull
 request, where it is small:
 
 * **actions** (3 lines): all genuine citations, one-line rewrites --
   `build-smoke-cluster/action.yml:86`,
   `tests/test_check_issue_links.py:146`,
   `tests/test_ci_apply_deploy_profile.py:50`.
-* **ryll** (2 lines): JPEG SOI markers in
+* **ryll** (2 lines): JPEG framing markers in
   `shakenfist-spice-compression/src/jpeg.rs:157` and
   `video.rs:651`. Markers, not rewrites.
 * **instar** (38 lines): mixed, and the only one needing judgement.
