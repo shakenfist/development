@@ -498,7 +498,7 @@ directly follows.
 | 1. Sync the thirteen existing runbooks | Complete | Landing table in phase 1 |
 | 2. Promote the structural prose into shared blocks | Complete | `b829b7f6` (#660); landing table in phase 2 |
 | 3. Skeletons, appendices and the shared range resolver | Complete | `950b2e56` (#671), `4f0df417` (#673, with #674 stacked on it), `a488795c` (#680); landing table in phase 3 |
-| 4. Flip the criterion | Not started | |
+| 4. Flip the criterion | In progress | |
 | 5. Roll out to the nine | Not started | |
 | 6. Rule on the seven partially-scoped repositories | Not started | |
 | 7. Push audit | Not started | |
@@ -525,8 +525,7 @@ since the other thirteen runbooks are non-compliant from 2b's merge
 until 2d's pull requests merge. If 2b requires nothing, there is no
 constraint and 2d is optional. If they straddle a Sunday run the
 *Recently enforced* entry is the accepted cost, and phase 4 does not
-start until 2e has merged, and 4c does not take its baseline until
-3g and 3i have.
+start until 2e, 3g and 3i have merged.
 
 1. **The block set does not fork.** Every runbook, on every
    skeleton, carries the same required blocks, which is whatever
@@ -1742,11 +1741,110 @@ do not exist there (uncalibrated-sextant#67).
 
 ### Phase 4: Flip the criterion
 
+**Planning effort:** high. The code change is a few lines, but it files
+an issue in nine repositories.
+
+**Scope.** In: `push-audit` fails a repository with no runbook, every
+place that states the old policy is corrected, and the effect on the
+fleet is measured before the merge. Out: writing the nine runbooks
+(phase 5), ruling on the seven partially-scoped repositories (phase 6),
+and any change to the audit matrix or to an `only_checks` list.
+
+**What the survey found** (2027-01-01, at `c4d53342`). The nine
+repositories this plan names are exactly the ones the change reaches: of
+the 23 held to the full conventions, 14 have a `PUSH-AUDIT.md` and those
+nine have neither file name. All nine have an `AGENTS.md`, and no
+repository has an open `Consistency: Pre-push audit file` issue. Five
+things in the earlier version of this section were wrong, and are
+corrected below:
+
+* The check's tests are in `scripts/tests/test_push_audit.py`, not
+  `test_plans.py`. Its `test_not_applicable_without_file` is the only
+  test that pins the old result.
+* `templates/push-audit/README.md` already sends a reader with a stale
+  block to `templates/shared-blocks/`.
+* Two places that state the old policy were not listed: the first
+  sentence of *What we check* in `docs/audits/push-audit.md`, and a
+  comment in `scripts/tests/test_registry.py`.
+* The `review-coverage` exception in 4c is not needed. Nothing this
+  phase does can change that verdict in a fixed set of clones.
+* The baseline is not green. `plan-references-in-code` moved to v2 in
+  development#687, so thirteen of the fourteen runbooks failed on the day
+  of the survey. `PLAN-bare-plan-labels` resyncs them in its phase 2: one
+  of those pull requests had merged and eleven were open.
+
+**Decisions this phase takes.** Cited as "phase 4 decision N".
+
+1. **One pull request, merged after the v2 resync.** 4a, 4b and 4c's
+   record land together, once `push-audit` passes in all fourteen
+   repositories that have a runbook. This is decision 5's reason again:
+   nine new failures on top of thirteen unrelated ones make one queue out
+   of two problems. The work can be written and reviewed before then.
+   Which side of a Sunday run it lands on does not matter.
+2. **`PushAudit.template` stays `templates/shared-blocks/`.** The earlier
+   version moved it to the skeletons. The attribute gives one link to
+   every failing repository, and it cannot tell a missing runbook from a
+   stale block. After phase 5 every repository has a runbook, so nearly
+   every later failure is a stale block, and the skeletons are the wrong
+   place to send it. The finding for a missing file names the skeletons
+   itself. `FROZEN_METADATA` therefore does not move.
+3. **The effect is measured before the merge, over one set of clones.**
+   Both captures read the same clones, one with the checker from this
+   branch's base and one with the branch's own. The only thing that
+   differs is the code, so no resync or merge between the captures can
+   show up as a difference. It also means the measurement does not wait
+   for the resync.
+4. **The seven partially-scoped repositories need no code.** `only_checks`
+   already keeps `push-audit` away from them. The `private-ci` comment
+   keeps the exclusion and changes only its reason.
+
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 4a | high | opus | none | In `scripts/audit/checks/required_blocks.py`, make `PushAudit.run()` (the skip is in `PushAudit.run()`) fail rather than skip when neither `PUSH-AUDIT.md` nor `PUSH-TEMPLATE.md` is present, with a finding that names the skeletons and `templates/push-audit/README.md` as the fix. Change `PushAudit.template` from `templates/shared-blocks/` to `templates/push-audit/` and edit the `FROZEN_METADATA` line in `scripts/tests/test_metadata.py` deliberately, so the `**Template:**` line, which `build_issue_body()` renders for every failing repository, points at the skeleton README. That moves the link fleet-wide, including the thirteen stale-block repositories, for whom the README is the wrong destination: have `templates/push-audit/README.md` link `templates/shared-blocks/README.md` prominently, and keep the per-block detail strings naming `templates/shared-blocks/<name>.md`. Keep `id`, `issue_title` and `spec` exactly, so `FROZEN_ISSUE_TITLES` and `FROZEN_CHECK_ORDER` do not move and no open issue is orphaned fleet-wide. Rewrite the docstring: the sentence "whether every project should have one is a separate decision" is now false and is the thing a future reader will trust. Keep the unreadable-file branch ahead of the new failure, so an unreadable file still fails as an unreadable file rather than as an absent one, and keep the legacy-name handling. Extend `scripts/tests/test_plans.py`: absent file now fails and names the fix; unreadable file still fails with the unreadable reason; a readable file beside an unreadable legacy copy is still audited. Run `mutation-check` on the new branch, each mutant under `timeout`. |
-| 4b | medium | opus | none | Rewrite the places that state the old policy as policy. `docs/audits/push-audit.md`: its hand-written `## Template` section (no test compares it with the check's attribute) and its fix-instruction paragraph, which says to copy blocks from `templates/shared-blocks/`, follow the new template; the "Repositories with no pre-push audit file are N/A" paragraph becomes the requirement, with the reasoning from this plan's *Mission* -- why the block set does not fork and why skeletons are not compared -- and a *Recently enforced* entry dated the landing day naming the nine. `docs/audits/README.md`: the `private-ci` partial-scope paragraph says `push-audit` has "no `PUSH-AUDIT.md` to read until that changes"; `test_the_partial_scope_paragraph_matches_the_overrides` compares check ids only, so it will not notice the stale reasoning. `scripts/audit/repo.py`: the `private-ci` comment says `push-audit` is excluded because it "would be a no-op either way", which stops being true here; rewrite it to the narrowest true reason -- `private-ci` is outside the conventions and this plan does not move it in, with phase 6a's ruling cited as where that is decided -- and say what the `plan-history-in-source` pairing now means. 6a updates the comment only if its ruling differs. Also update the `push-audit` line at `docs/audits/README.md:277` to "Every repository held to the full conventions carries a PUSH-AUDIT.md, with versioned shared blocks and an AGENTS.md reference". Keep the README edits inside the partial-scope paragraph and that line, never touching the phrases `audit/scope.py` splits on, and run `AuditScopeIsStatedOnceTest` and `audit-check.py --repo-path . --repo-name development` for `scope-coverage` before accepting the step. Check whether `docs/consistency-audits.md` or `templates/shared-blocks/README.md` restate the N/A rule anywhere, and fix what does. |
-| 4c | high | opus | none | Measure the fleet effect with the before-and-after procedure in `docs/consistency-audits.md`: take the baseline with `tools/audit-snapshot.sh` after 3g and 3i have merged and before 4a, then `--diff` after 4a and 4b have merged, against fresh clones of the matrix, with `audit-manage-issues.py --dry-run` only. Predict first, then check: exactly nine repositories newly fail `push-audit` and get an issue -- `agent-python`, `client-python`, `client-python-ova`, `clingwrap`, `cloudgood`, `kerbside-client`, `kerbside-patches`, `library-utilities`, `visual-digest-rust`; the fourteen that have a runbook do not move; no repository held to `only_checks` moves at all. A tenth repository failing, or any movement in a criterion other than `push-audit`, stops the phase, with one exception: `review-coverage` in this repository, `kerbside`, `ryll` or `instar` may move when the review session 3a calls for lands and is imported. Confirm that only the files 3a to 3h added explain it, and record it. Record the table in this phase's execution notes. |
+| 4a | high | opus | none | In `scripts/audit/checks/required_blocks.py`, `PushAudit.run()` returns `self.skip('No pre-push audit file')` when neither `PUSH-AUDIT.md` nor `PUSH-TEMPLATE.md` is present. Make it `self.fail(...)`, with a finding that says there is no `PUSH-AUDIT.md`, and that the fix is to copy a skeleton as `templates/push-audit/README.md` describes. The text is published in issues and on the compliance page, so keep it to one sentence and name the path as the per-block findings name theirs. Leave the unreadable-file branch ahead of it, so an unreadable file still fails as unreadable, and leave the legacy-name handling alone. Do not touch `id`, `issue_title`, `spec` or `template` (phase 4 decision 2): `scripts/tests/test_metadata.py` must not change. Rewrite the docstring paragraph that says such repositories are N/A and that requiring a runbook "is a separate decision", stating the rule as it now is with no plan reference. In `scripts/tests/test_push_audit.py`, replace `test_not_applicable_without_file` with a test that an absent file fails and names both `PUSH-AUDIT.md` and `templates/push-audit/README.md`. Also cover a repository with no runbook and no `AGENTS.md`, which gets the one finding rather than two. The existing oversize, linked-out and unreadable-legacy tests already cover the other branches: keep them passing unchanged. Run the `mutation-check` skill on the changed branch, each mutant under `timeout`: at least restoring the skip, dropping the skeleton path, and moving the new failure ahead of the unreadable-file branch. |
+| 4b | medium | opus | none | Correct every statement of the old policy, with no plan reference in any of them except where a file already links this plan. *`docs/audits/push-audit.md`:* the opening "Repositories that carry a pre-push audit runbook must"; the paragraph beginning "Repositories with no pre-push audit file are N/A", which becomes the requirement, with why the required blocks are the same for everyone and why a skeleton is never compared, keeping its sentences about unreadable files; the fix paragraph under *Template*, which gains the case of a missing file and keeps the `templates/shared-blocks/` lines; and a *Recently enforced* entry dated the day of the merge, which names the nine and says they are non-compliant from the next run. *`docs/audits/README.md`:* the `private-ci` paragraph says `push-audit` "has no `PUSH-AUDIT.md` to read until that changes", and the index row for `push-audit.md` becomes "Every repository held to the full conventions carries a PUSH-AUDIT.md, with versioned shared blocks and an AGENTS.md reference". *`scripts/audit/repo.py`:* the `private-ci` comment calls `push-audit` "a no-op either way", which stops being true. Give the real reason: `private-ci` is opted into check by check, and enabling this one would now file an issue for a runbook nobody has decided it should have. *`scripts/tests/test_registry.py`:* the comment above `assertNotIn('push-audit', ...)` gives the old reason too. `audit/scope.py` parses `docs/audits/README.md` by literal phrases, so edit only the sentence and the row named, then run `AuditScopeIsStatedOnceTest` and `python3 scripts/audit-check.py --repo-path . --repo-name development`. Finish with a search for other survivors: `git grep -n -i 'push-audit' -- docs scripts templates .claude ':!docs/plans'`, read for anything that still says a missing runbook is N/A or optional, and list what was read and left. |
+| 4c | medium | opus | none | Measure the effect on the fleet before the merge. Write the prediction into the execution notes first: exactly nine `push-audit` results go from `not_applicable` to `fail` -- `agent-python`, `client-python`, `client-python-ova`, `clingwrap`, `cloudgood`, `kerbside-client`, `kerbside-patches`, `library-utilities`, `visual-digest-rust` -- and nothing else differs. Make one set of fresh clones of the matrix's 30 repositories with full history (`--filter=blob:none`), and do not fetch in them again. Export the checker from this branch's merge base with `origin/main` into a scratch directory, and run `tools/audit-snapshot.sh` from there for the first capture and from this branch for the second. It needs the network, `gh` authentication, and `AUDIT_SKILLSAW` pointing at the skillsaw version `consistency-audit.yml` pins. One repository takes from one to two minutes, so split the clones into about six directories, capture those in parallel under `timeout`, and gather the results by capture. Count the result files, 30 each, before comparing: a killed capture leaves an empty file, which makes `--diff` crash. Then run `tools/audit-snapshot.sh --diff`. Differences under the heading for checks that use the network do not count, but name each. A timeout reading a mach33labs.com sitemap is noise only if a repeat of that repository clears it. Any other difference stops the phase. Run `audit-manage-issues.py --dry-run` over the second capture: it must show nine new `Consistency: Pre-push audit file` issues, and none for the seven partially-scoped repositories. Record the table in this phase's execution notes. In the same commit, correct "about forty seconds for a dozen clones" in `docs/consistency-audits.md` to what was measured, and say there that the capture needs `AUDIT_SKILLSAW`. |
+
+**Order.** 4a, then 4b, then 4c, in one worktree, with a commit for each.
+4c measures the finished text, because the finding is published.
+
+**Risks.**
+
+* *The flip merges while runbooks are still red.* Nothing in the code
+  prevents it, so the pull request description names the condition, and
+  the management session checks all fourteen the day it is ready to
+  merge.
+* *The finding's text is wrong and reaches nine issues.* The management
+  session reads it in 4c's dry run, as it will be filed.
+* *A repository joins the matrix, or one of the nine gains a runbook,
+  before the merge.* The nine are compared with the live default branches
+  again on the day of the merge, and the *Recently enforced* entry is
+  corrected to match.
+
+**Definition of done.**
+
+1. With neither file name present the check fails, and the finding names
+   `templates/push-audit/README.md`. Every mutant in 4a is caught.
+2. `git diff origin/main -- scripts/tests/test_metadata.py` is empty.
+3. This finds nothing. At `c4d53342` it finds five lines:
+
+   ```
+   git grep -nE 'no-op either way|with no pre-push audit file (at all )?are N/A|read until that changes' \
+       -- docs scripts ':!docs/plans'
+   ```
+4. Over one set of clones, `--diff` shows nine changed `push-audit`
+   results and nothing else outside the checks that use the network.
+5. The dry run shows nine new issues, all for the repositories named, and
+   none for a partially-scoped one.
+6. `push-audit` passes in all fourteen repositories that have a runbook
+   when the pull request is offered for merge.
+7. `pre-commit run --all-files` passes.
+
+**Back brief gates.**
+
+* Phase 4 decision 2, which reverses the earlier brief, is settled: Michael
+  chose to keep the link on 2027-01-01.
+* When to merge (phase 4 decision 1), once 4c is recorded: whether to
+  wait for a resync that is held up in one or two repositories.
 
 ### Phase 5: Roll out to the nine
 
