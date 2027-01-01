@@ -844,18 +844,18 @@ class CadenceTest(MeasureTestCase):
     def test_a_window_starting_before_the_oldest_retained_run_warns(self):
         data = self.json(self.fleet_world(oldest='2026-12-01T00:00:00Z'))
         self.assertEqual(data['cadence']['retained_runs'], 4)
-        warnings = [warning for warning in data['warnings'] if 'retained' in warning]
+        warnings = [warning for warning in data['warnings'] if 'the API lists' in warning]
         self.assertEqual(len(warnings), 1, data['warnings'])
-        self.assertIn('back to 2026-12-01', warnings[0])
-        self.assertIn('4 runs', warnings[0])
+        self.assertIn('oldest created 2026-12-01', warnings[0])
+        self.assertIn('lists 4 runs', warnings[0])
 
     def test_a_window_inside_retention_does_not_warn(self):
         data = self.json(self.fleet_world(oldest='2026-11-14T00:00:00Z'))
-        self.assertEqual([warning for warning in data['warnings'] if 'retained' in warning], [])
+        self.assertEqual([warning for warning in data['warnings'] if 'the API lists' in warning], [])
 
     def test_the_warning_reaches_stderr_as_well_as_the_record(self):
         code, out, err, _ = self.measure(self.fleet_world(oldest='2026-12-01T00:00:00Z'))
-        self.assertIn('warning: only 4 runs', err)
+        self.assertIn('warning: the API lists 4 runs', err)
 
     def test_a_listing_too_large_to_walk_leaves_the_boundary_unknown_and_does_not_warn(self):
         world = self.fleet_world()
@@ -869,6 +869,20 @@ class CadenceTest(MeasureTestCase):
         data = self.json(world)
         self.assertIsNone(data['cadence']['oldest_retained'])
         self.assertEqual(data['warnings'], [])
+
+    def test_an_unknown_boundary_is_not_rendered_as_none(self):
+        world = self.fleet_world()
+        world.responses[f'{FLEET_RUNS}?per_page=1'] = ({'total_count': 1500, 'workflow_runs': []}, '')
+        code, out, err, _ = self.measure_markdown(world)
+        self.assertNotIn('back to None', out)
+        self.assertIn('The API lists 1500 runs', out)
+        self.assertIn('how far back they go is unknown', out)
+
+    def test_no_runs_is_not_reported_as_over_the_cap_or_back_to_none(self):
+        code, out, err, _ = self.measure_markdown(World(SYDNEY_DAY))
+        self.assertNotIn('result cap', out)
+        self.assertNotIn('back to None', out)
+        self.assertIn('The API lists 0 runs', out)
 
     def test_no_runs_is_an_empty_series_and_not_an_error(self):
         data = self.json(World(SYDNEY_DAY))

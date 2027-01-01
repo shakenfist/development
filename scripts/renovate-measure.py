@@ -555,12 +555,11 @@ def ci_time(repositories, token, start, end, delay, warnings, branch_cache):
 
 
 def oldest_retained_run(runs_url, token):
-    """When the oldest run GitHub still holds was created, and how many there are.
+    """When the oldest run the API lists was created, and how many it lists.
 
     Read by walking to the last page with one result per page, which
     the result cap bounds: beyond it the oldest run cannot be asked
-    for, and the retention boundary is reported as unknown rather than
-    guessed.
+    for, and the boundary is reported as unknown rather than guessed.
     """
     url = f'{runs_url}?per_page=1'
     payload, _ = github_api.api_get(url, token)
@@ -609,9 +608,9 @@ def fleet_cadence(org, token, start, end, delay, warnings):
     runs, _ = runs_in_window(runs_url, token, start, end, delay, warnings)
     oldest, retained = oldest_retained_run(runs_url, token)
     if oldest is not None and start < oldest:
-        warnings.append(f'only {retained} runs of {FLEET_WORKFLOW} are retained, back to '
+        warnings.append(f'the API lists {retained} runs of {FLEET_WORKFLOW}, the oldest created '
                         f'{oldest.date().isoformat()}: the window starts before that, so the cadence '
-                        'figures cover the retained part of it only')
+                        'figures cover the listed part of it only')
     delays = []
     longest_delay = {'minutes': None, 'run': None, 'job': None}
     for run in runs:
@@ -968,8 +967,15 @@ def render_cadence(result, lines):
     lines.append('')
     lines.append('## Fleet run cadence')
     lines.append('')
-    lines.append(f'{cadence["retained_runs"]} runs of `{FLEET_WORKFLOW}` are retained in total, '
-                 f'back to {cadence["oldest_retained"]}.')
+    if cadence['retained_runs'] > RESULT_CAP:
+        lines.append(f'The API lists {cadence["retained_runs"]} runs of `{FLEET_WORKFLOW}` in total, more than '
+                     'the result cap, so the oldest cannot be asked for and how far back they go is unknown.')
+    elif cadence['oldest_retained'] is None:
+        lines.append(f'The API lists {cadence["retained_runs"]} runs of `{FLEET_WORKFLOW}` in total and the '
+                     'oldest could not be read.')
+    else:
+        lines.append(f'The API lists {cadence["retained_runs"]} runs of `{FLEET_WORKFLOW}` in total, '
+                     f'back to {cadence["oldest_retained"]}.')
     lines.append('')
     lines.append(f'This figure always reads `{FLEET_WORKFLOW}` in {result["organisation"]}/'
                  f'{FLEET_REPOSITORY}, because that is where the fleet pass runs.')
