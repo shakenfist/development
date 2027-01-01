@@ -180,11 +180,12 @@ in that hour. Over the surrounding window the median wait was 2.3
 minutes and the mean 5.1, so the fleet normally starts within minutes
 and the long wait is an outlier.
 
-Only about 400 runs of the fleet workflow are retained, and the oldest
-was created on 2026-11-14. A window that starts before the oldest
-retained run is not refused: it produces a warning saying the cadence
-covers the retained part only. Cadence figures therefore want taking
-before they age out, because they cannot be reconstructed afterwards.
+The oldest run of the fleet workflow the API holds was created on
+2026-11-14, which is the first it ever ran. A window that starts
+before it is not refused: it produces a warning saying the cadence
+covers the retained part only. The count the warning reports is how
+many runs there have been, not a ceiling on how many are kept, so a
+window does not have to be read before its runs age out.
 
 ## Security latency
 
@@ -308,9 +309,10 @@ batch, and gives a different number for the same dates.
 
 ## What bounds a re-run
 
-* **Fleet runs.** About 400 runs of `renovate-fleet.yml` are retained,
-  back to 2026-11-14. The script warns when a window starts before the
-  oldest.
+* **Fleet runs.** Every run of `renovate-fleet.yml` since its first,
+  on 2026-11-14, is still listed: 405 of them on 2026-12-10 and 920
+  on 2027-01-01. The script warns when a window starts before the
+  oldest run held, which for this workflow means before it existed.
 * **Repository runs.** Runs of ordinary repositories reach back much
   further; the oldest `occystrap` run held was created on 2026-02-19.
   Retention is not the obstacle for a window read a few weeks later.

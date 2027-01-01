@@ -3696,20 +3696,23 @@ intent:
    selects on the branch prefix alone and uses the `[SECURITY]`
    suffix only to classify what the prefix has already selected.
 3. **Retention is not the obstacle; the result cap is.** *Holds,
-   with one date wrong.* The oldest `occystrap` run the API holds is
-   2026-02-19, not 2026-02-03; `created=2026-02-01..2026-02-10`
-   returns nothing. Retention still reaches comfortably past a
-   January 2027 window read in February 2027. For
-   `renovate-fleet.yml` itself only 400 runs are held, back to
-   2026-11-14, which is why the cadence figures must be extended
-   before they age out rather than reconstructed later. What bites
-   is the 1,000-result cap per listing -- which is why the
-   Situation's busiest repositories had the shortest windows -- so
-   the script slices by `created=` date rather than paging. One
-   useful consequence the original missed: `total_count` is still
-   reported accurately above the cap, so a date slice with
-   `per_page=1` yields a count in a single request. The search API
-   caps at 1,000 too.
+   with one date wrong and one limit that does not exist.* The
+   oldest `occystrap` run the API holds is 2026-02-19, not
+   2026-02-03; `created=2026-02-01..2026-02-10` returns nothing.
+   Retention still reaches comfortably past a January 2027 window
+   read in February 2027. The 400 runs of `renovate-fleet.yml` this
+   item read on 2026-12-10 were every run there had ever been, back
+   to the first on 2026-11-14, rather than a retention ceiling: on
+   2027-01-01 the API lists 920 of them and that first run is still
+   among them. Nothing has aged out, so the cadence figures do not
+   have to be taken before a window closes. What bites is the
+   1,000-result cap per listing -- which is why the Situation's
+   busiest repositories had the shortest windows -- so the script
+   slices by `created=` date rather than paging. One useful
+   consequence the original missed: `total_count` is still reported
+   accurately above the cap, so a date slice with `per_page=1`
+   yields a count in a single request. The search API caps at 1,000
+   too.
 4. **`[SECURITY]` latency has no tooling, and the sample has
    grown.** *Stale.* Three such pull requests in the seven weeks to
    2026-12-04 became nine by 2026-12-10: two `certifi` on 10-21
@@ -4319,10 +4322,12 @@ run -- 2,522 in this window. That is in
 Sydney mode in its own rate-limit hour, before January's.
 
 *No cadence figure for this window, by construction.* The central
-runner did not exist in October, and only 405 runs of
-`renovate-fleet.yml` are retained, back to 2026-11-14. The script
-emits that as a warning rather than reporting a fragment of a series
-as a series.
+runner did not exist in October, and on 2026-12-10 the API held 405
+runs of `renovate-fleet.yml`, back to the first on 2026-11-14. The
+script emits that as a warning rather than reporting a fragment of a
+series as a series. That count is how many runs there had been and
+not a ceiling on how many are kept, which survey item 3 read the
+other way until 2027-01-01.
 
 #### Execution notes
 
