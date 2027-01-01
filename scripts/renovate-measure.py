@@ -608,7 +608,7 @@ def fleet_cadence(org, token, start, end, delay, warnings):
     runs, _ = runs_in_window(runs_url, token, start, end, delay, warnings)
     oldest, retained = oldest_retained_run(runs_url, token)
     if oldest is not None and start < oldest:
-        warnings.append(f'the API lists only {retained} runs of {FLEET_WORKFLOW}, back to '
+        warnings.append(f'the API lists {retained} runs of {FLEET_WORKFLOW}, the oldest created '
                         f'{oldest.date().isoformat()}: the window starts before that, so the cadence '
                         'figures cover the listed part of it only')
     delays = []
@@ -967,9 +967,12 @@ def render_cadence(result, lines):
     lines.append('')
     lines.append('## Fleet run cadence')
     lines.append('')
-    if cadence['oldest_retained'] is None:
+    if cadence['retained_runs'] > RESULT_CAP:
         lines.append(f'The API lists {cadence["retained_runs"]} runs of `{FLEET_WORKFLOW}` in total, more than '
                      'the result cap, so the oldest cannot be asked for and how far back they go is unknown.')
+    elif cadence['oldest_retained'] is None:
+        lines.append(f'The API lists {cadence["retained_runs"]} runs of `{FLEET_WORKFLOW}` in total and the '
+                     'oldest could not be read.')
     else:
         lines.append(f'The API lists {cadence["retained_runs"]} runs of `{FLEET_WORKFLOW}` in total, '
                      f'back to {cadence["oldest_retained"]}.')

@@ -183,10 +183,11 @@ and the long wait is an outlier.
 The oldest run of the fleet workflow the API holds was created on
 2026-11-14, which is the first it ever ran. A window that starts
 before it is not refused: it produces a warning saying the cadence
-covers the listed part only. The count the warning reports is how
-many runs there have been, not a ceiling on how many are kept; the
-first run was still listed 48 days on, so retention does not bite on a
-window read a few weeks later.
+covers the listed part only. The warning needs the listing to be under
+the 1,000-result cap and says nothing once it is over. The count the
+warning reports is how many runs there have been, not a ceiling on how
+many are kept; the first run was still listed 48 days on, so retention
+does not bite on a window read a few weeks later.
 
 ## Security latency
 
@@ -299,9 +300,10 @@ checked. Each sets `RENOVATE_TOKEN` as above.
   to 2026-11-11, against 611 for the same window by author alone, with
   Renovate taking 11.8% of workflow runs and 10.2% of run-minutes:
   `--from 2026-10-13 --to 2026-11-11 --window-timezone utc`. The
-  window predates the central runner, so the script warns that
-  `renovate-fleet.yml`'s retained runs do not cover it rather than
-  reporting part of a series as one.
+  window predates the central runner, so the script warned, when the
+  figure was taken, that the runs listed for `renovate-fleet.yml` do
+  not cover it. A re-run after the listing passed the result cap
+  reports the boundary as unknown instead.
 
 The first and last use `--window-timezone utc` because the hand counts
 they reconcile against were taken on UTC dates. The default is the
