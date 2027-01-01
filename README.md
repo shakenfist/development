@@ -5,6 +5,8 @@ the Shaken Fist project.
 
 ## Documentation
 
+- [Reading Guide](https://github.com/shakenfist/development/blob/main/docs/reading-guide.md) -- An order to read
+  the automation in, and what to look at in each file
 - [Audit Specifications](https://github.com/shakenfist/development/blob/main/docs/audits/README.md) -- What we expect
   of every Shaken Fist project: one page per criterion,
   and which repositories are in scope, excluded,
