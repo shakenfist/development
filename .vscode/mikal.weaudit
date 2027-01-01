@@ -693,19 +693,7 @@
       "author": "mikal"
     },
     {
-      "path": "scripts/renovate-measure.py",
-      "author": "mikal"
-    },
-    {
-      "path": "scripts/tests/test_renovate_measure.py",
-      "author": "mikal"
-    },
-    {
       "path": "SECURITY.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/renovate-measurement.md",
       "author": "mikal"
     },
     {
@@ -1365,10 +1353,6 @@
       "author": "mikal"
     },
     {
-      "path": "README.md",
-      "author": "mikal"
-    },
-    {
       "path": "PLAN-TEMPLATE.md",
       "author": "mikal"
     },
@@ -1398,10 +1382,6 @@
     },
     {
       "path": "templates/merge-process",
-      "author": "mikal"
-    },
-    {
-      "path": "ARCHITECTURE.md",
       "author": "mikal"
     },
     {
@@ -1549,10 +1529,6 @@
       "author": "mikal"
     },
     {
-      "path": "AGENTS.md",
-      "author": "mikal"
-    },
-    {
       "path": "PUSH-AUDIT.md",
       "author": "mikal"
     },
@@ -1601,10 +1577,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/templates.md",
-      "author": "mikal"
-    },
-    {
       "path": "templates/mermaid-lint/mermaid-lint.yml",
       "author": "mikal"
     },
@@ -1626,18 +1598,6 @@
     },
     {
       "path": ".github/workflows/consistency-audit.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/renovate-fleet.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": ".github",
       "author": "mikal"
     }
   ],
