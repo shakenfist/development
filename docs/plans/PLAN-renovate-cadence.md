@@ -4367,8 +4367,12 @@ cover the two defects review had found in step 4b -- the window read
 in UTC, and security classified as a stream of its own -- plus the
 `created=` narrowing that fixing the first one introduced. A suite
 that kills the planned mutants but not those is guarding the shape of
-the code rather than what was wrong with it. Thirty-three mutants
-were killed in that step and eight more after the gate's fixes.
+the code rather than what was wrong with it. Thirty-one mutants are
+accounted for in that step and eight more after the gate's fixes,
+each with the test that killed it. The step's own count of
+thirty-three is two higher than anything that can now be checked;
+the Record's tables say so and are what the definition of done is
+judged against.
 
 **Step 4f corrected a sentence its own row fenced off.** The row
 leaves the Mission's rows and the Success criteria to step 4g, and
