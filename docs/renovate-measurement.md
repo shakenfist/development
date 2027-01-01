@@ -184,8 +184,9 @@ The oldest run of the fleet workflow the API holds was created on
 2026-11-14, which is the first it ever ran. A window that starts
 before it is not refused: it produces a warning saying the cadence
 covers the retained part only. The count the warning reports is how
-many runs there have been, not a ceiling on how many are kept, so a
-window does not have to be read before its runs age out.
+many runs there have been, not a ceiling on how many are kept; the
+first run was still listed 48 days on, so retention does not bite on a
+window read a few weeks later.
 
 ## Security latency
 

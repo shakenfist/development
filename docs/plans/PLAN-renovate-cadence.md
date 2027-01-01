@@ -371,7 +371,7 @@ Out of scope:
 | 1. Shared preset and its validation | Complete | `47086db` |
 | 2. Central runner and cutover | Complete | `fc75514` (#396), `013c9c4` (#400), `e259e24` (#432), private-ci `250a8ba` (#321), `d23c5ad` (#440) |
 | 3. Fleet sweep and audit change | Complete | `dc530b5` (#508) |
-| 4. Re-measure | In progress | `ccca75c2` (#544); the January measurement is a second landing |
+| 4. Re-measure | In progress | `ccca75c` (#544); the January measurement is a second landing |
 | 5. Push audit | Not started | |
 
 The order matters in two places:
@@ -3700,15 +3700,15 @@ intent:
    oldest `occystrap` run the API holds is 2026-02-19, not
    2026-02-03; `created=2026-02-01..2026-02-10` returns nothing.
    Retention still reaches comfortably past a January 2027 window
-   read in February 2027. The 400 runs of `renovate-fleet.yml` this
+   read in February 2027. The 405 runs of `renovate-fleet.yml` this
    item read on 2026-12-10 were every run there had ever been, back
    to the first on 2026-11-14, rather than a retention ceiling: on
    2027-01-01 the API lists 920 of them and that first run is still
-   among them. Nothing has aged out, so the cadence figures do not
-   have to be taken before a window closes. What bites is the
-   1,000-result cap per listing -- which is why the Situation's
-   busiest repositories had the shortest windows -- so the script
-   slices by `created=` date rather than paging. One useful
+   among them. The first run was still listed 48 days on, so
+   retention does not bite on a window read a few weeks later.
+   What bites is the 1,000-result cap per listing -- which is why
+   the Situation's busiest repositories had the shortest windows --
+   so the script slices by `created=` date rather than paging. One useful
    consequence the original missed: `total_count` is still reported
    accurately above the cap, so a date slice with `per_page=1`
    yields a count in a single request. The search API caps at 1,000
@@ -4325,9 +4325,7 @@ Sydney mode in its own rate-limit hour, before January's.
 runner did not exist in October, and on 2026-12-10 the API held 405
 runs of `renovate-fleet.yml`, back to the first on 2026-11-14. The
 script emits that as a warning rather than reporting a fragment of a
-series as a series. That count is how many runs there had been and
-not a ceiling on how many are kept, which survey item 3 read the
-other way until 2027-01-01.
+series as a series.
 
 #### Execution notes
 
