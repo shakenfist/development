@@ -564,7 +564,8 @@ class RepoOverridesTest(unittest.TestCase):
         # plans written there before it adopted the template do not
         # carry a push audit phase, so enabling plan-audit-phase would
         # file an issue for a retrofit nobody has decided to do, and
-        # push-audit has no PUSH-AUDIT.md to read until that changes.
+        # enabling push-audit would file one for a PUSH-AUDIT.md nobody
+        # has decided private-ci should have.
         # Asserted rather than left to the equality above so that the
         # reason survives the next time the list moves.
         self.assertNotIn('plan-audit-phase', props['only_checks'])
