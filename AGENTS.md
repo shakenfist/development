@@ -199,6 +199,8 @@ lint) differs per project and takes judgment.
 ## Conventions
 
 - Working alongside other sessions: `docs/swarm.md`.
+- Moving or renaming a module under `scripts/` means updating its entry in
+  `docs/reading-guide.md`.
 - Python: single quotes, no external dependencies in the audit scripts
   (stdlib plus the `git` and `gh` CLIs only).
 - A template meant to be identical everywhere is a caller stub of

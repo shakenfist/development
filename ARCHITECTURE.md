@@ -8,7 +8,8 @@ projects consistent. It contains no application code.
 - `scripts/` -- the automation that enforces the audits (see below).
 - `templates/` -- canonical starting points (workflows, configs) for
   rolling infrastructure out to projects.
-- `docs/` -- longer-form documentation of the automation systems, and
+- `docs/` -- longer-form documentation of the automation systems
+  (`docs/reading-guide.md` is the reading order for the repository), and
   `docs/audits/`: one hand-written specification file per audit
   criterion, plus `docs/audits/compliance.md`, the per-project
   compliance page regenerated weekly by the audit workflow (between the
