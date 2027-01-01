@@ -183,7 +183,7 @@ and the long wait is an outlier.
 The oldest run of the fleet workflow the API holds was created on
 2026-11-14, which is the first it ever ran. A window that starts
 before it is not refused: it produces a warning saying the cadence
-covers the retained part only. The count the warning reports is how
+covers the listed part only. The count the warning reports is how
 many runs there have been, not a ceiling on how many are kept; the
 first run was still listed 48 days on, so retention does not bite on a
 window read a few weeks later.
@@ -313,7 +313,12 @@ batch, and gives a different number for the same dates.
 * **Fleet runs.** Every run of `renovate-fleet.yml` since its first,
   on 2026-11-14, is still listed: 405 of them on 2026-12-10 and 920
   on 2027-01-01. The script warns when a window starts before the
-  oldest run held, which for this workflow means before it existed.
+  oldest run listed, which for this workflow means before it existed.
+  That needs the listing to be under the 1,000-result cap: above it
+  the oldest run cannot be asked for, the boundary is reported as
+  unknown and no warning is given. This workflow passes the cap in
+  early January 2027, so from then on the boundary is unreadable
+  although every run is still held.
 * **Repository runs.** Runs of ordinary repositories reach back much
   further; the oldest `occystrap` run held was created on 2026-02-19.
   Retention is not the obstacle for a window read a few weeks later.

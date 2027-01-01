@@ -371,7 +371,7 @@ Out of scope:
 | 1. Shared preset and its validation | Complete | `47086db` |
 | 2. Central runner and cutover | Complete | `fc75514` (#396), `013c9c4` (#400), `e259e24` (#432), private-ci `250a8ba` (#321), `d23c5ad` (#440) |
 | 3. Fleet sweep and audit change | Complete | `dc530b5` (#508) |
-| 4. Re-measure | In progress | `ccca75c` (#544); the January measurement is a second landing |
+| 4. Re-measure | In progress | `ccca75c` (#544) |
 | 5. Push audit | Not started | |
 
 The order matters in two places:
@@ -3704,8 +3704,8 @@ intent:
    item read on 2026-12-10 were every run there had ever been, back
    to the first on 2026-11-14, rather than a retention ceiling: on
    2027-01-01 the API lists 920 of them and that first run is still
-   among them. The first run was still listed 48 days on, so
-   retention does not bite on a window read a few weeks later.
+   among them, 48 days on, so retention does not bite on a window
+   read a few weeks later.
    What bites is the 1,000-result cap per listing -- which is why
    the Situation's busiest repositories had the shortest windows --
    so the script slices by `created=` date rather than paging. One useful
