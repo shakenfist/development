@@ -89,7 +89,8 @@ issues for checks that now pass or no longer apply.
 a separate job pushes them to `main` as a GitHub App, because the
 pull-request ruleset on `main` admits that App as a bypass and
 `GITHUB_TOKEN` cannot be. `scripts/audit-raised.py` fails the run if
-any check reported `error`. On failure a reporting job files an
+any check reported `error`, except a tool failure the raise site marked
+transient. On failure a reporting job files an
 `audit-failure` issue here, because while the pipeline is down the
 tables keep showing the previous run's verdicts -- a broken audit
 looks like a healthy one.
@@ -156,8 +157,8 @@ only place a judgment call is recorded.
 ## The checker's frame
 
 Four files carry the structure every criterion is written against.
-Read them in this order, and the hundred-odd checks afterwards become
-variations on one theme.
+Read them in this order, and the checks afterwards become variations
+on one theme.
 
 ### `scripts/audit-check.py`
 
@@ -294,7 +295,7 @@ Workflow YAML read line by line: `workflow_job_blocks()`,
 `concurrency_block()`, the runner-label family
 (`split_runner_labels()`, `literal_runner_labels()`,
 `is_bound_runner_value()`) and the trigger patterns. The largest file
-in the package, and the one most criteria reach through.
+in `scripts/audit/text/`, and the one most criteria reach through.
 
 Look at `split_outside_expressions()` and `strip_trailing_comment()`:
 splitting YAML without splitting inside a `${{ }}` expression is
@@ -407,7 +408,11 @@ the omission first.
 The two guards against a quiet run. `audit-raised.py` fails the
 workflow when any check reported `error` -- the boundary in
 `run_check()` that keeps one broken criterion cheap would otherwise
-also keep it silent. `check-audit-smoke.py` asserts that a run
+also keep it silent. The judgment call in the file is the exception:
+a tool failure the raise site marked transient
+(`audit_snapshot.transient_tool_failure()`, one 502 or rate limit) is
+printed as a warning and does not fail the run, because a failed leg
+would hold back the compliance page for the whole fleet. `check-audit-smoke.py` asserts that a run
 actually measured something, which is the louder version of the same
 worry: a missing `skillsaw` reports `error` for one criterion and
 fails nothing until a scheduled run fails every leg at once.
@@ -433,7 +438,7 @@ App's key, and the two jobs deliberately do not hold both.
 
 ### `scripts/review-tracking.py`
 
-The largest file here, and a self-contained system: stamp reviews
+The largest script under `scripts/`, and a self-contained system: stamp reviews
 with blob SHAs, prune stale marks when files change, import reviews
 of byte-identical files, regenerate `REVIEWS.md`, pick the next file
 to review, report coverage against HEAD, and list files the scope
@@ -549,7 +554,8 @@ That the schedule is complete and ordered, and that the checker still
 says what it said. Between them they are why a change to a shared
 parsing helper is safe to make.
 
-The rest are one or more per criterion, named for what they test.
+The rest are one or more per criterion, named for what they test;
+`.pre-commit-config.yaml` says which suites actually run.
 The suite concentrates on invariants that span files, because those
 are the failures a single-file review does not catch and the audit
 runs unattended.
@@ -571,6 +577,11 @@ stops if the conductor does. `mermaid-lint.yml` is a caller stub
 needing a docker daemon, which is why it is a workflow rather than a
 step in `ci.yml`. `issue-link-check.yml` reports rather than gates,
 because there is no merge queue here.
+
+The remaining workflows (`check-responder-environment.yml`,
+`pr-re-review.yml`, `secret-scan.yml`, `codeql-analysis.yml`,
+`export-repo-config.yml`) are fleet-standard copies of templates and
+need no separate reading.
 
 `.github/fork-posture.json` and `.github/fork-exposure.json` declare
 this repository's posture toward fork pull requests and the per-job
