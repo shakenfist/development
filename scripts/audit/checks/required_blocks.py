@@ -83,8 +83,8 @@ class PushAudit(Check):
         embed the current PUSH_AUDIT_BLOCKS shared blocks -- the
         documentation and code-quality standards, plus the three criteria
         delegated to the reviewer because no grep can judge them.
-        Repositories with no pre-push audit file at all are N/A --
-        whether every project should have one is a separate decision.
+        A repository with neither file fails, because every repository
+        this check runs on must have a runbook.
 
         The runbook must also be reachable. Checking only its contents
         is how it went untriggered: across the fleet the file was
@@ -107,7 +107,8 @@ class PushAudit(Check):
 
         has_legacy = os.path.lexists(repo.join('PUSH-TEMPLATE.md'))
         if not has_new and not has_legacy:
-            return self.skip('No pre-push audit file')
+            return self.fail(
+                "no PUSH-AUDIT.md (copy a skeleton; development's templates/push-audit/README.md says which to pick)")
 
         problems = []
         if has_legacy:
