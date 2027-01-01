@@ -497,7 +497,7 @@ directly follows.
 |-------|--------|--------|
 | 1. Sync the thirteen existing runbooks | Complete | Landing table in phase 1 |
 | 2. Promote the structural prose into shared blocks | Complete | `b829b7f6` (#660); landing table in phase 2 |
-| 3. Skeletons, appendices and the shared range resolver | In progress | |
+| 3. Skeletons, appendices and the shared range resolver | Complete | `950b2e56` (#671), `4f0df417` (#673, with #674 stacked on it), `a488795c` (#680); landing table in phase 3 |
 | 4. Flip the criterion | Not started | |
 | 5. Roll out to the nine | Not started | |
 | 6. Rule on the seven partially-scoped repositories | Not started | |
@@ -846,7 +846,7 @@ merges.
 | 1c | occystrap | `c5179d79` | occystrap#249 | Mechanical checks pass; judgment sections answered in one read |
 | 1c | ryll | `0aaa5d0f` | ryll#970 | Wave 1 pass; judgment sections answered in one read |
 | 1c | sfui | `95604a34` | sfui#99 | Wave 1 pass; judgment sections answered in one read |
-| 1c | shakenfist | open: Galaxy outage | shakenfist#5453 | Wave 1 pass except the Kerbside wiring hook, which needs Galaxy; judgment sections answered in one read |
+| 1c | shakenfist | `3808c1d7` | shakenfist#5453 | Wave 1 pass except the Kerbside wiring hook, which needs Galaxy; judgment sections answered in one read |
 | 1c | teneral | `257cc9b9` | teneral#48 | Wave 1 pass; judgment sections answered in one read |
 | 1c | uncalibrated-sextant | `01bb3004` | uncalibrated-sextant#61 | Wave 1 pass, run by hand; judgment sections answered in one read |
 | 1d | divergulent | `fc86142a` | divergulent#198 | Wave 1 pass; judgment sections answered in one read |
@@ -994,6 +994,14 @@ once the service is back. So:
   runbook, so any `shakenfist` pull request it opens follows
   shakenfist#5453. Phase 7 reads this table, so it does not start with
   the row open.
+
+*The exception is closed* (2026-12-31). shakenfist#5453 merged as
+`3808c1d7`, and 1e's checks were repeated for `shakenfist` over a fresh
+clone at `f873ee57ff`. `push-audit` passes. The dry run has 87 lines and
+no `push-audit` creation or update. All sixteen embedded blocks are
+byte-identical to their canonical copies. The ratchet script matches the
+template, its hook is verbose, and shakenfist#5453 moved no baseline
+entry: it changed only header comments in `tools/source-size-baseline`.
 
 *1e's verdicts* (2026-12-28), over fresh clones. development#658 made
 `embedded-languages` a required block at 02:46 UTC that day, after the
@@ -1200,7 +1208,7 @@ their merge commits go in the Execution table's `Merged` cell.
 | 2e | occystrap | `be56fbd3e704` | occystrap#255 | Mechanical checks pass; judgment sections answered in one read |
 | 2e | ryll | `ec2a75ce96fb` | ryll#979 | Wave 1 pass; judgment sections answered in one read |
 | 2e | sfui | `20086adac957` | sfui#101 | Wave 1 pass; judgment sections answered in one read |
-| 2e | shakenfist | open: Galaxy outage | shakenfist#5453 | Wave 1 pass except the Kerbside wiring hook, which needs Galaxy; judgment sections answered in one read |
+| 2e | shakenfist | `3808c1d7` | shakenfist#5453 | Wave 1 pass except the Kerbside wiring hook, which needs Galaxy; judgment sections answered in one read |
 | 2e | teneral | `2a7c553cd359` | teneral#53 | Wave 1 pass; judgment sections answered in one read |
 | 2e | uncalibrated-sextant | `ac9cdc6959d9` | uncalibrated-sextant#63 | Wave 1 pass, run by hand; judgment sections answered in one read |
 
@@ -1612,6 +1620,63 @@ in by the step that lands it.
 
 | Step | Repository | Merge commit | Pull request | Audit verdict |
 |------|------------|--------------|--------------|---------------|
+| 3i | actions | `723120c6` | actions#348 | Wave 1 pass, except the Ansible syntax check, which needs a collection not installed here; `ansible/` untouched; judgment sections answered in one read |
+| 3i | andris | `0f82ae9c` | andris#249 | Wave 1 pass; judgment sections answered in one read |
+| 3i | client-python-k3s | `5b5ad994` | client-python-k3s#213 | Mechanical checks pass; live cluster exercise not run, no code change; judgment sections answered in one read |
+| 3i | client-python-ova | `96d3328e` | client-python-ova#85 | No runbook, so the `plan-push-audit-phase` checklist: `pre-commit` pass; judgment sections answered in one read |
+| 3i | divergulent | `1ce90580` | divergulent#207 | Wave 1 pass on the second run; the first hit the flaky test in divergulent#199; judgment sections answered in one read |
+| 3i | hunkydory | `891e430d` | hunkydory#209 | `pre-commit` pass; fuzz and container editor tests not run, no code change; judgment sections answered in one read |
+| 3i | instar | `19dd1054` | instar#1229 | Wave 1 pass; judgment sections answered in one read |
+| 3i | kerbside | `8857be0f` | kerbside#917 | Wave 1 pass; judgment sections answered in one read |
+| 3i | kerbside-patches | `461bac70` | kerbside-patches#2245 | No runbook, so the `plan-push-audit-phase` checklist: `pre-commit` pass; judgment sections answered in one read |
+| 3i | occystrap | `6daeddaf` | occystrap#273 | Mechanical checks pass; judgment sections answered in one read |
+| 3i | private-ci | `ef5732b8` | private-ci#367 | No runbook, so the `plan-push-audit-phase` checklist: `pre-commit` pass; judgment sections answered in one read |
+| 3i | ryll | `24ee4763` | ryll#981 | Wave 1 pass; judgment sections answered in one read |
+| 3i | sfui | `0bc8a12c` | sfui#102 | Wave 1 pass; judgment sections answered in one read |
+| 3i | shakenfist | `f873ee57` | shakenfist#5487 | `tox`, every hook and `mermaid-lint` pass; blocks compared by script |
+| 3i | teneral | `fc3dd480` | teneral#54 | Wave 1 pass; judgment sections answered in one read |
+| 3i | uncalibrated-sextant | `8c4a8da9` | uncalibrated-sextant#64 | Checks run by hand, as the wave scripts its runbook names do not exist; judgment sections answered in one read |
+| 3g | kerbside | `1b53c526` | kerbside#920 | Wave 1 and mechanical wave 2 pass; diff read by the management session, not by sub-agents |
+| 3g | instar | `439f5ffd` | instar#1234 | Wave 1 exits 11, because the parity gate refuses a change to itself with no build input; the checks before it pass, and those after it pass with builds stubbed; diff read by the management session, not by sub-agents |
+| 3g | ryll | `11f79679` | ryll#1001 | Wave 1 pass, 2,241 tests; mechanical wave 2 has no findings in code; diff read by the management session, not by sub-agents |
+| 3g | kerbside | `d844096c` | kerbside#921 | Template resync; every hook and the 149 cases pass |
+| 3g | instar | `6ffb88ed` | instar#1236 | Template resync; every hook and the 149 cases pass |
+
+*The template changed after 3g's first adopter.* `instar` showed that the
+test script ran `git tag`, which `release-process` forbids there.
+development#680 fixed it, and changed again in review after `kerbside`
+and `instar` had copied it, so each has a second, two-file landing.
+
+*What 3g measured.* Each adopter's old and new scripts were compared over
+landed plans, and every difference is explained in its pull request.
+Deliberate breakages caught: 67 of 67 in `kerbside`, 115 of 115 in
+`instar`, 99 of 100 in `ryll`, whose survivor changes no behaviour.
+
+*The definition of done, checked on 2026-12-31* over fresh clones of the
+30 repositories in the matrix:
+
+* Items 1 and 2 hold at `a15b9103`, for all fourteen repositories,
+  `shakenfist` included. development#687, from another plan, then moved
+  `plan-references-in-code` to v2, so `push-audit` fails in the other
+  thirteen until that plan's own resync lands.
+* Item 3 holds. The grep matches 8 to 20 lines in each of five runbooks
+  as they stood on 2026-12-28. Today it matches lines in five, none a
+  defect: `actions` handling a variable it has just given the default;
+  `hunkydory` and `shakenfist` using a range set just before; wrapped
+  prose in `images`; and a note in `andris` about one measurement.
+* Items 4, 5 and 7 are held by the test suite, which passes. The mutants
+  of item 5 were not run again.
+* Item 6 holds. An empty range stops `wave1.sh` before its first section
+  in all three: exit 6 in `kerbside` and `ryll`, 9 in `instar`.
+* Items 8, 9 and 10 hold. development#616 and development#631 are closed.
+
+*Left open.* A brief's inline `git diff "${AUDIT_RANGE:-...}"` takes one
+range, so with several landings it fails rather than reading part of
+them. The runbooks hand reviewers a patch in that case.
+Two problems in adopters' own text are filed rather than fixed:
+`teneral`'s grep for plan references misses one at the start of a line
+(teneral#58), and `uncalibrated-sextant`'s runbook names wave scripts that
+do not exist there (uncalibrated-sextant#67).
 
 **Risks.**
 
