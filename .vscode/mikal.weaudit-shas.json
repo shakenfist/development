@@ -85,10 +85,6 @@
       "sha": "26a19958e61609c60e1b721594ab8151ddf1634f",
       "date": "2026-09-04"
     },
-    ".pre-commit-config.yaml": {
-      "sha": "a3eb0be7aee35b11b7554b94733b6513ccc940cd",
-      "date": "2027-01-01"
-    },
     "AGENTS.md": {
       "sha": "e63ab596b4306fe783acf2444e1c25a50c3addfd",
       "date": "2027-01-02"
