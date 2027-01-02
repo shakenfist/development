@@ -224,11 +224,11 @@ repos:
         # to the template copy that goes to the fleet, and
         # test_check_audit_read_token.py runs a script out of tools/
         # outright. Editing only the script is exactly the commit that
-        # breaks one of those. The directory rather than
-        # the named files, deliberately and in the shape of every
-        # other clause here: the suite reaches into tools/ and the
-        # next thing it reaches for should not need a pattern edit
-        # nobody remembers to make.
+        # breaks one of those. The directory rather than the named
+        # files, deliberately and in the shape of every other clause
+        # here: the suite reaches into tools/ and the next thing it
+        # reaches for should not need a pattern edit nobody remembers
+        # to make.
         #
         # And renovate-fleet.json, because the packaging tests load the
         # real preset and assert that each Renovate check's helper accepts

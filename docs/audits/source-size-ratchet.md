@@ -102,7 +102,7 @@ Nothing is measured here. This criterion does not count a line, a
 comment block or a file: it asks only whether the tooling that used to
 is still there.
 
-A commented-out invocation in a workflow is not a finding. It runs
+A workflow line that is wholly a comment is not a finding. It runs
 nothing, in the same way that a comment naming the script in
 `.pre-commit-config.yaml` declares no hook.
 

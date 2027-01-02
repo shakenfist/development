@@ -65,6 +65,11 @@ RATCHET_INVOCATION_RE = re.compile(
     + re.escape(RATCHET_COPY) + r'(?![\w.-])')
 
 
+#: The script named in a hook's `entry:`, ending where a path ends, so
+#: that a `.bak` or `.disabled` sibling is not the script.
+RATCHET_ENTRY_RE = re.compile(re.escape(RATCHET_COPY) + r'(?![\w.-])')
+
+
 def ratchet_hook_ids(repo):
     """The ids of the hooks in the pre-commit config that run the ratchet.
 
@@ -78,8 +83,9 @@ def ratchet_hook_ids(repo):
 
     The ids are returned rather than a yes or no because the id is how
     the finding names the stanza to delete, and the id is the
-    repository's to choose. A hook declaring an `entry:` and no `id:`
-    contributes a None, which counts without being named.
+    repository's to choose. A hook whose `id:` is empty contributes an
+    empty value, which counts without being named; an item with no
+    `id:` key is not a hook to the scanner, so it does not count.
     """
     content = repo.read(PRE_COMMIT_CONFIG)
     if content is None:
@@ -87,7 +93,7 @@ def ratchet_hook_ids(repo):
     return [
         item_value(hook, 'id')
         for hook in scan_pre_commit_yaml(content).hooks()
-        if RATCHET_COPY in (item_value(hook, 'entry') or '')
+        if RATCHET_ENTRY_RE.search(item_value(hook, 'entry') or '')
     ]
 
 

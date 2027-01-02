@@ -102,7 +102,8 @@ says which, why, and how the convention is held:
   Merging an external PR: shared blocks, no file to copy
 - [`templates/source-size-ratchet/`](https://github.com/shakenfist/development/tree/main/templates/source-size-ratchet) --
   A pre-commit hook that fails when a source file over 1,500 lines,
-  or a long comment block, grows without a stated reason
+  or a long comment block, grows without a stated reason (being
+  removed under PLAN-size-audit.md)
 - [`templates/audit-range/`](https://github.com/shakenfist/development/tree/main/templates/audit-range) --
   The script that decides which commits a push audit reads, and its tests
 

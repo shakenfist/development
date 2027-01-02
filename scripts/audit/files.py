@@ -7,11 +7,9 @@ is not a regular file, nothing over the size cap. tracked_paths() asks
 git rather than the filesystem, so it takes the path.
 
 The patterns a criterion matches those files with live here too, once
-more than one family asks about the same thing, or once a pattern has
-outlived the family it was written for. PRE_COMMIT_RUN_RE is
-llm-context-lint-ci's, asked of a workflow that invokes pre-commit,
-and file_matches() is the helper that applies it. The CI_REVIEW_* names
-and
+more than one family asks about the same thing. PRE_COMMIT_RUN_RE is
+llm-context-lint-ci's, asked of a workflow that invokes pre-commit, and
+file_matches() is the helper that applies it. The CI_REVIEW_* names and
 automated_reviewer_workflows() are asked about by ci_review_automation.py
 and ci_lane_filters.py, and COMPOSITE_ACTION_MANIFESTS by action_pinning.py
 and ci_review_automation.py. A constant imported from one criterion's

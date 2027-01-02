@@ -102,8 +102,9 @@ Converting is not always right, and three reasons recur.
   well as a wheel, one publishes to a marketplace and has no signing
   job at all. Those are different graphs, not one graph with inputs.
 - **There is no workflow to reduce.** `templates/source-size-ratchet/`
-  ships a job fragment to paste into an existing gate and a
-  pre-commit stanza to merge into the adopter's configuration. A
+  (being removed under `PLAN-size-audit.md`) ships a job fragment to
+  paste into an existing gate and a pre-commit stanza to merge into
+  the adopter's configuration. A
   reusable workflow cannot be wired into a repository's gate from
   outside it, and a composite action cannot be what a local
   pre-commit hook runs.
@@ -139,8 +140,7 @@ the criterion reports `not_applicable` rather than comparing it.
 `templates/push-audit/` ships skeletons, which an adopter starts from
 and nothing compares with the result: the `push-audit` criterion
 compares only the blocks. By contrast, the scripts in
-`templates/source-size-ratchet/` and `templates/audit-range/` are
-compared byte for byte.
+`templates/audit-range/` are compared byte for byte.
 
 ## How the convention is held
 

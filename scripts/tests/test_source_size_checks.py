@@ -197,6 +197,16 @@ jobs:
               - tools/source-size-ratchet.py
       - run: make build
 """,
+    'a whole-line comment': """\
+on: [pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # - run: python3 tools/source-size-ratchet.py
+      - run: make build
+""",
     'a diff grep': """\
 name: ci
 on: [pull_request]
@@ -346,6 +356,10 @@ jobs:
       - run: pre-commit run source-size-ratchet --all-files
 """
 
+#: An entry whose command is a sibling of the script, not the script.
+CONFIG_SIBLING_ENTRY = CONFIG.replace(
+    'source-size-ratchet.py\n', 'source-size-ratchet.py.bak\n')
+
 #: The hook under an id of the repository's own choosing.
 CONFIG_RENAMED_HOOK = CONFIG.replace('id: source-size-ratchet', 'id: size-gate')
 
@@ -360,6 +374,10 @@ repos:
         name: source size ratchet
         language: system
 """
+
+#: The hook with an empty id, the one shape that leaves it nothing to be
+#: named by: the scanner counts only items that set an `id:` key.
+CONFIG_NO_ID = CONFIG.replace('id: source-size-ratchet', 'id:')
 
 #: The same, with the entry a block scalar opened on the dash's line.
 CONFIG_ENTRY_FIRST_BLOCK = """\
@@ -584,6 +602,13 @@ class SourceSizeRatchetTest(CheckTestCase):
         self.assert_fail(self.check_with(config=CONFIG_RENAMED_HOOK),
                          'tools/source-size-ratchet.py (size-gate)')
 
+    def test_a_hook_with_an_empty_id_is_a_finding_without_a_name(self):
+        result = self.assert_fail(self.check_with(config=CONFIG_NO_ID))
+        self.assertEqual(
+            self.findings(result),
+            ['.pre-commit-config.yaml declares a hook that runs '
+             'tools/source-size-ratchet.py'])
+
     def test_a_config_that_only_names_the_script_declares_no_hook(self):
         """Naming the path is not running it, so there is nothing to delete.
 
@@ -594,6 +619,7 @@ class SourceSizeRatchetTest(CheckTestCase):
         for shape, config in (
                 ('no mention at all', CONFIG_WITHOUT_HOOK),
                 ('a comment', CONFIG_COMMENT_ONLY),
+                ('a sibling of the script', CONFIG_SIBLING_ENTRY),
                 ('a files pattern', CONFIG_FILES_ONLY),
                 ('a files key after a block scalar entry',
                  CONFIG_BLOCK_ENTRY_THEN_FILES),
