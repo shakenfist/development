@@ -1,13 +1,11 @@
 """The criteria about source size.
 
 How large a unit of source may grow before somebody has to say why, at
-two scales and by opposite means. The file-level ratchet, which pinned
-every file over the threshold to its current length, is not how that
-question is asked any more: `source-size-ratchet` passes a repository
-that does not carry the ratchet and fails one that does, naming each
-piece there is left to delete. The function-level lint, for the
-languages whose toolchain can measure a function, asks its question as
-it always did.
+two scales and by opposite means. `source-size-ratchet` passes a
+repository that does not carry the file-level ratchet and fails one
+that does, naming each piece there is left to delete. The
+function-level lint, for the languages whose toolchain can measure a
+function, asks whether any function is too long.
 
 This is the family the Rust lint (beside `rust-unwrap-lint` in
 `packaging.py`) and the pre-commit criterion (beside `pre-commit-config`)
@@ -252,8 +250,9 @@ class SourceSizeRatchet(Check):
                 f'{PRE_COMMIT_CONFIG}, and delete the workflow step or job '
                 f'that invokes it, and in the same commit any '
                 f'`pre-commit run <id>` step for that hook and every '
-                f'`needs:` entry naming a deleted job. {SOURCE_EXCLUDE} and {COMMENT_EXCLUDE} '
-                f'stay where they are')
+                f'`needs:` entry naming a deleted job. '
+                f'{SOURCE_EXCLUDE} and {COMMENT_EXCLUDE} stay where '
+                f'they are')
 
         return self.ok(
             f'{RATCHET_COPY}, {LENGTH_BASELINE} and {COMMENT_BASELINE} are '

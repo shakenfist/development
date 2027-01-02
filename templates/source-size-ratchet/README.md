@@ -1,5 +1,7 @@
 # Source size ratchet template
 
+**Being removed under docs/plans/PLAN-size-audit.md; do not adopt.**
+
 A file that is already too long rarely gets there in one pull request.
 It grows a few dozen lines at a time, each landing reviewed on its own
 merits, and none of them is the one that made it large: "this file was

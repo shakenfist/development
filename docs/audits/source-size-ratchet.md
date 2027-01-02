@@ -108,16 +108,18 @@ A workflow line that is wholly a comment is not a finding. It runs
 nothing, in the same way that a comment naming the script in
 `.pre-commit-config.yaml` declares no hook.
 
-Six gaps in detection each read as a pass, so a green verdict does
+Seven gaps in detection each read as a pass, so a green verdict does
 not mean nothing is left: a copy of the script at a path other than
 `tools/`; a hook whose `entry:` runs a wrapper script that calls the
 ratchet; a workflow step that reaches it through a wrapper
 (`bash tools/run-ratchet.sh`); an invocation from a composite action
 under `.github/actions/` (only `.github/workflows/` is scanned); an
-interpreter spelling the invocation pattern does not match; and a
-`.pre-commit-config.yaml` or workflow the audit cannot read (a link
-out of the clone, a directory, a file over 2 MiB), which is read
-rather than probed and so yields no finding. The opposite error is
+interpreter spelling the invocation pattern does not match; a hook
+stanza with no `id:` key, which the scanner does not see as a hook
+(pre-commit requires the key, so this is invalid config rather than a
+realistic evasion); and a `.pre-commit-config.yaml` or workflow the
+audit cannot read (a link out of the clone, a directory, a file over
+2 MiB), which is read rather than probed and so yields no finding. The opposite error is
 also possible: a trailing comment on a workflow line that names the
 invocation (`make build  # python3 tools/source-size-ratchet.py`)
 counts as an invocation, because only whole-line comments are skipped.
@@ -144,8 +146,10 @@ Delete, in one commit:
   gave it). That is not a finding, but pre-commit fails on an id it
   cannot find, so it goes in the same commit as the hook stanza.
 
-Keep `tools/source-size-exclude` and `tools/comment-block-exclude`.
-Then fix whatever documents the hook: a CI page, an `AGENTS.md` or
+Keep `tools/source-size-exclude` and `tools/comment-block-exclude`;
+the lists stay, but their header comments name the script and the
+baseline deleted above, so reword those. Then fix whatever documents
+the hook: a CI page, an `AGENTS.md` or
 `ARCHITECTURE.md` paragraph, a merge or review template that names the
 job. A repository that has deleted the hook and still tells a
 contributor it runs has not finished.

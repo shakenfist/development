@@ -558,19 +558,18 @@ did not write.
      does not need the clause.
 
    **Whole-tree checks.** A check that measures the whole tree
-   against a baseline -- the source size ratchet
-   (`templates/source-size-ratchet/`), a runner-label or workflow
-   contract lint -- is deliberately diff-blind: its verdict depends
-   on files the pull request did not touch, so it carries no
-   `files:` pattern as a pre-commit hook and, in the template's job
-   snippet, no path filter as a job either. That reasoning is about
-   `docs/**` rather than about review state. Where the build filter
-   excludes `docs/**`, as CodeQL's above does, it is the wrong
-   output for such a job: a source file under `docs/` does change a
-   ratchet's verdict. A narrower output is the right one, because
-   review state cannot change that verdict at all -- the ratchet
-   measures files by extension, and `.md` and `.json` are in neither
-   its `SOURCE_EXTENSIONS` nor its comment-pass map.
+   against a baseline -- a runner-label or workflow contract lint,
+   say -- is deliberately diff-blind: its verdict depends on files
+   the pull request did not touch, so it carries no `files:` pattern
+   as a pre-commit hook and no path filter as a job either. That
+   reasoning is about `docs/**` rather than about review state. Where
+   the build filter excludes `docs/**`, as CodeQL's above does, it is
+   the wrong output for such a job: a source file under `docs/` can
+   change the verdict. A narrower output is the right one, because
+   review state cannot change the verdict of a check that measures
+   files by extension, and `.md` and `.json` are not among them. (The
+   source size ratchet was the worked example; see
+   [source-size-ratchet](audits/source-size-ratchet.md).)
 
    Where the build filter excludes nothing but the review paths, the
    output it already has *is* the review-path filter and a second one

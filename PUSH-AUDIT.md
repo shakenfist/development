@@ -125,10 +125,10 @@ git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- '*.py' | grep -nE '^\+[^+].{120
 # until the size audit lands. Judging them is wave 2's job; this
 # only produces the number, so that the judgement is made about a
 # named file rather than left to whether anyone happened to notice.
-# wc measures each
-# touched file whole, not the branch's hunks, because the block has
-# 2a read the files a diff touches: a small addition to a long file
-# is how slow growth gets past a review of the diff alone.
+# wc measures each touched file whole, not the branch's hunks,
+# because the block has 2a read the files a diff touches: a small
+# addition to a long file is how slow growth gets past a review of
+# the diff alone.
 # The extension list is this repository's: Python and shell are all
 # it ships. --diff-filter=d keeps a deleted path out of wc's argv,
 # and the awk drops wc's own total line -- xargs splits a long list

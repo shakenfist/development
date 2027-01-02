@@ -6,7 +6,7 @@ an audited repository's files: nothing outside the clone, nothing that
 is not a regular file, nothing over the size cap. tracked_paths() asks
 git rather than the filesystem, so it takes the path.
 
-The patterns a criterion matches those files with live here too, once
+The patterns a criterion matches those files with live here too when
 more than one family asks about the same thing. The CI_REVIEW_* names and
 automated_reviewer_workflows() are asked about by ci_review_automation.py
 and ci_lane_filters.py, and COMPOSITE_ACTION_MANIFESTS by action_pinning.py
@@ -101,8 +101,6 @@ def file_mentions(repo, path, needle):
 #: would fail the reference invocation in this repository's own
 #: consistency-audit.yml, which installs skillsaw from PyPI and so
 #: never names the upstream repository either.
-#:
-#: This is llm-context-lint-ci's pattern, asked about skillsaw.
 #:
 #: The command is matched however it is spelled: bare, as a quoted
 #: path into a venv ("${RUNNER_TEMP}/venv/bin/pre-commit" run, which
@@ -447,8 +445,8 @@ def template_python_blobs():
     `source-size-ratchet` asks for removal of a copy at
     tools/source-size-ratchet.py whatever its bytes, and a drifted copy
     elsewhere is simply counted. The templates are read from the
-    filesystem rather than the index, because the audit does not need its own checkout to be a
-    git clone to compare a copy with one.
+    filesystem rather than the index, because the audit does not need
+    its own checkout to be a git clone to compare a copy with one.
     """
     pattern = os.path.join(DEVELOPMENT_ROOT, 'templates', '**', '*.py')
     blobs = set()

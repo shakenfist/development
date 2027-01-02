@@ -2635,9 +2635,8 @@ class ThisRepositoryTest(unittest.TestCase):
 
         That case catches a pattern matching nothing. This catches a
         file matching no pattern. The case that prompted it was
-        tools/source-size-baseline (since removed), which has no
-        extension and fell out of review scope with nothing
-        anywhere saying so (#417), and the six scope_orphans() cases
+        a baseline file with no extension, which fell out of review
+        scope with nothing anywhere saying so (#417), and the six scope_orphans() cases
         above all run against fixtures. The weekly
         review-scope-completeness audit was the first thing to
         notice, which is a week of a file being unreviewed and
