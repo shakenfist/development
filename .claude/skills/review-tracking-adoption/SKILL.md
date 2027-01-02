@@ -122,8 +122,8 @@ The procedure:
      gitleaks walks the whole tree and is still a content scanner.
    - *Whole-tree checks* -- a ratchet or a contract lint that
      measures the tree against a baseline rather than reading the
-     diff: the source size ratchet, a runner-label or workflow
-     contract lint. These skip review-only changes too, but not on
+     diff: a runner-label or workflow contract lint, say. These
+     skip review-only changes too, but not on
      the same filter output as the build jobs, because that output
      also skips `docs/**` and a source file under `docs/` does
      change a ratchet's verdict. They need a second output over the

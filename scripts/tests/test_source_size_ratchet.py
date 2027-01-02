@@ -28,7 +28,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tests.base import REPO_ROOT, repo_file  # noqa: E402
+from tests.base import REPO_ROOT  # noqa: E402
 
 TEMPLATE_DIR = os.path.join(REPO_ROOT, 'templates', 'source-size-ratchet')
 SCRIPT = os.path.join(TEMPLATE_DIR, 'source-size-ratchet.py')
@@ -744,34 +744,6 @@ class HookInvocationTest(RatchetTestCase):
         result = self.run_script(argv=[sys.executable, *entry[1:]])
         self.assertExit(result, 0)
         self.assertNotIn('planted', result.stderr)
-
-    def test_this_repository_shows_the_headroom_notes(self):
-        with open(os.path.join(REPO_ROOT, '.pre-commit-config.yaml')) as f:
-            config = f.read()
-        stanza = config.split('- id: source-size-ratchet')[1].split('- id:')[0]
-        self.assertIn('verbose: true', stanza)
-
-    def test_this_repository_runs_the_hook_as_the_template_does(self):
-        self.assertEqual(hook_entry(os.path.join(REPO_ROOT, '.pre-commit-config.yaml')), hook_entry(HOOK))
-
-
-class SourceSizeRatchetDeploymentTest(unittest.TestCase):
-    """This repository's copy must match the template exactly.
-
-    templates/source-size-ratchet/README.md promises that the script
-    copies byte-for-byte into every adopting repository, this one
-    included because it is in its own audit matrix. As with
-    MermaidLintDeploymentTest, a drifted copy means the script
-    shipped to the fleet is not the one this repository runs. It
-    lives here rather than in test_docs_content.py beside that one
-    because test_docs_content.py is itself a baselined file.
-    """
-
-    def test_script_matches_the_template(self):
-        self.assertEqual(
-            repo_file('tools', 'source-size-ratchet.py'),
-            repo_file('templates', 'source-size-ratchet', 'source-size-ratchet.py'),
-        )
 
 
 if __name__ == '__main__':

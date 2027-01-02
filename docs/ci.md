@@ -12,7 +12,7 @@ checks on changes to this repository itself.
 | Workflow | Job | Runner | What it does |
 |---|---|---|---|
 | `ci.yml` | CI paths | static | Reads the changed-file list from the pull request API and decides whether the two gate jobs are needed |
-| `ci.yml` | Lint and test | ephemeral VM | `pre-commit run --all-files`: actionlint, shellcheck, flake8, skillsaw, the Renovate config validators, the source size ratchet and every test suite under `scripts/tests/` |
+| `ci.yml` | Lint and test | ephemeral VM | `pre-commit run --all-files`: actionlint, shellcheck, flake8, skillsaw, the Renovate config validators and every test suite under `scripts/tests/` |
 | `ci.yml` | Audit smoke run | ephemeral VM | Runs the audit against this repository and asserts that every check reached a verdict; it exercises the install, the Python floor and the pin, not the static pool's image |
 | `ci.yml` | Automated reviewer | set by the reusable workflow in `shakenfist/actions` | The review bot, which starts only when both gate jobs have passed |
 | `codeql-analysis.yml` | Check paths, Analyze | static | CodeQL analysis of this repository's code |
@@ -97,8 +97,7 @@ code on this project's runners. In detail, per lane:
 So the files to read before approving are the ones that decide what
 and where the two gate jobs will run: `.pre-commit-config.yaml`,
 `.github/workflows/` and anything under `scripts/` or `tools/` (the
-`source-size-ratchet` and `fork-lane-reconciliation` hooks run
-scripts from `tools/`).
+`fork-lane-reconciliation` hook runs a script from `tools/`).
 
 ### The per-job inventory
 

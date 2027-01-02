@@ -14,7 +14,7 @@ import re
 
 from audit.check import Check, ToolFailure, run_tool
 from audit.files import (
-    PRE_COMMIT_RUN_RE, file_matches, file_mentions, require_tracked_paths,
+    file_matches, file_mentions, require_tracked_paths,
 )
 from audit.github import environment_without_credentials
 from audit.repo import path_is_within
@@ -133,6 +133,25 @@ SKILLSAW_RUN_RE = re.compile(
     r'(?:^|[|&;(]|\brun:|\buvx|\buv\s+run|\s-m)\s*'
     r'(?:[\w./-]*/)?skillsaw(?!\S)(?!\s+(?:--version|--help|-V|-h)(?![\w=-]))'
 )
+
+
+# A workflow invoking pre-commit's `run` subcommand at all, whether
+# over the whole config or naming one hook. Asking whether skillsaw
+# reaches CI is answered by this as well as by a workflow naming it:
+# requiring the name as well would report a
+# repository as non-compliant for a wiring that does run it -- and
+# would fail the reference invocation in this repository's own
+# consistency-audit.yml, which installs skillsaw from PyPI and so
+# never names the upstream repository either.
+#
+# The command is matched however it is spelled: bare, as a quoted
+# path into a venv ("${RUNNER_TEMP}/venv/bin/pre-commit" run, which
+# is how this repository's own ci.yml calls it, so the closing quote
+# sits between the command and its subcommand), or as the module
+# (python -m pre_commit run). Only the run subcommand counts:
+# installing pre-commit, or running "pre-commit install", runs no
+# hook.
+PRE_COMMIT_RUN_RE = re.compile(r'pre[-_]commit[\'"]?\s+run\b')
 
 
 def has_agent_context(repo):

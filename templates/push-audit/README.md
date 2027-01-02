@@ -119,7 +119,7 @@ cannot hand out an old one.
 Outside the blocks, nothing compares a copy with its skeleton, and
 that is deliberate. The structure, the commands and the questions
 belong to the repository, so a difference there is the file doing its
-job. This is the opposite of `templates/source-size-ratchet/`, whose
-script is compared byte for byte. Do not add such a comparison here. A
+job. This is the opposite of `templates/audit-range/`, whose scripts
+are compared byte for byte. Do not add such a comparison here. A
 change to a skeleton reaches new adopters only; wording that every
 repository must follow belongs in a shared block.

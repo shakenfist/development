@@ -110,13 +110,16 @@ makes two passes over the tracked tree in one read:
 * **Length.** A file over `THRESHOLD = 1500` lines
   (`source-size-ratchet.py:134`) must be listed in
   `tools/source-size-baseline` as `<lines> <path>`, and may not grow
-  past its entry.
+  past its entry plus 5% headroom (`85933d25` and `961629de`,
+  2026-12-25). A file with no entry gets no headroom.
 * **Comment blocks.** A file with a run of full-line comments longer
   than `BLOCK_THRESHOLD = 15` (`source-size-ratchet.py:139`) must be
   listed in `tools/comment-block-baseline` as `<total> <longest>
-  <path>`, and neither number may rise. This half arrived with
-  `PLAN-comment-discipline.md` phase 3 (64b6a7c, #521). An absent
-  comment baseline means "not adopted" and passes with a note.
+  <path>`, and neither number may rise, with no headroom. This half
+  arrived with `PLAN-comment-discipline.md` phase 3 (64b6a7c, #521).
+  An absent comment baseline was a note meaning "not adopted" when
+  this plan was written; since `89efa0ff` (2026-12-20) it is a
+  finding, and `b3423ad3` splits that finding by cause.
 
 `--update` only ever lowers an entry, and raising one is a hand edit
 "in the pull request that grows the file" (the header the tool
@@ -179,20 +182,37 @@ leave stale.
 **The fleet.** From the compliance page (`docs/audits/compliance.md`,
 section `source-size-ratchet`) and the contents API:
 
-* 23 of the 25 repositories in the matrix are in scope; `images` and
-  `private-ci` are N/A. Two pass (`actions`, `development`), 21 fail,
-  and each failing repository has an open `Consistency: Source size
-  ratchet` issue. Eighteen fail because their copy has drifted --
-  the comment pass changed the template -- and three
-  (`client-python-k3s`, `divergulent`, `kerbside-patches`) never
-  adopted. Those 21 issues are queued resync work for
-  `template-resync` and `consistency-fix`, and every one is work this
-  plan would throw away.
-* Ten repositories carry a non-empty length baseline, 141 entries in
-  all: shakenfist 44, instar 41, ryll 23, development 10, teneral 10,
-  client-python 4, andris 3, kerbside 3, occystrap 2, actions 1.
-* Two carry a comment baseline: development (52 files) and `actions`
-  (6, after the `trim-comments` sweep recorded in development#526).
+* The matrix holds 30 repositories, 23 of them in scope. Seven are
+  N/A: `images`, `private-ci`, `divergulent-reviews`, `homebrew-tap`,
+  `reproducables`, `sonobouy` and `uefi-latency-guest`.
+* **Re-measured on 2027-01-01, and this is the figure the plan was
+  argued from that has since inverted.** The fleet converged onto the
+  ratchet rather than drifting further from it. All 23 in-scope
+  repositories now carry `tools/source-size-ratchet.py` and both
+  baselines on their default branch, read through the contents API.
+  The three that had never adopted did so between 2026-12-22 and
+  2026-12-31 (`client-python-k3s`#184, `divergulent`#163,
+  `kerbside-patches`#2165), and the drifted copies were resynced.
+  **Eight** `Consistency: Source size ratchet` issues are open, not
+  21: agent-python#180, andris#245, client-python-ova#82,
+  cloudgood#49, library-utilities#119, ryll#976, shakenfist#5465 and
+  visual-digest-rust#109. `docs/audits/compliance.md:2656-2706` still
+  shows 12 non-compliant: it was generated on 2026-12-27 (`21e0c1f3`),
+  before four of those adopted, so the compliance page is not the
+  figure to read here. The consequence for this plan is that the
+  resync work it was written to stop has already been spent, and what
+  phase 1 reuses is eight issues rather than 21.
+* The December entry counts, not re-measured fleet-wide: ten
+  repositories carried a non-empty length baseline, 141 entries in
+  all -- shakenfist 44, instar 41, ryll 23, development 10, teneral
+  10, client-python 4, andris 3, kerbside 3, occystrap 2, actions 1.
+  Presence is now universal; the per-repository entry counts are
+  phase 4's to measure. `development` itself is 8 length entries and
+  50 comment entries today, not the 10 and 52 recorded here.
+* A comment baseline is now carried by all 23, because `89efa0ff`
+  made its absence a finding. When this plan was written only
+  development and `actions` had one (the latter 6 files, after the
+  `trim-comments` sweep recorded in development#526).
 * Six carry a non-empty `tools/source-size-exclude` (andris 2,
   sfui 2, cloudgood, instar, kerbside, ryll 1 each), all generated,
   vendored or prototype trees. None carries a
@@ -231,24 +251,39 @@ here for it to work, and no pull request edits a number.
 
 **Who else assumes the hook.**
 
-* Here: the hook at `.pre-commit-config.yaml:259`, run in CI by
-  `ci.yml`'s `pre-commit run --all-files`; `AGENTS.md:78-83`;
-  `ARCHITECTURE.md:26-30`; `README.md:96`; `docs/templates.md:71`;
-  `docs/audits/README.md:254`; `docs/audits/push-audit.md:23,118-146`;
+* Here (line numbers re-read 2027-01-01): the hook at
+  `.pre-commit-config.yaml:257-265` with its comment at `:243-256`,
+  run in CI by `ci.yml`'s `pre-commit run --all-files`;
+  `AGENTS.md:80-87`; `ARCHITECTURE.md:26-30`; `README.md:96`;
+  `docs/templates.md:71`; `docs/audits/README.md:254`;
+  `docs/audits/push-audit.md:23,118-146`;
   `docs/audits/pyproject-usage.md:24-31` and
   `template_python_blobs()` in `scripts/audit/files.py`, whose only
-  template Python is the ratchet; `.vscode/review-scope.toml:78-112`;
-  `PUSH-AUDIT.md:90-107` (wave 1's `wc` over touched files) and its
-  embedded blocks; and comments in `scripts/audit/checks/source_size.py`,
-  `scripts/audit/checks/plan_blocks.py:23`,
-  `scripts/tests/test_plan_documents.py:15`,
+  template Python is the ratchet; `.vscode/review-scope.toml`, comment
+  at `:78-89` and entries at `:111-112`; `PUSH-AUDIT.md:90-107`
+  (wave 1's `wc` over touched files) and its embedded blocks;
+  `docs/ci.md:15` and `:100-103`, which were missed when this list was
+  written; comments in `scripts/audit/checks/packaging.py:1173` and
+  `scripts/audit/files.py` that use the ratchet as their example; and
+  the test hook's comment at `.pre-commit-config.yaml:221-231`, whose
+  `files:` pattern is at `:241`.
+* **The "at its baseline entry" comments this list named are mostly
+  gone**, re-read 2027-01-01, which removes most of what step 1b was
+  briefed to rewrite. `scripts/audit/checks/plan_blocks.py:23` and
+  `scripts/tests/test_plan_documents.py:15` were both removed by
+  `761e0003` (2026-12-29, "Split the plan criteria into modules").
   `scripts/tests/test_packaging_pyproject.py:6` and
-  `scripts/tests/test_packaging_unreadable.py:19` that justify a module
-  split by a file sitting "at its baseline entry"; comments in
-  `scripts/audit/checks/packaging.py:1173` and `scripts/audit/files.py`
-  that use the ratchet as their example; and the test hook's comment
-  at `.pre-commit-config.yaml:222-232`.
-* Shared blocks: `source-file-size` v2
+  `scripts/tests/test_packaging_unreadable.py:19` say "over the
+  source-size threshold already" and "twice the source-size threshold
+  already", naming no baseline; both are still true and need no
+  rewrite. The `scripts/audit/checks/source_size.py` docstring
+  justifies no module split -- it describes the ratchet itself, which
+  is 1a's rewrite. The one the list missed is
+  `scripts/tests/test_source_size_ratchet.py:765-767`, "because
+  test_docs_content.py is itself a baselined file", which is already
+  false (that file is 1,131 lines and in neither baseline) and sits in
+  a class 1b deletes.
+* Shared blocks: `source-file-size` v3
   (`templates/shared-blocks/source-file-size.md:16-25`, "checks that
   on every commit", and the ratchet as the counter at `:34-37` and
   `:43-51`) and `comment-proportion` v2
@@ -286,9 +321,13 @@ here for it to work, and no pull request edits a number.
   complete, phase 4 (`trim-comments` and the `actions` sweep) is
   being recorded in development#526, and phase 5, "fleet rollout
   through the audit", is not started. Phase 5 rolls the comment
-  ratchet out by resyncing the 18 drifted copies and writing a
+  ratchet out by resyncing the drifted copies and writing a
   comment baseline in each, which is exactly the per-PR gate this
-  plan removes.
+  plan removes. That rollout has since happened anyway, through the
+  audit's own issues rather than through the phase: all 23 in-scope
+  repositories carry both baselines as of 2027-01-01 (*Situation*,
+  *The fleet*), which is why phase 1 sets phase 5 to `Superseded`
+  rather than leaving work for it.
 
 ## Mission and problem statement
 
@@ -377,7 +416,7 @@ Each has the default the plan takes if nobody answers.
    lower frequency. If the operator wants the reopening, the
    alternative is a coarse ceiling (the next multiple of 1,000) that
    moves rarely.
-5. **Reuse the 21 open issues, or retire and refile?** Default:
+5. **Reuse the open issues, or retire and refile?** Default:
    reuse. Phase 1 turns the `source-size-ratchet` criterion inside
    out -- it now fails where the ratchet is still present -- keeping
    its id and issue title, so each open issue's body is rewritten on
@@ -385,9 +424,20 @@ Each has the default the plan takes if nobody answers.
    is closed only to be refiled. The cost is a criterion whose name
    no longer matches what it asks for, for the weeks the removal
    takes; its specification says so in its first line. The
-   alternative is to retire the title now (closing 21 issues) and
-   add a `source-size-ratchet-removal` criterion that files about 19
-   new ones.
+   alternative is to retire the title now and add a
+   `source-size-ratchet-removal` criterion that files a fresh issue
+   in every failing repository.
+   **The arithmetic this was argued from has inverted.** It was
+   written against 21 reusable issues and about 19 refiles. Measured
+   on 2027-01-01 the fleet has converged (*Situation*, *The fleet*):
+   there are 8 open issues to reuse, and inverting the criterion
+   fails 22 of the 23 in-scope repositories, so reuse rewrites 8
+   bodies and files about 14 new issues, while retiring would close 8
+   and file about 22. Reuse still wins, on the ground that nothing is
+   closed only to be refiled and the frozen id and title do not move,
+   but it saves 8 issues rather than 21.
+   *Decided by Mikal on 2027-01-02: reuse, on the corrected
+   arithmetic.*
 
 ## Execution
 
@@ -640,7 +690,7 @@ separated by semicolons.
 
 | Phase | Status | Merged |
 |-------|--------|--------|
-| 1. Stop the gate | Not started | |
+| 1. Stop the gate | In progress | |
 | 2. The measuring script | Not started | |
 | 3. Per-file issues | Not started | |
 | 4. The `source-size` and `comment-blocks` criteria | Not started | |
@@ -654,8 +704,11 @@ size against an accepted list, not growth against a baseline, so a
 file that grows while no gate and no audit is running is still found
 by the first run that measures it; and the baselines record no reasons
 to preserve. Taking the gate away first removes the hot spot in the
-weeks the rest of the plan takes, and stops the 21 resync issues
-spending effort on copies that are about to be deleted. The cost is
+weeks the rest of the plan takes. Its second reason -- stopping the
+21 resync issues spending effort on copies about to be deleted -- has
+expired: the fleet finished that resync in late December and 8 issues
+remain (*Situation*, *The fleet*), so the effort this ordering was
+meant to save has already been spent. The cost is
 `trim-comments`, which refuses a repository without its own copy of
 the script: from 1b until phase 2's skill items land it cannot run
 here, nor in shakenfist after 1e. 2 and 3 are independent and can run
@@ -670,9 +723,12 @@ default and can be overturned at review.
 
 1. **The measuring code lives only here, as
    `scripts/source-size.py`, with no copy and no wrapper in any
-   other repository.** The copies are what the hot spot rides on and
-   what 18 of today's 21 open issues are about: a byte-identical
-   copy is a resync every time the template changes. The audit does
+   other repository.** The copies are what the hot spot rides on, and
+   a byte-identical copy is a resync every time the template changes.
+   When this was written 18 of the then 21 open issues were drift;
+   that resync has since been spent and 8 issues remain
+   (*Situation*, *The fleet*), which weakens the issue-count argument
+   for this decision but not the hot-spot one. The audit does
    not need one -- it runs this repository's script against the
    clone, as `review-coverage` runs `review-tracking.py`. The push
    auditor is the only other caller, and it runs in the operator's
@@ -744,7 +800,8 @@ default and can be overturned at review.
    by someone reading the code rather than once per commit by a
    counter.
 8. **The shared blocks are bumped once, in phase 5**, after the
-   command they name exists. Between phase 1 and phase 5 the v2
+   command they name exists. Phase 5 bumps `source-file-size` from v3
+   and `comment-proportion` from v2. Between phase 1 and phase 5 both
    blocks say a ratchet checks every commit, which is no longer true
    in repositories that have removed it. Bumping twice would make
    every fleet `PUSH-AUDIT.md` non-compliant twice in a month for the
@@ -766,26 +823,375 @@ default and can be overturned at review.
 
 ### Phase 1: Stop the gate
 
-Effort: high to plan, because it changes what a criterion means and
-the issues 21 repositories carry; medium to execute.
+Planning effort: high, because it changes what a criterion means and
+the issues the fleet carries. Review effort: high, and higher than the
+diff suggests. `audit-manage-issues.py:319-321` links a criterion's
+specification from the body of every issue it files, so
+`docs/audits/source-size-ratchet.md` is what a contributor in another
+repository reads when a removal issue arrives; and inverting a
+criterion so that it *passes* on absence means a mistake reads as
+fleet-wide compliance rather than as a red build. Planned on
+2027-01-02, on branch `size-audit-phase-01-stop-the-gate`.
 
 Turn `source-size-ratchet` inside out so it asks for removal, remove
 the ratchet from this repository and from shakenfist/shakenfist, and
 record what this supersedes.
 
+**Scope.** In: the `SourceSizeRatchet` criterion, its specification,
+its tests and its frozen metadata; the ratchet's removal from this
+repository and from shakenfist/shakenfist; the fleet measurement that
+proves what inverting it does; and the two plans this supersedes.
+Out, and deliberately: `templates/source-size-ratchet/`, which phase 2
+moves and phase 5 deletes; `RustFunctionLengthLint`, which shares the
+module and is untouched; the shared blocks `source-file-size` and
+`comment-proportion`, bumped once in phase 5 (*Decisions* 8); the
+exclude files, which phase 2's script reads; the accepted list and
+both new criteria, which are phases 2 to 4; and the fleet's own
+removals, which are phase 6's and which the issues this phase files
+are the queue for.
+
+**What the survey found** (2027-01-01, two independent read-only
+sub-agents; every finding that changes a step was re-checked in this
+session before it was written down here, because the December figures
+this section was built on had moved). The false claims are corrected
+at their source in *Situation*, *Open questions* and *Decisions* in
+this phase's first commit, so only the consequences are repeated here.
+
+- **The plan's central fleet figure has inverted, and this is the
+  finding that matters.** This section was written against 21 open
+  issues, 18 of them drift and three repositories that had never
+  adopted. Measured on 2027-01-01: all 23 in-scope repositories carry
+  the ratchet and both baselines, the three adopted between 12-22 and
+  12-31, and **8** issues are open, not 21 (counted twice, by
+  `gh search issues` on the exact title, in this session). The matrix
+  is 30 repositories, not 25, with seven N/A rather than two. So the
+  resync effort this plan was written to stop has already been spent,
+  and phase 1 now *files* more issues than it reuses.
+- **1c's prediction was wrong in every line and is replaced.** Not
+  "`client-python-k3s`, `divergulent` and `kerbside-patches` newly
+  pass": all three have adopted, so under the inverted criterion they
+  newly *fail*. Not "the 18 drifted stay failing": 8 do. The corrected
+  prediction is in 1c.
+- **The criterion changed under the plan after it was written.**
+  `89efa0ff` (12-20) made an absent `tools/comment-block-baseline` a
+  finding rather than a note, `b3423ad3` split that finding by cause,
+  and `85933d25` with `961629de` (12-25) added 5% headroom to the
+  length baseline. 1a's brief describes a `run()` that no longer
+  exists; it is rewritten against the current one
+  (`scripts/audit/checks/source_size.py:181-321`).
+- **`PRE_COMMIT_RUN_ALL_RE` becomes dead code.** It is defined at
+  `scripts/audit/files.py:155`, described at `:13` and `:111-131` as
+  this criterion's, and imported only by `source_size.py:21` for
+  `:287`. Inverting the criterion removes its only caller. Decision 3.
+- **1b's "repoint any test that imports `tools/`" is a no-op, and
+  hides three tests that must be deleted.** Neither ratchet test
+  module imports the `tools/` copy; both already read `templates/`
+  (`test_source_size_ratchet.py:33-35`,
+  `test_comment_block_ratchet.py:24-25`). But three tests assert
+  against *this repository's own deployment* and fail once it is gone:
+  `test_source_size_ratchet.py:748`, `:754`, and
+  `SourceSizeRatchetDeploymentTest.test_script_matches_the_template`
+  at `:758-774`. A sub-agent simulated 1b in a throwaway clone and got
+  exactly one failure and two errors, all three of them these.
+- **Most of 1b's "at its baseline entry" comments do not exist.**
+  `plan_blocks.py:23` and `test_plan_documents.py:15` were removed by
+  `761e0003` (12-29); the two packaging comments name a threshold, not
+  a baseline, and are still true; the `source_size.py` docstring
+  justifies no split. The only one is
+  `test_source_size_ratchet.py:765-767`, already false, inside the
+  class 1b deletes. 1b's line numbers are all off by one to seven and
+  are corrected in its brief.
+- **Two files 1b must touch are in neither list:** `docs/ci.md:15` and
+  `:100-103`, which say the hook runs a script from `tools/`.
+- **`PUSH-AUDIT.md:122-126` is a third reader the survey missed:** its
+  wave 1 size comment described the baseline, and is rewritten to the
+  bare standard.
+- **1e is wrong about shakenfist in three ways, and its issue number
+  is stale.** It says "there should be no CI step": there is one --
+  `functional-tests.yml` job `source_size_ratchet` at `:252-289`, in
+  the `needs:` of two gate jobs at `:979` and `:1009` (confirmed in
+  this session against `origin/develop`). That repository also has a
+  `tools/comment-block-baseline` the brief does not mention, has no
+  `tools/source-size-exclude` to keep, and carries the job in
+  `.github/fork-exposure.json:22`, `PUSH-AUDIT.md` (~`:510-517`),
+  `MERGE-TEMPLATE.md:375,381,884,1109` and
+  `REVIEW-STATE-TEMPLATE.md:118`. **#5222 is closed** (2026-12-09, by
+  #5247); the open issue is **#5465**.
+- **1d is partly mis-specified.** development#526 is a *merged pull
+  request*, not an open issue that "owns phase 4's text", and phase
+  4's `Merged` cell already cites `50d0aed (#526)`.
+  `PLAN-comment-discipline.md:575-582` has phase 5 `Not started` and
+  phase 6 `Complete`, so 1d sets that plan's index row to `Complete` --
+  and `plan-blockers` note `n11` says in terms that the plan reaches
+  Complete on exactly this step, so it has a real downstream reader.
+  `PLAN-size-ratchet.md` carries no disposition for the two findings
+  yet, so that part of 1d is genuinely outstanding.
+- **#436 holds three races, not two.** Its title issue is a third --
+  `measure()`/`count_lines()` exits 2 when a file vanishes mid-run --
+  which *Decisions* 9 and 1d both overlook. Decision 6.
+- Checked and true, so not changed: the class, `applies()`,
+  `ratchet_hook_ids()`, `RATCHET_INVOCATION_RE`, the frozen tables and
+  their `template` field, the id and title, that neither `images` nor
+  `private-ci` names the criterion in `only_checks`,
+  `tools/audit-snapshot.sh` and its `--diff`, the
+  `docs/consistency-audits.md` procedure, `--dry-run`, and
+  `audit-check.py`'s flags.
+
+**Decisions.**
+
+1. **Reuse the open issues, keeping the id and the title** --
+   *Open questions* 5, which Mikal signed off on 2027-01-02 on the
+   corrected arithmetic. It was argued from 21 reusable issues against
+   about 19 refiles; the real figures are 8 and about 22, so reuse now
+   saves eight issues rather than twenty-one. It still wins: nothing is
+   closed only to be refiled, `FROZEN_ISSUE_TITLES` does not move, and
+   the alternative buys a matching name for the price of a whole
+   criterion's six files. The cost stands and is stated in the spec's
+   first line -- for the weeks between this phase and phase 6 the
+   criterion is named for a thing it now asks you to delete.
+2. **The removal issues are filed, not withheld** -- Mikal's call on
+   2027-01-02, with the alternative on the table. Inverting the
+   criterion fails 22 of 23 in-scope repositories, and
+   `ISSUES_WITHHELD` (`scripts/audit-manage-issues.py:419-427`) exists
+   for exactly this shape: its one entry, `merge-process`, is withheld
+   because "every repository the criterion selects fails it today
+   ... and the fix is one sweep across the fleet rather than work each
+   repository can pick up". That precedent was considered and
+   declined, for two reasons. Withholding also suppresses the *body
+   rewrite* (`:492-501`), so the eight open issues would go on asking
+   for a resync that phase 6 undoes -- the one thing this phase exists
+   to stop. And phase 6 is driven by those issues; withholding them
+   leaves it no queue. The honest cost, recorded because it is the
+   thing a reviewer should push back on: fourteen repositories get an
+   issue telling them to remove what `consistency-fix` sessions
+   installed in the three weeks before this phase was planned, and it
+   sits there until phase 6 reaches them.
+3. **`PRE_COMMIT_RUN_ALL_RE` is deleted with its only caller**, in 1a,
+   along with the two passages in `scripts/audit/files.py` that
+   describe it as this criterion's. Under inversion a repository that
+   runs `pre-commit run --all-files` is not a finding -- every
+   repository does, and other criteria require it -- so the regex has
+   no caller and no meaning here. A helper kept "for phase 4" is dead
+   code the next audit reads as live; phase 4 can restore the four
+   lines from history if it wants the shape.
+   `RATCHET_INVOCATION_RE` is **kept**, because a workflow line that
+   still invokes the script is a finding under the inverted criterion,
+   and with it the two `CiJobStanzaTest` cases at
+   `test_source_size_checks.py:1269` and `:1275`.
+4. **The tests that pin this repository's own deployment are deleted,
+   not repointed** (1b). `test_source_size_ratchet.py:748`, `:754` and
+   `:758-774` assert that `development` deploys the template; after 1b
+   it deliberately does not, so there is nothing to repoint them at.
+   The surviving modules keep testing the template script, which is
+   what phase 2 moves. `SourceExtensionsTest` and
+   `SourceExtensionsFailureTest` (`test_source_size_checks.py:310`,
+   `:334`) are **kept**: `applies()` still depends on
+   `source_extensions()` and those tests are not adoption cases,
+   though 1a's original brief would have swept them away.
+5. **1e rises to high effort and keeps its worktree**, because the
+   survey found it is not the three-file deletion it was written as.
+   It removes a CI job that two gate jobs depend on, in the
+   repository whose `develop` is protected. The job name is not itself
+   a required check -- "Can see status", "Can enqueue" and "Can merge"
+   are -- but both `needs:` entries must go in the same commit as the
+   job, or the gate jobs reference a job that no longer exists and
+   every pull request in that repository fails to even start.
+6. **1d gives #436 a disposition for all three of its races, not
+   two.** *Decisions* 9 and 1d both counted two, because both were
+   written from the deferral comment rather than the issue title.
+   Finding 5 (the baseline writer's `chmod`) is declined, its code
+   being deleted here. Finding 6 (`is_regular()` then `open()`) is
+   carried to phase 2's step 2a, which already names the fix. The
+   title race -- exit 2 when a file vanishes mid-run -- is carried to
+   2a as well, which must say whether a vanishing file should still be
+   exit 2 now that nothing ratchets. Recording two and leaving the
+   third would close the issue on a false account of itself.
+7. **The template's own README is left to phase 5.**
+   `templates/source-size-ratchet/README.md:131` and `:162` tell an
+   adopter the audit requires adoption, which 1a makes false. They are
+   not fixed here: phase 5 deletes the template, and a rewrite now
+   would be two fleet-facing edits to a file that is about to go.
+   `docs/audits/README.md:290` *is* fixed in 1a, because it is this
+   repository's index of criteria and describes the criterion rather
+   than the template.
+
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 1a | high | opus | none | Rewrite `SourceSizeRatchet.run()` in `scripts/audit/checks/source_size.py` so the criterion passes when the ratchet is absent and fails, naming each item, when any of these is tracked: `tools/source-size-ratchet.py` (any bytes), a `.pre-commit-config.yaml` hook whose `entry:` runs it (keep `ratchet_hook_ids()`), a workflow line matching `RATCHET_INVOCATION_RE`, `tools/source-size-baseline` or `tools/comment-block-baseline`. `tools/source-size-exclude` and `tools/comment-block-exclude` are **not** findings -- say so in the docstring, because phase 2's script reads them. Keep `id` and `issue_title` exactly (*Open questions* 5), so `FROZEN_ISSUE_TITLES` does not move; update `FROZEN_METADATA` only if the `template` attribute changes, and set it to `None` since adoption is no longer the fix. `applies()` keeps its verdicts. `images` and `private-ci` are out of scope through `only_checks` in `REPO_OVERRIDES` (`scripts/audit/repo.py`), not through `applies()`: confirm neither list names `source-size-ratchet`. Rewrite the class and module docstrings, which describe a ratchet that is being removed; keep `RustFunctionLengthLint` untouched. Rewrite `docs/audits/source-size-ratchet.md` so its first sentence says the criterion now checks that the ratchet has been *removed*, with *How to fix it* listing exactly what to delete and that the exclude files stay, and link this plan for why. Replace the adoption cases in `scripts/tests/test_source_size_checks.py` with: nothing present (pass); each of the five items alone (fail, naming it); all five (one fail naming all); an exclude file alone (pass); no tracked source (N/A). Delete the tests that pin the copy's bytes, the hook shape and the lane shapes, unless an assertion still applies to the removal check. |
-| 1b | medium | sonnet | none | Remove the ratchet from this repository: delete `tools/source-size-ratchet.py`, `tools/source-size-baseline`, `tools/comment-block-baseline`, and the `source-size-ratchet` hook and its comment at `.pre-commit-config.yaml:244-264`. Keep `templates/source-size-ratchet/` and `scripts/tests/test_source_size_ratchet.py` and `test_comment_block_ratchet.py` for now -- they test the template script, which phase 2 moves -- but point any test that imports `tools/source-size-ratchet.py` at the template copy. Remove the two baselines from `.vscode/review-scope.toml` and rewrite its comment. Rewrite the test hook's comment at `.pre-commit-config.yaml:222-232`, which names the ratchet tests as pinning a deployed copy. Rewrite the paragraph at `AGENTS.md:78-83` to say sizes are measured weekly by the audit and nothing runs on a commit, and `ARCHITECTURE.md:26-30` to drop the deployed copy. Rewrite the comments that justify a module split by a file "at its baseline entry" (`scripts/audit/checks/source_size.py` docstring, `scripts/audit/checks/plan_blocks.py:23`, `scripts/tests/test_plan_documents.py:15`, `scripts/tests/test_packaging_pyproject.py:6`, `scripts/tests/test_packaging_unreadable.py:19`) to give the reason that still holds -- the file is over 1,500 lines and a criterion added to it would make it longer -- without naming a baseline. `pre-commit run --all-files` and `python3 scripts/audit-check.py --repo-path . --repo-name development` must both pass, the second with `source-size-ratchet` now passing. |
-| 1c | high | opus | none | Measure the fleet effect with the before-and-after procedure in `docs/consistency-audits.md` (*Before and after a change to a check*): `tools/audit-snapshot.sh` before 1a and `--diff` once 1a and 1b have both merged to `main`, since a fresh clone reads `main` and `development` only passes after 1b, against fresh clones of the matrix, and `audit-manage-issues.py --dry-run` only. Predict, then check: `client-python-k3s`, `divergulent` and `kerbside-patches` newly pass and their issues close; `actions` newly fails and gets an issue; the 18 drifted repositories stay failing with their issue body rewritten; `development` passes. Record the table in this phase's execution notes. |
-| 1d | medium | opus | none | Record the supersessions (*Decisions* 9). This step was written before `PLAN-size-ratchet.md`'s findings pull request landed on 2026-12-10, and that pull request already did most of it: read its *How the findings were resolved* and *Findings deferred, with reasons* first and redo none of it. The phase table's statuses and phase 5's `Merged` cell of `0ce2079 (#478)` stay as it left them -- `plan-phase-landing` permits the carrier landing after the audit phase to record that commit, and it is a true record of what landed. What is left: in `docs/plans/PLAN-size-ratchet.md`, add a disposition for the two findings it deferred to #436 -- finding 6 carried to this plan's phase 2, step 2a, finding 5 declined because the baseline writer's `chmod` is deleted here -- comment on #436 saying so, and set the plan's own status and its `docs/plans/index.md` row to `Superseded`, which is a whole-plan judgement about the ratchet those phases built rather than a claim that a phase did not finish. In `docs/plans/PLAN-comment-discipline.md` set phase 5 to `Superseded`, and set the plan's `docs/plans/index.md` row to `Complete` if its phase 6, the push audit, is already `Complete`, otherwise leave it `In progress`; do not edit phase 4's text, which development#526 owns. One commit, separate from 1a and 1b. |
-| 1e | medium | sonnet | worktree | After 1a-1d merge, in shakenfist/shakenfist off `origin/develop`: delete `tools/source-size-ratchet.py`, `tools/source-size-baseline` and the hook, and any CI step invoking the script (there should be none: `pre-commit run --all-files` reaches the hook). Keep any exclude file. Close shakenfist#5222, that repository's `Consistency: Source size ratchet` issue, from the pull request body. This is the repository the hot spot hurt, so it goes ahead of the issue queue rather than waiting for phase 6. |
+| 1a | high | opus | none | Invert `SourceSizeRatchet.run()` in `scripts/audit/checks/source_size.py` (the class is at `:150`, `run()` at `:181-321`). **Read `run()` before you start: the brief this replaces described a version that `89efa0ff`, `b3423ad3`, `85933d25` and `961629de` have since changed.** It must pass when the ratchet is absent, and fail naming each item present, for: `tools/source-size-ratchet.py` (any bytes, not just template-differing -- the "differs from the template" comparison at `:250-258` goes), a `.pre-commit-config.yaml` hook whose `entry:` runs it (keep `ratchet_hook_ids()`, `:58-80`), a workflow line matching `RATCHET_INVOCATION_RE` (`:53-55`, kept), `tools/source-size-baseline`, and `tools/comment-block-baseline` (whose *absence* is today's finding at `:265-274` -- that inverts too). `tools/source-size-exclude` and `tools/comment-block-exclude` are **not** findings: say so in the docstring, because phase 2's script reads them. Delete the `pre-commit run --all-files` lane check at `:275-305`, and with it `PRE_COMMIT_RUN_ALL_RE` from `scripts/audit/files.py:155` and the passages describing it at `:13` and `:111-131` (decision 3); keep `RATCHET_INVOCATION_RE`. `applies()` (`:156-179`) keeps both verdicts and its skip message, which `test_source_size_checks.py:528-533` and `:840-845` pin. Keep `id` (`:151`) and `issue_title` (`:154`) exactly (decision 1) so `FROZEN_ISSUE_TITLES` (`scripts/tests/test_metadata.py:472`) does not move; set `template` to `None` in `FROZEN_METADATA` (`:366-369`) and on the class (`:153`), since adoption is no longer the fix and `audit-manage-issues.py:324-329` drops the `**Template:**` line when it is `None`. Note that `run()` reads the working tree (`repo.read`, `repo.read_blob`, `lexists`), not the index, so write the findings as "present" rather than "tracked". Rewrite the class and module docstrings (`:3-7` describes the ratchet being removed) and leave `RustFunctionLengthLint` (`:520`) untouched. Rewrite `docs/audits/source-size-ratchet.md` so its first sentence says the criterion now checks the ratchet has been **removed** (today's is at `:5-8`), with *How to fix it* (`:159`) listing exactly what to delete and that the exclude files stay, and linking this plan for why; the sections at `:3`, `:72`, `:88`, `:105`, `:181` and `:191` all describe adoption and need the same turn. Fix `docs/audits/README.md:290` ("adopted verbatim, hooked into pre-commit, and reached by CI"); leave `templates/source-size-ratchet/README.md` to phase 5 (decision 7). In `scripts/tests/test_source_size_checks.py`: replace the adoption cases (`:519`, `:528`, `:535`, `:549`, `:560`, `:840`) with nothing-present (pass), each of the five items alone (fail, naming it), all five (one fail naming all), an exclude file alone (pass), and no tracked source (N/A); delete the copy-bytes cases (`:572`, `:577`, `:600`, `:603`, `:613`, `:616`), the hook-shape cases (`:633`, `:653`, `:662`, `:672`, `:764`, `:772`, `:777`, `:817`, `:826`) and the lane cases (`:680`-`:808`) except any assertion that still applies to the removal check. **Keep** `SourceExtensionsTest` (`:310`) and `SourceExtensionsFailureTest` (`:334`) and the two `CiJobStanzaTest` cases at `:1269` and `:1275` (decision 4, decision 3). Module-level `SCRIPT` (`:31`) and `CI_JOB` (`:38`) still read the template, which survives this phase. |
+| 1b | medium | sonnet | none | Remove the ratchet from this repository. Delete `tools/source-size-ratchet.py`, `tools/source-size-baseline`, `tools/comment-block-baseline`, and the `source-size-ratchet` hook with its comment at `.pre-commit-config.yaml:243-265` (**not** `:244-264`; `:266` starts the next hook's comment). Keep `templates/source-size-ratchet/`, `scripts/tests/test_source_size_ratchet.py` and `test_comment_block_ratchet.py` -- they test the template script, which phase 2 moves. **Do not try to "repoint tests that import `tools/`": none does** (`test_source_size_ratchet.py:33-35` and `test_comment_block_ratchet.py:24-25` already read `templates/`). Instead **delete** the three tests that assert this repository's own deployment, which are the only failures 1b causes: `test_source_size_ratchet.py:748` (`test_this_repository_shows_the_headroom_notes`), `:754` (`test_this_repository_runs_the_hook_as_the_template_does`) and the whole `SourceSizeRatchetDeploymentTest` at `:758-774` -- which also carries the one real "baselined file" comment, at `:765-767`. Remove the two baseline entries from `.vscode/review-scope.toml:111-112` and rewrite the comment at `:78-89`, **keeping its last sentence about the `*-exclude` files**, which still matters. Rewrite `AGENTS.md:80-87` (**not** `:78-83`). **Do not write that the audit measures sizes weekly**, which this row said and which is false until phases 2 to 4 land: after this phase nothing measures size at all. Say that nothing measures size on a commit, that the criterion now fails a repository that still carries the ratchet so it must not be reinstalled, and that `PUSH-AUDIT.md` wave 1 is where the question is still asked; and `ARCHITECTURE.md:26-30` to drop the deployed copy and both baselines. Rewrite the test hook's comment at `.pre-commit-config.yaml:221-231` (**not** `:222-232`), which names the ratchet tests as pinning a deployed copy; its `files:` pattern is at `:241`. Also fix `docs/ci.md:15` and `:100-103`, **which the plan's own list of readers missed**. Of the five "at its baseline entry" comments the old brief named, **four are gone or never said that**: `plan_blocks.py:23` and `test_plan_documents.py:15` were removed by `761e0003`, and `test_packaging_pyproject.py:6` and `test_packaging_unreadable.py:19` name a threshold rather than a baseline and are still true -- leave all four alone. A weAudit mark on the deleted copy sits at `.vscode/mikal.weaudit:1064`, its `-shas.json` and `REVIEWS.md:399`; leave them, the normal prune clears them. `pre-commit run --all-files` and `python3 scripts/audit-check.py --repo-path . --repo-name development` must both pass, the second with `source-size-ratchet` now passing. |
+| 1c | high | opus | none | Measure the fleet effect with the *Before and after a change to a check* procedure (`docs/consistency-audits.md:1068-1090`), noting that the procedure itself says nothing about fresh clones or issue management -- those are this plan's additions, so do them deliberately. `tools/audit-snapshot.sh <clones-dir> <out-dir>` before 1a, `--diff <old> <new>` once 1a **and** 1b have merged to `main`; the script runs the `audit-check.py` beside it, so the "before" must be captured from a pre-1a tree. `audit-manage-issues.py --dry-run` only, which still reads live issues through `gh`. **The prediction in the old brief was wrong in every line and this replaces it.** Predict, then check: 8 repositories stay failing with their issue body rewritten (agent-python, andris, client-python-ova, cloudgood, library-utilities, ryll, shakenfist, visual-digest-rust); **14 newly fail and get a new issue** (actions, client-python, client-python-k3s, clingwrap, divergulent, hunkydory, instar, kerbside, kerbside-client, kerbside-patches, occystrap, sfui, teneral, uncalibrated-sextant); `development` passes after 1b, and would have been a fifteenth new failure on 1a alone; nothing newly passes; seven stay N/A. That is 22 of 23 in scope failing. Do not read `docs/audits/compliance.md` for the before state -- it was generated 2026-12-27 (`21e0c1f3`) and predates four adoptions. Record the table in this phase's execution notes, and **if the measured set differs from this prediction, correct the prediction in the plan rather than the other way round**. |
+| 1d | medium | opus | none | Record the supersessions (*Decisions* 9), which `PLAN-size-ratchet.md`'s findings pull request of 2026-12-10 already did most of: read its *How the findings were resolved* (`:2407`) and *Findings deferred, with reasons* (`:2439`) first and redo none of it. Its phase statuses and phase 5's `Merged` cell of `0ce2079 (#478)` (`:346`) stay as they are. What is left: in `docs/plans/PLAN-size-ratchet.md`, add a disposition for **all three** races in #436, not two (decision 6) -- finding 5 declined because the baseline writer's `chmod` is deleted here, finding 6 and the title race (`measure()`/`count_lines()` exiting 2 when a file vanishes) both carried to this plan's phase 2, step 2a -- then comment on #436 saying so, and set that plan's `docs/plans/index.md` row to `Superseded`. In `docs/plans/PLAN-comment-discipline.md:575-582` set phase 5 to `Superseded`, and set its index row to **`Complete`**: its phase 6 is already `Complete`, so the conditional in the old brief resolves, and `plan-blockers` note `n11` says the plan reaches Complete on exactly this step -- clear that note too. **Do not treat development#526 as an open issue owning phase 4's text: it is a merged pull request**, and phase 4's `Merged` cell already cites `50d0aed (#526)`; leave phase 4's text alone all the same. One commit, separate from 1a and 1b. |
+| 1e | high | opus | worktree | After 1a-1d merge, in shakenfist/shakenfist off `origin/develop`. **The old brief said "there should be no CI step": there is one, and it is the substance of this step** (decision 5). Delete `tools/source-size-ratchet.py`, `tools/source-size-baseline`, **`tools/comment-block-baseline`** (which the old brief omits) and the pre-commit hook (around `.pre-commit-config.yaml:225-262`); delete the `source_size_ratchet` job at `functional-tests.yml:252-289` **together with both `needs:` references at `:979` and `:1009` in the same commit**, or those gate jobs name a job that no longer exists and no pull request in the repository starts. Remove its `.github/fork-exposure.json:22` entry. Fix the local paragraph after the shared block in `PUSH-AUDIT.md` (~`:510-517`) saying the ratchet is adopted, the job's mentions in `MERGE-TEMPLATE.md:375,381,884,1109` and `REVIEW-STATE-TEMPLATE.md:118`, and `tools/comment-block-exclude`'s header, which refers to the script and the baseline -- **keep that exclude file itself**; there is no `tools/source-size-exclude` there to keep. Leave the synced `docs/components/` pages alone. Close **shakenfist#5465** from the pull request body -- **not #5222, which was closed on 2026-12-09 by #5247**. The job name is not a required check ("Can see status", "Can enqueue", "Can merge" are), but `develop` is protected and this repository requires explicit human involvement to open a pull request: push the branch and stop there. |
 
-Definition of done: the inverted criterion and its tests merged; this
-repository has no ratchet; the snapshot diff recorded and matching the
-prediction, or the prediction corrected; both plans' statuses
-changed; shakenfist's removal merged; the next scheduled run read and
-its issue changes counted against the prediction.
+**Execution notes.**
+
+- Implemented on 2027-01-02 (Sydney time) in the worktree
+  `development-wt-sa-p1`. Steps ran 1d, 1a, 1b rather than in letter
+  order: 1d touches only `docs/plans/` and was run beside 1c's capture
+  to use the wait, while 1a and 1b both write `scripts/` and ran in
+  sequence after it. 1c's `--diff` and 1e are gated on the merge and
+  are **not** in this session, which Mikal scoped deliberately.
+- **1c's "before" capture is done**, which the plan requires to come
+  from a pre-1a tree. All 30 matrix repositories were cloned fresh
+  with `--filter=blob:none`, as `consistency-audit.yml` clones them,
+  into this session's scratchpad, and `tools/audit-snapshot.sh`
+  captured them from the tree at `4c022258`, before 1a. The clones are
+  pinned so the post-merge `--diff` reads the same set; Mikal chose
+  that over `~/src/shakenfist`, whose working copies move.
+- **The measured before-state, which the plan only derived**: 18 pass,
+  5 fail, 7 not applicable. The five failing are agent-python,
+  client-python-ova, cloudgood, library-utilities and
+  visual-digest-rust, every one of them "differs from the template".
+  This confirms the prediction's arithmetic and adds something the
+  survey missed: **three of the eight open issues -- andris#245,
+  ryll#976 and shakenfist#5465 -- belong to repositories that now
+  pass**, so those three would have closed themselves on the next
+  scheduled run had the criterion been left alone. Inverting it keeps
+  them open instead, with a rewritten body. Decision 2's cost is
+  therefore slightly higher than stated: reuse preserves eight issues,
+  but only five of them were going to survive the next run anyway.
+- The prediction was re-confirmed immediately before 1a, as the back
+  brief required: 8 open issues, unchanged, counted twice.
+- **1b found this row asking for a false statement.** It was briefed
+  to write in `AGENTS.md` that sizes are measured weekly by the audit.
+  Nothing measures size after this phase -- the criteria that will are
+  phases 2 to 4 -- so the paragraph says instead that nothing measures
+  size on a commit, that the criterion now fails a repository still
+  carrying the ratchet, and that `PUSH-AUDIT.md` wave 1 is where the
+  question survives. The row is corrected at source above.
+- Two further corrections made at source from what the steps found:
+  `source-file-size` is already at v3 against *Situation*'s v2, which
+  moves decision 8's premise; and this phase's own definition-of-done
+  item for `PRE_COMMIT_RUN_ALL_RE` asked for a whole-tree grep to be
+  empty, which could never pass while the plan files record the
+  decision.
+- **One audit verdict moved, and the plan is required to say why.**
+  `source-size-ratchet` goes from `fail` after 1a to `pass` after 1b,
+  which is the step working. `review-coverage` goes from `pass` to
+  `fail`: "373 of 379 in-scope files reviewed at HEAD; 6 need review
+  (threshold 5)", and the six stale files are exactly the six 1a
+  edited. Editing a reviewed file stales its mark, and six crosses
+  `REVIEW_BACKLOG_THRESHOLD`. That is the review tracking working
+  rather than a defect, and it clears when the files are re-reviewed
+  after the merge; it is recorded here because any pull request from
+  this phase trips it and a reader of the next compliance page should
+  not hunt for a cause. `docs-external-links` and `reading-guide`
+  fail here and fail identically on `main`, so neither is this
+  phase's.
+- `runs_hook_re()` was deleted in 1a beyond what the row listed. It
+  existed only to match `pre-commit run <id>`, which decision 3's
+  reasoning makes a non-finding, so it had no caller left.
+- Sub-agent note, recorded because it cost a review: 1a's agent died
+  on an API error with its work complete but unreported, claiming in
+  its last words to be mid-way through the test rewrite. The work was
+  reviewed against the tree rather than resumed -- 3,828 tests passing,
+  every pinned class present, the criterion's verdict read directly --
+  which is the reason the review does not depend on the report.
+
+**Risks and mitigations.**
+
+- **The failure mode is silence, and it is the reason 1c is not
+  optional.** Inverting a criterion so that it *passes* on absence
+  means every way of getting it wrong reads as fleet-wide compliance:
+  a `run()` that never fires returns green for 23 repositories, files
+  nothing, and closes the eight issues that should have been rewritten.
+  No build goes red and no page looks odd. The only thing that catches
+  it is 1c's before-and-after snapshot against fresh clones, compared
+  to a prediction written **before** the change -- which is why the
+  prediction is in this plan, in 1c, with names and a count, and not
+  left to be produced alongside the measurement. 1c does not run on
+  1a "looking right", is not deferrable to phase 6, and a measured set
+  that differs from the prediction corrects the prediction rather than
+  being explained away. Mikal checks the recorded table against the
+  next scheduled run's issue changes.
+- **The criterion could move again underneath this phase.** It moved
+  four times in the three weeks before planning (`89efa0ff`,
+  `b3423ad3`, `85933d25`, `961629de`), which is how 1a's brief came to
+  describe a `run()` that no longer existed. 1a's brief therefore
+  tells the implementer to read `run()` first rather than trust the
+  brief, and every line number in this phase is dated 2027-01-01.
+- **Fourteen repositories get an issue telling them to undo work they
+  just did.** Accepted deliberately (decision 2), not mitigated. What
+  reduces the damage is the issue body: the specification it links is
+  what the recipient reads, so 1a's rewrite of
+  `docs/audits/source-size-ratchet.md` must say in its first sentence
+  that removal is now the standard and link this plan for why. A
+  contributor who opens that issue and finds a page still describing
+  adoption has been told to do two opposite things by the same tool.
+- **1e can stop every pull request in shakenfist.** Deleting a job
+  that two gate jobs list in `needs:` without deleting the references
+  makes the workflow invalid. Mitigation: they go in one commit (1e's
+  brief says so), `actionlint` runs in that repository's own
+  pre-commit, and the branch is pushed for a human to open the pull
+  request rather than merged from here.
+- **`trim-comments` cannot run here between 1b and phase 2.** It
+  refuses a repository without `tools/source-size-ratchet.py`, which
+  1b deletes. Known and accepted in *Ordering*; the mitigation is that
+  phase 2's skill items restore it, and nothing in phases 1 to 2
+  requires a comment trim. Worth stating because the skill's own
+  description still says to use it "when the source-size-ratchet hook
+  fails on comment blocks", and that hook will not exist.
+
+**Definition of done.**
+
+- `scripts/audit/checks/source_size.py` fails on the presence of each
+  of the five items and passes on their absence, with a test for each
+  alone, for all five together, for an exclude file alone, and for no
+  tracked source; `RustFunctionLengthLint` is unchanged.
+- `PRE_COMMIT_RUN_ALL_RE` appears in no code
+  (`grep -rn PRE_COMMIT_RUN_ALL_RE --include='*.py'` is empty), and
+  `RATCHET_INVOCATION_RE` still has a caller and its two tests. The
+  plan files keep mentioning it, this one to record decision 3 and
+  `PLAN-size-ratchet.md` as the history of the criterion that used
+  it; an earlier wording of this item asked for the whole tree and
+  would never have passed.
+- `git ls-files | grep -E 'tools/(source-size-ratchet\.py|source-size-baseline|comment-block-baseline)'`
+  is empty in this repository, and `tools/source-size-exclude` and
+  `tools/comment-block-exclude` are untouched wherever they exist.
+- `pre-commit run --all-files` passes, and
+  `python3 scripts/audit-check.py --repo-path . --repo-name development`
+  reports `source-size-ratchet` as passing.
+- No file in this repository states that a hook or a CI lane checks
+  source size on a commit, **outside the shared blocks decision 8
+  defers to phase 5**. As first written this item ignored that
+  decision and could not pass: `PUSH-AUDIT.md` embeds
+  `source-file-size` (v3) saying the ratchet "checks that on every
+  commit" and `comment-proportion` (v2) describing it ratcheting
+  comment blocks, and both deliberately stay wrong until phase 5
+  bumps them once. `REVIEWS.md`'s mark on the deleted script is also
+  not a claim about gating, and the next prune clears it. So the
+  check is
+  `grep -rn 'source-size-ratchet' --include='*.md' .` with
+  `templates/`, `docs/plans/`, `REVIEWS.md` and the shared-block
+  regions of `PUSH-AUDIT.md` excluded, returning only text that
+  describes removal or history.
+- 1c's table is recorded in the execution notes, naming every
+  repository whose verdict moved, and either matches the 8-rewritten /
+  14-new / 22-of-23-failing prediction or the prediction has been
+  corrected in this plan with the measured figures.
+- The next scheduled run after 1a and 1b merge has been read, and its
+  actual issue changes counted against that table.
+- `PLAN-size-ratchet.md`'s index row is `Superseded`, #436 carries a
+  comment disposing of **all three** of its races, and
+  `PLAN-comment-discipline.md` has phase 5 `Superseded` with its index
+  row `Complete` and `plan-blockers` note `n11` cleared.
+- shakenfist/shakenfist has no ratchet script, no baseline of either
+  kind, no hook and no `source_size_ratchet` job, nothing in `needs:`
+  referring to one, and #5465 is closed by that pull request.
+
+**Back brief.** Before step 1a, back brief Mikal on two things and wait
+for an answer on the first:
+
+1. **Confirm 1c's prediction before 1a is written**, not after. It is
+   the phase's only defence against the silent failure above, and a
+   prediction produced after the measurement is not one. The numbers
+   to confirm are: 8 rewritten, 14 new, 22 of 23 in scope failing,
+   `development` the only pass. They were measured on 2027-01-01 and
+   the fleet moved materially in the three weeks before that, so
+   re-count immediately before 1a rather than trusting this page.
+2. Note, without needing an answer, that *Open questions* 4 is still
+   unsigned. It bites in phase 3 and 4, not here, and is flagged so it
+   is not dragged forward into this phase's review.
 
 ### Phase 2: The measuring script
 
@@ -797,7 +1203,7 @@ Move `templates/source-size-ratchet/source-size-ratchet.py` to
 
 | Step | Effort | Model | Isolation | Brief for sub-agent |
 |------|--------|-------|-----------|---------------------|
-| 2a | high | opus | none | `git mv` the template script to `scripts/source-size.py` (keep it stdlib, `#!/usr/bin/env -S python3 -I`). In the same commit, repoint `source_extensions()` in `scripts/audit/checks/source_size.py` at the new path, renaming `RATCHET_TEMPLATE`: `SourceSizeRatchet.applies()` reads it on every run and raises `ToolFailure` when it is missing, so without this the inverted criterion reports `error` in every repository and the 21 issues stay frozen at phase 1's bodies. Add a test that the inverted criterion still reports a verdict with `templates/source-size-ratchet/` absent, since 5b deletes it. Keep, unchanged in behaviour: `SOURCE_EXTENSIONS`, `COMMENT_MARKERS`, `BUILTIN_EXCLUDES`, `THRESHOLD`, `BLOCK_THRESHOLD`, the exclude-file reading and its pattern semantics, `count_lines()`, the comment scan and the escaping of printed paths. Delete `refuse_line_breaks()`: it exists because a `<number> <path>` baseline line cannot hold a newline, and with no baseline it would only turn one oddly named file into an `error` that freezes both families' issues in that repository, while `--json` carries any path and 3a's `ascii()` key files it. That holds for an undecodable byte too only if `measure --json` keeps `json.dumps`' default `ensure_ascii=True`: `os.fsdecode` leaves the byte as a lone surrogate, which the default escapes and any other encoding of the document raises `UnicodeEncodeError` on, an `error` again. Delete the baseline modes (`--update`, `--init`, the default ratchet), `write_baseline()`, `growth()`, `slack()` and both baseline headers. Add reading `tools/source-size-accepted.toml` (*Decisions* 2) with `tomllib`, refusing a link, FIFO or device as the exclude files are refused, and **open each of these files once and check the descriptor with `os.fstat`, instead of `is_regular()` then `open()`** -- that is `PLAN-size-ratchet.md`'s push-audit finding 6, carried here. Subcommands: `measure --json`, printing `{"length": [...], "comments": [...], "accepted": {...}, "stale_accepted": [...]}` where each oversize item carries its path, its length or its blocks as `(line, length)`, and whether it is accepted; and `report [--base REV] [PATH...]`, a human listing narrowed to the given paths, which with `--base` also measures each path at `REV` through `git cat-file --batch` and says whether this range made it cross, grew it, or left it oversize. `report` also lists each given path over `CANDIDATE_THRESHOLD = 800` lines as a candidate -- `source-file-size`'s first tier, advisory and never a finding on its own, but the number wave 1 of a push audit needs so that the question is asked about a named file (the `wc` pipeline 5b replaces produces it today). Three exit codes, all stated in the script's docstring: 0 when it measured everything, whatever it found; 1 when it measured the tree but the accepted file would not parse as TOML or holds an empty or non-string reason -- `measure --json` still prints the whole document, with `accepted` empty and the parse error in an `accepted_error` field, which is what phase 4 turns into an incomplete `fail`; 2 when it could not measure, as today, which includes an accepted file that is a link, FIFO or device, refused as the exclude files are. Port `scripts/tests/test_source_size_ratchet.py` and `test_comment_block_ratchet.py` into one `scripts/tests/test_source_size.py`, keeping every measurement and hostile-checkout case and deleting the baseline ones, and add cases for: an accepted file in each table; an accepted path that is untracked or under the threshold (stale, not a failure); an empty reason, a non-string reason and malformed TOML (each exit 1, with the full document on stdout and `accepted_error` set); the accepted file as a symlink, a directory and a FIFO (exit 2); `--base` for crossed, grew, shrank and new-file; a path between 800 and 1,500 lines (candidate only); an oversize path holding a newline, and one holding an undecodable byte (each measured, exit 0, the path round-tripping through `json.loads` to the string `os.fsdecode` gave). Run `mutation-check` on the accepted-list filter and the `--base` classification, each mutant under `timeout`. No hook is added or removed: the `unittest discover` hook over `scripts/tests` picks the new module up and drops the two it replaces. Rewrite the comments that cite those two modules: `scripts/tests/test_mermaid_lint.py:520-526`, which names one as precedent for executing a script under test, and `scripts/tests/test_source_size_checks.py`'s docstring, whose case for its name -- two suites a letter apart -- now has to be made against `test_source_size.py`. If the merged module would pass 1,500 lines, keep two modules split at a stated seam -- measurement and hostile checkout in one, the accepted list and `--base` in the other -- rather than have phase 4's first run file against this repository. |
+| 2a | high | opus | none | `git mv` the template script to `scripts/source-size.py` (keep it stdlib, `#!/usr/bin/env -S python3 -I`). In the same commit, repoint `source_extensions()` in `scripts/audit/checks/source_size.py` at the new path, renaming `RATCHET_TEMPLATE`: `SourceSizeRatchet.applies()` reads it on every run and raises `ToolFailure` when it is missing, so without this the inverted criterion reports `error` in every repository and the open issues stay frozen at phase 1's bodies. Add a test that the inverted criterion still reports a verdict with `templates/source-size-ratchet/` absent, since 5b deletes it. Keep, unchanged in behaviour: `SOURCE_EXTENSIONS`, `COMMENT_MARKERS`, `BUILTIN_EXCLUDES`, `THRESHOLD`, `BLOCK_THRESHOLD`, the exclude-file reading and its pattern semantics, `count_lines()`, the comment scan and the escaping of printed paths. Delete `refuse_line_breaks()`: it exists because a `<number> <path>` baseline line cannot hold a newline, and with no baseline it would only turn one oddly named file into an `error` that freezes both families' issues in that repository, while `--json` carries any path and 3a's `ascii()` key files it. That holds for an undecodable byte too only if `measure --json` keeps `json.dumps`' default `ensure_ascii=True`: `os.fsdecode` leaves the byte as a lone surrogate, which the default escapes and any other encoding of the document raises `UnicodeEncodeError` on, an `error` again. Delete the baseline modes (`--update`, `--init`, the default ratchet), `write_baseline()`, `growth()`, `slack()` and both baseline headers. Add reading `tools/source-size-accepted.toml` (*Decisions* 2) with `tomllib`, refusing a link, FIFO or device as the exclude files are refused, and **open each of these files once and check the descriptor with `os.fstat`, instead of `is_regular()` then `open()`** -- that is `PLAN-size-ratchet.md`'s push-audit finding 6, carried here. Subcommands: `measure --json`, printing `{"length": [...], "comments": [...], "accepted": {...}, "stale_accepted": [...]}` where each oversize item carries its path, its length or its blocks as `(line, length)`, and whether it is accepted; and `report [--base REV] [PATH...]`, a human listing narrowed to the given paths, which with `--base` also measures each path at `REV` through `git cat-file --batch` and says whether this range made it cross, grew it, or left it oversize. `report` also lists each given path over `CANDIDATE_THRESHOLD = 800` lines as a candidate -- `source-file-size`'s first tier, advisory and never a finding on its own, but the number wave 1 of a push audit needs so that the question is asked about a named file (the `wc` pipeline 5b replaces produces it today). Three exit codes, all stated in the script's docstring: 0 when it measured everything, whatever it found; 1 when it measured the tree but the accepted file would not parse as TOML or holds an empty or non-string reason -- `measure --json` still prints the whole document, with `accepted` empty and the parse error in an `accepted_error` field, which is what phase 4 turns into an incomplete `fail`; 2 when it could not measure, as today, which includes an accepted file that is a link, FIFO or device, refused as the exclude files are. Port `scripts/tests/test_source_size_ratchet.py` and `test_comment_block_ratchet.py` into one `scripts/tests/test_source_size.py`, keeping every measurement and hostile-checkout case and deleting the baseline ones, and add cases for: an accepted file in each table; an accepted path that is untracked or under the threshold (stale, not a failure); an empty reason, a non-string reason and malformed TOML (each exit 1, with the full document on stdout and `accepted_error` set); the accepted file as a symlink, a directory and a FIFO (exit 2); `--base` for crossed, grew, shrank and new-file; a path between 800 and 1,500 lines (candidate only); an oversize path holding a newline, and one holding an undecodable byte (each measured, exit 0, the path round-tripping through `json.loads` to the string `os.fsdecode` gave). Run `mutation-check` on the accepted-list filter and the `--base` classification, each mutant under `timeout`. No hook is added or removed: the `unittest discover` hook over `scripts/tests` picks the new module up and drops the two it replaces. Rewrite the comments that cite those two modules: `scripts/tests/test_mermaid_lint.py:520-526`, which names one as precedent for executing a script under test, and `scripts/tests/test_source_size_checks.py`'s docstring, whose case for its name -- two suites a letter apart -- now has to be made against `test_source_size.py`. If the merged module would pass 1,500 lines, keep two modules split at a stated seam -- measurement and hostile checkout in one, the accepted list and `--base` in the other -- rather than have phase 4's first run file against this repository. |
 | 2b | medium | sonnet | none | Wire 2a's script into `.pre-commit-config.yaml`'s Python linters where the template script was excluded or included by path, and rewrite the flake8 comment at `.pre-commit-config.yaml:88-91`, which justifies linting `templates/` by the template script; update `template_python_blobs()` in `scripts/audit/files.py` and `docs/audits/pyproject-usage.md` (no template Python remains once phase 5 deletes the directory; say what the exemption is now for, or remove it with its test if nothing is left for it to exempt -- `scripts/tests/test_packaging_pyproject.py:70-101` reads the template's bytes as its fixture, so it moves to another fixture or goes either way), and confirm `git ls-files templates | grep '\.py$'` is empty at the end of phase 5, not here. |
 
 **Skill items for the operator** (llm-setup, not this repository;
@@ -1241,9 +1647,10 @@ None yet. Carried in rather than found here:
 `is_regular()`-then-`open()` window on the files the script reads out
 of a checkout, which phase 2 closes.
 
-Directly related open issues: the 21 `Consistency: Source size
-ratchet` issues listed in *Situation*, which phase 1 rewrites and
-phase 6 closes.
+Directly related open issues: the 8 `Consistency: Source size
+ratchet` issues listed in *Situation* (21 when this was written),
+which phase 1 rewrites and phase 6 closes, along with the roughly 14
+more that inverting the criterion files.
 
 ### Back brief
 

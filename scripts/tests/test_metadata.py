@@ -365,7 +365,7 @@ FROZEN_METADATA = {
     },
     'source-size-ratchet': {
         'spec': 'docs/audits/source-size-ratchet.md',
-        'template': 'templates/source-size-ratchet/',
+        'template': None,
     },
     'rust-function-length-lint': {
         'spec': 'docs/audits/rust-function-length-lint.md',

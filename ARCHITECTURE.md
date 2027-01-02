@@ -24,12 +24,7 @@ projects consistent. It contains no application code.
   copy of `templates/mermaid-lint/`, which is a wrapper that finds a
   `shakenfist/actions` clone and runs the checker from there, so that
   a by-hand run and the `mermaid-lint.yml` lane are the same code;
-  plus `source-size-ratchet.py`, the deployed copy of
-  `templates/source-size-ratchet/`, with its `source-size-baseline` of
-  the files over the size threshold and `comment-block-baseline` of
-  those with oversize comment blocks, run by the `source-size-ratchet`
-  pre-commit hook; plus the fork lane tooling, which is not a
-  template copy:
+  plus the fork lane tooling, which is not a template copy:
   - `fork-lane-survey.py` reads every repository the consistency audit
     measures in full and emits one record per workflow job: the ref it
     was read at, whether a fork's pull request reaches the job directly

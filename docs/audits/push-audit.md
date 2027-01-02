@@ -252,12 +252,12 @@ figures, the exemptions, splitting at seams and never trading
 comments for length, and still has no cap and forces no split,
 but a file over 1,500 lines may no longer grow, and no file may
 cross 1,500, without a reviewed edit to the repository's baseline
-of oversize files. `templates/source-size-ratchet/` checks that on
-every commit where a repository has adopted it, and the push
-auditor applies it by hand where one has not. Adopting the ratchet
-is not something the `push-audit` criterion checks; the
-[`source-size-ratchet`](source-size-ratchet.md) criterion, added
-later under the same plan, is what measures adoption.
+of oversize files. `templates/source-size-ratchet/` checked that on
+every commit where a repository had adopted it, and the push
+auditor applied it by hand where one had not. The ratchet is being
+removed under PLAN-size-audit.md, and the
+[`source-size-ratchet`](source-size-ratchet.md) criterion now
+measures that removal rather than adoption.
 v2 also has the auditor read the files a diff touches rather than only
 the diff, raise growth of any file already over 800 lines however
 small the branch's own addition, review a raised baseline entry as a

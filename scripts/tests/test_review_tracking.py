@@ -2634,13 +2634,13 @@ class ThisRepositoryTest(unittest.TestCase):
         """The opposite failure to the case above, and the live one.
 
         That case catches a pattern matching nothing. This catches a
-        file matching no pattern: tools/source-size-baseline, which
-        has no extension, fell out of review scope with nothing
-        anywhere saying so (#417), and the six scope_orphans() cases
-        above all run against fixtures. The weekly
-        review-scope-completeness audit was the first thing to
-        notice, which is a week of a file being unreviewed and
-        looking reviewed.
+        file matching no pattern. The case that prompted it was
+        tools/source-size-baseline, a file with no extension which
+        fell out of review scope with nothing anywhere saying so
+        (#417), and the six scope_orphans() cases above all run
+        against fixtures. The weekly review-scope-completeness audit
+        was the first thing to notice, which is a week of a file
+        being unreviewed and looking reviewed.
 
         The failure message names both fixes because the right one
         depends on the file, and the audit's own detail string says

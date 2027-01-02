@@ -484,12 +484,9 @@ Read these last; each stands alone.
   hook also runs in CI where there is no sibling clone.
   `survey-fork-guards-2026-12-16.json` is the superseded first
   sighting, kept as dated evidence.
-- **`tools/source-size-ratchet.py`** -- the deployed copy of
-  `templates/source-size-ratchet/`, and a good file to read for the
-  rule it encodes: a long file may stay exactly as long as it is for
-  ever, but growing one is a baseline edit a reviewer cannot miss.
-  The baselines beside it, `source-size-baseline` and
-  `comment-block-baseline`, are the tool's own output.
+- **Source size** -- nothing in `tools/` measures it now. The ratchet
+  was removed under `PLAN-size-audit.md`; size is a reviewer's
+  question until the audit measures it.
 - **`tools/mermaid-lint.sh`**, **`tools/audit-snapshot.sh`**,
   **`tools/check-audit-read-token.sh`**,
   **`tools/check-reference-trust-consistency.sh`** -- wrappers. The

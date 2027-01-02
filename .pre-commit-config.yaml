@@ -219,16 +219,16 @@ repos:
         # the exact defect that test exists to catch.
         #
         # And tools/, because several suites read a script there
-        # rather than a Python file: the mermaid-lint, review-tracking
-        # and source-size-ratchet tests each pin a deployed copy
-        # byte-identical to the template copy that goes to the fleet,
-        # and test_check_audit_read_token.py runs a script out of
-        # tools/ outright. Editing only the script is exactly the
-        # commit that breaks one of those. The directory rather than
-        # the named files, deliberately and in the shape of every
-        # other clause here: the suite reaches into tools/ and the
-        # next thing it reaches for should not need a pattern edit
-        # nobody remembers to make.
+        # rather than a Python file: the mermaid-lint and
+        # review-tracking tests each pin a deployed copy byte-identical
+        # to the template copy that goes to the fleet, and
+        # test_check_audit_read_token.py runs a script out of tools/
+        # outright. Editing only the script is exactly the commit that
+        # breaks one of those. The directory rather than the named
+        # files, deliberately and in the shape of every other clause
+        # here: the suite reaches into tools/ and the next thing it
+        # reaches for should not need a pattern edit nobody remembers
+        # to make.
         #
         # And renovate-fleet.json, because the packaging tests load the
         # real preset and assert that each Renovate check's helper accepts
@@ -240,29 +240,6 @@ repos:
         # decides which repositories the fleet runner touches at all.
         files: ^(scripts/.*|tools/.*|.*\.md|templates/.*|\.github/workflows/.*\.ya?ml|\.pre-commit-config\.yaml|renovate-fleet\.json|renovate-runner\.json)$
 
-      # The source size ratchet, from templates/source-size-ratchet/.
-      # This repository adopts the template it ships (it is in its own
-      # audit matrix). The baselines list files over the line threshold
-      # and with an oversize comment block; adding a file to either, or
-      # growing one past its entry (plus 5% for the length baseline
-      # only), is a hand edit with the reason in the pull request.
-      # The script is stdlib only, so `language: system` needs no
-      # managed environment, and python3 is named rather than relying
-      # on the copy's executable bit; -I keeps tools/ off sys.path, so
-      # a module a pull request plants there cannot shadow the stdlib
-      # and run inside the hook. pass_filenames is off because it
-      # measures the whole tree against the baselines, not the files
-      # in the commit, and always_run is on because any measured file,
-      # either baseline or either exclude file can change the verdict.
-      - id: source-size-ratchet
-        name: source size ratchet
-        entry: python3 -I tools/source-size-ratchet.py
-        language: system
-        pass_filenames: false
-        always_run: true
-        # Its notes on headroom eaten into are shown only if a passing
-        # hook's output is.
-        verbose: true
       # Snapshot form only: ci.yml has no sibling clones, so --check
       # would leave a required check red. See AGENTS.md for the rest.
       - id: fork-lane-reconciliation

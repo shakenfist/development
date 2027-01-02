@@ -1,10 +1,11 @@
 """The criteria about source size.
 
 How large a unit of source may grow before somebody has to say why, at
-two scales: a file-level ratchet, which pins every file over the
-threshold to its current length so that growing one is a baseline edit
-a reviewer cannot scroll past, and a function-level lint for the
-languages whose toolchain can measure one.
+two scales and by opposite means. `source-size-ratchet` passes a
+repository that does not carry the file-level ratchet and fails one
+that does, naming each piece there is left to delete. The
+function-level lint, for the languages whose toolchain can measure a
+function, asks whether any function is too long.
 
 This is the family the Rust lint (beside `rust-unwrap-lint` in
 `packaging.py`) and the pre-commit criterion (beside `pre-commit-config`)
@@ -18,10 +19,10 @@ import re
 
 from audit.check import Check, ToolFailure
 from audit.files import (
-    PRE_COMMIT_RUN_ALL_RE, check_file_contains, file_matches,
-    require_tracked_paths, rust_root_manifest, toml_section_has_key,
+    check_file_contains, file_matches, require_tracked_paths,
+    rust_root_manifest, toml_section_has_key,
 )
-from audit.repo import DEVELOPMENT_ROOT, READ_MAX_BYTES, read_within
+from audit.repo import DEVELOPMENT_ROOT, read_within
 from audit.text.pre_commit import item_value, scan_pre_commit_yaml
 from audit.text.rust_source import (
     CHAR_LITERAL_RE, is_raw_string_start, skip_block_comment, skip_raw_string,
@@ -29,18 +30,25 @@ from audit.text.rust_source import (
 )
 
 
-#: The template an adopter copies, and the path it copies it to. The
-#: copy is compared with the template byte for byte, so both spellings
-#: are the criterion's rather than a convenience.
+#: The script, at the path an adopter copied it to, and the template
+#: it came from. Neither is read to reach a verdict: a copy is a
+#: finding whatever its bytes, and the template is read only for the
+#: extension list applies() asks about.
 RATCHET_TEMPLATE = 'templates/source-size-ratchet/source-size-ratchet.py'
 RATCHET_COPY = 'tools/source-size-ratchet.py'
 
-#: The comment pass's baseline. Unlike the length baseline, its absence
-#: is not an empty baseline: the script then counts oversize comment
-#: blocks, notes the count and passes, so a repository carrying a
-#: byte-identical copy enforces nothing about comments until this file
-#: exists, even holding only its header.
+#: The two baselines the script read. Each is a finding of its own: a
+#: baseline is a list of the files the script was told to pin, so
+#: without the script it pins nothing and nothing reads it.
+LENGTH_BASELINE = 'tools/source-size-baseline'
 COMMENT_BASELINE = 'tools/comment-block-baseline'
+
+#: A repository's own lists of what not to measure, which are not
+#: findings and are deliberately left behind: they name the generated
+#: and vendored trees it does not own, and the measurement that
+#: replaces the ratchet reads them.
+SOURCE_EXCLUDE = 'tools/source-size-exclude'
+COMMENT_EXCLUDE = 'tools/comment-block-exclude'
 
 PRE_COMMIT_CONFIG = '.pre-commit-config.yaml'
 
@@ -55,6 +63,11 @@ RATCHET_INVOCATION_RE = re.compile(
     + re.escape(RATCHET_COPY) + r'(?![\w.-])')
 
 
+#: The script named in a hook's `entry:`, ending where a path ends, so
+#: that a `.bak` or `.disabled` sibling is not the script.
+RATCHET_ENTRY_RE = re.compile(re.escape(RATCHET_COPY) + r'(?![\w.-])')
+
+
 def ratchet_hook_ids(repo):
     """The ids of the hooks in the pre-commit config that run the ratchet.
 
@@ -66,9 +79,11 @@ def ratchet_hook_ids(repo):
     comments and reads block and quoted scalars, so a sibling key is
     never mistaken for a continuation of the entry.
 
-    The ids are returned rather than a yes or no because the id is
-    how a workflow job running that one hook names it, and the id is
-    the repository's to choose.
+    The ids are returned rather than a yes or no because the id is how
+    the finding names the stanza to delete, and the id is the
+    repository's to choose. A hook whose `id:` is empty contributes an
+    empty value, which counts without being named; an item with no
+    `id:` key is not a hook to the scanner, so it does not count.
     """
     content = repo.read(PRE_COMMIT_CONFIG)
     if content is None:
@@ -76,21 +91,8 @@ def ratchet_hook_ids(repo):
     return [
         item_value(hook, 'id')
         for hook in scan_pre_commit_yaml(content).hooks()
-        if RATCHET_COPY in (item_value(hook, 'entry') or '')
+        if RATCHET_ENTRY_RE.search(item_value(hook, 'entry') or '')
     ]
-
-
-def runs_hook_re(hook_id):
-    """A workflow line running the one pre-commit hook with this id.
-
-    `pre-commit run <id>`, with the spellings PRE_COMMIT_RUN_RE
-    tolerates for the command and any flags that take no value between
-    `run` and the id. The id has to end where it ends: a hook called
-    `source-size-ratchet-extra` is not this one.
-    """
-    return re.compile(
-        r'pre[-_]commit[\'"]?\s+run\s+(?:-\S+\s+)*[\'"]?'
-        + re.escape(hook_id) + r'[\'"]?(?![\w.-])')
 
 
 @functools.lru_cache(maxsize=None)
@@ -106,9 +108,8 @@ def source_extensions():
     template's filename is hyphenated and so is not a module name. The
     assignment is found with `ast` and its value read as a literal:
     nothing in the file is executed. Importing it by path, exec'ing it
-    or shelling out to it would each run the script this criterion
-    exists to compare rather than read, inside the audit, for one
-    tuple.
+    or shelling out to it would each run a script the audit has no
+    business running, inside the audit, for one tuple.
 
     A template the audit cannot read, or whose assignment is not where
     this expects it, is the audit's own checkout being wrong rather
@@ -150,24 +151,24 @@ def source_extensions():
 class SourceSizeRatchet(Check):
     id = 'source-size-ratchet'
     spec = 'docs/audits/source-size-ratchet.md'
-    template = 'templates/source-size-ratchet/'
+    template = None
     issue_title = 'Source size ratchet'
 
     def applies(self, repo):
         """Skip a repository with no tracked source to measure.
 
         The index rather than a tree walk, for the reason the tool
-        itself uses it: what is on disk includes build output, crate
+        itself used it: what is on disk includes build output, crate
         caches and virtualenvs, and the index is the one list of what
         the repository actually carries that needs no exclusions
         maintained.
 
-        The generated shapes the tool never counts -- protoc output,
+        The generated shapes the tool never counted -- protoc output,
         minified bundles -- and the repository's own exclude file are
         deliberately not applied here. A repository whose every source
-        file is generated would still be right to adopt the ratchet,
-        and the alternative is this criterion keeping a second copy of
-        the tool's exclusion logic in order to declare itself
+        file is generated still has a ratchet to remove, and the
+        alternative is this criterion keeping a second copy of the
+        tool's exclusion logic in order to declare itself
         inapplicable.
         """
         extensions = source_extensions()
@@ -179,144 +180,88 @@ class SourceSizeRatchet(Check):
         return None
 
     def run(self, repo):
-        """Check the ratchet is adopted, and that CI reaches it.
+        """Check the ratchet has been removed.
 
-        Four things, each reported separately because each has its own
-        fix: the script is this repository's template byte for byte,
-        `tools/comment-block-baseline` exists, `.pre-commit-config.yaml`
-        invokes the script, and at least one workflow reaches it.
+        Five things, each reported separately because each is its own
+        deletion: the script, each of the two baselines, a pre-commit
+        hook whose `entry:` runs the script, and a workflow line that
+        invokes it.
 
-        The bytes rather than the text, as the review tracking
-        templates are compared: the script's threshold is a constant
-        rather than a flag precisely so that one review of the template
-        is a review of every copy, and a copy differing by a byte is a
-        different blob that has to be reviewed again wherever it is
-        carried.
+        Presence is the whole question, so for the three file paths a
+        name being occupied is the answer and nothing is read to reach
+        it. The config and the workflows are read, and one that cannot
+        be read yields no finding. A dangling link, a directory or a
+        file over the read cap at one of the paths is still something
+        to delete, which is why `lexists` asks rather than a read that
+        would call each of them absent.
+        It is also why the script's bytes are not compared: a copy
+        that drifted from the template and a copy identical to it are
+        both a copy to remove.
 
-        The hook is matched by its entry rather than its id, so that a
-        repository which renamed the id still counts and a comment
-        naming the tool does not -- nor a `files:` pattern, which can
-        name the script without running it.
+        The working tree rather than the index, so the findings say
+        "present" rather than "tracked": a file git has stopped
+        tracking is still on disk, and a hook still runs it.
 
-        CI reach is the half a config read cannot answer. A hook in
-        `.pre-commit-config.yaml` gates a commit by somebody who has
-        hooks installed; it gates a merge only if something in CI runs
-        it. Three shapes count: a workflow running every hook over
-        the tree, as `pre-commit run --all-files` does; a workflow
-        invoking the script itself, which is how a repository that
-        runs each hook as its own job reaches it; and a workflow
-        running the hook by name, `pre-commit run <id>`, with the id
-        the config gives the hook that runs the ratchet. Invoking the
-        script is an interpreter or `./` in front of the path: a
-        `paths:` filter naming the script triggers a workflow on it
-        and runs nothing. An invocation naming any other hook is none of these: it runs that hook and
-        no others, so counting it would pass a repository whose
-        ratchet job had been deleted on the strength of a job that
-        lints something else.
+        The hook is matched by its `entry:` rather than by its id, so
+        that a repository which renamed the id still counts and a
+        comment naming the tool does not -- nor a `files:` pattern,
+        which can name the script without running it.
 
-        The two halves are judged independently, so each finding says
-        only what is true of its half. A repository with the lane and
-        no hook is told about the hook alone.
+        A workflow is a finding only where a line invokes the script:
+        an interpreter or `./` in front of the path. A `paths:` filter
+        naming it triggers a workflow and runs nothing. Neither
+        `pre-commit run --all-files` nor `pre-commit run <id>` is a
+        finding: each reaches the ratchet only through a hook the
+        config declares, which is the hook's own finding, and the
+        first of them is how most of the fleet runs every other hook
+        it has. The by-id form still breaks once the hook is gone, so
+        the fix advice in the spec tells a repository to delete it too.
+        The names are sorted because `repo.workflows()` is in
+        filesystem order: unsorted, two invoking workflows would
+        reorder between runs and rewrite the issue body for no
+        reason.
 
-        What this does not do is re-run the ratchet. Whether the
-        baselines are honoured is the hook's job on every pull request,
-        and an audit re-judging them would only disagree with CI.
-        `tools/source-size-baseline` is not required to exist: the
-        script reads a missing one as empty and fails any file over the
-        threshold, so a repository with nothing that long is compliant
-        without it. `tools/comment-block-baseline` is required, because
-        the script reads a missing one as the comment pass not being
-        adopted, and passes. Neither exclude file is required: it is
-        for a repository that has a generated tree to exclude.
+        `tools/source-size-exclude` and `tools/comment-block-exclude`
+        are not findings and stay where they are, for the reason given
+        where they are named above.
         """
         problems = []
 
-        canonical = read_within(
-            DEVELOPMENT_ROOT,
-            os.path.join(DEVELOPMENT_ROOT, RATCHET_TEMPLATE), binary=True)
-        if canonical is None:
-            raise ToolFailure(
-                f'Could not read {RATCHET_TEMPLATE} in the audit\'s own '
-                f'checkout')
-        copy = repo.read_blob(RATCHET_COPY)
-        # lexists rather than repo.exists(), which hides a link out of
-        # the checkout: here the name being there is the point.
-        if copy is None and os.path.lexists(repo.join(RATCHET_COPY)):
-            problems.append(
-                f'{RATCHET_COPY} is not a regular file the audit will read '
-                f'(a dangling link, a link out of the checkout, a directory, '
-                f'or over {READ_MAX_BYTES // (1024 * 1024)} MiB)')
-        elif copy is None:
-            problems.append(f'{RATCHET_COPY} is missing')
-        elif copy != canonical:
-            problems.append(f'{RATCHET_COPY} differs from {RATCHET_TEMPLATE}')
-
-        # isfile() rather than lexists(): a dangling link, a link out of
-        # the clone, a directory or an oversize file is no baseline the
-        # audit can read. A link that stays inside the clone is read
-        # through here, where the script refuses it; that repository's
-        # hook fails on every commit, so CI says so rather than this.
-        if repo.isfile(COMMENT_BASELINE):
-            pass
-        elif os.path.lexists(repo.join(COMMENT_BASELINE)):
-            problems.append(
-                f'{COMMENT_BASELINE} is not a regular file, so the script '
-                f'refuses to use it and the hook fails on every commit')
-        else:
-            problems.append(
-                f'{COMMENT_BASELINE} is missing, so the comment-block pass '
-                f'counts oversize comment blocks and enforces nothing')
+        for path in (RATCHET_COPY, LENGTH_BASELINE, COMMENT_BASELINE):
+            if os.path.lexists(repo.join(path)):
+                problems.append(f'{path} is present')
 
         hook_ids = ratchet_hook_ids(repo)
-        if not hook_ids:
+        if hook_ids:
+            named = ', '.join(hook_id for hook_id in hook_ids if hook_id)
             problems.append(
-                f'{PRE_COMMIT_CONFIG} does not invoke {RATCHET_COPY}')
+                f'{PRE_COMMIT_CONFIG} declares a hook that runs '
+                f'{RATCHET_COPY}' + (f' ({named})' if named else ''))
 
-        workflows = [
-            f'.github/workflows/{workflow}' for workflow in repo.workflows()
-        ]
-        # The lane is judged on its own, whether or not the hook is
-        # declared: a workflow running every hook is a lane that
-        # exists, and the missing hook is its own finding. Reporting
-        # the lane as absent as well would say something false about
-        # the workflows of a repository that runs `pre-commit run
-        # --all-files`. PRE_COMMIT_RUN_ALL_RE rather than the looser
-        # PRE_COMMIT_RUN_RE for the reason it carries: a job running
-        # one named hook does not run this one.
-        runs_every_hook = any(
-            file_matches(repo, workflow, PRE_COMMIT_RUN_ALL_RE)
-            for workflow in workflows
+        invoking = sorted(
+            workflow for workflow in (
+                f'.github/workflows/{name}' for name in repo.workflows())
+            if file_matches(repo, workflow, RATCHET_INVOCATION_RE)
         )
-        # The hook's own id, from the config, since the id is the
-        # repository's to choose: `pre-commit run <that id>` runs this
-        # hook, where `pre-commit run <any other id>` does not.
-        lane_patterns = [RATCHET_INVOCATION_RE]
-        lane_patterns.extend(runs_hook_re(hook_id) for hook_id in hook_ids)
-        runs_directly = any(
-            file_matches(repo, workflow, pattern)
-            for workflow in workflows
-            for pattern in lane_patterns
-        )
-        if not runs_every_hook and not runs_directly:
+        if invoking:
             problems.append(
-                f'no workflow runs every pre-commit hook (as `pre-commit run '
-                f'--all-files` does) or invokes {RATCHET_COPY} or the hook '
-                f'that runs it, so nothing gates a merge or a branch pushed '
-                f'with --no-verify')
+                f'{RATCHET_COPY} is invoked by {", ".join(invoking)}')
 
         if problems:
             return self.fail(
-                f'{"; ".join(problems)}. Adopt the ratchet from '
-                f'templates/source-size-ratchet/ in shakenfist/development: '
-                f'copy the script byte for byte, merge its hook stanza into '
-                f'{PRE_COMMIT_CONFIG}, give CI a lane that reaches it, and '
-                f'write {COMMENT_BASELINE} with `python3 -I {RATCHET_COPY} '
-                f'--init comments`')
+                f'{"; ".join(problems)}. Remove the ratchet: delete the '
+                f'script and both baselines, drop the hook from '
+                f'{PRE_COMMIT_CONFIG}, and delete the workflow step or job '
+                f'that invokes it, and in the same commit any '
+                f'`pre-commit run <id>` step for that hook and every '
+                f'`needs:` entry naming a deleted job. '
+                f'{SOURCE_EXCLUDE} and {COMMENT_EXCLUDE} stay where '
+                f'they are')
 
         return self.ok(
-            f'{RATCHET_COPY} matches {RATCHET_TEMPLATE}, runs from '
-            f'{PRE_COMMIT_CONFIG} with {COMMENT_BASELINE} in place, and is '
-            f'reached by CI')
+            f'{RATCHET_COPY}, {LENGTH_BASELINE} and {COMMENT_BASELINE} are '
+            f'absent, no {PRE_COMMIT_CONFIG} hook runs the script, and no '
+            f'workflow invokes it')
 
 
 #: Where a Cargo.toml turns on the lint. Accepts too_many_lines = "warn",

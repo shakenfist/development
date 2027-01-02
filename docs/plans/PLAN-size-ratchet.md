@@ -321,12 +321,15 @@ That plan was written on 2026-12-08, before this plan's findings
 pull request landed, so it expected to dispose of all eight of the
 push-audit findings itself. Six of them were settled here instead --
 *How the findings were resolved* and *Findings deferred, with
-reasons* below say where each went -- which leaves it the two
+reasons* below say where each went -- which leaves it what was
 deferred to #436, and its step 1d and *Decisions* 9 were corrected
-to say so in the same pull request as this paragraph. Every phase
-below is `Complete`, including the push audit; what that plan
-replaces is the ratchet those phases built, so the `Superseded` it
-sets is this plan's own status and not a phase's.
+to say so in the same pull request as this paragraph. That is three
+races rather than the two findings this plan deferred, because #436's
+own title is a third; *Findings deferred, with reasons* records the
+disposition of all three. Every phase below is `Complete`, including
+the push audit; what that plan replaces is the ratchet those phases
+built, so the `Superseded` it sets is this plan's own status and not
+a phase's.
 
 Phases are the sections below rather than separate files,
 following this repository's convention. Phases 1 and 2 shipped
@@ -2465,6 +2468,29 @@ own Situation section warns about: the blast radius is other people's
 repositories. This is the decision in the findings pull request most
 open to argument, because it leaves two real races unfixed for as long
 as #436 waits, and it was Mikal's.
+
+**What became of them: #436 holds three races, and
+[PLAN-size-audit.md](PLAN-size-audit.md) disposes of all three.**
+That plan takes the ratchet away rather than fixing it, so finding 5
+-- the `chmod` by name on a path `mkstemp` had returned as an open
+descriptor -- is **declined**. It is in `write_baseline()`, which
+that plan's step 2a deletes outright along with the rest of the
+baseline modes, so there is no longer a defect to fix and no copy to
+keep byte-identical. Finding 6, the
+`is_regular()`-then-`open()` window, is **carried** to that plan's
+phase 2, step 2a, which already names the fix for the code that
+reads files out of a checkout: open once and check the descriptor
+with `os.fstat` rather than the name. The third race is #436's own
+title, which the deferral above does not count because it was
+written from the two findings rather than from the issue:
+`measure()`/`count_lines()` exits 2 when a tracked file vanishes
+between the `lstat` that skipped it and the `open`. It is
+**carried** to step 2a as well, which has to decide whether a
+vanishing file should still be exit 2 at all now that nothing
+ratchets. The byte-identity argument above binds none of the three
+any longer: the criterion that compared an adopter's copy with the
+template is inverted by that plan's phase 1 and asks for the
+script's removal instead, so there is no weekly run to fail.
 
 **The `PUSH-AUDIT.md:154` pathspec bug was fixed before the findings
 pull request reached it.** Review round 3 assigned it here as needing

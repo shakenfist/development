@@ -77,14 +77,12 @@ repository, are in `docs/consistency-audits.md`. So is the
 `CheckTestCase` convention a check's own test follows -- see
 *Testing a change* there.
 
-The `source-size-ratchet` hook fails a commit that grows a file
-listed in `tools/source-size-baseline` past its entry plus 5%
-headroom, or adds a new file over 1,500 lines, or grows a file's
-oversize comment blocks past its entry in
-`tools/comment-block-baseline`. A file with no entry gets no
-headroom, and neither does the comment baseline. Raising an entry is a hand edit with
-the reason in the pull request description; see
-`templates/source-size-ratchet/README.md`.
+Nothing measures file or comment block size on a commit: the
+`source-size-ratchet` hook has gone, and the criterion of that name
+now fails a repository that still carries the script, either baseline,
+the hook or a workflow that invokes it, so do not reinstall it. Size is
+a reviewer's question until the audit measures it, and `PUSH-AUDIT.md`
+wave 1 asks it about the files a change touched.
 
 The `fork-lane-reconciliation` hook runs on every commit and fails
 when `tools/fork-lane-verdicts.json` and `tools/fork-lane-snapshot.json`
