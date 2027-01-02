@@ -4,8 +4,9 @@
 
 Named test_source_size_checks.py rather than after its module, because
 test_source_size_ratchet.py already exists and tests the shipped tool.
-Two suites a letter apart, one testing a tool and one the criteria that
-require it, is a trap for the next reader.
+Two suites a letter apart, one testing a tool and one the criteria
+that measure whether a repository still carries it, is a trap for the
+next reader.
 
 Run with: python3 -m unittest tests.test_source_size_checks
 """
@@ -24,10 +25,10 @@ from audit.text import workflows as workflow_text  # noqa: E402
 from tests.base import REPO_ROOT, CheckTestCase, repo_file  # noqa: E402
 
 
-#: The template's exact bytes, which an adopter's copy is compared
-#: with. Read from this repository's own tree rather than invented, so
-#: that a case meaning "byte-identical" cannot drift from what the
-#: criterion compares against.
+#: The template's bytes, which a case writes when it plants a copy
+#: for the criterion to find. Read from this repository's own tree
+#: rather than invented, so that a case meaning "the script" plants
+#: what the fleet actually carries.
 SCRIPT = repo_file('templates', 'source-size-ratchet',
                    'source-size-ratchet.py')
 
@@ -38,10 +39,13 @@ SCRIPT = repo_file('templates', 'source-size-ratchet',
 CI_JOB = repo_file('templates', 'source-size-ratchet',
                    'ci-job.yaml').decode('utf-8')
 
-#: Stand-in content for tools/comment-block-baseline. The criterion
-#: reads only whether the file is a regular file, so the text need not
-#: be the header --init writes.
-COMMENT_BASELINE = '# Source files with a comment block over 15 lines.\n'
+#: Stand-in content for either baseline. The criterion reads only
+#: whether the name is occupied, so the text need not be the header
+#: --init wrote.
+BASELINE_TEXT = '# Source files with a comment block over 15 lines.\n'
+
+#: Stand-in content for either exclude file, which stays behind.
+EXCLUDE_TEXT = '# Generated, and not ours to measure.\nsrc/generated/\n'
 
 #: The hook stanza as the template ships it, reduced to the keys the
 #: criterion reads.
@@ -119,66 +123,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: pre-commit run --all-files
-"""
-
-#: The same lane with its flags on a continuation line, which is how a
-#: long invocation through a venv path is written.
-CONTINUATION_WORKFLOW = """\
-name: ci
-on: [pull_request]
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          "${RUNNER_TEMP}/venv-lint/bin/pre-commit" run \\
-            --all-files --show-diff-on-failure
-"""
-
-#: One named hook, which runs that hook and no others.
-SINGLE_HOOK_WORKFLOW = """\
-name: ci
-on: [pull_request]
-jobs:
-  skillsaw:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: pre-commit run skillsaw --all-files
-"""
-
-#: ryll's shape with its ratchet job deleted: each hook that CI runs is
-#: a job of its own, and the one that would run this hook is gone.
-RYLL_WITHOUT_RATCHET_WORKFLOW = """\
-name: ci
-on: [pull_request]
-jobs:
-  skillsaw:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Lint the agent context
-        run: pre-commit run skillsaw --all-files
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: cargo test --workspace
-"""
-
-#: Installing pre-commit, and installing its git hooks, runs no hook
-#: over the tree.
-INSTALL_ONLY_WORKFLOW = """\
-name: ci
-on: [pull_request]
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: pip install pre-commit==4.0.1
-      - run: pre-commit install
 """
 
 #: ryll's real job: the script invoked from a job of its own, behind a
@@ -457,26 +401,34 @@ repos:
 class SourceSizeRatchetTest(CheckTestCase):
     check_class = source_size.SourceSizeRatchet
 
-    def build(self, script=SCRIPT, config=CONFIG, workflows=None,
-              source=True, shape=None, comment_baseline=COMMENT_BASELINE):
+    def build(self, script=None, config=None, workflows=None, source=True,
+              shape=None, baseline=None, comment_baseline=None,
+              excludes=False):
         """Write a fixture and make it a checkout the index can be read from.
 
-        `script` is bytes so that a case can differ from the template
-        by one of them, and None leaves the copy out entirely. `shape`
-        puts something at the name that is not a regular file the
-        audit will read, and names which of the four the criterion's
-        message lists: 'dangling', 'outside', 'directory' or
-        'oversize'. They are spelled here, in one place, so that the
-        message and the cases cannot enumerate different sets.
-        `comment_baseline` is the text of tools/comment-block-baseline,
-        and None leaves it out.
+        Nothing the criterion looks for is written unless a case asks
+        for it: the repository this criterion passes is the one
+        carrying none of it, so that is the default fixture.
+
+        `script` is bytes, so a case can plant a copy that is not the
+        template's. `shape` instead puts something at the script's
+        name that is not a regular file the audit would read, and
+        names which of the four the case means: 'dangling', 'outside',
+        'directory' or 'oversize'. `baseline` and `comment_baseline`
+        are the text of the two baselines, and `excludes` writes both
+        exclude files, which are never findings.
         """
         fixture = self.fixture
         fixture.write('README.md', '# fixture\n')
-        if comment_baseline is not None:
-            fixture.write('tools/comment-block-baseline', comment_baseline)
         if source:
             fixture.write('src/app.py', 'print("hello")\n')
+        if baseline is not None:
+            fixture.write('tools/source-size-baseline', baseline)
+        if comment_baseline is not None:
+            fixture.write('tools/comment-block-baseline', comment_baseline)
+        if excludes:
+            fixture.write('tools/source-size-exclude', EXCLUDE_TEXT)
+            fixture.write('tools/comment-block-exclude', EXCLUDE_TEXT)
         if config is not None:
             fixture.write('.pre-commit-config.yaml', config)
         for name, content in (workflows or {}).items():
@@ -487,10 +439,9 @@ class SourceSizeRatchetTest(CheckTestCase):
             if shape == 'dangling':
                 os.symlink(os.path.join(fixture.path, 'tools', 'gone.py'), copy)
             elif shape == 'outside':
-                # The template itself, so that the bytes would satisfy
-                # the byte-identity comparison if the link were
-                # followed. What must refuse it is the checkout
-                # boundary, not the content.
+                # A link to a real file, so a read that followed it
+                # would succeed. What reports the name is the name
+                # being occupied, which needs no read at all.
                 os.symlink(os.path.join(REPO_ROOT, 'templates',
                                         'source-size-ratchet',
                                         'source-size-ratchet.py'), copy)
@@ -516,111 +467,10 @@ class SourceSizeRatchetTest(CheckTestCase):
         self.build(**kwargs)
         return self.check()
 
-    def test_a_compliant_repository_passes(self):
-        """With this repository's own lane: a quoted venv path to pre-commit.
-
-        PRE_COMMIT_WORKFLOW is that shape, which is what a separate
-        test of the quoted form would have asserted.
-        """
-        self.build(workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        self.assert_pass(self.check())
-
-    def test_no_tracked_source_is_not_applicable(self):
-        # Markdown is not source the ratchet counts, and the script
-        # itself is left out so that its own extension does not make
-        # the repository look like it has some.
-        self.build(script=None, config=None, source=False)
-        self.assert_skip(self.check(), 'No tracked source files')
-
-    def test_a_missing_comment_baseline_is_one_finding(self):
-        """Everything else adopted: the case the criterion once passed.
-
-        A byte-identical copy run by CI with no comment baseline counts
-        oversize comment blocks and passes, so the comment ratchet is
-        off while every other part of the criterion holds.
-        """
-        result = self.assert_fail(
-            self.check_with(comment_baseline=None,
-                            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}),
-            'tools/comment-block-baseline is missing')
-        self.assertEqual(len(self.findings(result)), 1)
-        self.assertIn('--init comments', result['details'])
-
-    def test_a_header_only_comment_baseline_passes(self):
-        """The script enforces a baseline holding only its header.
-
-        A repository with no oversize comment block adopts the pass by
-        committing the header --init writes, so an empty baseline is
-        compliance rather than a gap.
-        """
-        self.assert_pass(self.check_with(
-            comment_baseline='# header only\n',
-            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}))
-
-    def test_a_comment_baseline_link_out_of_the_checkout_fails(self):
-        """The script refuses a link at the baseline, so it is no baseline."""
-        fixture = self.build(comment_baseline=None,
-                             workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        outside = os.path.join(REPO_ROOT, 'templates', 'source-size-ratchet',
-                               'source-size-ratchet.py')
-        self.assertTrue(os.path.isfile(outside))
-        os.symlink(outside, os.path.join(fixture.path, 'tools',
-                                         'comment-block-baseline'))
-        self.assert_fail(self.check(),
-                         'tools/comment-block-baseline is not a regular file')
-
-    def test_a_missing_copy_fails(self):
-        self.build(script=None, workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        self.assert_fail(self.check(),
-                         'tools/source-size-ratchet.py is missing')
-
-    def test_a_copy_differing_by_one_byte_fails(self):
-        self.build(script=SCRIPT + b'\n',
-                   workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        self.assert_fail(
-            self.check(),
-            'tools/source-size-ratchet.py differs from '
-            'templates/source-size-ratchet/source-size-ratchet.py')
-
-    def assert_unreadable(self, shape):
-        """One of the four shapes the criterion's message lists.
-
-        Each must reach the same verdict, and none may report the copy
-        as missing: the name is there, so "copy it" is not the fix.
-        """
-        self.build(shape=shape, workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        result = self.assert_fail(
-            self.check(),
-            'tools/source-size-ratchet.py is not a regular file the audit '
-            'will read')
-        self.assertNotIn('is missing', result['details'])
-        self.assertNotIn('differs from', result['details'])
-        return result
-
-    def test_a_dangling_link_in_place_of_the_copy_fails(self):
-        self.assert_unreadable('dangling')
-
-    def test_a_link_out_of_the_checkout_fails(self):
-        """Even though its bytes are the template's.
-
-        A committed symlink is a path the audited repository chose, so
-        following one out of the clone would let a repository decide
-        what the audit reads. Byte-identity reached that way is not
-        adoption: nothing the hook runs is in the checkout.
-        """
-        self.assert_unreadable('outside')
-
-    def test_a_directory_at_the_name_fails(self):
-        self.assert_unreadable('directory')
-
-    def test_a_copy_over_the_read_cap_fails(self):
-        """The cap is in bytes and counted as they are read."""
-        self.assert_unreadable('oversize')
-
     #: The sentence the criterion appends after its findings. findings()
     #: cuts the details there, so a reword would leave the advice in the
     #: last finding and make every count below measure prose.
-    FIX_ADVICE = '. Adopt the ratchet'
+    FIX_ADVICE = '. Remove the ratchet'
 
     def findings(self, result):
         """The semicolon-separated findings, without the fix advice."""
@@ -630,219 +480,200 @@ class SourceSizeRatchetTest(CheckTestCase):
                       'cuts the details where it means to')
         return details.split(self.FIX_ADVICE)[0].split('; ')
 
-    def test_a_config_without_the_hook_but_with_a_lane_is_one_finding(self):
-        """A lane that runs every hook is a lane, hook declared or not.
+    #: Everything the criterion asks a repository to delete: what
+    #: build() is given to put it there, and the finding it produces.
+    #: In the order run() reports them. One table, so that the case
+    #: for an item on its own and the case for all five cannot
+    #: enumerate different sets.
+    ITEMS = (
+        ('the script', {'script': SCRIPT},
+         'tools/source-size-ratchet.py is present'),
+        ('the length baseline', {'baseline': BASELINE_TEXT},
+         'tools/source-size-baseline is present'),
+        ('the comment baseline', {'comment_baseline': BASELINE_TEXT},
+         'tools/comment-block-baseline is present'),
+        ('the hook', {'config': CONFIG},
+         '.pre-commit-config.yaml declares a hook that runs '
+         'tools/source-size-ratchet.py (source-size-ratchet)'),
+        ('the invocation', {'workflows': {'ci.yml': DIRECT_WORKFLOW}},
+         '.github/workflows/ci.yml invokes tools/source-size-ratchet.py'),
+    )
 
-        `pre-commit run --all-files` is run by this repository's CI,
-        so saying that no workflow runs it would be false. Only the
-        hook is missing. The script is the template's, so a finding
-        naming the copy would be the wrong one as well.
+    def test_a_repository_carrying_none_of_it_passes(self):
+        """The verdict the fleet is being moved to, and the risky one.
+
+        Every way of getting this criterion wrong returns exactly this
+        for a repository that still carries the ratchet, so the cases
+        below each prove that one item alone is enough to fail.
         """
-        result = self.assert_fail(
-            self.check_with(config=CONFIG_WITHOUT_HOOK,
-                            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}),
-            '.pre-commit-config.yaml does not invoke '
-            'tools/source-size-ratchet.py')
-        self.assertEqual(
-            self.findings(result),
-            ['.pre-commit-config.yaml does not invoke '
-             'tools/source-size-ratchet.py'])
-        self.assertNotIn('no workflow runs', result['details'])
-        self.assertNotIn('differs from', result['details'])
-
-    def test_a_config_without_the_hook_but_with_a_direct_lane_is_one_finding(
-            self):
-        result = self.assert_fail(
-            self.check_with(config=CONFIG_WITHOUT_HOOK,
-                            workflows={'ci.yml': DIRECT_WORKFLOW}),
-            '.pre-commit-config.yaml does not invoke')
-        self.assertEqual(len(self.findings(result)), 1)
-        self.assertNotIn('no workflow runs', result['details'])
-
-    def test_no_hook_and_no_lane_are_two_findings(self):
-        result = self.assert_fail(
-            self.check_with(config=CONFIG_WITHOUT_HOOK,
-                            workflows={'ci.yml': SINGLE_HOOK_WORKFLOW}),
-            '.pre-commit-config.yaml does not invoke '
-            'tools/source-size-ratchet.py')
-        self.assertEqual(len(self.findings(result)), 2)
-        self.assertIn('no workflow runs every pre-commit hook',
-                      result['details'])
-
-    def test_the_hook_named_only_in_a_comment_fails(self):
-        result = self.assert_fail(
-            self.check_with(config=CONFIG_COMMENT_ONLY,
-                            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}),
-            '.pre-commit-config.yaml does not invoke '
-            'tools/source-size-ratchet.py')
-        self.assertNotIn('differs from', result['details'])
-
-    def test_the_hook_with_no_workflow_at_all_fails(self):
-        result = self.assert_fail(
-            self.check_with(workflows=None),
-            'no workflow runs every pre-commit hook (as `pre-commit run '
-            '--all-files` does) or invokes tools/source-size-ratchet.py')
-        # Only the lane is missing: the copy and the hook are both as
-        # they should be, so a failure naming either would be the
-        # wrong finding.
-        self.assertNotIn('differs from', result['details'])
-        self.assertNotIn('does not invoke', result['details'])
-
-    def test_a_workflow_that_only_installs_pre_commit_fails(self):
-        result = self.assert_fail(
-            self.check_with(workflows={'ci.yml': INSTALL_ONLY_WORKFLOW}),
-            'no workflow runs every pre-commit hook (as `pre-commit run '
-            '--all-files` does) or invokes tools/source-size-ratchet.py')
-        self.assertNotIn('does not invoke', result['details'])
-
-    def test_a_plain_all_files_lane_is_a_lane(self):
-        self.build(workflows={'ci.yml': ALL_FILES_WORKFLOW})
+        self.build()
         self.assert_pass(self.check())
 
-    def test_a_lane_continued_onto_a_second_line_is_a_lane(self):
-        # The flags are on the next line, and the patterns are matched
-        # a line at a time, so the trailing backslash is what says the
-        # invocation is not a bare `pre-commit run`.
-        self.build(workflows={'ci.yml': CONTINUATION_WORKFLOW})
-        self.assert_pass(self.check())
-
-    def test_a_single_hook_lane_is_not_a_lane(self):
-        result = self.assert_fail(
-            self.check_with(workflows={'ci.yml': SINGLE_HOOK_WORKFLOW}),
-            'no workflow runs every pre-commit hook (as `pre-commit run '
-            '--all-files` does) or invokes tools/source-size-ratchet.py')
-        self.assertNotIn('does not invoke tools/', result['details'])
-
-    def test_ryll_shaped_ci_without_its_ratchet_job_fails(self):
-        """The regression this criterion exists to catch.
-
-        A repository that runs each hook as its own job reaches only
-        the hooks its jobs name. Deleting the ratchet job leaves the
-        hook declared and ungated, and a `pre-commit run <other hook>`
-        job elsewhere in the same workflow must not stand in for it --
-        which is what a looser reading of the invocation would have
-        done, passing this repository's own pilot adopter with the job
-        the pilot added removed again.
-        """
-        result = self.assert_fail(
-            self.check_with(
-                workflows={'ci.yml': RYLL_WITHOUT_RATCHET_WORKFLOW}),
-            'no workflow runs every pre-commit hook (as `pre-commit run '
-            '--all-files` does) or invokes tools/source-size-ratchet.py')
-        self.assertNotIn('differs from', result['details'])
-        self.assertNotIn('does not invoke tools/', result['details'])
-
-    def test_a_direct_invocation_is_a_lane(self):
-        self.build(workflows={'ci.yml': DIRECT_WORKFLOW})
-        self.assert_pass(self.check())
-
-    def test_rylls_job_is_a_lane(self):
-        self.build(workflows={'ci.yml': RYLL_WORKFLOW})
-        self.assert_pass(self.check())
-
-    def test_instars_step_is_a_lane(self):
-        self.build(workflows={'ci.yml': INSTAR_WORKFLOW})
-        self.assert_pass(self.check())
-
-    def test_a_workflow_that_only_mentions_the_script_is_not_a_lane(self):
-        for shape, workflow in MENTION_ONLY_WORKFLOWS.items():
-            with self.subTest(shape):
+    def test_each_item_alone_is_one_finding_naming_it(self):
+        for name, kwargs, finding in self.ITEMS:
+            with self.subTest(name):
                 self.fresh_fixture()
-                result = self.assert_fail(
-                    self.check_with(workflows={'ci.yml': workflow}),
-                    'no workflow runs every pre-commit hook')
-                self.assertNotIn('does not invoke tools/',
-                                 result['details'])
+                result = self.assert_fail(self.check_with(**kwargs), finding)
+                self.assertEqual(self.findings(result), [finding])
 
-    def test_a_dot_slash_invocation_is_a_lane(self):
-        self.build(workflows={
-            'ci.yml': DIRECT_WORKFLOW.replace(
-                'python3 -I tools/source-size-ratchet.py',
-                './tools/source-size-ratchet.py')})
+    def test_all_five_are_one_failure_naming_each(self):
+        kwargs = {}
+        for _, item, _ in self.ITEMS:
+            kwargs.update(item)
+        result = self.assert_fail(self.check_with(**kwargs))
+        self.assertEqual(self.findings(result),
+                         [finding for _, _, finding in self.ITEMS])
+
+    def test_the_exclude_files_alone_pass(self):
+        """They are a repository's own list, and removal does not touch them."""
+        self.build(excludes=True)
         self.assert_pass(self.check())
 
-    def test_a_script_named_in_a_files_pattern_is_not_the_hook(self):
-        result = self.assert_fail(
-            self.check_with(config=CONFIG_FILES_ONLY,
-                            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}),
-            '.pre-commit-config.yaml does not invoke '
-            'tools/source-size-ratchet.py')
-        self.assertEqual(len(self.findings(result)), 1)
-
-    def test_an_entry_written_as_a_block_scalar_is_the_hook(self):
-        self.build(config=CONFIG_BLOCK_ENTRY,
-                   workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-        self.assert_pass(self.check())
-
-    def test_a_files_pattern_after_a_block_scalar_entry_is_not_the_hook(self):
-        self.assert_fail(
-            self.check_with(config=CONFIG_BLOCK_ENTRY_THEN_FILES,
-                            workflows={'ci.yml': PRE_COMMIT_WORKFLOW}),
-            '.pre-commit-config.yaml does not invoke')
-
-    def test_a_job_running_the_hook_by_id_is_a_lane(self):
-        self.build(workflows={'ci.yml': RUN_BY_ID_WORKFLOW})
-        self.assert_pass(self.check())
-
-    def test_the_hook_is_run_by_the_id_the_config_gives_it(self):
-        # The id is the repository's own: a job naming the template's
-        # id runs nothing here, and one naming the renamed id runs it.
-        result = self.assert_fail(
-            self.check_with(config=CONFIG_RENAMED_HOOK,
-                            workflows={'ci.yml': RUN_BY_ID_WORKFLOW}),
-            'no workflow runs every pre-commit hook')
-        self.assertNotIn('does not invoke tools/', result['details'])
-        self.fresh_fixture()
-        self.build(config=CONFIG_RENAMED_HOOK, workflows={
-            'ci.yml': RUN_BY_ID_WORKFLOW.replace(
-                'source-size-ratchet --all', 'size-gate --all')})
-        self.assert_pass(self.check())
-
-    def test_an_id_that_only_starts_like_the_hooks_is_not_a_lane(self):
-        self.assert_fail(
-            self.check_with(workflows={'ci.yml': RUN_BY_ID_WORKFLOW.replace(
-                'source-size-ratchet --all',
-                'source-size-ratchet-extra --all')}),
-            'no workflow runs every pre-commit hook')
-
-    def test_running_the_hook_by_id_needs_the_hook_declared(self):
-        # No hook runs the ratchet, so there is no id to match, and the
-        # workflow's own naming of one proves nothing.
-        result = self.assert_fail(
-            self.check_with(config=CONFIG_WITHOUT_HOOK,
-                            workflows={'ci.yml': RUN_BY_ID_WORKFLOW}),
-            'does not invoke tools/source-size-ratchet.py')
-        self.assertEqual(len(self.findings(result)), 2)
-
-    def test_an_entry_as_the_first_key_of_the_item_is_the_hook(self):
-        for shape, config in (('inline', CONFIG_ENTRY_FIRST),
-                              ('block', CONFIG_ENTRY_FIRST_BLOCK)):
-            with self.subTest(shape):
-                self.fresh_fixture()
-                self.build(config=config,
-                           workflows={'ci.yml': PRE_COMMIT_WORKFLOW})
-                self.assert_pass(self.check())
-
-    def test_a_files_key_after_an_entry_first_key_is_not_the_hook(self):
-        for shape, config in (
-                ('inline', CONFIG_ENTRY_FIRST_THEN_FILES),
-                ('block', CONFIG_ENTRY_FIRST_BLOCK_THEN_FILES)):
-            with self.subTest(shape):
-                self.fresh_fixture()
-                result = self.assert_fail(
-                    self.check_with(
-                        config=config,
-                        workflows={'ci.yml': PRE_COMMIT_WORKFLOW}),
-                    '.pre-commit-config.yaml does not invoke '
-                    'tools/source-size-ratchet.py')
-                self.assertEqual(len(self.findings(result)), 1)
+    def test_no_tracked_source_is_not_applicable(self):
+        # Markdown is not source the ratchet counted, and no copy of
+        # the script is written, so its own extension does not make the
+        # repository look like it has some.
+        self.build(source=False)
+        self.assert_skip(self.check(), 'No tracked source files')
 
     def test_the_skip_reason_does_not_list_the_extensions(self):
-        self.build(script=None, config=None, source=False)
+        self.build(source=False)
         result = self.assert_skip(
             self.check(),
             'No tracked source files for the ratchet to count')
         self.assertLess(len(result['details']), 80)
+
+    def test_whatever_occupies_the_scripts_name_is_present(self):
+        """Presence is the name being taken, not a file being readable.
+
+        Each of these is something a repository still has to delete,
+        and each is a shape a read would have reported as absent.
+        """
+        for shape in ('dangling', 'outside', 'directory', 'oversize'):
+            with self.subTest(shape):
+                self.fresh_fixture()
+                result = self.assert_fail(
+                    self.check_with(shape=shape),
+                    'tools/source-size-ratchet.py is present')
+                self.assertEqual(len(self.findings(result)), 1)
+
+    def test_a_copy_that_is_not_the_templates_is_still_a_copy(self):
+        """The bytes are not compared, so a drifted copy is one to remove."""
+        result = self.assert_fail(
+            self.check_with(script=SCRIPT + b'\n# local edit\n'),
+            'tools/source-size-ratchet.py is present')
+        self.assertEqual(len(self.findings(result)), 1)
+
+    def test_a_config_whose_entry_runs_the_script_declares_the_hook(self):
+        for shape, config in (
+                ('the template stanza', CONFIG),
+                ('a block scalar entry', CONFIG_BLOCK_ENTRY),
+                ('an entry as the first key', CONFIG_ENTRY_FIRST),
+                ('a block scalar as the first key',
+                 CONFIG_ENTRY_FIRST_BLOCK)):
+            with self.subTest(shape):
+                self.fresh_fixture()
+                result = self.assert_fail(
+                    self.check_with(config=config),
+                    '.pre-commit-config.yaml declares a hook that runs '
+                    'tools/source-size-ratchet.py')
+                self.assertEqual(len(self.findings(result)), 1)
+
+    def test_the_finding_names_the_id_the_config_gave_the_hook(self):
+        """The id is the repository's own, and is how to find the stanza."""
+        self.assert_fail(self.check_with(config=CONFIG_RENAMED_HOOK),
+                         'tools/source-size-ratchet.py (size-gate)')
+
+    def test_a_config_that_only_names_the_script_declares_no_hook(self):
+        """Naming the path is not running it, so there is nothing to delete.
+
+        A false finding here tells a repository to remove a stanza it
+        does not have, which is the shape of mistake that wastes a
+        contributor's afternoon in another repository.
+        """
+        for shape, config in (
+                ('no mention at all', CONFIG_WITHOUT_HOOK),
+                ('a comment', CONFIG_COMMENT_ONLY),
+                ('a files pattern', CONFIG_FILES_ONLY),
+                ('a files key after a block scalar entry',
+                 CONFIG_BLOCK_ENTRY_THEN_FILES),
+                ('a files key after an entry-first key',
+                 CONFIG_ENTRY_FIRST_THEN_FILES),
+                ('a files key after an entry-first block scalar',
+                 CONFIG_ENTRY_FIRST_BLOCK_THEN_FILES)):
+            with self.subTest(shape):
+                self.fresh_fixture()
+                self.build(config=config)
+                self.assert_pass(self.check())
+
+    def test_a_workflow_invoking_the_script_is_a_finding(self):
+        dot_slash = DIRECT_WORKFLOW.replace(
+            'python3 -I tools/source-size-ratchet.py',
+            './tools/source-size-ratchet.py')
+        for shape, workflow in (
+                ('a job of its own', DIRECT_WORKFLOW),
+                ("ryll's fork-guarded job", RYLL_WORKFLOW),
+                ("instar's step in a larger job", INSTAR_WORKFLOW),
+                ('the file executed without an interpreter', dot_slash)):
+            with self.subTest(shape):
+                self.fresh_fixture()
+                result = self.assert_fail(
+                    self.check_with(workflows={'ci.yml': workflow}),
+                    '.github/workflows/ci.yml invokes '
+                    'tools/source-size-ratchet.py')
+                self.assertEqual(len(self.findings(result)), 1)
+
+    def test_every_workflow_that_invokes_it_is_named(self):
+        """One finding, because one deletion is a sweep of the workflows.
+
+        Named individually all the same: a repository told only that
+        "a workflow" invokes the script has to grep for the other one.
+        """
+        result = self.assert_fail(
+            self.check_with(workflows={'ci.yml': DIRECT_WORKFLOW,
+                                       'merge.yml': RYLL_WORKFLOW}),
+            'invokes tools/source-size-ratchet.py')
+        self.assertEqual(len(self.findings(result)), 1)
+        self.assertIn('.github/workflows/ci.yml', result['details'])
+        self.assertIn('.github/workflows/merge.yml', result['details'])
+
+    def test_a_workflow_that_only_names_the_script_is_not_an_invocation(self):
+        for shape, workflow in MENTION_ONLY_WORKFLOWS.items():
+            with self.subTest(shape):
+                self.fresh_fixture()
+                self.build(workflows={'ci.yml': workflow})
+                self.assert_pass(self.check())
+
+    def test_a_lane_running_every_hook_is_not_a_finding(self):
+        """Every repository in the fleet has one, and keeps it.
+
+        It reaches the ratchet only through a hook the config
+        declares, which is the hook's own finding. A criterion that
+        read this as an invocation would tell every repository to
+        delete the lane that runs all its other hooks.
+        """
+        for shape, workflow in (
+                ('invoked plainly', ALL_FILES_WORKFLOW),
+                ('through a quoted venv path', PRE_COMMIT_WORKFLOW)):
+            with self.subTest(shape):
+                self.fresh_fixture()
+                self.build(workflows={'ci.yml': workflow})
+                self.assert_pass(self.check())
+
+    def test_a_lane_running_the_hook_by_id_is_not_a_finding_of_its_own(self):
+        """It can only run a hook the config still declares.
+
+        With no such hook it runs nothing and is not reported; with
+        one, the hook is the finding and the job goes with the stanza.
+        """
+        self.build(workflows={'ci.yml': RUN_BY_ID_WORKFLOW})
+        self.assert_pass(self.check())
+        self.fresh_fixture()
+        result = self.assert_fail(
+            self.check_with(config=CONFIG,
+                            workflows={'ci.yml': RUN_BY_ID_WORKFLOW}),
+            '.pre-commit-config.yaml declares a hook that runs')
+        self.assertEqual(len(self.findings(result)), 1)
 
 
 class RustFunctionLengthLintTest(CheckTestCase):

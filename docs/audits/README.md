@@ -287,7 +287,7 @@ attached rather than quietly disappearing from the table.
 | [scope-coverage.md](scope-coverage.md) | Every repository in the organisation is audited or documented as excluded |
 | [eol-distro.md](eol-distro.md) | Nothing runs on, or is built from, a distribution release that has reached end of life |
 | [eol-producers.md](eol-producers.md) | No runner label is offered for a distribution release that has reached end of life |
-| [source-size-ratchet.md](source-size-ratchet.md) | The source size ratchet is adopted verbatim, hooked into pre-commit, and reached by CI |
+| [source-size-ratchet.md](source-size-ratchet.md) | The source size ratchet has been removed: no script, no baseline, no hook and no workflow that invokes it |
 | [rust-function-length-lint.md](rust-function-length-lint.md) | Rust projects lint against over-long functions, and explain each exemption |
 | [merge-process.md](merge-process.md) | A repository that has ever had a pull request opened from a fork carries MERGE-TEMPLATE.md, with the current shared blocks and a Wave 0 step naming tools it has |
 | [third-party-action-pinning.md](third-party-action-pinning.md) | Every third-party `uses:` in a workflow or composite action names a full commit sha |
