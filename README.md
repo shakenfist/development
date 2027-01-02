@@ -103,7 +103,7 @@ says which, why, and how the convention is held:
 - [`templates/source-size-ratchet/`](https://github.com/shakenfist/development/tree/main/templates/source-size-ratchet) --
   A pre-commit hook that failed a source file over 1,500 lines, or a
   long comment block, growing without a stated reason; being removed
-  under [PLAN-size-audit.md](docs/plans/PLAN-size-audit.md)
+  under [PLAN-size-audit.md](https://github.com/shakenfist/development/blob/main/docs/plans/PLAN-size-audit.md)
 - [`templates/audit-range/`](https://github.com/shakenfist/development/tree/main/templates/audit-range) --
   The script that decides which commits a push audit reads, and its tests
 
