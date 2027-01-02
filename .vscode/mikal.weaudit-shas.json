@@ -77,10 +77,6 @@
       "sha": "3b39f6a432bce1a569a70659f8e42695631278ae",
       "date": "2027-01-01"
     },
-    ".github/workflows/renovate-fleet.yml": {
-      "sha": "1cce27a075c67ee00fe8e554888b754a6f6e7ecf",
-      "date": "2027-01-02"
-    },
     ".github/workflows/secret-scan.yml": {
       "sha": "04ade4644f25fd536b964b3832f58f9a99230563",
       "date": "2026-12-21"
