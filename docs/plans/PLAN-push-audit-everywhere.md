@@ -1771,10 +1771,11 @@ corrected below:
 * The baseline is not green. `plan-references-in-code` moved to v2 in
   development#687, so thirteen of the fourteen runbooks failed on the day
   of the survey. `PLAN-bare-plan-labels` resyncs them in its phase 2: one
-  of those pull requests had merged and eleven were open, so two of the
-  thirteen had no pull request yet. Decision 1's merge gate is a list,
-  not a count: the management session names those repositories from
-  `PLAN-bare-plan-labels` phase 2 on the day it checks.
+  of those pull requests had merged and eleven were open. The
+  thirteenth is `shakenfist`, whose branch `plan-references-block-v2` is
+  pushed and whose pull request is left to Michael to open. Decision 1's
+  merge gate is a list, not a count: the management session names those
+  repositories from `PLAN-bare-plan-labels` phase 2 on the day it checks.
 
 **Decisions this phase takes.** Cited as "phase 4 decision N".
 
@@ -1856,6 +1857,49 @@ corrected below:
   chose to keep the link on 2027-01-01.
 * When to merge (phase 4 decision 1), once 4c is recorded: whether to
   wait for a resync that is held up in one or two repositories.
+
+**Execution notes** (from 2027-01-01, AEDT).
+
+4c's baseline was captured while 4a and 4b were being written. It reads
+only the clones and a worktree at the merge base, so the order did not
+matter, and the second capture ran once 4b was committed.
+
+*The effect on the fleet.* The prediction, written before any capture,
+held exactly: nine `push-audit` results went from `not_applicable` to
+`fail`, and nothing else differed, including in the checks that use the
+network. Both captures read one set of 30 fresh clones, whose HEADs were
+the same afterwards as when cloned. The baseline checker was `a59b33bd`
+and the second `c3ee188c`, with skillsaw 0.18.0 for both.
+
+| Measure | Baseline | Second capture |
+|---------|----------|----------------|
+| Result files, all parseable | 30 | 30 |
+| `push-audit` pass | 9 | 9 |
+| `push-audit` fail | 5 | 14 |
+| `push-audit` N/A, no runbook | 9 | 0 |
+| `push-audit` N/A, partially scoped | 7 | 7 |
+| Checks with status `error` | 0 | 0 |
+| Issues the dry run would create, all criteria | 28 | 37 |
+| `Consistency: Pre-push audit file` filings | 5 | 14 |
+
+The nine are `agent-python`, `client-python`, `client-python-ova`,
+`clingwrap`, `cloudgood`, `kerbside-client`, `kerbside-patches`,
+`library-utilities` and `visual-digest-rust`. The dry run files nothing
+for the seven partially-scoped repositories under this criterion. The
+five that failed in both captures, `client-python-k3s`, `instar`,
+`kerbside`, `ryll` and `shakenfist`, still carried v1 of
+`plan-references-in-code` when cloned. They are the merge gate's list.
+
+*How long a capture takes.* One repository alone, in seconds:
+
+| Repository | Fresh clone | Repeat | Of the fresh run, `plan-retirement` |
+|------------|-------------|--------|-------------------------------------|
+| `client-python` | 23.4 | 19.1 | 3.0 |
+| `kerbside` | 72.3 | 26.3 | 47.3 |
+| `shakenfist` | 129.7 | 30.5 | 100.0 |
+
+So 4c's "one to two minutes" describes the first run over a blobless
+clone. `docs/consistency-audits.md` now gives both figures.
 
 ### Phase 5: Roll out to the nine
 

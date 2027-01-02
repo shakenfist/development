@@ -1083,11 +1083,23 @@ tools/audit-snapshot.sh ~/src/shakenfist /tmp/snap/after
 tools/audit-snapshot.sh --diff /tmp/snap/before /tmp/snap/after
 ```
 
-The capture takes about forty seconds for a dozen clones. It audits
-every checkout in the directory, skipping git worktrees, and strips
-the `timestamp` field so that two runs of an unchanged tree compare
-equal. `--diff` exits non-zero if anything differs and prints the
-status and details on both sides.
+The capture audits every checkout in the directory, skipping git
+worktrees, and strips the `timestamp` field so that two runs of an
+unchanged tree compare equal. `--diff` exits non-zero if anything
+differs and prints the status and details on both sides.
+
+Allow twenty to thirty seconds for each repository held to the full
+conventions, most of it waiting for GitHub. The first capture of
+a fresh `--filter=blob:none` clone is slower, over two minutes for
+`shakenfist`, because `plan-retirement` fetches old versions of the
+plan index from GitHub. For the whole matrix, split the clones
+into several directories and capture those in parallel.
+
+Set `AUDIT_SKILLSAW` to a skillsaw of the version
+`consistency-audit.yml` pins. Without it the checker uses whatever
+`skillsaw` is on `PATH`. If there is none, `llm-context-lint` reports
+`error` in both captures, so `--diff` shows nothing and that criterion
+was never compared.
 
 The checks in `NETWORK_CHECKS` in `scripts/audit_snapshot.py` reach
 the network, so they can differ between two runs because something

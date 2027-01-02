@@ -127,8 +127,8 @@ Seven projects are in scope for part of the audit only:
   are `plan-audit-phase`, because the plans written there before it
   adopted the template track progress as checkpoint sections rather
   than as a phase table and enabling it would file an issue for a
-  retrofit nobody has decided to do; `push-audit`, which has no
-  `PUSH-AUDIT.md` to read until that changes; and
+  retrofit nobody has decided to do; `push-audit`, which would
+  file an issue for a runbook nobody has decided it should have; and
   `plan-history-in-source`, which comes in with `push-audit`, since
   that runbook carries the rule it measures. It is not expected to
   grow a `pyproject.toml`, a renovate config, release workflows, or a
@@ -274,7 +274,7 @@ attached rather than quietly disappearing from the table.
 | [plan-history-in-source.md](plan-history-in-source.md) | Source and configuration give the reason for the code, not the plan phase, decision or step that produced it |
 | [plan-index.md](plan-index.md) | docs/plans/index.md layout, date ordering, plan coverage and the status vocabulary |
 | [plan-audit-phase.md](plan-audit-phase.md) | Master plans end with a phase that runs PUSH-AUDIT.md over the whole plan's work |
-| [push-audit.md](push-audit.md) | PUSH-AUDIT.md naming, versioned shared blocks, and an AGENTS.md reference to it |
+| [push-audit.md](push-audit.md) | Every repository held to the full conventions carries a PUSH-AUDIT.md, with versioned shared blocks and an AGENTS.md reference |
 | [plan-template.md](plan-template.md) | PLAN-TEMPLATE.md shared blocks, including the sub-agent model roster and the push-audit phase |
 | [plan-retirement.md](plan-retirement.md) | Plans whose index row went terminal more than 90 days ago have been retired |
 | [plan-shared-blocks.md](plan-shared-blocks.md) | Plans still being executed carry the current version of every shared block they embed |

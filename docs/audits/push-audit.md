@@ -2,7 +2,8 @@
 
 ## What we check
 
-Repositories that carry a pre-push audit runbook must:
+Every repository held to the full conventions must have a pre-push
+audit runbook, and must:
 
 * name it **`PUSH-AUDIT.md`** -- the historical `PUSH-TEMPLATE.md` is
   flagged as legacy, because the file is a runbook the operator follows
@@ -67,23 +68,24 @@ Repositories that carry a pre-push audit runbook must:
 * keep every embedded block verbatim and at the current version; and
 * be **referenced from `AGENTS.md`**, so a session can discover it.
 
-Repositories with no pre-push audit file are N/A: whether every project
-should have one is a separate decision, not smuggled in here. A file
-that is there but cannot be read -- over the 2 MB read limit, or a
-symlink out of the repository -- fails rather than being treated as
-absent, because standing down would close an open issue about a file
-nobody could check. Only the file that would be audited counts: a
+A repository with no runbook fails. The required blocks are the same
+for every repository, because they are the standards the whole fleet is
+reviewed against. What differs between repositories -- the structure,
+the commands and the questions -- is written around the blocks.
+
+A first runbook starts from a skeleton in
+[`templates/push-audit/`](https://github.com/shakenfist/development/tree/main/templates/push-audit),
+which holds every block required above; a test here keeps those copies
+current. This criterion does not read the skeletons, and compares
+nothing outside the blocks in an adopted copy: that text belongs to the
+repository, so a difference from the skeleton is not drift.
+
+A file that is there but cannot be read -- over the 2 MB read limit, or
+a symlink out of the repository -- fails as unreadable rather than as
+missing, because the fix is to make it readable and not to copy a
+skeleton over it. Only the file that would be audited counts: a
 readable `PUSH-AUDIT.md` is audited even beside an unreadable legacy
 `PUSH-TEMPLATE.md`, which is still flagged as a legacy name.
-
-A repository writing its first runbook starts from a skeleton in
-[`templates/push-audit/`](https://github.com/shakenfist/development/tree/main/templates/push-audit),
-whose
-[README](https://github.com/shakenfist/development/blob/main/templates/push-audit/README.md)
-says which to pick and how to fill it in. Each skeleton holds every
-block required above, and a test here keeps those copies current.
-This criterion does not read the skeletons, and compares nothing
-outside the blocks in an adopted copy.
 
 ### Why the reference is checked
 
@@ -152,6 +154,14 @@ documentation reviewer that "`README.md` reflects any new features",
 which is the exact feedback loop that bloats READMEs.
 
 ### Recently enforced
+
+**`PUSH-AUDIT.md` became a required file on 2027-01-01.** A repository
+without one was previously reported as N/A, so nothing asked it to
+write one. Nine repositories have none and are non-compliant from the
+next run: `agent-python`, `client-python`, `client-python-ova`,
+`clingwrap`, `cloudgood`, `kerbside-client`, `kerbside-patches`,
+`library-utilities` and `visual-digest-rust`. The fix is a runbook
+started from a skeleton, as *Template* below describes.
 
 **`audit-range-rule` became a required block on 2026-12-29.** Two
 mistakes in an audit's range look like a clean result: a stale local
@@ -369,10 +379,17 @@ which is nobody's review unit.
 Template: `templates/shared-blocks/`
 See: `templates/shared-blocks/README.md`
 
-To fix a non-compliant repository, copy each named block verbatim from
-`templates/shared-blocks/` into `PUSH-AUDIT.md` and reference the file
-from `AGENTS.md`; `templates/shared-blocks/README.md` describes the
-markers and the version bump procedure.
+To fix a repository with no runbook, copy a skeleton from
+`templates/push-audit/` to `PUSH-AUDIT.md`, fill it in, and reference it
+from `AGENTS.md`. The skeletons'
+[README](https://github.com/shakenfist/development/blob/main/templates/push-audit/README.md)
+says which to pick and how to fill it in.
+
+To fix a missing, stale or drifted block, copy it verbatim from
+`templates/shared-blocks/` into `PUSH-AUDIT.md`;
+`templates/shared-blocks/README.md` describes the markers and the
+version bump procedure. The runbook must also be referenced from
+`AGENTS.md`.
 
 ## Projects
 

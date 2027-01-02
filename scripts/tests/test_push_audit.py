@@ -165,8 +165,12 @@ class PushAuditTest(CheckTestCase):
         self.fixture.write_all(files)
         return self.check(check_args={'blocks_dir': self.blocks_dir})
 
-    def test_not_applicable_without_file(self):
-        self.assert_skip(self._check({}), containing='No pre-push audit file')
+    def test_an_absent_runbook_fails_naming_the_skeletons(self):
+        result = self._check({})
+        self.assert_fail(result, containing='no PUSH-AUDIT.md')
+        self.assertIn("development's templates/push-audit/README.md", result['details'])
+        # A reference to a file which does not exist is not a second problem.
+        self.assertNotIn('AGENTS.md', result['details'])
 
     def test_an_oversize_runbook_fails_rather_than_being_absent(self):
         for name in ('PUSH-AUDIT.md', 'PUSH-TEMPLATE.md'):

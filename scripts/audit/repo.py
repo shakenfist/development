@@ -112,10 +112,10 @@ REPO_OVERRIDES = {
     #    retrofit nobody has decided to do. It goes in when those
     #    plans are revisited, alongside the Status column the index
     #    does not yet carry.
-    #  * push-audit is out because it would be a no-op either way: it
-    #    reports not_applicable when a repository has no
-    #    PUSH-AUDIT.md, and private-ci has none. It goes in with
-    #    plan-audit-phase, which is what would create one.
+    #  * push-audit is out because private-ci is opted into check by
+    #    check, and enabling this one would file an issue for a
+    #    PUSH-AUDIT.md nobody has decided it should have. It goes in
+    #    with plan-audit-phase, whose phase runs that file.
     #  * plan-history-in-source is out, and goes in with push-audit.
     #    Elsewhere in the fleet it applies whether or not a repository
     #    carries the plan-references-in-code block it measures. Here
