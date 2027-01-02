@@ -1151,9 +1151,19 @@ this phase's first commit, so only the consequences are repeated here.
   `python3 scripts/audit-check.py --repo-path . --repo-name development`
   reports `source-size-ratchet` as passing.
 - No file in this repository states that a hook or a CI lane checks
-  source size on a commit. Checked by
-  `grep -rn 'source-size-ratchet' --include='*.md' . | grep -v templates/`
-  returning only text that describes removal or history.
+  source size on a commit, **outside the shared blocks decision 8
+  defers to phase 5**. As first written this item ignored that
+  decision and could not pass: `PUSH-AUDIT.md` embeds
+  `source-file-size` (v3) saying the ratchet "checks that on every
+  commit" and `comment-proportion` (v2) describing it ratcheting
+  comment blocks, and both deliberately stay wrong until phase 5
+  bumps them once. `REVIEWS.md`'s mark on the deleted script is also
+  not a claim about gating, and the next prune clears it. So the
+  check is
+  `grep -rn 'source-size-ratchet' --include='*.md' .` with
+  `templates/`, `docs/plans/`, `REVIEWS.md` and the shared-block
+  regions of `PUSH-AUDIT.md` excluded, returning only text that
+  describes removal or history.
 - 1c's table is recorded in the execution notes, naming every
   repository whose verdict moved, and either matches the 8-rewritten /
   14-new / 22-of-23-failing prediction or the prediction has been
