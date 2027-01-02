@@ -1599,6 +1599,10 @@
     {
       "path": ".github/workflows/consistency-audit.yml",
       "author": "mikal"
+    },
+    {
+      "path": "docs/reading-guide.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

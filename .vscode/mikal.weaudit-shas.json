@@ -77,6 +77,10 @@
       "sha": "3b39f6a432bce1a569a70659f8e42695631278ae",
       "date": "2027-01-01"
     },
+    ".github/workflows/renovate-fleet.yml": {
+      "sha": "1cce27a075c67ee00fe8e554888b754a6f6e7ecf",
+      "date": "2027-01-02"
+    },
     ".github/workflows/secret-scan.yml": {
       "sha": "04ade4644f25fd536b964b3832f58f9a99230563",
       "date": "2026-12-21"
@@ -89,6 +93,14 @@
       "sha": "a3eb0be7aee35b11b7554b94733b6513ccc940cd",
       "date": "2027-01-01"
     },
+    "AGENTS.md": {
+      "sha": "e63ab596b4306fe783acf2444e1c25a50c3addfd",
+      "date": "2027-01-02"
+    },
+    "ARCHITECTURE.md": {
+      "sha": "87d1695e5e6b1e4ccbc4d0575f035d98ac7d38bd",
+      "date": "2027-01-02"
+    },
     "PLAN-TEMPLATE.md": {
       "sha": "1eabbaf9c1f5fa4371a22fcc44ce1285240d6156",
       "date": "2026-12-31"
@@ -96,6 +108,10 @@
     "PUSH-AUDIT.md": {
       "sha": "edaf0be726b42c275b1f9149d46de95fe6b986a9",
       "date": "2027-01-01"
+    },
+    "README.md": {
+      "sha": "28ff8ab82eb8ae22d769297c7fd49f25d71c2caf",
+      "date": "2027-01-02"
     },
     "SECURITY.md": {
       "sha": "eddfafbf9ea87a6e9a17e35736854b2983f93e60",
@@ -429,13 +445,25 @@
       "sha": "1e5df7ac91ec4114e46b798da26ef160b8eeb133",
       "date": "2026-12-03"
     },
+    "docs/reading-guide.md": {
+      "sha": "1028642e2ace85af9f75947dcf11372ba91a5a00",
+      "date": "2027-01-02"
+    },
     "docs/release-automation.md": {
       "sha": "1d89999b1f11c1f449f6bca05f2d0a9c3b07c638",
       "date": "2026-12-01"
     },
+    "docs/renovate-measurement.md": {
+      "sha": "991ef4dd377278b08f5d0866d4374470a0f15f09",
+      "date": "2027-01-02"
+    },
     "docs/swarm.md": {
       "sha": "2787cf0d38a742e757436f996167742cadfc5619",
       "date": "2026-12-29"
+    },
+    "docs/templates.md": {
+      "sha": "dc2305232f8c7b25898ff24e79791bf6b0cc2c56",
+      "date": "2027-01-02"
     },
     "renovate-fleet.json": {
       "sha": "4b8f852fd1d6eebb19575bf19b1f37e6ca8d4d27",
@@ -696,6 +724,10 @@
     "scripts/renovate-check-push.py": {
       "sha": "f54ee0bc24315f2581fabc69180f73ec2fdb57a1",
       "date": "2026-12-11"
+    },
+    "scripts/renovate-measure.py": {
+      "sha": "e13d8d568dead0d54ed33de17e304a725248db73",
+      "date": "2027-01-02"
     },
     "scripts/review-tracking.py": {
       "sha": "26466b5ffcd403a40769dc8d7074d55dbef93961",
@@ -1028,6 +1060,10 @@
     "scripts/tests/test_renovate_fleet_workflow.py": {
       "sha": "5beb4a9224009fd4bc5b270edd503447b630da89",
       "date": "2026-11-26"
+    },
+    "scripts/tests/test_renovate_measure.py": {
+      "sha": "f5dd5a578b931a7a9d41f2582423449641204182",
+      "date": "2027-01-02"
     },
     "scripts/tests/test_repo.py": {
       "sha": "494c41567652920ef783aa50f829a0ba045616a5",
