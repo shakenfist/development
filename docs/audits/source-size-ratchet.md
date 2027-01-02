@@ -58,8 +58,8 @@ TypeScript family -- is `SOURCE_EXTENSIONS` in the template's own
 `source-size-ratchet.py`, and the criterion reads the list out of that
 file rather than keeping one of its own, so the two cannot disagree
 about what counts. A repository with leftovers but no such source is
-therefore reported not applicable, and a passing verdict does not say
-it carries none. Read it there rather than from a copy on this page:
+therefore reported not applicable, and that verdict does not say it
+carries none. Read it there rather than from a copy on this page:
 a list restated in prose is how the note about which criteria reach
 the network once fell two checks behind what the audit did.
 
