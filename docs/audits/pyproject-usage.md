@@ -28,9 +28,11 @@ for: every repository adopting that template carries it, whatever the
 repository is written in, so a TypeScript or Go repository that adopted
 it would otherwise be told to add a `pyproject.toml` for the fleet's
 own tooling. Only an exact copy is set aside. A copy that has drifted
-is counted as the repository's own Python, and `source-size-ratchet`
-reports the copy as something to delete whatever its bytes; Python of the repository's own beside an
-exact copy still fails. The templates are found by walking
+is counted as the repository's own Python. Nothing reports the drift:
+`source-size-ratchet` asks for removal of a copy at
+`tools/source-size-ratchet.py` whatever its bytes, and a drifted copy
+anywhere else is simply counted. Python of the repository's own beside
+an exact copy still fails. The templates are found by walking
 `templates/` rather than from a list, so a second Python template is
 recognised the moment it lands.
 

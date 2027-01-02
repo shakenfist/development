@@ -240,14 +240,17 @@ class SourceSizeRatchet(Check):
             if file_matches(repo, workflow, RATCHET_INVOCATION_RE)
         ]
         if invoking:
-            problems.append(f'{RATCHET_COPY} is invoked by {", ".join(invoking)}')
+            problems.append(
+                f'{RATCHET_COPY} is invoked by {", ".join(invoking)}')
 
         if problems:
             return self.fail(
                 f'{"; ".join(problems)}. Remove the ratchet: delete the '
                 f'script and both baselines, drop the hook from '
                 f'{PRE_COMMIT_CONFIG}, and delete the workflow step or job '
-                f'that invokes it. {SOURCE_EXCLUDE} and {COMMENT_EXCLUDE} '
+                f'that invokes it, and in the same commit any '
+                f'`pre-commit run <id>` step for that hook and every '
+                f'`needs:` entry naming a deleted job. {SOURCE_EXCLUDE} and {COMMENT_EXCLUDE} '
                 f'stay where they are')
 
         return self.ok(

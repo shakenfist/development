@@ -905,6 +905,9 @@ this phase's first commit, so only the consequences are repeated here.
   are corrected in its brief.
 - **Two files 1b must touch are in neither list:** `docs/ci.md:15` and
   `:100-103`, which say the hook runs a script from `tools/`.
+- **`PUSH-AUDIT.md:122-126` is a third reader the survey missed:** its
+  wave 1 size comment described the baseline, and is rewritten to the
+  bare standard.
 - **1e is wrong about shakenfist in three ways, and its issue number
   is stale.** It says "there should be no CI step": there is one --
   `functional-tests.yml` job `source_size_ratchet` at `:252-289`, in

@@ -121,8 +121,8 @@ git diff "${AUDIT_RANGE:-origin/main...HEAD}" -- '*.py' | grep -nE '^\+[^+].{120
 
 # Touched source files long enough for `source-file-size` in 2a to
 # be worth raising -- 800 lines to ask the question, 1500 past which
-# a file may not grow past its entry plus 5% without a reviewed edit
-# to the repository's baseline. Judging them is wave 2's job; this
+# a file wants a stated reason. Nothing enforces either on a commit
+# until the size audit lands. Judging them is wave 2's job; this
 # only produces the number, so that the judgement is made about a
 # named file rather than left to whether anyone happened to notice.
 # wc measures each

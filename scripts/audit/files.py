@@ -445,9 +445,11 @@ def template_python_blobs():
     a repository is a Python project sets it aside.
 
     Only an exact copy matches. One that has drifted is counted as the
-    repository's own Python, and `source-size-ratchet` reports the copy
-    as something to delete whatever its bytes. The templates are read from the filesystem rather than
-    the index, because the audit does not need its own checkout to be a
+    repository's own Python. Nothing reports the drift:
+    `source-size-ratchet` asks for removal of a copy at
+    tools/source-size-ratchet.py whatever its bytes, and a drifted copy
+    elsewhere is simply counted. The templates are read from the
+    filesystem rather than the index, because the audit does not need its own checkout to be a
     git clone to compare a copy with one.
     """
     pattern = os.path.join(DEVELOPMENT_ROOT, 'templates', '**', '*.py')

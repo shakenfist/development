@@ -108,6 +108,13 @@ A workflow line that is wholly a comment is not a finding. It runs
 nothing, in the same way that a comment naming the script in
 `.pre-commit-config.yaml` declares no hook.
 
+Four gaps in detection each read as a pass, so a green verdict does
+not mean nothing is left: a copy of the script at a path other than
+`tools/`; a hook whose `entry:` runs a wrapper script that calls the
+ratchet; an invocation from a composite action under `.github/actions/`
+(only `.github/workflows/` is scanned); and an interpreter spelling the
+invocation pattern does not match.
+
 ## How to fix it
 
 Delete, in one commit:

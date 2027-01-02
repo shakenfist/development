@@ -866,7 +866,7 @@ def shown(text):
 
     Workflow and job names come from other repositories' checkouts. A
     control character or a leading `::` (a workflow command in a CI log)
-    is shown as a quoted escape, as tools/source-size-ratchet.py does.
+    is shown as a quoted escape.
     """
     if text.isprintable() and not text.lstrip().startswith('::'):
         return text
