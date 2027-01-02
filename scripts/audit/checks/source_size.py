@@ -214,7 +214,8 @@ class SourceSizeRatchet(Check):
         finding: each reaches the ratchet only through a hook the
         config declares, which is the hook's own finding, and the
         first of them is how most of the fleet runs every other hook
-        it has.
+        it has. The by-id form still breaks once the hook is gone, so
+        the fix advice in the spec tells a repository to delete it too.
 
         `tools/source-size-exclude` and `tools/comment-block-exclude`
         are not findings and stay where they are, for the reason given
@@ -239,7 +240,7 @@ class SourceSizeRatchet(Check):
             if file_matches(repo, workflow, RATCHET_INVOCATION_RE)
         ]
         if invoking:
-            problems.append(f'{", ".join(invoking)} invokes {RATCHET_COPY}')
+            problems.append(f'{RATCHET_COPY} is invoked by {", ".join(invoking)}')
 
         if problems:
             return self.fail(

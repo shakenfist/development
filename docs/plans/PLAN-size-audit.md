@@ -803,7 +803,7 @@ default and can be overturned at review.
    command they name exists. Measured 2027-01-02: `source-file-size`
    is already at **v3**, not the v2 recorded in *Situation*, while
    `comment-proportion` is at v2 as recorded, so phase 5 is bumping
-   one block from v3 and one from v2. Between phase 1 and phase 5 the v2
+   one block from v3 and one from v2. Between phase 1 and phase 5 both
    blocks say a ratchet checks every commit, which is no longer true
    in repositories that have removed it. Bumping twice would make
    every fleet `PUSH-AUDIT.md` non-compliant twice in a month for the

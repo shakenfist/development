@@ -445,8 +445,8 @@ def template_python_blobs():
     a repository is a Python project sets it aside.
 
     Only an exact copy matches. One that has drifted is counted as the
-    repository's own Python, and the template's own criterion reports
-    the drift. The templates are read from the filesystem rather than
+    repository's own Python, and `source-size-ratchet` reports the copy
+    as something to delete whatever its bytes. The templates are read from the filesystem rather than
     the index, because the audit does not need its own checkout to be a
     git clone to compare a copy with one.
     """

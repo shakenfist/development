@@ -80,9 +80,9 @@ repository, are in `docs/consistency-audits.md`. So is the
 Nothing measures file or comment block size on a commit: the
 `source-size-ratchet` hook has gone, and the criterion of that name
 now fails a repository that still carries the script, either baseline,
-the hook or a workflow that invokes it, so do not reinstall it. Size is a reviewer's question
-until the audit measures it, and `PUSH-AUDIT.md` wave 1 asks it about
-the files a change touched.
+the hook or a workflow that invokes it, so do not reinstall it. Size is
+a reviewer's question until the audit measures it, and `PUSH-AUDIT.md`
+wave 1 asks it about the files a change touched.
 
 The `fork-lane-reconciliation` hook runs on every commit and fails
 when `tools/fork-lane-verdicts.json` and `tools/fork-lane-snapshot.json`

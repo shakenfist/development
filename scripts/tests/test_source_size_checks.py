@@ -514,7 +514,7 @@ class SourceSizeRatchetTest(CheckTestCase):
          '.pre-commit-config.yaml declares a hook that runs '
          'tools/source-size-ratchet.py (source-size-ratchet)'),
         ('the invocation', {'workflows': {'ci.yml': DIRECT_WORKFLOW}},
-         '.github/workflows/ci.yml invokes tools/source-size-ratchet.py'),
+         'tools/source-size-ratchet.py is invoked by .github/workflows/ci.yml'),
     )
 
     def test_a_repository_carrying_none_of_it_passes(self):
@@ -645,9 +645,18 @@ class SourceSizeRatchetTest(CheckTestCase):
                 self.fresh_fixture()
                 result = self.assert_fail(
                     self.check_with(workflows={'ci.yml': workflow}),
-                    '.github/workflows/ci.yml invokes '
-                    'tools/source-size-ratchet.py')
+                    'tools/source-size-ratchet.py is invoked by '
+                    '.github/workflows/ci.yml')
                 self.assertEqual(len(self.findings(result)), 1)
+
+    def test_a_script_git_does_not_track_is_still_a_finding(self):
+        """Presence is read from the working tree, not the index."""
+        self.build()
+        path = os.path.join(self.fixture.path, 'tools', 'source-size-ratchet.py')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w') as f:
+            f.write('# untracked\n')
+        self.assert_fail(self.check(), 'tools/source-size-ratchet.py is present')
 
     def test_every_workflow_that_invokes_it_is_named(self):
         """One finding, because one deletion is a sweep of the workflows.
@@ -658,7 +667,7 @@ class SourceSizeRatchetTest(CheckTestCase):
         result = self.assert_fail(
             self.check_with(workflows={'ci.yml': DIRECT_WORKFLOW,
                                        'merge.yml': RYLL_WORKFLOW}),
-            'invokes tools/source-size-ratchet.py')
+            'tools/source-size-ratchet.py is invoked by')
         self.assertEqual(len(self.findings(result)), 1)
         self.assertIn('.github/workflows/ci.yml', result['details'])
         self.assertIn('.github/workflows/merge.yml', result['details'])
@@ -1098,7 +1107,7 @@ class CiJobStanzaTest(unittest.TestCase):
     is also narrower than running the criterion, which reads a
     repository's .github/workflows/ rather than a fragment. What it
     can pin is the coupling that matters -- that the stanza's `run:`
-    line is still a lane RATCHET_INVOCATION_RE accepts.
+    line is still an invocation RATCHET_INVOCATION_RE finds.
 
     Read through this repository's own workflow scanners rather than
     by grepping the file, because the stanza's comments name the
@@ -1129,8 +1138,11 @@ class CiJobStanzaTest(unittest.TestCase):
         self.assertIn('steps', workflow_text.job_level_keys(body))
         self.assertEqual(len(workflow_text.workflow_step_blocks(body)), 2)
 
-    def test_the_run_line_is_a_lane_the_criterion_accepts(self):
-        """The stanza's one `run:` must satisfy the lane pattern."""
+    def test_the_run_line_is_an_invocation_the_criterion_finds(self):
+        """The stanza the template still ships is the shape the criterion reports.
+
+        Deleting the template retires this test.
+        """
         runs = [line
                 for step in workflow_text.workflow_step_blocks(self.job())
                 for line in workflow_text.mapping_value_lines(step, 'run')]

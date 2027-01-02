@@ -104,10 +104,9 @@ Converting is not always right, and three reasons recur.
 - **There is no workflow to reduce.** `templates/source-size-ratchet/`
   (being removed under `PLAN-size-audit.md`) ships a job fragment to
   paste into an existing gate and a pre-commit stanza to merge into
-  the adopter's configuration. A
-  reusable workflow cannot be wired into a repository's gate from
-  outside it, and a composite action cannot be what a local
-  pre-commit hook runs.
+  the adopter's configuration. A reusable workflow cannot be wired
+  into a repository's gate from outside it, and a composite action
+  cannot be what a local pre-commit hook runs.
 - **The population is two.** A conversion costs a callee, a stub, a
   criterion change and a pull request per adopter, and the last of
   those is the item that is always underestimated, because it is the

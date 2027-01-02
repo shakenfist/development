@@ -57,7 +57,9 @@ are -- C, C++, Go, Rust, Python, shell, CSS and the JavaScript and
 TypeScript family -- is `SOURCE_EXTENSIONS` in the template's own
 `source-size-ratchet.py`, and the criterion reads the list out of that
 file rather than keeping one of its own, so the two cannot disagree
-about what counts. Read it there rather than from a copy on this page:
+about what counts. A repository with leftovers but no such source is
+therefore reported not applicable, and a passing verdict does not say
+it carries none. Read it there rather than from a copy on this page:
 a list restated in prose is how the note about which criteria reach
 the network once fell two checks behind what the audit did.
 
@@ -117,7 +119,11 @@ Delete, in one commit:
 * the workflow step or job that invokes the script -- and, if it was a
   job of its own, every `needs:` entry naming it, in the same commit,
   or the jobs that depended on it reference a job that does not exist
-  and no pull request in the repository starts.
+  and no pull request in the repository starts;
+* any workflow step or job that runs the hook by id
+  (`pre-commit run source-size-ratchet`, under whatever id the config
+  gave it). That is not a finding, but pre-commit fails on an id it
+  cannot find, so it goes in the same commit as the hook stanza.
 
 Keep `tools/source-size-exclude` and `tools/comment-block-exclude`.
 Then fix whatever documents the hook: a CI page, an `AGENTS.md` or
