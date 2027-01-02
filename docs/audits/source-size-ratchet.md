@@ -108,12 +108,24 @@ A workflow line that is wholly a comment is not a finding. It runs
 nothing, in the same way that a comment naming the script in
 `.pre-commit-config.yaml` declares no hook.
 
-Four gaps in detection each read as a pass, so a green verdict does
+Six gaps in detection each read as a pass, so a green verdict does
 not mean nothing is left: a copy of the script at a path other than
 `tools/`; a hook whose `entry:` runs a wrapper script that calls the
-ratchet; an invocation from a composite action under `.github/actions/`
-(only `.github/workflows/` is scanned); and an interpreter spelling the
-invocation pattern does not match.
+ratchet; a workflow step that reaches it through a wrapper
+(`bash tools/run-ratchet.sh`); an invocation from a composite action
+under `.github/actions/` (only `.github/workflows/` is scanned); an
+interpreter spelling the invocation pattern does not match; and a
+`.pre-commit-config.yaml` or workflow the audit cannot read (a link
+out of the clone, a directory, a file over 2 MiB), which is read
+rather than probed and so yields no finding. The opposite error is
+also possible: a trailing comment on a workflow line that names the
+invocation (`make build  # python3 tools/source-size-ratchet.py`)
+counts as an invocation, because only whole-line comments are skipped.
+
+The template's `README.md` and the `source-file-size` and
+`comment-proportion` shared blocks embedded in each `PUSH-AUDIT.md`
+still describe adopting a ratchet that checks every commit. They are
+corrected in a later phase of the plan; until then, follow this page.
 
 ## How to fix it
 

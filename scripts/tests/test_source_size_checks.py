@@ -554,6 +554,12 @@ class SourceSizeRatchetTest(CheckTestCase):
         self.build(source=False)
         self.assert_skip(self.check(), 'No tracked source files')
 
+    def test_leftovers_without_tracked_source_are_not_applicable(self):
+        """The verdict that closes the issue, so it is pinned with leftovers."""
+        self.build(source=False, comment_baseline=BASELINE_TEXT,
+                   config=CONFIG)
+        self.assert_skip(self.check(), 'No tracked source files')
+
     def test_the_skip_reason_does_not_list_the_extensions(self):
         self.build(source=False)
         result = self.assert_skip(
@@ -601,6 +607,14 @@ class SourceSizeRatchetTest(CheckTestCase):
         """The id is the repository's own, and is how to find the stanza."""
         self.assert_fail(self.check_with(config=CONFIG_RENAMED_HOOK),
                          'tools/source-size-ratchet.py (size-gate)')
+
+    def test_two_hooks_running_the_script_share_one_finding(self):
+        second = CONFIG.split('hooks:\n', 1)[1].replace(
+            'source-size-ratchet\n', 'second-gate\n', 1)
+        result = self.assert_fail(
+            self.check_with(config=CONFIG + second),
+            'tools/source-size-ratchet.py (source-size-ratchet, second-gate)')
+        self.assertEqual(len(self.findings(result)), 1)
 
     def test_a_hook_with_an_empty_id_is_a_finding_without_a_name(self):
         result = self.assert_fail(self.check_with(config=CONFIG_NO_ID))

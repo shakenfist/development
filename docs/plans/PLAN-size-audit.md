@@ -283,7 +283,7 @@ here for it to work, and no pull request edits a number.
   test_docs_content.py is itself a baselined file", which is already
   false (that file is 1,131 lines and in neither baseline) and sits in
   a class 1b deletes.
-* Shared blocks: `source-file-size` v2
+* Shared blocks: `source-file-size` v3
   (`templates/shared-blocks/source-file-size.md:16-25`, "checks that
   on every commit", and the ratchet as the counter at `:34-37` and
   `:43-51`) and `comment-proportion` v2
@@ -800,10 +800,8 @@ default and can be overturned at review.
    by someone reading the code rather than once per commit by a
    counter.
 8. **The shared blocks are bumped once, in phase 5**, after the
-   command they name exists. Measured 2027-01-02: `source-file-size`
-   is already at **v3**, not the v2 recorded in *Situation*, while
-   `comment-proportion` is at v2 as recorded, so phase 5 is bumping
-   one block from v3 and one from v2. Between phase 1 and phase 5 both
+   command they name exists. Phase 5 bumps `source-file-size` from v3
+   and `comment-proportion` from v2. Between phase 1 and phase 5 both
    blocks say a ratchet checks every commit, which is no longer true
    in repositories that have removed it. Bumping twice would make
    every fleet `PUSH-AUDIT.md` non-compliant twice in a month for the

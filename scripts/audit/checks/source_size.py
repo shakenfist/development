@@ -189,11 +189,13 @@ class SourceSizeRatchet(Check):
         hook whose `entry:` runs the script, and a workflow line that
         invokes it.
 
-        Presence is the whole question, so a name being occupied is
-        the answer and nothing here is read to reach it. A dangling
-        link, a directory or a file over the read cap at one of these
-        paths is still something to delete, which is why `lexists`
-        asks rather than a read that would call each of them absent.
+        Presence is the whole question, so for the three file paths a
+        name being occupied is the answer and nothing is read to reach
+        it. The config and the workflows are read, and one that cannot
+        be read yields no finding. A dangling link, a directory or a
+        file over the read cap at one of the paths is still something
+        to delete, which is why `lexists` asks rather than a read that
+        would call each of them absent.
         It is also why the script's bytes are not compared: a copy
         that drifted from the template and a copy identical to it are
         both a copy to remove.
