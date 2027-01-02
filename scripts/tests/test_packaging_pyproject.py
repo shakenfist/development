@@ -89,7 +89,7 @@ class PyprojectUsageTest(CheckTestCase):
         self.assert_skip(self.check(), containing='No Python code')
 
     def test_a_copy_that_has_drifted_counts_as_python(self):
-        """Only an exact copy is the template's; source-size-ratchet reports the drift."""
+        """Only an exact copy is set aside; a drifted one is counted, and nothing reports the drift."""
         self.fixture.init_git()
         self.write_bytes('tools/source-size-ratchet.py', repo_file(*self.RATCHET) + b'# local\n')
         self.fixture.commit()

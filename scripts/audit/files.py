@@ -93,25 +93,6 @@ def file_mentions(repo, path, needle):
     return False
 
 
-#: A workflow invoking pre-commit's `run` subcommand at all, whether
-#: over the whole config or naming one hook. A criterion asking
-#: whether its own tool reaches CI is answered by this as well as by
-#: a workflow naming the tool: requiring the name as well would report a
-#: repository as non-compliant for a wiring that does run it -- and
-#: would fail the reference invocation in this repository's own
-#: consistency-audit.yml, which installs skillsaw from PyPI and so
-#: never names the upstream repository either.
-#:
-#: The command is matched however it is spelled: bare, as a quoted
-#: path into a venv ("${RUNNER_TEMP}/venv/bin/pre-commit" run, which
-#: is how this repository's own ci.yml calls it, so the closing quote
-#: sits between the command and its subcommand), or as the module
-#: (python -m pre_commit run). Only the run subcommand counts:
-#: installing pre-commit, or running "pre-commit install", runs no
-#: hook.
-PRE_COMMIT_RUN_RE = re.compile(r'pre[-_]commit[\'"]?\s+run\b')
-
-
 def file_matches(repo, path, pattern):
     """Does a repository file match a regex, outside of its comments?
 

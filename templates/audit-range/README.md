@@ -63,8 +63,8 @@ the tests.
    checkout is enough. It is safe as a git hook too, but a hook alone
    does not run in CI everywhere.
 5. Where the repository baselines comment blocks, list both paths in
-   `tools/comment-block-exclude`, as `templates/source-size-ratchet/`
-   in shakenfist/development asks for every byte-identical copy.
+   `tools/comment-block-exclude`: they are byte-identical copies of a
+   shared script rather than the repository's own code.
 
 ## Choosing the range
 

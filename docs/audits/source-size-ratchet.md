@@ -119,10 +119,11 @@ stanza with no `id:` key, which the scanner does not see as a hook
 (pre-commit requires the key, so this is invalid config rather than a
 realistic evasion); and a `.pre-commit-config.yaml` or workflow the
 audit cannot read (a link out of the clone, a directory, a file over
-2 MiB), which is read rather than probed and so yields no finding. The opposite error is
-also possible: a trailing comment on a workflow line that names the
-invocation (`make build  # python3 tools/source-size-ratchet.py`)
-counts as an invocation, because only whole-line comments are skipped.
+2 MiB), which is read rather than probed and so yields no finding.
+The opposite error is also possible: a trailing comment on a workflow
+line that names the invocation
+(`make build  # python3 tools/source-size-ratchet.py`) counts as an
+invocation, because only whole-line comments are skipped.
 
 The template's `README.md` and the `source-file-size` and
 `comment-proportion` shared blocks embedded in each `PUSH-AUDIT.md`

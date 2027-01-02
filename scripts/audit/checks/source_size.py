@@ -216,6 +216,10 @@ class SourceSizeRatchet(Check):
         first of them is how most of the fleet runs every other hook
         it has. The by-id form still breaks once the hook is gone, so
         the fix advice in the spec tells a repository to delete it too.
+        The names are sorted because `repo.workflows()` is in
+        filesystem order: unsorted, two invoking workflows would
+        reorder between runs and rewrite the issue body for no
+        reason.
 
         `tools/source-size-exclude` and `tools/comment-block-exclude`
         are not findings and stay where they are, for the reason given
@@ -234,11 +238,11 @@ class SourceSizeRatchet(Check):
                 f'{PRE_COMMIT_CONFIG} declares a hook that runs '
                 f'{RATCHET_COPY}' + (f' ({named})' if named else ''))
 
-        invoking = [
+        invoking = sorted(
             workflow for workflow in (
                 f'.github/workflows/{name}' for name in repo.workflows())
             if file_matches(repo, workflow, RATCHET_INVOCATION_RE)
-        ]
+        )
         if invoking:
             problems.append(
                 f'{RATCHET_COPY} is invoked by {", ".join(invoking)}')

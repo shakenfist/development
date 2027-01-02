@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from audit.check import ToolFailure  # noqa: E402
 from audit.checks import source_size  # noqa: E402
-from audit.repo import READ_MAX_BYTES  # noqa: E402
+from audit.repo import READ_MAX_BYTES, Repo  # noqa: E402
 from audit.text import workflows as workflow_text  # noqa: E402
 from tests.base import REPO_ROOT, CheckTestCase, repo_file  # noqa: E402
 
@@ -683,8 +683,31 @@ class SourceSizeRatchetTest(CheckTestCase):
                                        'merge.yml': RYLL_WORKFLOW}),
             'tools/source-size-ratchet.py is invoked by')
         self.assertEqual(len(self.findings(result)), 1)
-        self.assertIn('.github/workflows/ci.yml', result['details'])
-        self.assertIn('.github/workflows/merge.yml', result['details'])
+        self.assertIn(
+            'tools/source-size-ratchet.py is invoked by '
+            '.github/workflows/ci.yml, .github/workflows/merge.yml',
+            result['details'])
+
+    def test_the_invoking_workflows_are_named_in_sorted_order(self):
+        """Sorted, because repo.workflows() hands back filesystem order.
+
+        The case above cannot see this. Whether an unsorted list
+        comes back already sorted is the directory's business, so
+        dropping the sort leaves that case passing on two names that
+        happen to be planted in order. Reversing what workflows()
+        returns is what makes the order the criterion's own doing,
+        and the order matters because the finding becomes an issue
+        body that audit-manage-issues rewrites whenever it changes.
+        """
+        self.build(workflows={'ci.yml': DIRECT_WORKFLOW,
+                              'merge.yml': RYLL_WORKFLOW})
+        with mock.patch.object(Repo, 'workflows',
+                               lambda self: ['merge.yml', 'ci.yml']):
+            result = self.check()
+        self.assertIn(
+            'tools/source-size-ratchet.py is invoked by '
+            '.github/workflows/ci.yml, .github/workflows/merge.yml',
+            result['details'])
 
     def test_a_workflow_that_only_names_the_script_is_not_an_invocation(self):
         for shape, workflow in MENTION_ONLY_WORKFLOWS.items():
